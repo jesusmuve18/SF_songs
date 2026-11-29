@@ -10,27 +10,27 @@
   <a href="#Otras">Otras</a>
 </div>
 <div id="General" class="seccion-indice"><ol>
-<li class="visible-list-item"><span id="list-number">1</span><a href="./songs/A_ti_que_estás_sentado_en_tu_sillón-Alberto_y_Emilia.html"><span id="song-title">A ti que estás sentado en tu sillón</span> <span id="author">Alberto y Emilia</span></a></li>
-<li class="visible-list-item"><span id="list-number">2</span><a href="./songs/Adorando-Sonido_Joven.html"><span id="song-title">Adorando</span> <span id="author">Sonido Joven</span></a></li>
-<li class="visible-list-item"><span id="list-number">3</span><a href="./songs/Agua_lávame-Brotes_de_Olivo.html"><span id="song-title">Agua lávame</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">1</span><a href="./songs/Adorando-Sonido_Joven.html"><span id="song-title">Adorando</span> <span id="author">Sonido Joven</span></a></li>
+<li class="visible-list-item"><span id="list-number">2</span><a href="./songs/Agua_lávame-Brotes_de_Olivo.html"><span id="song-title">Agua lávame</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">3</span><a href="./songs/Alaba_a_tu_Señor-Cesáreo_Gabaráin.html"><span id="song-title">Alaba a tu Señor</span> <span id="author">Cesáreo Gabaráin</span></a></li>
 <li class="visible-list-item"><span id="list-number">4</span><a href="./songs/Al_buscar_en_la_Palabra-Brotes_de_Olivo.html"><span id="song-title">Al buscar en la Palabra</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">5</span><a href="./songs/Al_encuentro-Brotes_de_Olivo.html"><span id="song-title">Al encuentro</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">6</span><a href="./songs/Alaba_a_tu_Señor-Cesáreo_Gabaráin.html"><span id="song-title">Alaba a tu Señor</span> <span id="author">Cesáreo Gabaráin</span></a></li>
-<li class="visible-list-item"><span id="list-number">7</span><a href="./songs/Alegría_amigo-Popular.html"><span id="song-title">Alegría amigo</span> <span id="author">Popular</span></a></li>
-<li class="visible-list-item"><span id="list-number">8</span><a href="./songs/Aleluya_de_la_Tierra-Brotes_De_Olivo.html"><span id="song-title">Aleluya de la Tierra</span> <span id="author">Brotes De Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">9</span><a href="./songs/Aleluya_de_Taizé-Taizé.html"><span id="song-title">Aleluya de Taizé</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">10</span><a href="./songs/Aleluya_el_Señor_resucitó-Brotes_de_Olivo.html"><span id="song-title">Aleluya el Señor resucitó</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">11</span><a href="./songs/Alleluia_7-Taizé.html"><span id="song-title">Alleluia 7</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">12</span><a href="./songs/Amando_hasta_el_extremo-Maite_López.html"><span id="song-title">Amando hasta el extremo</span> <span id="author">Maite López</span></a></li>
-<li class="visible-list-item"><span id="list-number">13</span><a href="./songs/Amaos-Kairoi.html"><span id="song-title">Amaos</span> <span id="author">Kairoi</span></a></li>
-<li class="visible-list-item"><span id="list-number">14</span><a href="./songs/Annuncieremo.html"><span id="song-title">Annuncieremo</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">15</span><a href="./songs/Aquí_estamos-Brotes_de_Olivo.html"><span id="song-title">Aquí estamos</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">5</span><a href="./songs/Alegría_amigo-Popular.html"><span id="song-title">Alegría amigo</span> <span id="author">Popular</span></a></li>
+<li class="visible-list-item"><span id="list-number">6</span><a href="./songs/Aleluya_de_la_Tierra-Brotes_De_Olivo.html"><span id="song-title">Aleluya de la Tierra</span> <span id="author">Brotes De Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">7</span><a href="./songs/Aleluya_de_Taizé-Taizé.html"><span id="song-title">Aleluya de Taizé</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">8</span><a href="./songs/Aleluya_el_Señor_resucitó-Brotes_de_Olivo.html"><span id="song-title">Aleluya el Señor resucitó</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">9</span><a href="./songs/Al_encuentro-Brotes_de_Olivo.html"><span id="song-title">Al encuentro</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">10</span><a href="./songs/Alleluia_7-Taizé.html"><span id="song-title">Alleluia 7</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">11</span><a href="./songs/Amando_hasta_el_extremo-Maite_López.html"><span id="song-title">Amando hasta el extremo</span> <span id="author">Maite López</span></a></li>
+<li class="visible-list-item"><span id="list-number">12</span><a href="./songs/Amaos-Kairoi.html"><span id="song-title">Amaos</span> <span id="author">Kairoi</span></a></li>
+<li class="visible-list-item"><span id="list-number">13</span><a href="./songs/Annuncieremo.html"><span id="song-title">Annuncieremo</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">14</span><a href="./songs/Aquí_estamos-Brotes_de_Olivo.html"><span id="song-title">Aquí estamos</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">15</span><a href="./songs/A_ti_que_estás_sentado_en_tu_sillón-Alberto_y_Emilia.html"><span id="song-title">A ti que estás sentado en tu sillón</span> <span id="author">Alberto y Emilia</span></a></li>
 <li class="visible-list-item"><span id="list-number">16</span><a href="./songs/Baja_a_Dios_de_las_nubes-L_Alfredo.html"><span id="song-title">Baja a Dios de las nubes</span> <span id="author">L Alfredo</span></a></li>
 <li class="visible-list-item"><span id="list-number">17</span><a href="./songs/Bendito_seas,_Señor-Popular_Jerez.html"><span id="song-title">Bendito seas, Señor</span> <span id="author">Popular Jerez</span></a></li>
 <li class="visible-list-item"><span id="list-number">18</span><a href="./songs/Benedicat.html"><span id="song-title">Benedicat</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">19</span><a href="./songs/Bien_sé,_Señor-Nico_Montero.html"><span id="song-title">Bien sé, Señor</span> <span id="author">Nico Montero</span></a></li>
-<li class="visible-list-item"><span id="list-number">20</span><a href="./songs/Bienaventuranzas_de_33-Toño_Casado_Musical_33.html"><span id="song-title">Bienaventuranzas de 33</span> <span id="author">Toño Casado Musical 33</span></a></li>
-<li class="visible-list-item"><span id="list-number">21</span><a href="./songs/Bienaventuranzas-Kairoi.html"><span id="song-title">Bienaventuranzas</span> <span id="author">Kairoi</span></a></li>
+<li class="visible-list-item"><span id="list-number">19</span><a href="./songs/Bienaventuranzas_de_33-Toño_Casado_Musical_33.html"><span id="song-title">Bienaventuranzas de 33</span> <span id="author">Toño Casado Musical 33</span></a></li>
+<li class="visible-list-item"><span id="list-number">20</span><a href="./songs/Bienaventuranzas-Kairoi.html"><span id="song-title">Bienaventuranzas</span> <span id="author">Kairoi</span></a></li>
+<li class="visible-list-item"><span id="list-number">21</span><a href="./songs/Bien_sé,_Señor-Nico_Montero.html"><span id="song-title">Bien sé, Señor</span> <span id="author">Nico Montero</span></a></li>
 <li class="visible-list-item"><span id="list-number">22</span><a href="./songs/Buenas_noches,_Señor.html"><span id="song-title">Buenas noches, Señor</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">23</span><a href="./songs/Buenos_días,_Señor.html"><span id="song-title">Buenos días, Señor</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">24</span><a href="./songs/Caminante.html"><span id="song-title">Caminante</span> <span id="author"></span></a></li>
@@ -43,10 +43,10 @@
 <li class="visible-list-item"><span id="list-number">31</span><a href="./songs/Coge_tu_cruz-Ixcís.html"><span id="song-title">Coge tu cruz</span> <span id="author">Ixcís</span></a></li>
 <li class="visible-list-item"><span id="list-number">32</span><a href="./songs/Cómo_te_podré_pagar-Brotes_de_Olivo.html"><span id="song-title">Cómo te podré pagar</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">33</span><a href="./songs/Cómo_te_veré_Señor-Brotes_de_Olivo.html"><span id="song-title">Cómo te veré Señor</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">34</span><a href="./songs/Con_todo_tu_corazón-Brotes_de_Olivo.html"><span id="song-title">Con todo tu corazón</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">35</span><a href="./songs/Con_vosotros_está.html"><span id="song-title">Con vosotros está</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">36</span><a href="./songs/Confiaré.html"><span id="song-title">Confiaré</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">37</span><a href="./songs/Contigo_me_la_juego-Álvaro_Fraile.html"><span id="song-title">Contigo me la juego</span> <span id="author">Álvaro Fraile</span></a></li>
+<li class="visible-list-item"><span id="list-number">34</span><a href="./songs/Confiaré.html"><span id="song-title">Confiaré</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">35</span><a href="./songs/Contigo_me_la_juego-Álvaro_Fraile.html"><span id="song-title">Contigo me la juego</span> <span id="author">Álvaro Fraile</span></a></li>
+<li class="visible-list-item"><span id="list-number">36</span><a href="./songs/Con_todo_tu_corazón-Brotes_de_Olivo.html"><span id="song-title">Con todo tu corazón</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">37</span><a href="./songs/Con_vosotros_está.html"><span id="song-title">Con vosotros está</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">38</span><a href="./songs/Cosas_de_locos-Alberto_y_Emilia.html"><span id="song-title">Cosas de locos</span> <span id="author">Alberto y Emilia</span></a></li>
 <li class="visible-list-item"><span id="list-number">39</span><a href="./songs/Cosas_nuevas-Brotes_de_Olivo.html"><span id="song-title">Cosas nuevas</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">40</span><a href="./songs/Cosas_pequeñas-Ixcís.html"><span id="song-title">Cosas pequeñas</span> <span id="author">Ixcís</span></a></li>
@@ -87,17 +87,17 @@
 <li class="visible-list-item"><span id="list-number">75</span><a href="./songs/Envíame-Ixcís.html"><span id="song-title">Envíame</span> <span id="author">Ixcís</span></a></li>
 <li class="visible-list-item"><span id="list-number">76</span><a href="./songs/Envíanos_tu_soplo_de_Padre-Brotes_de_Olivo.html"><span id="song-title">Envíanos tu soplo de Padre</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">77</span><a href="./songs/Eres_mi_debilidad-Jorge_Amaya.html"><span id="song-title">Eres mi debilidad</span> <span id="author">Jorge Amaya</span></a></li>
-<li class="visible-list-item"><span id="list-number">78</span><a href="./songs/Es_Jesús_la_esperanza-Jerez.html"><span id="song-title">Es Jesús la esperanza</span> <span id="author">Jerez</span></a></li>
-<li class="visible-list-item"><span id="list-number">79</span><a href="./songs/Es_tu_amigo_es-Kairoi.html"><span id="song-title">Es tu amigo es</span> <span id="author">Kairoi</span></a></li>
-<li class="visible-list-item"><span id="list-number">80</span><a href="./songs/Escucha_tú-Xaquín.html"><span id="song-title">Escucha tú</span> <span id="author">Xaquín</span></a></li>
-<li class="visible-list-item"><span id="list-number">81</span><a href="./songs/Espíritu_de_Dios.html"><span id="song-title">Espíritu de Dios</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">82</span><a href="./songs/Espíritu_Santo_ven.html"><span id="song-title">Espíritu Santo ven</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">83</span><a href="./songs/Está_naciendo_un_nuevo_día-Alberto_y_Emilia.html"><span id="song-title">Está naciendo un nuevo día</span> <span id="author">Alberto y Emilia</span></a></li>
-<li class="visible-list-item"><span id="list-number">84</span><a href="./songs/Están_encendiendo_antorchas-Alberto_y_Emilia.html"><span id="song-title">Están encendiendo antorchas</span> <span id="author">Alberto y Emilia</span></a></li>
-<li class="visible-list-item"><span id="list-number">85</span><a href="./songs/Estate_Señor_conmigo-Antonio_Alcalde.html"><span id="song-title">Estate Señor conmigo</span> <span id="author">Antonio Alcalde</span></a></li>
-<li class="visible-list-item"><span id="list-number">86</span><a href="./songs/Este_es_el_día_del_Señor-Taizé.html"><span id="song-title">Este es el día del Señor</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">87</span><a href="./songs/Este_insomnio_y_esta_lucha-Ciento_Ochenta_Grados.html"><span id="song-title">Este insomnio y esta lucha</span> <span id="author">Ciento Ochenta Grados</span></a></li>
-<li class="visible-list-item"><span id="list-number">88</span><a href="./songs/Estoy_alegre.html"><span id="song-title">Estoy alegre</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">78</span><a href="./songs/Escucha_tú-Xaquín.html"><span id="song-title">Escucha tú</span> <span id="author">Xaquín</span></a></li>
+<li class="visible-list-item"><span id="list-number">79</span><a href="./songs/Es_Jesús_la_esperanza-Jerez.html"><span id="song-title">Es Jesús la esperanza</span> <span id="author">Jerez</span></a></li>
+<li class="visible-list-item"><span id="list-number">80</span><a href="./songs/Espíritu_de_Dios.html"><span id="song-title">Espíritu de Dios</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">81</span><a href="./songs/Espíritu_Santo_ven.html"><span id="song-title">Espíritu Santo ven</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">82</span><a href="./songs/Está_naciendo_un_nuevo_día-Alberto_y_Emilia.html"><span id="song-title">Está naciendo un nuevo día</span> <span id="author">Alberto y Emilia</span></a></li>
+<li class="visible-list-item"><span id="list-number">83</span><a href="./songs/Están_encendiendo_antorchas-Alberto_y_Emilia.html"><span id="song-title">Están encendiendo antorchas</span> <span id="author">Alberto y Emilia</span></a></li>
+<li class="visible-list-item"><span id="list-number">84</span><a href="./songs/Estate_Señor_conmigo-Antonio_Alcalde.html"><span id="song-title">Estate Señor conmigo</span> <span id="author">Antonio Alcalde</span></a></li>
+<li class="visible-list-item"><span id="list-number">85</span><a href="./songs/Este_es_el_día_del_Señor-Taizé.html"><span id="song-title">Este es el día del Señor</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">86</span><a href="./songs/Este_insomnio_y_esta_lucha-Ciento_Ochenta_Grados.html"><span id="song-title">Este insomnio y esta lucha</span> <span id="author">Ciento Ochenta Grados</span></a></li>
+<li class="visible-list-item"><span id="list-number">87</span><a href="./songs/Estoy_alegre.html"><span id="song-title">Estoy alegre</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">88</span><a href="./songs/Es_tu_amigo_es-Kairoi.html"><span id="song-title">Es tu amigo es</span> <span id="author">Kairoi</span></a></li>
 <li class="visible-list-item"><span id="list-number">89</span><a href="./songs/Éxodo_y_liberación-Cesáreo_Gabaráin.html"><span id="song-title">Éxodo y liberación</span> <span id="author">Cesáreo Gabaráin</span></a></li>
 <li class="visible-list-item"><span id="list-number">90</span><a href="./songs/Fuente_viva-Brotes_de_Olivo.html"><span id="song-title">Fuente viva</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">91</span><a href="./songs/Fun,_fun,_fun.html"><span id="song-title">Fun, fun, fun</span> <span id="author"></span></a></li>
@@ -108,13 +108,13 @@
 <li class="visible-list-item"><span id="list-number">96</span><a href="./songs/Gloria_(rem).html"><span id="song-title">Gloria (rem)</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">97</span><a href="./songs/Gloria_(sim)-Taizé.html"><span id="song-title">Gloria (sim)</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">98</span><a href="./songs/Gracias_a_la_vida-Violeta_Parra.html"><span id="song-title">Gracias a la vida</span> <span id="author">Violeta Parra</span></a></li>
-<li class="visible-list-item"><span id="list-number">99</span><a href="./songs/Gracias,_Señor,_me_siento_perdonado-Ixcís.html"><span id="song-title">Gracias, Señor, me siento perdonado</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">99</span><a href="./songs/Gracias-Brotes_de_Olivo.html"><span id="song-title">Gracias</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">100</span><a href="./songs/Gracias,_Señor-Ixcís.html"><span id="song-title">Gracias, Señor</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">101</span><a href="./songs/Gracias-Brotes_de_Olivo.html"><span id="song-title">Gracias</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">102</span><a href="./songs/Ha_nacido_el_Salvador.html"><span id="song-title">Ha nacido el Salvador</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">103</span><a href="./songs/Hacen_falta,_sí-Brotes_de_Olivo.html"><span id="song-title">Hacen falta, sí</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">104</span><a href="./songs/Hacia_Ti-Ixcís.html"><span id="song-title">Hacia Ti</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">105</span><a href="./songs/Hágase-Migueli.html"><span id="song-title">Hágase</span> <span id="author">Migueli</span></a></li>
+<li class="visible-list-item"><span id="list-number">101</span><a href="./songs/Gracias,_Señor,_me_siento_perdonado-Ixcís.html"><span id="song-title">Gracias, Señor, me siento perdonado</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">102</span><a href="./songs/Hacen_falta,_sí-Brotes_de_Olivo.html"><span id="song-title">Hacen falta, sí</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">103</span><a href="./songs/Hacia_Ti-Ixcís.html"><span id="song-title">Hacia Ti</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">104</span><a href="./songs/Hágase-Migueli.html"><span id="song-title">Hágase</span> <span id="author">Migueli</span></a></li>
+<li class="visible-list-item"><span id="list-number">105</span><a href="./songs/Ha_nacido_el_Salvador.html"><span id="song-title">Ha nacido el Salvador</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">106</span><a href="./songs/Hasta_en_el_viento-Sonido_Joven.html"><span id="song-title">Hasta en el viento</span> <span id="author">Sonido Joven</span></a></li>
 <li class="visible-list-item"><span id="list-number">107</span><a href="./songs/Hay_caminos_por_andar-Brotes_de_Olivo.html"><span id="song-title">Hay caminos por andar</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">108</span><a href="./songs/Haz_de_mí,_Señor,_instrumento_de_tu_paz.html"><span id="song-title">Haz de mí, Señor, instrumento de tu paz</span> <span id="author"></span></a></li>
@@ -175,26 +175,26 @@
 <li class="visible-list-item"><span id="list-number">163</span><a href="./songs/Nada_nuevo_tras_de_Ti-Nico_Montero.html"><span id="song-title">Nada nuevo tras de Ti</span> <span id="author">Nico Montero</span></a></li>
 <li class="visible-list-item"><span id="list-number">164</span><a href="./songs/Nana.html"><span id="song-title">Nana</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">165</span><a href="./songs/No_amarrar,_si_pudrir-Brotes_de_Olivo.html"><span id="song-title">No amarrar, si pudrir</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">166</span><a href="./songs/No_dudaría-Antonio_Flores.html"><span id="song-title">No dudaría</span> <span id="author">Antonio Flores</span></a></li>
-<li class="visible-list-item"><span id="list-number">167</span><a href="./songs/No_hables_de_Dios.html"><span id="song-title">No hables de Dios</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">168</span><a href="./songs/No_hay_sitio.html"><span id="song-title">No hay sitio</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">169</span><a href="./songs/No_lleves_cuenta_del_mal-Nico.html"><span id="song-title">No lleves cuenta del mal</span> <span id="author">Nico</span></a></li>
-<li class="visible-list-item"><span id="list-number">170</span><a href="./songs/No_os_preocupéis.html"><span id="song-title">No os preocupéis</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">171</span><a href="./songs/No_puedo_más.html"><span id="song-title">No puedo más</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">172</span><a href="./songs/No_te_pude_ver-Brotes_de_Olivo.html"><span id="song-title">No te pude ver</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">173</span><a href="./songs/No_te_vayas_nunca.html"><span id="song-title">No te vayas nunca</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">174</span><a href="./songs/No_temas-Jaime_Olguín.html"><span id="song-title">No temas</span> <span id="author">Jaime Olguín</span></a></li>
-<li class="visible-list-item"><span id="list-number">175</span><a href="./songs/No_tengas_miedo-Ain_Karem.html"><span id="song-title">No tengas miedo</span> <span id="author">Ain Karem</span></a></li>
-<li class="visible-list-item"><span id="list-number">176</span><a href="./songs/Noche_de_Dios.html"><span id="song-title">Noche de Dios</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">166</span><a href="./songs/Noche_de_Dios.html"><span id="song-title">Noche de Dios</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">167</span><a href="./songs/No_dudaría-Antonio_Flores.html"><span id="song-title">No dudaría</span> <span id="author">Antonio Flores</span></a></li>
+<li class="visible-list-item"><span id="list-number">168</span><a href="./songs/No_hables_de_Dios.html"><span id="song-title">No hables de Dios</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">169</span><a href="./songs/No_hay_sitio.html"><span id="song-title">No hay sitio</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">170</span><a href="./songs/No_lleves_cuenta_del_mal-Nico.html"><span id="song-title">No lleves cuenta del mal</span> <span id="author">Nico</span></a></li>
+<li class="visible-list-item"><span id="list-number">171</span><a href="./songs/No_os_preocupéis.html"><span id="song-title">No os preocupéis</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">172</span><a href="./songs/No_puedo_más.html"><span id="song-title">No puedo más</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">173</span><a href="./songs/No_temas-Jaime_Olguín.html"><span id="song-title">No temas</span> <span id="author">Jaime Olguín</span></a></li>
+<li class="visible-list-item"><span id="list-number">174</span><a href="./songs/No_tengas_miedo-Ain_Karem.html"><span id="song-title">No tengas miedo</span> <span id="author">Ain Karem</span></a></li>
+<li class="visible-list-item"><span id="list-number">175</span><a href="./songs/No_te_pude_ver-Brotes_de_Olivo.html"><span id="song-title">No te pude ver</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">176</span><a href="./songs/No_te_vayas_nunca.html"><span id="song-title">No te vayas nunca</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">177</span><a href="./songs/Ofrenda_de_amor-Jesús_Adrián_Romero.html"><span id="song-title">Ofrenda de amor</span> <span id="author">Jesús Adrián Romero</span></a></li>
-<li class="visible-list-item"><span id="list-number">178</span><a href="./songs/Padre_Nuestro_de_la_Vida-Brotes_de_Olivo.html"><span id="song-title">Padre Nuestro de la Vida</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">179</span><a href="./songs/Padre_Nuestro-ABBA.html"><span id="song-title">Padre Nuestro</span> <span id="author">ABBA</span></a></li>
-<li class="visible-list-item"><span id="list-number">180</span><a href="./songs/Padre_Nuestro-Brotes_de_Olivo.html"><span id="song-title">Padre Nuestro</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">178</span><a href="./songs/Padre_Nuestro-ABBA.html"><span id="song-title">Padre Nuestro</span> <span id="author">ABBA</span></a></li>
+<li class="visible-list-item"><span id="list-number">179</span><a href="./songs/Padre_Nuestro-Brotes_de_Olivo.html"><span id="song-title">Padre Nuestro</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">180</span><a href="./songs/Padre_Nuestro_de_la_Vida-Brotes_de_Olivo.html"><span id="song-title">Padre Nuestro de la Vida</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">181</span><a href="./songs/Padre_Nuestro-Gallego_marinero.html"><span id="song-title">Padre Nuestro</span> <span id="author">Gallego marinero</span></a></li>
 <li class="visible-list-item"><span id="list-number">182</span><a href="./songs/Padre_Nuestro-Grupo_San_Francisco.html"><span id="song-title">Padre Nuestro</span> <span id="author">Grupo San Francisco</span></a></li>
 <li class="visible-list-item"><span id="list-number">183</span><a href="./songs/Padre_Nuestro-Simon_y_Garfunkel.html"><span id="song-title">Padre Nuestro</span> <span id="author">Simon y Garfunkel</span></a></li>
-<li class="visible-list-item"><span id="list-number">184</span><a href="./songs/Padre_y_Madre-Brotes_de_Olivo.html"><span id="song-title">Padre y Madre</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">185</span><a href="./songs/Padre-Sonido_Joven.html"><span id="song-title">Padre</span> <span id="author">Sonido Joven</span></a></li>
+<li class="visible-list-item"><span id="list-number">184</span><a href="./songs/Padre-Sonido_Joven.html"><span id="song-title">Padre</span> <span id="author">Sonido Joven</span></a></li>
+<li class="visible-list-item"><span id="list-number">185</span><a href="./songs/Padre_y_Madre-Brotes_de_Olivo.html"><span id="song-title">Padre y Madre</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">186</span><a href="./songs/Paz,_Señor.html"><span id="song-title">Paz, Señor</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">187</span><a href="./songs/Pedid_y_se_os_dará-Ruah.html"><span id="song-title">Pedid y se os dará</span> <span id="author">Ruah</span></a></li>
 <li class="visible-list-item"><span id="list-number">188</span><a href="./songs/Pequeño_y_pobre-Brotes_de_Olivo.html"><span id="song-title">Pequeño y pobre</span> <span id="author">Brotes de Olivo</span></a></li>
@@ -204,15 +204,15 @@
 <li class="visible-list-item"><span id="list-number">192</span><a href="./songs/Pon_tu_mano-Mc_Lellan.html"><span id="song-title">Pon tu mano</span> <span id="author">Mc Lellan</span></a></li>
 <li class="visible-list-item"><span id="list-number">193</span><a href="./songs/Por_este_pan.html"><span id="song-title">Por este pan</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">194</span><a href="./songs/Preferencias-Ciento_Ochenta_Grados.html"><span id="song-title">Preferencias</span> <span id="author">Ciento Ochenta Grados</span></a></li>
-<li class="visible-list-item"><span id="list-number">195</span><a href="./songs/Pregón_Pascual-Kairoi.html"><span id="song-title">Pregón Pascual</span> <span id="author">Kairoi</span></a></li>
-<li class="visible-list-item"><span id="list-number">196</span><a href="./songs/Pregono_tu_Nombre-Jerez.html"><span id="song-title">Pregono tu Nombre</span> <span id="author">Jerez</span></a></li>
+<li class="visible-list-item"><span id="list-number">195</span><a href="./songs/Pregono_tu_Nombre-Jerez.html"><span id="song-title">Pregono tu Nombre</span> <span id="author">Jerez</span></a></li>
+<li class="visible-list-item"><span id="list-number">196</span><a href="./songs/Pregón_Pascual-Kairoi.html"><span id="song-title">Pregón Pascual</span> <span id="author">Kairoi</span></a></li>
 <li class="visible-list-item"><span id="list-number">197</span><a href="./songs/Preparad_el_camino-Godspell_The_musical.html"><span id="song-title">Preparad el camino</span> <span id="author">Godspell The musical</span></a></li>
 <li class="visible-list-item"><span id="list-number">198</span><a href="./songs/Punta_de_Lanza-Brotes_de_Olivo.html"><span id="song-title">Punta de Lanza</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">199</span><a href="./songs/Qué_más_quieres-Brotes_de_Olivo.html"><span id="song-title">Qué más quieres</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">200</span><a href="./songs/Quédate-Fray_Nacho.html"><span id="song-title">Quédate</span> <span id="author">Fray Nacho</span></a></li>
+<li class="visible-list-item"><span id="list-number">199</span><a href="./songs/Quédate-Fray_Nacho.html"><span id="song-title">Quédate</span> <span id="author">Fray Nacho</span></a></li>
+<li class="visible-list-item"><span id="list-number">200</span><a href="./songs/Qué_más_quieres-Brotes_de_Olivo.html"><span id="song-title">Qué más quieres</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">201</span><a href="./songs/Quererse-Ixcís.html"><span id="song-title">Quererse</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">202</span><a href="./songs/Quién_puede_amar-Brotes_de_Olivo.html"><span id="song-title">Quién puede amar</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">203</span><a href="./songs/Quién-Luis_Guitarra.html"><span id="song-title">Quién</span> <span id="author">Luis Guitarra</span></a></li>
+<li class="visible-list-item"><span id="list-number">202</span><a href="./songs/Quién-Luis_Guitarra.html"><span id="song-title">Quién</span> <span id="author">Luis Guitarra</span></a></li>
+<li class="visible-list-item"><span id="list-number">203</span><a href="./songs/Quién_puede_amar-Brotes_de_Olivo.html"><span id="song-title">Quién puede amar</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">204</span><a href="./songs/Quiero_decir_que_sí-Luis_Alfredo.html"><span id="song-title">Quiero decir que sí</span> <span id="author">Luis Alfredo</span></a></li>
 <li class="visible-list-item"><span id="list-number">205</span><a href="./songs/Quiero_ser-Brotes_de_Olivo.html"><span id="song-title">Quiero ser</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">206</span><a href="./songs/Regalada-Ixcís.html"><span id="song-title">Regalada</span> <span id="author">Ixcís</span></a></li>
@@ -225,27 +225,27 @@
 <li class="visible-list-item"><span id="list-number">213</span><a href="./songs/Sal_y_Luz-Brotes_de_Olivo.html"><span id="song-title">Sal y Luz</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">214</span><a href="./songs/Santa_María_del_Camino-Popular.html"><span id="song-title">Santa María del Camino</span> <span id="author">Popular</span></a></li>
 <li class="visible-list-item"><span id="list-number">215</span><a href="./songs/Santo,_Bendito_el_que_viene-Nico.html"><span id="song-title">Santo, Bendito el que viene</span> <span id="author">Nico</span></a></li>
-<li class="visible-list-item"><span id="list-number">216</span><a href="./songs/Santo_-Manchego.html"><span id="song-title">Santo </span> <span id="author">Manchego</span></a></li>
-<li class="visible-list-item"><span id="list-number">217</span><a href="./songs/Santo-Carismático.html"><span id="song-title">Santo</span> <span id="author">Carismático</span></a></li>
-<li class="visible-list-item"><span id="list-number">218</span><a href="./songs/Santo-Estepa.html"><span id="song-title">Santo</span> <span id="author">Estepa</span></a></li>
+<li class="visible-list-item"><span id="list-number">216</span><a href="./songs/Santo-Carismático.html"><span id="song-title">Santo</span> <span id="author">Carismático</span></a></li>
+<li class="visible-list-item"><span id="list-number">217</span><a href="./songs/Santo-Estepa.html"><span id="song-title">Santo</span> <span id="author">Estepa</span></a></li>
+<li class="visible-list-item"><span id="list-number">218</span><a href="./songs/Santo_-Manchego.html"><span id="song-title">Santo </span> <span id="author">Manchego</span></a></li>
 <li class="visible-list-item"><span id="list-number">219</span><a href="./songs/Santo-Mocedades.html"><span id="song-title">Santo</span> <span id="author">Mocedades</span></a></li>
 <li class="visible-list-item"><span id="list-number">220</span><a href="./songs/Santo-Peruano.html"><span id="song-title">Santo</span> <span id="author">Peruano</span></a></li>
 <li class="visible-list-item"><span id="list-number">221</span><a href="./songs/Santo-The_Beetles.html"><span id="song-title">Santo</span> <span id="author">The Beetles</span></a></li>
 <li class="visible-list-item"><span id="list-number">222</span><a href="./songs/Santo-Zaireño.html"><span id="song-title">Santo</span> <span id="author">Zaireño</span></a></li>
 <li class="visible-list-item"><span id="list-number">223</span><a href="./songs/Saulo-Nico.html"><span id="song-title">Saulo</span> <span id="author">Nico</span></a></li>
-<li class="visible-list-item"><span id="list-number">224</span><a href="./songs/Sé_fiel_a_la_verdad-Brotes_de_Olivo.html"><span id="song-title">Sé fiel a la verdad</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">225</span><a href="./songs/Sé_que_voy_contigo-Brotes_de_Olivo.html"><span id="song-title">Sé que voy contigo</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">226</span><a href="./songs/Sea_nuestra_vida_una_canción-Brotes_de_Olivo.html"><span id="song-title">Sea nuestra vida una canción</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">227</span><a href="./songs/Sea-Brotes_de_Olivo.html"><span id="song-title">Sea</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">228</span><a href="./songs/Semillas_de_Comunidad-Alberto_y_Emilia.html"><span id="song-title">Semillas de Comunidad</span> <span id="author">Alberto y Emilia</span></a></li>
-<li class="visible-list-item"><span id="list-number">229</span><a href="./songs/Señor_Dios_Nuestro-Popular,_Salmo_8.html"><span id="song-title">Señor Dios Nuestro</span> <span id="author">Popular, Salmo 8</span></a></li>
-<li class="visible-list-item"><span id="list-number">230</span><a href="./songs/Señor,_envíanos_tu_Espíritu-Brotes_de_Olivo.html"><span id="song-title">Señor, envíanos tu Espíritu</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">231</span><a href="./songs/Señor,_hazme_instrumento_de_tu_paz-Franciscano.html"><span id="song-title">Señor, hazme instrumento de tu paz</span> <span id="author">Franciscano</span></a></li>
-<li class="visible-list-item"><span id="list-number">232</span><a href="./songs/Señor_ten_piedad-Jerez.html"><span id="song-title">Señor ten piedad</span> <span id="author">Jerez</span></a></li>
+<li class="visible-list-item"><span id="list-number">224</span><a href="./songs/Sea-Brotes_de_Olivo.html"><span id="song-title">Sea</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">225</span><a href="./songs/Sea_nuestra_vida_una_canción-Brotes_de_Olivo.html"><span id="song-title">Sea nuestra vida una canción</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">226</span><a href="./songs/Sé_fiel_a_la_verdad-Brotes_de_Olivo.html"><span id="song-title">Sé fiel a la verdad</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">227</span><a href="./songs/Semillas_de_Comunidad-Alberto_y_Emilia.html"><span id="song-title">Semillas de Comunidad</span> <span id="author">Alberto y Emilia</span></a></li>
+<li class="visible-list-item"><span id="list-number">228</span><a href="./songs/Señor_Dios_Nuestro-Popular,_Salmo_8.html"><span id="song-title">Señor Dios Nuestro</span> <span id="author">Popular, Salmo 8</span></a></li>
+<li class="visible-list-item"><span id="list-number">229</span><a href="./songs/Señor,_envíanos_tu_Espíritu-Brotes_de_Olivo.html"><span id="song-title">Señor, envíanos tu Espíritu</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">230</span><a href="./songs/Señor,_hazme_instrumento_de_tu_paz-Franciscano.html"><span id="song-title">Señor, hazme instrumento de tu paz</span> <span id="author">Franciscano</span></a></li>
+<li class="visible-list-item"><span id="list-number">231</span><a href="./songs/Señor_ten_piedad-Jerez.html"><span id="song-title">Señor ten piedad</span> <span id="author">Jerez</span></a></li>
+<li class="visible-list-item"><span id="list-number">232</span><a href="./songs/Sé_que_voy_contigo-Brotes_de_Olivo.html"><span id="song-title">Sé que voy contigo</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">233</span><a href="./songs/Ser_con_la_vida-Brotes_de_Olivo.html"><span id="song-title">Ser con la vida</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">234</span><a href="./songs/Sí,_estás_aquí-Emaús.html"><span id="song-title">Sí, estás aquí</span> <span id="author">Emaús</span></a></li>
-<li class="visible-list-item"><span id="list-number">235</span><a href="./songs/Si_no_muero_por_Ti-Almudena.html"><span id="song-title">Si no muero por Ti</span> <span id="author">Almudena</span></a></li>
-<li class="visible-list-item"><span id="list-number">236</span><a href="./songs/Siempre_es_Navidad-Popular.html"><span id="song-title">Siempre es Navidad</span> <span id="author">Popular</span></a></li>
+<li class="visible-list-item"><span id="list-number">234</span><a href="./songs/Siempre_es_Navidad-Popular.html"><span id="song-title">Siempre es Navidad</span> <span id="author">Popular</span></a></li>
+<li class="visible-list-item"><span id="list-number">235</span><a href="./songs/Sí,_estás_aquí-Emaús.html"><span id="song-title">Sí, estás aquí</span> <span id="author">Emaús</span></a></li>
+<li class="visible-list-item"><span id="list-number">236</span><a href="./songs/Si_no_muero_por_Ti-Almudena.html"><span id="song-title">Si no muero por Ti</span> <span id="author">Almudena</span></a></li>
 <li class="visible-list-item"><span id="list-number">237</span><a href="./songs/Solo_nacerá-Almudena.html"><span id="song-title">Solo nacerá</span> <span id="author">Almudena</span></a></li>
 <li class="visible-list-item"><span id="list-number">238</span><a href="./songs/Solo_quiero_decir_que_te_quiero-La_voz_del_desierto.html"><span id="song-title">Solo quiero decir que te quiero</span> <span id="author">La voz del desierto</span></a></li>
 <li class="visible-list-item"><span id="list-number">239</span><a href="./songs/Solo_te_pido.html"><span id="song-title">Solo te pido</span> <span id="author"></span></a></li>
@@ -254,24 +254,24 @@
 <li class="visible-list-item"><span id="list-number">242</span><a href="./songs/Somos_un_pueblo_que_camina.html"><span id="song-title">Somos un pueblo que camina</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">243</span><a href="./songs/Soy_yo-Almudena.html"><span id="song-title">Soy yo</span> <span id="author">Almudena</span></a></li>
 <li class="visible-list-item"><span id="list-number">244</span><a href="./songs/Suenan_voces_de_paz.html"><span id="song-title">Suenan voces de paz</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">245</span><a href="./songs/Sueño_una_Iglesia-Ixcís.html"><span id="song-title">Sueño una Iglesia</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">246</span><a href="./songs/Sueños_de_la_tierra-Brotes_de_Olivo.html"><span id="song-title">Sueños de la tierra</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">245</span><a href="./songs/Sueños_de_la_tierra-Brotes_de_Olivo.html"><span id="song-title">Sueños de la tierra</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">246</span><a href="./songs/Sueño_una_Iglesia-Ixcís.html"><span id="song-title">Sueño una Iglesia</span> <span id="author">Ixcís</span></a></li>
 <li class="visible-list-item"><span id="list-number">247</span><a href="./songs/Tan_cerca_de_mí.html"><span id="song-title">Tan cerca de mí</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">248</span><a href="./songs/Tan_lejos_y_tan_cerca-Óscar_Gallardo_y_Nico_Hernández.html"><span id="song-title">Tan lejos y tan cerca</span> <span id="author">Óscar Gallardo y Nico Hernández</span></a></li>
-<li class="visible-list-item"><span id="list-number">249</span><a href="./songs/Te_ofreceré_y_alabaré-Jerez.html"><span id="song-title">Te ofreceré y alabaré</span> <span id="author">Jerez</span></a></li>
-<li class="visible-list-item"><span id="list-number">250</span><a href="./songs/Te_presentamos_el_vino_y_el_pan.html"><span id="song-title">Te presentamos el vino y el pan</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">251</span><a href="./songs/Tentaciones-Brotes_de_Olivo.html"><span id="song-title">Tentaciones</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">249</span><a href="./songs/Tentaciones-Brotes_de_Olivo.html"><span id="song-title">Tentaciones</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">250</span><a href="./songs/Te_ofreceré_y_alabaré-Jerez.html"><span id="song-title">Te ofreceré y alabaré</span> <span id="author">Jerez</span></a></li>
+<li class="visible-list-item"><span id="list-number">251</span><a href="./songs/Te_presentamos_el_vino_y_el_pan.html"><span id="song-title">Te presentamos el vino y el pan</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">252</span><a href="./songs/Tiempo-Ciento_Ochenta_Grados.html"><span id="song-title">Tiempo</span> <span id="author">Ciento Ochenta Grados</span></a></li>
 <li class="visible-list-item"><span id="list-number">253</span><a href="./songs/Todo_lo_esperamos_de_Ti-Brotes_de_Olivo.html"><span id="song-title">Todo lo esperamos de Ti</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">254</span><a href="./songs/Todo_va_a_ir_bien-Luis_Guitarra.html"><span id="song-title">Todo va a ir bien</span> <span id="author">Luis Guitarra</span></a></li>
-<li class="visible-list-item"><span id="list-number">255</span><a href="./songs/Todos_juntos-Brotes_de_Olivo.html"><span id="song-title">Todos juntos</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">256</span><a href="./songs/Todos_somos_un_cachito_de_Dios-Brotes_de_Olivo.html"><span id="song-title">Todos somos un cachito de Dios</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">254</span><a href="./songs/Todos_juntos-Brotes_de_Olivo.html"><span id="song-title">Todos juntos</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">255</span><a href="./songs/Todos_somos_un_cachito_de_Dios-Brotes_de_Olivo.html"><span id="song-title">Todos somos un cachito de Dios</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">256</span><a href="./songs/Todo_va_a_ir_bien-Luis_Guitarra.html"><span id="song-title">Todo va a ir bien</span> <span id="author">Luis Guitarra</span></a></li>
 <li class="visible-list-item"><span id="list-number">257</span><a href="./songs/Tú,_mi_raíz-Ixcís.html"><span id="song-title">Tú, mi raíz</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">258</span><a href="./songs/Un_nuevo_sitio_disponed.html"><span id="song-title">Un nuevo sitio disponed</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">259</span><a href="./songs/Un_poco_de_fe-Ixcís.html"><span id="song-title">Un poco de fe</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">260</span><a href="./songs/Un_pueblo_que_camina.html"><span id="song-title">Un pueblo que camina</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">261</span><a href="./songs/Una_espiga.html"><span id="song-title">Una espiga</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">262</span><a href="./songs/Una_lámpara_encendida-Alberto_y_Emilia.html"><span id="song-title">Una lámpara encendida</span> <span id="author">Alberto y Emilia</span></a></li>
+<li class="visible-list-item"><span id="list-number">258</span><a href="./songs/Una_espiga.html"><span id="song-title">Una espiga</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">259</span><a href="./songs/Una_lámpara_encendida-Alberto_y_Emilia.html"><span id="song-title">Una lámpara encendida</span> <span id="author">Alberto y Emilia</span></a></li>
+<li class="visible-list-item"><span id="list-number">260</span><a href="./songs/Un_nuevo_sitio_disponed.html"><span id="song-title">Un nuevo sitio disponed</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">261</span><a href="./songs/Un_poco_de_fe-Ixcís.html"><span id="song-title">Un poco de fe</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">262</span><a href="./songs/Un_pueblo_que_camina.html"><span id="song-title">Un pueblo que camina</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">263</span><a href="./songs/Va_a_morir_un_hombre-Brotes_de_Olivo.html"><span id="song-title">Va a morir un hombre</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">264</span><a href="./songs/Vale_la_pena_seguir-Brotes_de_Olivo.html"><span id="song-title">Vale la pena seguir</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">265</span><a href="./songs/Ven,_Padre-Brotes_de_Olivo.html"><span id="song-title">Ven, Padre</span> <span id="author">Brotes de Olivo</span></a></li>
@@ -282,19 +282,19 @@
 <li class="visible-list-item"><span id="list-number">270</span><a href="./songs/Volar_con_alas_blancas-Alberto_y_Emilia.html"><span id="song-title">Volar con alas blancas</span> <span id="author">Alberto y Emilia</span></a></li>
 <li class="visible-list-item"><span id="list-number">271</span><a href="./songs/Volverá-Alberto_y_Emilia.html"><span id="song-title">Volverá</span> <span id="author">Alberto y Emilia</span></a></li>
 <li class="visible-list-item"><span id="list-number">272</span><a href="./songs/Vosotros_seréis_mi_Pueblo-Brotes_de_Olivo.html"><span id="song-title">Vosotros seréis mi Pueblo</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">273</span><a href="./songs/Y_yo_que_tengo_voz-Bata.html"><span id="song-title">Y yo que tengo voz</span> <span id="author">Bata</span></a></li>
-<li class="visible-list-item"><span id="list-number">274</span><a href="./songs/Yo_celebraré.html"><span id="song-title">Yo celebraré</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">273</span><a href="./songs/Yo_celebraré.html"><span id="song-title">Yo celebraré</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">274</span><a href="./songs/Y_yo_que_tengo_voz-Bata.html"><span id="song-title">Y yo que tengo voz</span> <span id="author">Bata</span></a></li>
 </ol></div>
 <div id="Oración" class="seccion-indice">
 <h2 id="Oración">Oración</h2>
 <ol>
-<li class="visible-list-item"><span id="list-number">1</span><a href="./songs/A_la_paz_por_el_perdón-Brotes_de_Olivo.html"><span id="song-title">A la paz por el perdón</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">2</span><a href="./songs/Abrid_de_par_en_par.html"><span id="song-title">Abrid de par en par</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">3</span><a href="./songs/Ad_te_Jesus_Christe-Taizé.html"><span id="song-title">Ad te Jesus Christe</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">4</span><a href="./songs/Adoramus_te,_Christe-Taizé.html"><span id="song-title">Adoramus te, Christe</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">5</span><a href="./songs/Adoramus_te_Jesu_Christe-Taizé.html"><span id="song-title">Adoramus te Jesu Christe</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">6</span><a href="./songs/Adoramus_te-Taizé.html"><span id="song-title">Adoramus te</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">7</span><a href="./songs/Alabad_a_Dios,_wyslawiajcie_pana-Taizé.html"><span id="song-title">Alabad a Dios, wyslawiajcie pana</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">1</span><a href="./songs/Abrid_de_par_en_par.html"><span id="song-title">Abrid de par en par</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">2</span><a href="./songs/Adoramus_te,_Christe-Taizé.html"><span id="song-title">Adoramus te, Christe</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">3</span><a href="./songs/Adoramus_te_Jesu_Christe-Taizé.html"><span id="song-title">Adoramus te Jesu Christe</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">4</span><a href="./songs/Adoramus_te-Taizé.html"><span id="song-title">Adoramus te</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">5</span><a href="./songs/Ad_te_Jesus_Christe-Taizé.html"><span id="song-title">Ad te Jesus Christe</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">6</span><a href="./songs/Alabad_a_Dios,_wyslawiajcie_pana-Taizé.html"><span id="song-title">Alabad a Dios, wyslawiajcie pana</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">7</span><a href="./songs/A_la_paz_por_el_perdón-Brotes_de_Olivo.html"><span id="song-title">A la paz por el perdón</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">8</span><a href="./songs/Ama_y_haz_lo_que_quieras-Ixcís.html"><span id="song-title">Ama y haz lo que quieras</span> <span id="author">Ixcís</span></a></li>
 <li class="visible-list-item"><span id="list-number">9</span><a href="./songs/Beati_voi_poveri-Taizé.html"><span id="song-title">Beati voi poveri</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">10</span><a href="./songs/Bendecid_al_Señor-Taizé.html"><span id="song-title">Bendecid al Señor</span> <span id="author">Taizé</span></a></li>
@@ -313,16 +313,16 @@
 <li class="visible-list-item"><span id="list-number">23</span><a href="./songs/Contemplaré_(wait_for_the_Lord)-Taizé.html"><span id="song-title">Contemplaré (wait for the Lord)</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">24</span><a href="./songs/Cristo_Jesús_(Jésus_le_Christ)-Taizé.html"><span id="song-title">Cristo Jesús (Jésus le Christ)</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">25</span><a href="./songs/Crucem_tuam-Taizé.html"><span id="song-title">Crucem tuam</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">26</span><a href="./songs/Da_pacem_cordium-Taizé.html"><span id="song-title">Da pacem cordium</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">27</span><a href="./songs/Dame_un_corazón_nuevo-Brotes_de_Olivo.html"><span id="song-title">Dame un corazón nuevo</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">28</span><a href="./songs/Dame_un_guía-Brotes_de_Olivo.html"><span id="song-title">Dame un guía</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">29</span><a href="./songs/Danos_la_paz-Grupo_San_Francisco.html"><span id="song-title">Danos la paz</span> <span id="author">Grupo San Francisco</span></a></li>
-<li class="visible-list-item"><span id="list-number">30</span><a href="./songs/De_noche_iremos-Taizé.html"><span id="song-title">De noche iremos</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">26</span><a href="./songs/Dame_un_corazón_nuevo-Brotes_de_Olivo.html"><span id="song-title">Dame un corazón nuevo</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">27</span><a href="./songs/Dame_un_guía-Brotes_de_Olivo.html"><span id="song-title">Dame un guía</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">28</span><a href="./songs/Danos_la_paz-Grupo_San_Francisco.html"><span id="song-title">Danos la paz</span> <span id="author">Grupo San Francisco</span></a></li>
+<li class="visible-list-item"><span id="list-number">29</span><a href="./songs/Da_pacem_cordium-Taizé.html"><span id="song-title">Da pacem cordium</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">30</span><a href="./songs/Dejarme_hacer-Ixcís.html"><span id="song-title">Dejarme hacer</span> <span id="author">Ixcís</span></a></li>
 <li class="visible-list-item"><span id="list-number">31</span><a href="./songs/Deja_tus_redes-Ixcís.html"><span id="song-title">Deja tus redes</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">32</span><a href="./songs/Dejarme_hacer-Ixcís.html"><span id="song-title">Dejarme hacer</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">32</span><a href="./songs/De_noche_iremos-Taizé.html"><span id="song-title">De noche iremos</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">33</span><a href="./songs/Despiértame-Ixcís.html"><span id="song-title">Despiértame</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">34</span><a href="./songs/Dios_es_Ternura-Taizé.html"><span id="song-title">Dios es Ternura</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">35</span><a href="./songs/Dios_está_con_los_humildes.html"><span id="song-title">Dios está con los humildes</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">34</span><a href="./songs/Dios_está_con_los_humildes.html"><span id="song-title">Dios está con los humildes</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">35</span><a href="./songs/Dios_es_Ternura-Taizé.html"><span id="song-title">Dios es Ternura</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">36</span><a href="./songs/Diste_la_vida-Brotes_de_Olivo.html"><span id="song-title">Diste la vida</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">37</span><a href="./songs/Domine_Deus-Taizé.html"><span id="song-title">Domine Deus</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">38</span><a href="./songs/Dona_la_pace_Signore-Taizé.html"><span id="song-title">Dona la pace Signore</span> <span id="author">Taizé</span></a></li>
@@ -406,16 +406,16 @@
 <li class="visible-list-item"><span id="list-number">116</span><a href="./songs/Señor_escúchanos-Popular.html"><span id="song-title">Señor escúchanos</span> <span id="author">Popular</span></a></li>
 <li class="visible-list-item"><span id="list-number">117</span><a href="./songs/Señor,_que_florezca_tu_justicia-Taizé.html"><span id="song-title">Señor, que florezca tu justicia</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">118</span><a href="./songs/Shema_Israel-Popular_Judía.html"><span id="song-title">Shema Israel</span> <span id="author">Popular Judía</span></a></li>
-<li class="visible-list-item"><span id="list-number">119</span><a href="./songs/Si_no_tengo_amor-Brotes_de_Olivo.html"><span id="song-title">Si no tengo amor</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">120</span><a href="./songs/Sigue_habiendo-Ixcís.html"><span id="song-title">Sigue habiendo</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">119</span><a href="./songs/Sigue_habiendo-Ixcís.html"><span id="song-title">Sigue habiendo</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">120</span><a href="./songs/Si_no_tengo_amor-Brotes_de_Olivo.html"><span id="song-title">Si no tengo amor</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">121</span><a href="./songs/Sin_tu_misericordia.html"><span id="song-title">Sin tu misericordia</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">122</span><a href="./songs/Sois_la_sal-Luis_Guitarra.html"><span id="song-title">Sois la sal</span> <span id="author">Luis Guitarra</span></a></li>
 <li class="visible-list-item"><span id="list-number">123</span><a href="./songs/Solo_con_tu_amor-Grupo_San_Francisco.html"><span id="song-title">Solo con tu amor</span> <span id="author">Grupo San Francisco</span></a></li>
 <li class="visible-list-item"><span id="list-number">124</span><a href="./songs/Surrexit_Christus-Taizé.html"><span id="song-title">Surrexit Christus</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">125</span><a href="./songs/Surrexit_Dominus_vere-Taizé.html"><span id="song-title">Surrexit Dominus vere</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">126</span><a href="./songs/Te_adoramos.html"><span id="song-title">Te adoramos</span> <span id="author"></span></a></li>
-<li class="visible-list-item"><span id="list-number">127</span><a href="./songs/Te_seguiré-Ixcís.html"><span id="song-title">Te seguiré</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">128</span><a href="./songs/Tengo_fe-Nico_Montero.html"><span id="song-title">Tengo fe</span> <span id="author">Nico Montero</span></a></li>
+<li class="visible-list-item"><span id="list-number">127</span><a href="./songs/Tengo_fe-Nico_Montero.html"><span id="song-title">Tengo fe</span> <span id="author">Nico Montero</span></a></li>
+<li class="visible-list-item"><span id="list-number">128</span><a href="./songs/Te_seguiré-Ixcís.html"><span id="song-title">Te seguiré</span> <span id="author">Ixcís</span></a></li>
 <li class="visible-list-item"><span id="list-number">129</span><a href="./songs/Todo_está_en_tu_adentro-Brotes_de_Olivo.html"><span id="song-title">Todo está en tu adentro</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">130</span><a href="./songs/Transforma_mi_mente-Brotes_de_Olivo.html"><span id="song-title">Transforma mi mente</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">131</span><a href="./songs/Tú_eres_mi_fuerza-Ixcís.html"><span id="song-title">Tú eres mi fuerza</span> <span id="author">Ixcís</span></a></li>
@@ -425,34 +425,35 @@
 <li class="visible-list-item"><span id="list-number">135</span><a href="./songs/Tú_nos_amaste_(Toi,_tu_nous_aimes)-Taizé.html"><span id="song-title">Tú nos amaste (Toi, tu nous aimes)</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">136</span><a href="./songs/Tu_ternura-Ixcís.html"><span id="song-title">Tu ternura</span> <span id="author">Ixcís</span></a></li>
 <li class="visible-list-item"><span id="list-number">137</span><a href="./songs/Ubi_caritas-Taizé.html"><span id="song-title">Ubi caritas</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">138</span><a href="./songs/Un_solo_corazón-Ixcís.html"><span id="song-title">Un solo corazón</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">139</span><a href="./songs/Una_vez_más-Ixcís.html"><span id="song-title">Una vez más</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">140</span><a href="./songs/Uno_en_el_amor-Brotes_de_Olivo.html"><span id="song-title">Uno en el amor</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">138</span><a href="./songs/Una_vez_más-Ixcís.html"><span id="song-title">Una vez más</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">139</span><a href="./songs/Uno_en_el_amor-Brotes_de_Olivo.html"><span id="song-title">Uno en el amor</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">140</span><a href="./songs/Un_solo_corazón-Ixcís.html"><span id="song-title">Un solo corazón</span> <span id="author">Ixcís</span></a></li>
 <li class="visible-list-item"><span id="list-number">141</span><a href="./songs/Utufuile.html"><span id="song-title">Utufuile</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">142</span><a href="./songs/Vamos_por_el_mundo.html"><span id="song-title">Vamos por el mundo</span> <span id="author"></span></a></li>
 <li class="visible-list-item"><span id="list-number">143</span><a href="./songs/Velaré_ante_Ti-Taizé.html"><span id="song-title">Velaré ante Ti</span> <span id="author">Taizé</span></a></li>
 <li class="visible-list-item"><span id="list-number">144</span><a href="./songs/Velaré_(Bleibet_hier)-Taizé.html"><span id="song-title">Velaré (Bleibet hier)</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">145</span><a href="./songs/Ven_espíritu_de_Dios_(Tui_amoris)-Taizé.html"><span id="song-title">Ven espíritu de Dios (Tui amoris)</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">146</span><a href="./songs/Ven,_Espíritu_de_Dios-Ixcís.html"><span id="song-title">Ven, Espíritu de Dios</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">147</span><a href="./songs/Ven,_seréname-Ixcís.html"><span id="song-title">Ven, seréname</span> <span id="author">Ixcís</span></a></li>
-<li class="visible-list-item"><span id="list-number">148</span><a href="./songs/Ven,_te_llamo_a_ti-Brotes_de_Olivo.html"><span id="song-title">Ven, te llamo a ti</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">149</span><a href="./songs/Vengo_aquí_mi_Señor-Brotes_de_Olivo.html"><span id="song-title">Vengo aquí mi Señor</span> <span id="author">Brotes de Olivo</span></a></li>
-<li class="visible-list-item"><span id="list-number">150</span><a href="./songs/Veni_Creator_Spiritus-Taizé.html"><span id="song-title">Veni Creator Spiritus</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">151</span><a href="./songs/Veni_lumen-Taizé.html"><span id="song-title">Veni lumen</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">152</span><a href="./songs/Veni_Sancte_Spiritus-Taizé.html"><span id="song-title">Veni Sancte Spiritus</span> <span id="author">Taizé</span></a></li>
-<li class="visible-list-item"><span id="list-number">153</span><a href="./songs/Venid_conmigo-Ain_Karem.html"><span id="song-title">Venid conmigo</span> <span id="author">Ain Karem</span></a></li>
+<li class="visible-list-item"><span id="list-number">145</span><a href="./songs/Ven,_Espíritu_de_Dios-Ixcís.html"><span id="song-title">Ven, Espíritu de Dios</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">146</span><a href="./songs/Ven_espíritu_de_Dios_(Tui_amoris)-Taizé.html"><span id="song-title">Ven espíritu de Dios (Tui amoris)</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">147</span><a href="./songs/Vengo_aquí_mi_Señor-Brotes_de_Olivo.html"><span id="song-title">Vengo aquí mi Señor</span> <span id="author">Brotes de Olivo</span></a></li>
+<li class="visible-list-item"><span id="list-number">148</span><a href="./songs/Veni_Creator_Spiritus-Taizé.html"><span id="song-title">Veni Creator Spiritus</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">149</span><a href="./songs/Venid_conmigo-Ain_Karem.html"><span id="song-title">Venid conmigo</span> <span id="author">Ain Karem</span></a></li>
+<li class="visible-list-item"><span id="list-number">150</span><a href="./songs/Veni_lumen-Taizé.html"><span id="song-title">Veni lumen</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">151</span><a href="./songs/Veni_Sancte_Spiritus-Taizé.html"><span id="song-title">Veni Sancte Spiritus</span> <span id="author">Taizé</span></a></li>
+<li class="visible-list-item"><span id="list-number">152</span><a href="./songs/Ven,_seréname-Ixcís.html"><span id="song-title">Ven, seréname</span> <span id="author">Ixcís</span></a></li>
+<li class="visible-list-item"><span id="list-number">153</span><a href="./songs/Ven,_te_llamo_a_ti-Brotes_de_Olivo.html"><span id="song-title">Ven, te llamo a ti</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">154</span><a href="./songs/Vuelvo-Ixcís.html"><span id="song-title">Vuelvo</span> <span id="author">Ixcís</span></a></li>
 <li class="visible-list-item"><span id="list-number">155</span><a href="./songs/Yo_digo_Dios.html"><span id="song-title">Yo digo Dios</span> <span id="author"></span></a></li>
+<li class="visible-list-item"><span id="list-number">156</span><a href="./songs/Yo_en_Ti_y_Tú_en_mí.html"><span id="song-title">Yo en Ti y Tú en mí</span> <span id="author"></span></a></li>
 </ol></div>
 <div id="Dios mío y todas mis cosas" class="seccion-indice">
 <h2 id="Dios mío y todas mis cosas">Dios mío y todas mis cosas</h2>
 <ol>
-<li class="visible-list-item"><span id="list-number">1</span><a href="./songs/A_mi_encuentro-Grupo_San_Francisco.html"><span id="song-title">A mi encuentro</span> <span id="author">Grupo San Francisco</span></a></li>
-<li class="visible-list-item"><span id="list-number">2</span><a href="./songs/Aleja_la_tristeza-Grupo_San_Francisco.html"><span id="song-title">Aleja la tristeza</span> <span id="author">Grupo San Francisco</span></a></li>
+<li class="visible-list-item"><span id="list-number">1</span><a href="./songs/Aleja_la_tristeza-Grupo_San_Francisco.html"><span id="song-title">Aleja la tristeza</span> <span id="author">Grupo San Francisco</span></a></li>
+<li class="visible-list-item"><span id="list-number">2</span><a href="./songs/A_mi_encuentro-Grupo_San_Francisco.html"><span id="song-title">A mi encuentro</span> <span id="author">Grupo San Francisco</span></a></li>
 <li class="visible-list-item"><span id="list-number">3</span><a href="./songs/Danos_la_paz-Grupo_San_Francisco.html"><span id="song-title">Danos la paz</span> <span id="author">Grupo San Francisco</span></a></li>
-<li class="visible-list-item"><span id="list-number">4</span><a href="./songs/En_una_cumbre_de_Asís-Grupo_San_Francisco.html"><span id="song-title">En una cumbre de Asís</span> <span id="author">Grupo San Francisco</span></a></li>
-<li class="visible-list-item"><span id="list-number">5</span><a href="./songs/Encuentras_en_mí_algo-Grupo_San_Francisco.html"><span id="song-title">Encuentras en mí algo</span> <span id="author">Grupo San Francisco</span></a></li>
-<li class="visible-list-item"><span id="list-number">6</span><a href="./songs/Entrañas_de_Misericordia-Grupo_San_Francisco.html"><span id="song-title">Entrañas de Misericordia</span> <span id="author">Grupo San Francisco</span></a></li>
+<li class="visible-list-item"><span id="list-number">4</span><a href="./songs/Encuentras_en_mí_algo-Grupo_San_Francisco.html"><span id="song-title">Encuentras en mí algo</span> <span id="author">Grupo San Francisco</span></a></li>
+<li class="visible-list-item"><span id="list-number">5</span><a href="./songs/Entrañas_de_Misericordia-Grupo_San_Francisco.html"><span id="song-title">Entrañas de Misericordia</span> <span id="author">Grupo San Francisco</span></a></li>
+<li class="visible-list-item"><span id="list-number">6</span><a href="./songs/En_una_cumbre_de_Asís-Grupo_San_Francisco.html"><span id="song-title">En una cumbre de Asís</span> <span id="author">Grupo San Francisco</span></a></li>
 <li class="visible-list-item"><span id="list-number">7</span><a href="./songs/Llegar_a_Jesús-Grupo_San_Francisco.html"><span id="song-title">Llegar a Jesús</span> <span id="author">Grupo San Francisco</span></a></li>
 <li class="visible-list-item"><span id="list-number">8</span><a href="./songs/Mi_Dios_y_mi_todo-Grupo_San_Francisco.html"><span id="song-title">Mi Dios y mi todo</span> <span id="author">Grupo San Francisco</span></a></li>
 <li class="visible-list-item"><span id="list-number">9</span><a href="./songs/Misericordiosos_como_Dios-Grupo_San_Francisco.html"><span id="song-title">Misericordiosos como Dios</span> <span id="author">Grupo San Francisco</span></a></li>

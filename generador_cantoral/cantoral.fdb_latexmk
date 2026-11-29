@@ -1,0 +1,27 @@
+# Fdb version 4
+["pdflatex"] 1795949066.57876 "/home/jesusmuve/Documentos/VSCode/Web/sanfran/generador_cantoral/cantoral.tex" "cantoral.pdf" "cantoral" 1795949066.98822 2
+  "/etc/texmf/web2c/texmf.cnf" 1791199817.82248 475 c0e671620eb5563b2130f56340a5fde8 ""
+  "/home/jesusmuve/Documentos/VSCode/Web/sanfran/generador_cantoral/cantoral.tex" 1795949060.12293 587706 cec3016b01da2073b0f0b1200e082a50 ""
+  "/usr/share/texlive/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
+  "/usr/share/texlive/texmf-dist/fonts/tfm/public/cm/cmr9.tfm" 1136768653 1292 6b21b9c2c7bebb38aa2273f7ca0fb3af ""
+  "/usr/share/texlive/texmf-dist/tex/generic/iftex/iftex.sty" 1734129479 7984 7dbb9280f03c0a315425f1b4f35d43ee ""
+  "/usr/share/texlive/texmf-dist/tex/generic/iftex/ifvtex.sty" 1572645307 1057 525c2192b5febbd8c1f662c9468335bb ""
+  "/usr/share/texlive/texmf-dist/tex/latex/base/exscale.sty" 1761946296 2581 e3b93c96ce990e6e2ffc819a28b77ea9 ""
+  "/usr/share/texlive/texmf-dist/tex/latex/extsizes/extarticle.cls" 1137110130 20602 3112294ba237d94ce4a1502cfef3594f ""
+  "/usr/share/texlive/texmf-dist/tex/latex/extsizes/size9.clo" 1137110130 6172 b9daf86befd6903b2699dddbd6fb97c1 ""
+  "/usr/share/texlive/texmf-dist/tex/latex/fontspec/fontspec.sty" 1759176595 3804 debc05110ffb506cef68ea4e72c7bcee ""
+  "/usr/share/texlive/texmf-dist/tex/latex/geometry/geometry.sty" 1578002852 41601 9cf6c5257b1bc7af01a58859749dd37a ""
+  "/usr/share/texlive/texmf-dist/tex/latex/graphics/keyval.sty" 1748806692 2671 d9941f4bf4750e9b0603c9a2ec54693b ""
+  "/usr/share/texlive/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def" 1761248321 30662 bfd6e864f4ffc5018b0e2b6260c3181c ""
+  "/usr/share/texlive/texmf-dist/tex/latex/l3kernel/expl3.sty" 1769028462 6558 45786cbbf5684a09ee65aa45a7b367e0 ""
+  "/usr/share/texlive/texmf-dist/tex/latex/l3packages/xparse/xparse.sty" 1761248321 10176 c2fc1c663b3f3899ddac6e6ed3fb1d7e ""
+  "/usr/share/texlive/texmf-dist/web2c/texmf.cnf" 1769369718 41603 27f93b3067076450172040dcd57ca8b3 ""
+  "/usr/share/texmf/web2c/texmf.cnf" 1769369718 41603 27f93b3067076450172040dcd57ca8b3 ""
+  "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1791208291 3638956 3ce757f1abd94237c3775023e193d331 ""
+  "cantoral.aux" 1795949058.57773 32 3985256e7290058c681f74d7a3565a19 "pdflatex"
+  "cantoral.tex" 1795949060.12293 587706 cec3016b01da2073b0f0b1200e082a50 ""
+  (generated)
+  "cantoral.aux"
+  "cantoral.log"
+  "cantoral.pdf"
+  (rewritten before read)

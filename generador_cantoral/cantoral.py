@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""
+Generador del Cantoral del Grupo San Francisco de Granada.
+
+Lee las canciones (.dat) de la carpeta cpp/songs del proyecto SF_songs
+y genera un cantoral en A5 a dos columnas, con los acordes en color encima
+de la letra, numeración continua, índice alfabético e índice por secciones.
+
+Uso:
+    python3 cantoral.py RUTA/SF_songs-main [--salida cantoral.tex]
+    lualatex cantoral.tex   (dos veces)
+
+Opciones:
+    --demo          sustituye la letra por texto de relleno (para pruebas de diseño)
+    --sin-otras     no incluye la sección "Otras"
+    --titulo TEXTO  título de la portada
+    --edicion TEXTO texto bajo el título (p. ej. "Edición 2027")
+"""
+import argparse
+import os
+import re
+import sys
+import unicodedata
+
+# ---------------------------------------------------------------- utilidades
+
+def decode_name(s):
+    """'Qu#U00e9_noche' -> 'Qué noche'"""
+    s = re.sub(r'#U([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), s)
+    return s.replace('_', ' ').strip()
+
+
+def sort_key(title):
+    t = unicodedata.normalize('NFD', title)
+    t = ''.join(c for c in t if unicodedata.category(c) != 'Mn')
+    t = re.sub(r'^[^A-Za-z0-9]+', '', t)
+    return t.lower()
+
+
+TEX_ESC = {
+    '\\': r'\textbackslash{}', '&': r'\&', '%': r'\%', '$': r'\$', '#': r'\#',
+    '_': r'\_', '{': r'\{', '}': r'\}', '~': r'\textasciitilde{}',
+    '^': r'\textasciicircum{}',
+}
+
+
+def esc(s):
+    return ''.join(TEX_ESC.get(c, c) for c in s)
+
+
+# ---------------------------------------------------------------- acordes
+
+ROOT = r'(?:Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-G])'
+CHORD_RE = re.compile(
+    r'^\(?' + ROOT + r'[#b]?'
+    r'(?:m|maj|min|dim|aug|sus|add|M|º|°|\+|-)*\d*'
+    r'(?:(?:maj|sus|add|dim|aug|m|b|#)?\d+)*'
+    r'(?:/' + ROOT + r'[#b]?)?\)?[,.]?$'
+)
+# palabras que también son acordes; solas no bastan para decidir
+AMBIGUOUS = {'la', 'mi', 'si', 'sol', 're', 'do', 'fa', 'A', 'E', 'La', 'Mi',
+             'Si', 'Sol', 'Re', 'Do', 'Fa'}
+EXTRA_TOKENS = re.compile(r'^(\(?x\s?\d+\)?|\(bis\)|\(\*+\)|\*+|[-|/:]+|x\d+)$', re.I)
+LABEL_RE = re.compile(r'^(Intro|Final|Puente|Solo|Interludio|Outro|Fin)\s*:', re.I)
+
+
+def is_chord(tok):
+    return bool(CHORD_RE.match(tok))
+
+
+def is_chord_line(line):
+    body = LABEL_RE.sub('', line).strip()
+    toks = body.split()
+    if not toks:
+        return False
+    chords = [t for t in toks if not EXTRA_TOKENS.match(t)]
+    if not chords or not all(is_chord(t) for t in chords):
+        return False
+    if LABEL_RE.match(line.strip()):
+        return True
+    # Si todas son palabras ambiguas ("la mi", "Sol") exigimos que la línea
+    # tenga mucho espacio, como las líneas de acordes reales.
+    if all(t in AMBIGUOUS for t in chords):
+        caps = {'La', 'Mi', 'Si', 'Sol', 'Re', 'Do', 'Fa'}
+        return (len(chords) == 1 or re.search(r'\S\s{2,}\S', line) is not None
+                or all(t in caps for t in chords))
+    return True
+
+
+# ---------------------------------------------------------------- lectura .dat
+
+TAG_RE = re.compile(r'<[^>]+>')
+
+
+def parse_song(path):
+    """Devuelve dict con cejilla y lista de bloques.
+    Cada línea: ('pair', chordline, lyric, bold) | ('chords', text, bold)
+                | ('text', lyric, bold) | ('blank',)"""
+    raw = open(path, encoding='utf-8', errors='replace').read().replace('\t', '    ')
+    capo = None
+    m = re.search(r'<span id="?cejilla-original"?>\s*(\d+)\s*</span>', raw)
+    if m:
+        capo = int(m.group(1))
+        raw = raw.replace(m.group(0), '')
+    raw = re.sub(r'<div class="hidden">.*?</div>', '', raw, flags=re.S)
+
+    lines = []
+    bold = False
+    for ln in raw.split('\n'):
+        # gestionar etiquetas de estribillo
+        b_here = bold
+        if '<strong>' in ln:
+            bold = True
+            b_here = True
+        if '</strong>' in ln:
+            bold = False
+        ln = ln.replace('<strong>', '').replace('</strong>', '')
+        ln = TAG_RE.sub('', ln).rstrip()
+        lines.append((ln, b_here))
+
+    out = []
+    i = 0
+    while i < len(lines):
+        ln, b = lines[i]
+        if not ln.strip():
+            if out and out[-1][0] != 'blank':
+                out.append(('blank',))
+            i += 1
+            continue
+        if is_chord_line(ln):
+            nxt = lines[i + 1] if i + 1 < len(lines) else ('', False)
+            if nxt[0].strip() and not is_chord_line(nxt[0]) and not LABEL_RE.match(ln.strip()):
+                out.append(('pair', ln, nxt[0], b or nxt[1]))
+                i += 2
+                continue
+            out.append(('chords', ln.strip(), b))
+        else:
+            out.append(('text', ln, b))
+        i += 1
+    while out and out[0][0] == 'blank':
+        out.pop(0)
+    while out and out[-1][0] == 'blank':
+        out.pop()
+    return {'capo': capo, 'lines': out}
+
+
+# ---------------------------------------------------------------- modo demo
+
+FILL = 'lalalalala'
+
+
+def mask(text):
+    """Sustituye la letra por sílabas 'la' conservando longitudes y signos."""
+    # los acordes escritos dentro de la letra (p. ej. "La7/Sol") se respetan
+    return re.sub(r'\S+', lambda m: m.group() if (is_chord(m.group()) and m.group() not in AMBIGUOUS)
+                  else _mask(m.group()), text)
+
+
+def _mask(text):
+    res = []
+    k = 0
+    for c in text:
+        if c.isalpha():
+            ch = FILL[k % 2]
+            res.append(ch.upper() if c.isupper() else ch)
+            k += 1
+        else:
+            res.append(c)
+            k = 0
+    return ''.join(res)
+
+
+# ---------------------------------------------------------------- LaTeX
+
+def chord_tex(tok):
+    tok = esc(tok)
+    return tok
+
+
+def render_pair(chordline, lyric, bold, demo):
+    if demo:
+        lyric = mask(lyric)
+    # posiciones de los acordes
+    pos = [(m.start(), m.group()) for m in re.finditer(r'\S+', chordline)]
+    lead = len(lyric) - len(lyric.lstrip())
+    lyric = lyric.lstrip()
+    pos = [(max(0, p - lead), c) for p, c in pos]
+    parts = []
+    first = pos[0][0]
+    if first > 0:
+        parts.append(esc(lyric[:first]))
+    for idx, (p, c) in enumerate(pos):
+        end = pos[idx + 1][0] if idx + 1 < len(pos) else None
+        seg = lyric[p:end] if p < len(lyric) else ''
+        parts.append(r'\ch{%s}{%s}' % (chord_tex(c), esc(seg)))
+    body = ''.join(parts)
+    if bold:
+        body = r'\textbf{%s}' % body
+    return r'\lc{%s}' % body
+
+
+def render_song(num, title, author, song, demo):
+    o = []
+    capo = r'\capo{%d}' % song['capo'] if song['capo'] else ''
+    o.append(r'\cancion{%d}{%s}{%s}{%s}' % (num, esc(title.upper()), esc(author), capo))
+    for item in song['lines']:
+        kind = item[0]
+        if kind == 'blank':
+            o.append(r'\estrofa')
+        elif kind == 'pair':
+            o.append(render_pair(item[1], item[2], item[3], demo))
+        elif kind == 'chords':
+            txt = item[1]
+            m = LABEL_RE.match(txt)
+            if m:
+                o.append(r'\soloacordes{\textit{%s}%s}' % (esc(m.group(0)), esc(txt[m.end():])))
+            else:
+                o.append(r'\soloacordes{%s}' % esc(re.sub(r'\s+', ' ', txt)))
+        else:
+            t = mask(item[1]) if demo else item[1]
+            t = esc(t.strip())
+            o.append(r'\lt{%s}' % (r'\textbf{%s}' % t if item[2] else t))
+    o.append(r'\fincancion')
+    return '\n'.join(o)
+
+
+PREAMBLE = r"""\documentclass[9pt]{extarticle}
+\usepackage[a5paper,top=13mm,bottom=14mm,inner=12mm,outer=10mm,headsep=4mm,footskip=7mm,columnsep=6mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{FiraSans}[Path=FONTDIR/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic, FontFace={sb}{n}{*-SemiBold}, FontFace={l}{n}{*-Light}]
+\hyphenpenalty=10000\exhyphenpenalty=10000
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage{needspace}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+
+\definecolor{acorde}{HTML}{C0392B}
+\definecolor{titulo}{HTML}{A0281C}
+\definecolor{gris}{HTML}{7A7A7A}
+\definecolor{fondo}{HTML}{F3E9DC}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnseprule}{0.3pt}
+\def\columnseprulecolor{\color{gris!40}}
+\raggedcolumns
+\setlength{\emergencystretch}{3em}
+
+% ---------- acordes
+\newcommand{\chordfont}{\fontseries{sb}\selectfont\footnotesize\color{acorde}}
+\newlength{\chordh}\setlength{\chordh}{1.05em}
+\newsavebox{\chbox}\newsavebox{\segbox}
+\newcommand{\ch}[2]{%
+  \sbox{\chbox}{\chordfont #1\hspace{0.45em}}%
+  \sbox{\segbox}{#2}%
+  \ifdim\wd\segbox<\wd\chbox
+    \makebox[\wd\chbox][l]{\rlap{\raisebox{\chordh}{\chordfont #1}}#2}%
+  \else
+    \rlap{\raisebox{\chordh}{\chordfont #1}}#2%
+  \fi}
+% línea con acordes
+\newcommand{\lc}[1]{\par\hangindent=1.2em\hangafter=1\noindent\rule{0pt}{1.95em}#1\par}
+% línea sin acordes
+\newcommand{\lt}[1]{\par\hangindent=1.2em\hangafter=1\noindent #1\par}
+% línea solo de acordes (intro, final...)
+\newcommand{\soloacordes}[1]{\par\noindent\rule{0pt}{1.3em}{\chordfont #1}\par}
+\newcommand{\estrofa}{\par\vspace{0.55em}}
+
+% ---------- canciones
+\newcommand{\capo}[1]{\hfill{\scriptsize\color{gris}Cejilla #1}}
+\newcommand{\cancion}[4]{%
+  \par\needspace{7\baselineskip}\vspace{0.9em}%
+  \phantomsection\label{c#1}%
+  \pdfbookmark[2]{#1. #2}{bm#1}%
+  {\noindent\color{titulo}\fontseries{b}\selectfont\small #1.~#2\par}%
+  \ifx&#3&\else{\noindent\footnotesize\itshape\color{gris}(#3)\par}\fi
+  \ifx&#4&\else{\noindent #4\par}\fi
+  \vspace{0.15em}}
+\newcommand{\fincancion}{\par\vspace{0.4em}{\centering\color{gris!50}\rule{2.2em}{0.4pt}\par}}
+
+% ---------- secciones
+\newcommand{\seccionactual}{}
+\newcommand{\seccion}[1]{%
+  \clearpage
+  \renewcommand{\seccionactual}{#1}%
+  \pdfbookmark[1]{#1}{sec#1}%
+  \phantomsection\label{sec:#1}%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[fondo] (current page.north west) rectangle ([yshift=-30mm]current page.north east);
+  \end{tikzpicture}%
+  \vspace*{2mm}{\centering\color{titulo}\fontseries{b}\selectfont\LARGE #1\par}\vspace{9mm}}
+
+% ---------- cabecera y pie
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[LE]{\scriptsize\color{gris}\MakeUppercase{Cantoral}}
+\fancyhead[RO]{\scriptsize\color{gris}\MakeUppercase{\seccionactual}}
+\fancyfoot[C]{\small\thepage}
+
+% ---------- índices
+\newcommand{\entrada}[2]{\par\noindent\hangindent=1em\hyperref[c#2]{#1\leaders\hbox to 0.6em{\hss.\hss}\hfill\mbox{#2}}\par}
+\newcommand{\letra}[1]{\par\vspace{0.5em}{\noindent\color{titulo}\fontseries{b}\selectfont #1\par}\vspace{0.1em}}
+"""
+
+
+def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir):
+    songs_dir = os.path.join(root, 'cpp', 'songs')
+    if not os.path.isdir(songs_dir):
+        sys.exit('No encuentro %s' % songs_dir)
+
+    sections = []  # (nombre, [rutas])
+    general = sorted([f for f in os.listdir(songs_dir) if f.endswith('.dat')])
+    sections.append(('General', [os.path.join(songs_dir, f) for f in general]))
+    for d in sorted(os.listdir(songs_dir)):
+        p = os.path.join(songs_dir, d)
+        if not os.path.isdir(p):
+            continue
+        name = decode_name(d.split('-', 1)[1] if '-' in d else d)
+        if sin_otras and name.lower() == 'otras':
+            continue
+        files = sorted(f for f in os.listdir(p) if f.endswith('.dat'))
+        if files:
+            sections.append((name, [os.path.join(p, f) for f in files]))
+
+    # numeración y ordenación
+    entries = []  # (seccion, num, titulo, autor, ruta)
+    num = 0
+    for sname, paths in sections:
+        items = []
+        for p in paths:
+            base = os.path.basename(p)[:-4]
+            if '-' in base:
+                t, a = base.split('-', 1)
+            else:
+                t, a = base, ''
+            items.append((decode_name(t), decode_name(a), p))
+        items.sort(key=lambda x: sort_key(x[0]))
+        for t, a, p in items:
+            num += 1
+            entries.append((sname, num, t, a, p))
+
+    o = [PREAMBLE.replace('FONTDIR', fontdir.replace(os.sep, '/')), r'\begin{document}']
+    logo = os.path.join(root, 'images', 'logo_sf.png')
+    # portada
+    o.append(r'\thispagestyle{empty}\begin{tikzpicture}[remember picture,overlay]'
+             r'\fill[fondo] (current page.south west) rectangle (current page.north east);\end{tikzpicture}')
+    o.append(r'\vspace*{18mm}\begin{center}')
+    if os.path.exists(logo):
+        o.append(r'\includegraphics[width=0.38\textwidth]{%s}\\[10mm]' % logo.replace(os.sep, '/'))
+    o.append(r'{\color{titulo}\fontseries{b}\selectfont\fontsize{30}{34}\selectfont %s\par}\vspace{4mm}' % esc(titulo))
+    o.append(r'{\Large Grupo de San Francisco\\[1mm] de Granada\par}\vspace{14mm}')
+    o.append(r'{\large\color{gris} %s\par}' % esc(edicion))
+    o.append(r'\vfill{\footnotesize\color{gris} Camino de Ronda 65, 18004, Granada\\ www.gruposanfrancisco.org\par}')
+    o.append(r'\end{center}')
+    if demo:
+        o.append(r'\vspace{4mm}\begin{center}\fcolorbox{acorde}{white}{\parbox{0.85\textwidth}{\centering\footnotesize '
+                 r'\textbf{VERSIÓN DE PRUEBA DE DISEÑO.} La letra se ha sustituido por texto de relleno; '
+                 r'títulos, autores, acordes, cejillas y estructura son los reales.}}\end{center}')
+    # presentación
+    o.append(r'\clearpage\thispagestyle{empty}\vspace*{\fill}{\centering\itshape\color{titulo}\large ¡Señor, hazme instrumento de tu Paz!\par}'
+             r'\vspace{8mm}{\small\color{gris}[Aquí irá el texto de presentación del nuevo cantoral.]\par}\vspace*{\fill}')
+
+    # índice alfabético
+    o.append(r'\seccion{Índice alfabético}\renewcommand{\seccionactual}{Índice}')
+    o.append(r'\begin{multicols}{2}\footnotesize')
+    letter = None
+    for e in sorted(entries, key=lambda e: sort_key(e[2])):
+        L = sort_key(e[2])[:1].upper() or '#'
+        if L != letter:
+            letter = L
+            o.append(r'\letra{%s}' % esc(L))
+        o.append(r'\entrada{%s}{%d}' % (esc(e[2]), e[1]))
+    o.append(r'\end{multicols}')
+
+    # índice por secciones
+    o.append(r'\seccion{Índice por secciones}\renewcommand{\seccionactual}{Índice}')
+    o.append(r'\begin{multicols}{2}\footnotesize')
+    for sname, _ in sections:
+        o.append(r'\letra{%s}' % esc(sname))
+        for e in entries:
+            if e[0] == sname:
+                o.append(r'\entrada{%s}{%d}' % (esc(e[2]), e[1]))
+    o.append(r'\end{multicols}')
+
+    # canciones
+    cur = None
+    for sname, n, t, a, p in entries:
+        if sname != cur:
+            if cur is not None:
+                o.append(r'\end{multicols}')
+            cur = sname
+            o.append(r'\seccion{%s}' % esc(sname))
+            o.append(r'\begin{multicols}{2}\small')
+        o.append(render_song(n, t, a, parse_song(p), demo))
+    o.append(r'\end{multicols}')
+    o.append(r'\end{document}')
+
+    with open(outfile, 'w', encoding='utf-8') as f:
+        f.write('\n'.join(o))
+    print('Generado %s con %d canciones en %d secciones.' % (outfile, len(entries), len(sections)))
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('raiz', help='carpeta SF_songs-main')
+    ap.add_argument('--salida', default='cantoral.tex')
+    ap.add_argument('--demo', action='store_true')
+    ap.add_argument('--sin-otras', action='store_true')
+    ap.add_argument('--titulo', default='Cantoral')
+    ap.add_argument('--edicion', default='Edición 2027')
+    ap.add_argument('--fuentes', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fuentes'))
+    a = ap.parse_args()
+    build(a.raiz, a.salida, a.demo, a.sin_otras, a.titulo, a.edicion, a.fuentes)

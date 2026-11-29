@@ -1,0 +1,49 @@
+GENERADOR DEL CANTORAL - Grupo de San Francisco de Granada
+===========================================================
+
+Qué hace
+--------
+Lee todas las canciones de la carpeta cpp/songs del proyecto SF_songs
+(las mismas que usa la web) y monta un cantoral en PDF en tamaño A5:
+portada, presentación, índice alfabético, índice por secciones y las
+canciones a dos columnas, con los acordes en rojo encima de la letra,
+el estribillo en negrita y la cejilla cuando la canción la indica.
+
+Las canciones de la carpeta principal van en la sección «General» y cada
+subcarpeta (1-Oración, 2-Dios mío y todas mis cosas...) es una sección,
+en el mismo orden que sus números. Dentro de cada sección van por orden
+alfabético y la numeración es continua.
+
+Qué hace falta (una sola vez)
+-----------------------------
+1. Python 3 (python.org).
+2. Una distribución de LaTeX con XeLaTeX:
+   - Windows: MiKTeX (miktex.org)
+   - Mac: MacTeX (tug.org/mactex)
+   - Linux: paquete texlive-xetex (y texlive-latex-extra)
+3. La carpeta del proyecto SF_songs (el ZIP de GitHub descomprimido).
+
+Cómo generar el cantoral
+------------------------
+Abre una terminal en esta carpeta y ejecuta:
+
+    python3 cantoral.py RUTA/A/SF_songs-main
+    xelatex cantoral.tex
+    xelatex cantoral.tex
+
+(Se compila dos veces para que los índices y enlaces queden bien.)
+El resultado es cantoral.pdf.
+
+Opciones
+--------
+    --sin-otras          no incluir la sección «Otras»
+    --titulo "Texto"     título de la portada (por defecto «Cantoral»)
+    --edicion "Texto"    texto bajo el título (por defecto «Edición 2027»)
+    --salida nombre.tex  nombre del archivo de salida
+    --demo               sustituye la letra por «la la la» (solo para
+                         probar el diseño)
+
+Para añadir o corregir canciones basta con cambiar los archivos .dat
+del proyecto (como se hace para la web) y volver a generar.
+
+La tipografía es Fira Sans (licencia libre OFL, incluida en «fuentes»).
