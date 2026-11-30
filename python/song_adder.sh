@@ -1,6 +1,6 @@
 #!/bin/bash
 
-dir=./cpp/songs
+dir=./data/songs
 
 title=$1
 author=$2
@@ -12,8 +12,7 @@ union=-
 
 if [ "$folder" = "General" ]; then
     echo Categoría: General
-	folder=""
-    separator=""
+    folder="0-General"
 fi
 
 if [ "$author" = "" ]; then

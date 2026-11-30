@@ -2,7 +2,7 @@
 """
 Generador del Cantoral del Grupo San Francisco de Granada.
 
-Lee las canciones (.dat) de la carpeta cpp/songs del proyecto SF_songs
+Lee las canciones (.dat) de la carpeta data/songs del proyecto SF_songs
 y genera un cantoral en A5 a dos columnas, con los acordes en color encima
 de la letra, numeración continua, índice alfabético e índice por secciones.
 
@@ -308,13 +308,11 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
 
 
 def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir):
-    songs_dir = os.path.join(root, 'cpp', 'songs')
+    songs_dir = os.path.join(root, 'data', 'songs')
     if not os.path.isdir(songs_dir):
         sys.exit('No encuentro %s' % songs_dir)
 
     sections = []  # (nombre, [rutas])
-    general = sorted([f for f in os.listdir(songs_dir) if f.endswith('.dat')])
-    sections.append(('General', [os.path.join(songs_dir, f) for f in general]))
     for d in sorted(os.listdir(songs_dir)):
         p = os.path.join(songs_dir, d)
         if not os.path.isdir(p):

@@ -1,6 +1,7 @@
 
 <div id="enlaces">
   <a>Todas</a>
+  <a href="#General">General</a>
   <a href="#Oración">Oración</a>
   <a href="#Dios mío y todas mis cosas">Dios mío y todas mis cosas</a>
   <a href="#Qué noche tan grande">Qué noche tan grande</a>
@@ -9,7 +10,9 @@
   <a href="#Hakuna">Hakuna</a>
   <a href="#Otras">Otras</a>
 </div>
-<div id="General" class="seccion-indice"><ol>
+<div id="General" class="seccion-indice">
+<h2 id="General">General</h2>
+<ol>
 <li class="visible-list-item"><span id="list-number">1</span><a href="./songs/Adorando-Sonido_Joven.html"><span id="song-title">Adorando</span> <span id="author">Sonido Joven</span></a></li>
 <li class="visible-list-item"><span id="list-number">2</span><a href="./songs/Agua_lávame-Brotes_de_Olivo.html"><span id="song-title">Agua lávame</span> <span id="author">Brotes de Olivo</span></a></li>
 <li class="visible-list-item"><span id="list-number">3</span><a href="./songs/Alaba_a_tu_Señor-Cesáreo_Gabaráin.html"><span id="song-title">Alaba a tu Señor</span> <span id="author">Cesáreo Gabaráin</span></a></li>

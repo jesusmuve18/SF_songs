@@ -41,7 +41,7 @@ obtener_subcarpetas() {
 
 #Parámetros
 out=./tmp.tex
-dir_origin=../../cpp/songs
+dir_origin=../../data/songs
 script=../../cpp/to_latex
 
 archivos=($(lista_directorio $dir_origin))

@@ -27,9 +27,9 @@ De momento solo funciona en sistemas UNIX con el intérprete */bin/bash*. Consta
 
 ### Lectura y generación automática de canciones (creando el archivo)
 
-Se ha desarrollado un <a href="./scripts/generate.sh">script</a> que lee una canción escrita en texto plano y reconoce automáticamente los acordes y la letra para su correcta visualización, creando un documento html asociado con la canción. Para ello, la canción deberá estar ubicada en el directorio **cpp/songs/** y el formato del nombre del archivo debe ser: **título_de_la_canción-autor.dat** para que se pueda reconocer automáticamente el título y el autor (o subtítulo). La ejecución debe ser de la forma:
+Se ha desarrollado un <a href="./scripts/generate.sh">script</a> que lee una canción escrita en texto plano y reconoce automáticamente los acordes y la letra para su correcta visualización, creando un documento html asociado con la canción. Para ello, la canción deberá estar ubicada en el directorio **data/songs/** (por ejemplo en **data/songs/0-General/**) y el formato del nombre del archivo debe ser: **título_de_la_canción-autor.dat** para que se pueda reconocer automáticamente el título y el autor (o subtítulo). La ejecución debe ser de la forma:
 ```bash
-$ ./scripts/generate.sh ./cpp/songs/nombre_de_la_canción-autor.dat
+$ ./scripts/generate.sh ./data/songs/0-General/nombre_de_la_canción-autor.dat
 ```
 
 Por ejemplo, si tenemos el archivo **título_de_la_canción-autor.dat** que contiene el siguiente texto:
@@ -45,7 +45,7 @@ y ejecutamos la línea anterior se generará el archivo **songs/título_de_la_ca
     <img src="./images/readme/ejemplo-generador.png" alt="ejemplo-generador" width="60%" style="margin: 20px">
 </center>
 
-Además, existe otro <a href="./scripts/generate-all.sh">script</a> que genera todas las canciones del directorio **cpp/songs/** y además las añade al índice de la <a href="./index.html">página principal</a>.
+Además, existe otro <a href="./scripts/generate-all.sh">script</a> que genera todas las canciones del directorio **data/songs/** y además las añade al índice de la <a href="./index.html">página principal</a>.
 Su ejecución será: 
 
 ```bash

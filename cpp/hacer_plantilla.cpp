@@ -182,10 +182,10 @@ int main(int argc, char** argv){
     <meta charset=\"UTF-8\">\n\
     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\
     <title>" + title + "</title>\n\
-    <link rel=\"stylesheet\" href=\"" + main_dir + "styles_new/general.css\">\n\
-    <link rel=\"stylesheet\" href=\"" + main_dir + "styles_new/cabecera.css\">\n\
-    <link rel=\"stylesheet\" href=\"" + main_dir + "styles_new/cancion.css\">\n\
-    <link rel=\"stylesheet\" href=\"" + main_dir + "styles_new/ajuste_velocidad_tactil.css\">\n\
+    <link rel=\"stylesheet\" href=\"" + main_dir + "styles/general.css\">\n\
+    <link rel=\"stylesheet\" href=\"" + main_dir + "styles/cabecera.css\">\n\
+    <link rel=\"stylesheet\" href=\"" + main_dir + "styles/cancion.css\">\n\
+    <link rel=\"stylesheet\" href=\"" + main_dir + "styles/ajuste_velocidad_tactil.css\">\n\
 \n\
     <script type=\"module\" src=\"" + main_dir + "javascript/cabecera2_canciones.js\"></script>\n\
     <script type=\"module\" src=\"" + main_dir + "javascript/modules/cancion.mjs\"></script>\n\

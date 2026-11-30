@@ -58,7 +58,7 @@ obtener_subcarpetas() {
 ################################################################################
 # Parámetros
 
-dir_data=./cpp/songs            # Directorio origen
+dir_data=./data/songs            # Directorio origen
 dir_html=./songs                # Directorio destino
 script=./scripts/generate.sh    # Script que procesa cada archivo
 index_file=./songs/0-data.txt   # Ubicación del archivo de índice
@@ -70,25 +70,6 @@ n=1
 # Vacío el archivo de índice
 echo > $index_file
 
-################################################################################
-# Obtengo el array de archivos ordenado como si '_' fuera ' '
-
-archivos=($(find "$dir_data" -maxdepth 1 -type f -exec basename {} \;))
-
-# Reemplazar '_' por ' ' en cada elemento del array
-for i in "${!archivos[@]}"; do
-    archivos[$i]=$(echo "${archivos[$i]}" | sed 's/_/ /g')
-done
-
-# Ordeno los archivos por orden alfabético
-mapfile -t archivos < <(printf "%s\n" "${archivos[@]}" | sort)
-
-# Recorro los archivos y le vuelvo a cambiar ' ' por '_'
-for i in "${!archivos[@]}"; do
-    archivos[$i]=$(echo "${archivos[$i]}" | sed 's/ /_/g')
-done
-
-# Ya están ordenados y listos para su uso (devueltos al formato original)
 ################################################################################
 # Obtengo las subcarpetas
 
@@ -109,39 +90,7 @@ done
 echo "</div>" >> $index_file
 
 ################################################################################
-# Genero y añado al índice los archivos procesados previamente
-echo "<div id=\"General\" class=\"seccion-indice\"><ol>" >> $index_file
-
-local_counter=1
-
-for file in "${archivos[@]}"; 
-do
-    if [[ ! -d "$dir_data/$file" ]]; then # Solo recorro los archivos
-        # echo "------------------------------------------"
-        $script $dir_data/$file
-        result=$(process_string $file)
-        title=$(echo "$result" | cut -d'|' -f1)
-        author=$(echo "$result" | cut -d'|' -f2)
-        filename=$(echo "$file" | cut -d'.' -f1)
-
-        # echo "Nombre de archivo: $filename"
-        # echo "Título: $title"
-        # echo "Autor:  $author"
-
-        # La añado al índice
-        echo "<li class=\"visible-list-item\"><span id=\"list-number\">$local_counter</span><a href=\"$dir_html/$filename.html\"><span id=\"song-title\">$title</span> <span id=\"author\">$author</span></a></li>" >> $index_file
-        
-        # Aumento el contador
-        n=$((n+1))
-        total_files=$(($total_files+1))
-        local_counter=$((local_counter+1))
-    fi
-
-done
-
-echo "</ol></div>" >> $index_file
-################################################################################
-# Recorro las subcarpetas
+# Recorro las subcarpetas (incluida 0-General)
 
 for sub_dir in "${subcarpetas[@]}"; 
 do

@@ -3,14 +3,13 @@ GENERADOR DEL CANTORAL - Grupo de San Francisco de Granada
 
 Qué hace
 --------
-Lee todas las canciones de la carpeta cpp/songs del proyecto SF_songs
+Lee todas las canciones de la carpeta data/songs del proyecto SF_songs
 (las mismas que usa la web) y monta un cantoral en PDF en tamaño A5:
 portada, presentación, índice alfabético, índice por secciones y las
 canciones a dos columnas, con los acordes en rojo encima de la letra,
 el estribillo en negrita y la cejilla cuando la canción la indica.
 
-Las canciones de la carpeta principal van en la sección «General» y cada
-subcarpeta (1-Oración, 2-Dios mío y todas mis cosas...) es una sección,
+Cada subcarpeta (0-General, 1-Oración, 2-Dios mío y todas mis cosas...) es una sección,
 en el mismo orden que sus números. Dentro de cada sección van por orden
 alfabético y la numeración es continua.
 
