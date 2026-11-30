@@ -325,7 +325,7 @@ async function addSongView(id) {
 function loadSesionView(id){
     let res = `<div class="acciones-sesion">
         <button id="editar-sesion" data-my-id="${id}"><span id="editar-sesion-icon" data-my-id="${id}">Editar</span></button>
-        <button id="compartir-sesion" data-my-id="${id}"><span id="compartir-sesion-icon" data-my-id="${id}">Compartir</span></button>
+        <button id="compartir-sesion" data-my-id="${id}" title="Compartir sesión"><svg id="share-sesion-icon" data-my-id="${id}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
     </div>`;
     // res += `<button id="pagina-principal">Volver</button>`;
 

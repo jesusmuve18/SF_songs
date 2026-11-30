@@ -260,11 +260,12 @@ li.cancion-editable.dragging {
 
 .acciones-sesion {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
     margin-bottom: 10px;
 }
 
-#editar-sesion-icon, #compartir-sesion-icon {
+#editar-sesion-icon {
     height: 24px;
     display: block;
     padding: 0 8px 0 8px;
@@ -274,13 +275,27 @@ li.cancion-editable.dragging {
     color:  #6e729f;
 }
 
-#editar-sesion-icon:hover, #compartir-sesion-icon:hover {
+#editar-sesion-icon:hover {
     background-color: #6e729f;
     color:  white;
 }
 
-#editar-sesion, #compartir-sesion {
+#editar-sesion {
     padding: 0;
+}
+
+#compartir-sesion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    color: #6e729f;
+}
+
+#share-sesion-icon {
+    width: 22px;
+    height: 22px;
+    opacity: 0.75;
 }
 
 img#pagina-principal:hover {
