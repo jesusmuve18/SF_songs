@@ -452,6 +452,13 @@ li.cancion-editable.dragging {
     flex: 1;
 }
 
+#lista-canciones-add .lyrics-match {
+    color: var(--peach-outline-text);
+    font-size: 0.83rem;
+    font-style: italic;
+    margin-top: 3px;
+}
+
 #main #enlaces {
     display: flex;
     overflow-x: auto;
