@@ -37,6 +37,161 @@ function guardarSesiones(){
     localStorage.setItem('sesiones', JSON.stringify(sesiones));
 }
 
+function escaparHtml(texto) {
+    return String(texto)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function extraerBaseCancion(href) {
+    if (typeof href !== 'string') return null;
+    const limpia = href.trim();
+    const match = limpia.match(/(?:^|\/)songs\/([^/?#]+)\.html$/i);
+    if (!match) return null;
+    try {
+        const base = decodeURIComponent(match[1]);
+        if (!base || base.includes('..') || base.includes('/') || base.includes('\\')) return null;
+        return base;
+    } catch {
+        return null;
+    }
+}
+
+function reconstruirCancionDesdeBase(base) {
+    if (typeof base !== 'string') return null;
+    const limpia = base.trim().replace(/\.html$/i, '');
+    if (!limpia || limpia.includes('..') || limpia.includes('/') || limpia.includes('\\')) return null;
+    const guion = limpia.indexOf('-');
+    const titulo = (guion >= 0 ? limpia.slice(0, guion) : limpia).replace(/_/g, ' ');
+    const autor = (guion >= 0 ? limpia.slice(guion + 1) : '').replace(/_/g, ' ');
+    return {
+        titulo: escaparHtml(titulo),
+        autor: escaparHtml(autor),
+        href: `./songs/${encodeURI(limpia)}.html`,
+    };
+}
+
+function validarYNormalizarSesion(cruda) {
+    if (!Array.isArray(cruda) || typeof cruda[0] !== 'string') return null;
+    const tituloSesion = cruda[0].trim();
+    if (!tituloSesion) return null;
+
+    const resultado = [escaparHtml(tituloSesion)];
+
+    for (const item of cruda.slice(1)) {
+        if (typeof item === 'string') {
+            const cancion = reconstruirCancionDesdeBase(item);
+            if (!cancion) return null;
+            resultado.push(cancion);
+        } else if (item && typeof item === 'object' && typeof item.titulo === 'string' && typeof item.href === 'string') {
+            const base = extraerBaseCancion(item.href);
+            if (!base) return null;
+            resultado.push({
+                titulo: escaparHtml(item.titulo.trim()),
+                autor: escaparHtml(typeof item.autor === 'string' ? item.autor.trim() : ''),
+                href: `./songs/${encodeURI(base)}.html`,
+            });
+        } else {
+            return null;
+        }
+    }
+
+    return resultado;
+}
+
+function generarEnlaceSesion(id) {
+    const sesion = sesiones[id];
+    if (!sesion) return null;
+
+    const compacta = [sesion[0]];
+    for (let i = 1; i < sesion.length; i++) {
+        const base = extraerBaseCancion(sesion[i].href);
+        if (base) {
+            compacta.push(base);
+        } else {
+            compacta.push({
+                titulo: sesion[i].titulo || '',
+                autor: sesion[i].autor || '',
+                href: sesion[i].href || '',
+            });
+        }
+    }
+
+    const baseUrl = `${location.origin}${location.pathname}`;
+    return `${baseUrl}#importar=${encodeURIComponent(JSON.stringify(compacta))}`;
+}
+
+async function compartirSesionContr(id) {
+    const enlace = generarEnlaceSesion(id);
+    if (!enlace) return;
+    const nombre = sesiones[id][0];
+
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: `Sesión: ${nombre}`,
+                text: `Te comparto la sesión "${nombre}" de SF_songs`,
+                url: enlace,
+            });
+            return;
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+        }
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+            await navigator.clipboard.writeText(enlace);
+            alert(`Enlace de la sesión "${nombre}" copiado al portapapeles`);
+            return;
+        } catch {
+            // Fallback al prompt
+        }
+    }
+
+    window.prompt(`Copia este enlace para compartir la sesión "${nombre}":`, enlace);
+}
+
+(function importarSesionDesdeEnlace() {
+    const PREFIJO = '#importar=';
+    if (!location.hash.startsWith(PREFIJO)) return;
+    try {
+        const datos = JSON.parse(decodeURIComponent(location.hash.slice(PREFIJO.length)));
+        const nueva = validarYNormalizarSesion(datos);
+        if (!nueva) throw new Error('formato');
+
+        const idx = sesiones.findIndex(s => s[0] === nueva[0]);
+        if (idx >= 0) {
+            const sustituir = window.confirm(
+                `Ya tienes una sesión llamada "${nueva[0]}".\n\n¿Quieres sustituirla? (Pulsa Cancelar para guardarla como copia)`
+            );
+            if (sustituir) {
+                sesiones[idx] = nueva;
+            } else {
+                let copia = 2;
+                let nombreCopia = `${nueva[0]} (${copia})`;
+                while (sesiones.some(s => s[0] === nombreCopia)) {
+                    copia++;
+                    nombreCopia = `${nueva[0]} (${copia})`;
+                }
+                nueva[0] = nombreCopia;
+                sesiones.push(nueva);
+            }
+        } else {
+            sesiones.push(nueva);
+        }
+
+        guardarSesiones();
+        alert(`Sesión "${nueva[0]}" añadida a tus sesiones`);
+    } catch {
+        alert('El enlace de la sesión no es válido');
+    }
+    history.replaceState(null, '', location.pathname);
+})();
+
 async function loadIndex(filename) {
     let text;
     try {
@@ -120,10 +275,10 @@ function editSesionView(id){
     let res = `<button id="add-cancion" data-my-id="${id}"><img src=${ADD_SONG} data-my-id="${id}" id=${ID_ADD_SONG}></button>`
     res += `<button id="guardar-sesion" data-my-id="${id}"><img src=${SAVE_SESION} data-my-id="${id}" id=${ID_SAVE_SESION}></button>`;
 
-    res += `<ol>`;
+    res += `<ol id="lista-canciones-edit" data-my-sesion="${id}">`;
 
     for(let i=1; i<sesiones[id].length; i++) {
-        res+=`<li id="lista-canciones"><span id="list-number">${i}</span><span id="info-cancion"><span id="song-title">${sesiones[id][i].titulo}</span><span id="author">${sesiones[id][i].autor}</span></span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
+        res+=`<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span><span id="list-number">${i}</span><span id="info-cancion"><span id="song-title">${sesiones[id][i].titulo}</span><span id="author">${sesiones[id][i].autor}</span></span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
     }
 
     res += `</ol>`;
@@ -168,7 +323,10 @@ async function addSongView(id) {
 }
 
 function loadSesionView(id){
-    let res = `<button id="editar-sesion" data-my-id="${id}"><span id="editar-sesion-icon" data-my-id="${id}">Editar</span></button>`;
+    let res = `<div class="acciones-sesion">
+        <button id="editar-sesion" data-my-id="${id}"><span id="editar-sesion-icon" data-my-id="${id}">Editar</span></button>
+        <button id="compartir-sesion" data-my-id="${id}"><span id="compartir-sesion-icon" data-my-id="${id}">Compartir</span></button>
+    </div>`;
     // res += `<button id="pagina-principal">Volver</button>`;
 
     res += `<ol>`;
@@ -206,6 +364,81 @@ function newSesionContr() {
     indexContr();
 }
 
+function activarDragAndDrop(sesionId) {
+    const lista = document.getElementById('lista-canciones-edit');
+    if (!lista) return;
+
+    let draggedLi = null;
+
+    function actualizarNumeros() {
+        const items = lista.querySelectorAll('li.cancion-editable');
+        items.forEach((li, idx) => {
+            const num = li.querySelector('#list-number');
+            if (num) num.textContent = String(idx + 1);
+        });
+    }
+
+    function onPointerMove(e) {
+        if (!draggedLi) return;
+        e.preventDefault();
+
+        const siblings = Array.from(lista.querySelectorAll('li.cancion-editable:not(.dragging)'));
+        let inserted = false;
+
+        for (const sib of siblings) {
+            const rect = sib.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            if (e.clientY < midY) {
+                lista.insertBefore(draggedLi, sib);
+                inserted = true;
+                break;
+            }
+        }
+        if (!inserted) {
+            lista.appendChild(draggedLi);
+        }
+        actualizarNumeros();
+    }
+
+    function onPointerUp() {
+        if (!draggedLi) return;
+        draggedLi.classList.remove('dragging');
+        draggedLi = null;
+
+        document.removeEventListener('pointermove', onPointerMove);
+        document.removeEventListener('pointerup', onPointerUp);
+        document.removeEventListener('pointercancel', onPointerUp);
+
+        const ordenNuevo = [sesiones[sesionId][0]];
+        const items = lista.querySelectorAll('li.cancion-editable');
+        items.forEach((li) => {
+            const oldIdx = Number(li.dataset.myId);
+            if (sesiones[sesionId][oldIdx]) {
+                ordenNuevo.push(sesiones[sesionId][oldIdx]);
+            }
+        });
+
+        sesiones[sesionId] = ordenNuevo;
+        guardarSesiones();
+        editSesionContr(sesionId);
+    }
+
+    lista.addEventListener('pointerdown', (e) => {
+        const handle = e.target.closest('.drag-handle');
+        if (!handle) return;
+        const li = handle.closest('li.cancion-editable');
+        if (!li) return;
+
+        e.preventDefault();
+        draggedLi = li;
+        draggedLi.classList.add('dragging');
+
+        document.addEventListener('pointermove', onPointerMove, { passive: false });
+        document.addEventListener('pointerup', onPointerUp);
+        document.addEventListener('pointercancel', onPointerUp);
+    });
+}
+
 function editSesionContr(id) {
     titulo_sesion=sesiones[id][0];
 
@@ -213,7 +446,7 @@ function editSesionContr(id) {
                                                    <button id="editar-titulo-sesion" data-my-id="${id}"><img src="${EDIT}" id="${ID_EDIT_TITLE}" data-my-id="${id}"></button>`;
 
     document.getElementById("main").innerHTML = editSesionView(id);
-    
+    activarDragAndDrop(id);
 
     document.getElementById("boton-volver-pagina-principal").innerHTML = ICONO_VOLVER;
 }
@@ -368,6 +601,7 @@ document.addEventListener('click', ev=>{
     else if (ev.target.matches('#editar-titulo-sesion, #editar-titulo-sesion *')) editTitleContr(ev.target.dataset.myId);
     else if (ev.target.matches('#actualizar-titulo-sesion *, #actualizar-titulo-sesion')) updateTitleContr(ev.target.dataset.myId);
     else if (ev.target.matches('#pagina-principal, #pagina-principal *')) indexContr();
+    else if (ev.target.matches('#compartir-sesion, #compartir-sesion *')) compartirSesionContr(ev.target.closest('#compartir-sesion').dataset.myId);
     else if (ev.target.matches('#editar-sesion, #editar-sesion *')) editSesionContr(ev.target.dataset.myId);
     else if (ev.target.matches('#eliminar-sesion, #eliminar-sesion *'))  deleteSesionContr(ev.target.dataset.myId);
     else if (ev.target.matches("#add-cancion, #add-cancion *")) addSongContr(ev.target.dataset.myId);

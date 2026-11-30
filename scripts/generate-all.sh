@@ -169,6 +169,10 @@ total_files=$(($total_files - $n +1)) # le quito la sección de "otros" (ya que 
 percent=$(echo "scale=3; ($total_files*100)/ 449" | bc)
 echo "$percent% completado del cantoral"
 
+if command -v node >/dev/null 2>&1; then
+    node ./scripts/generate-lyrics-index.js
+fi
+
 
 
 

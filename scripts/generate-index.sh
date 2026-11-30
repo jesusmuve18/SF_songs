@@ -162,6 +162,10 @@ done
 # printf "\n\n"
 echo "Se han añadido $total_files entradas al indice"
 
+if command -v node >/dev/null 2>&1; then
+    node ./scripts/generate-lyrics-index.js
+fi
+
 
 
 

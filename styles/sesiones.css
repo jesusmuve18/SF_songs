@@ -74,6 +74,34 @@ li#entrada-sesion:hover{
     opacity: 0.5;
 }
 
+.drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 36px;
+    color: #6e729f;
+    opacity: 0.65;
+    font-size: 14pt;
+    letter-spacing: -2px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    flex-shrink: 0;
+}
+
+.drag-handle:active {
+    cursor: grabbing;
+    opacity: 1;
+}
+
+li.cancion-editable.dragging {
+    background-color: #6e729f33 !important;
+    opacity: 0.85;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    border-radius: 5px;
+}
+
 /*MODO EDICIÓN DE SESIÓN*/
 #main img {
     max-height: 20px;
@@ -230,23 +258,28 @@ li#entrada-sesion:hover{
     transform: translate(-15px, -10px);
 }
 
-#editar-sesion-icon {
+.acciones-sesion {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+#editar-sesion-icon, #compartir-sesion-icon {
     height: 24px;
     display: block;
-    padding: 0 5px 0 5px;
+    padding: 0 8px 0 8px;
     border-radius: 5px;
     align-content: center;
     border: 1px solid #6e729f;
     color:  #6e729f;
-    margin-bottom: 10px;
 }
 
-#editar-sesion-icon:hover {
+#editar-sesion-icon:hover, #compartir-sesion-icon:hover {
     background-color: #6e729f;
     color:  white;
 }
 
-#editar-sesion {
+#editar-sesion, #compartir-sesion {
     padding: 0;
 }
 

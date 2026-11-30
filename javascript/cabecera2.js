@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', ev=>{
         
                     if (/^[a-zA-Z0-9]$/.test(e.key)){
                         input_buscar.value=e.key;
-                        // busqueda(e.key);
+                        input_buscar.dispatchEvent(new Event('input', { bubbles: true }));
                     } else 
                         input_buscar.select();
                 }
