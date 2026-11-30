@@ -91,6 +91,16 @@ window.addEventListener('load', async function(){
             })
         }
     })
+
+    // Si viene una búsqueda desde index.html (?q=...)
+    const qParam = new URLSearchParams(this.window.location.search).get('q');
+    if (qParam) {
+        const contBuscador = this.document.querySelector('#contenedor-buscador');
+        const inputBuscador = this.document.getElementById('buscador');
+        if (contBuscador) contBuscador.classList.remove(oculto);
+        if (inputBuscador) inputBuscador.value = qParam;
+        busqueda(qParam);
+    }
 });
 
 async function loadIndex(filename) {

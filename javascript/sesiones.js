@@ -620,4 +620,15 @@ document.addEventListener('keyup', ev => {
     }
 })
 
-document.addEventListener('DOMContentLoaded', ev=> indexContr());
+document.addEventListener('DOMContentLoaded', () => {
+    const matchAbrir = location.hash.match(/^#abrir=(\d+)$/);
+    if (matchAbrir) {
+        const idx = Number(matchAbrir[1]);
+        history.replaceState(null, '', location.pathname);
+        if (sesiones[idx]) {
+            loadSesionContr(idx);
+            return;
+        }
+    }
+    indexContr();
+});

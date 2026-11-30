@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,11 +10,12 @@
 
     <link href='https://fonts.googleapis.com/css?family=Open Sans' rel='stylesheet'>
 
-    <link rel="stylesheet" href="./styles/general.css?v=1796036441">
-    <link rel="stylesheet" href="./styles/cabecera.css?v=1796036441">
+    <link rel="stylesheet" href="./styles/general.css?v=1796037849">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1796037849">
+    <link rel="stylesheet" href="./styles/inicio.css?v=1796037849">
 
-    <script type="module" src="javascript/cabecera2.js?v=1796036441"></script>
-    <script type="module" src="javascript/buscador_new.js?v=1796036441"></script>
+    <script type="module" src="javascript/cabecera2.js?v=1796037849"></script>
+    <script type="module" src="javascript/inicio.js?v=1796037849"></script>
 
     <link rel="icon" href="./images/logo_sf.png">
 </head>
@@ -30,7 +31,56 @@
 
     <div id="cuerpo">
         <h2>Inicio</h2>
-        Para conocer en todas las funcionalidades de esta aplicación web visite <a href="./about.html">este enlace</a>. Se irá actualizando conforme se vayan añadiendo funciones nuevas.
+
+        <div class="menu-grid">
+            <a class="menu-box" href="./indice.html">
+                <div class="menu-box-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                </div>
+                <div class="menu-box-title">Índice</div>
+                <div class="menu-box-desc">Todas las canciones por secciones</div>
+            </a>
+
+            <a class="menu-box" href="./sesiones.html">
+                <div class="menu-box-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                </div>
+                <div class="menu-box-title">Sesiones</div>
+                <div class="menu-box-desc" id="desc-sesiones">Crea, ordena y comparte listas</div>
+            </a>
+
+            <a class="menu-box" href="./acordes.html">
+                <div class="menu-box-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/><line x1="15" y1="21" x2="15" y2="9"/></svg>
+                </div>
+                <div class="menu-box-title">Acordes</div>
+                <div class="menu-box-desc">Diccionario de diagramas</div>
+            </a>
+
+            <a class="menu-box" href="./config.html">
+                <div class="menu-box-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </div>
+                <div class="menu-box-title">Configuración</div>
+                <div class="menu-box-desc">Cifrado europeo o americano</div>
+            </a>
+
+            <a class="menu-box menu-box-wide" href="./about.html">
+                <div class="menu-box-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </div>
+                <div class="menu-box-wide-text">
+                    <div class="menu-box-title">Acerca de</div>
+                    <div class="menu-box-desc">Guía rápida y funcionalidades de la aplicación</div>
+                </div>
+                <img class="menu-box-arrow" src="images/right-arrow.svg" alt="">
+            </a>
+        </div>
+
+        <div id="inicio-sesiones" class="inicio-sesiones hidden">
+            <h3>Tus sesiones</h3>
+            <div id="sesiones-chips" class="sesiones-chips"></div>
+        </div>
     </div>
 
 </body>

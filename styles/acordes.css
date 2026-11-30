@@ -1,0 +1,202 @@
+#cuerpo h2 {
+    font-weight: 700;
+    margin: 0;
+}
+
+.acordes-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.notacion-toggle {
+    display: inline-flex;
+    border: 2px solid #6e729f;
+    border-radius: 25px;
+    overflow: hidden;
+}
+
+.notacion-toggle button {
+    border: none;
+    background: transparent;
+    color: #6e729f;
+    font-family: 'Open Sans', sans-serif;
+    font-size: 10pt;
+    font-weight: bold;
+    padding: 2px 10px;
+    cursor: pointer;
+}
+
+.notacion-toggle button.active {
+    background-color: #6e729f;
+    color: white;
+}
+
+.acordes-buscador-wrap {
+    margin-bottom: 14px;
+}
+
+#buscador-acordes {
+    width: 100%;
+    max-width: 340px;
+    box-sizing: border-box;
+    padding: 6px 2px;
+    border: none;
+    border-bottom: 1px solid #6e729f;
+    font-family: 'Open Sans', sans-serif;
+    font-size: 11pt;
+    outline: none;
+    background: transparent;
+}
+
+.filtro-fila {
+    display: flex;
+    overflow-x: scroll;
+    margin-bottom: 10px;
+}
+
+.filtro-fila::-webkit-scrollbar {
+    display: none;
+}
+
+.filtro-pill {
+    text-decoration: none;
+    padding: 0 10px;
+    margin: 0 4px;
+    border-radius: 25px;
+    border: 2px solid #6e729f;
+    background: transparent;
+    color: #6e729f;
+    white-space: nowrap;
+    font-family: 'Open Sans', sans-serif;
+    font-size: 10.5pt;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.filtro-pill:first-child {
+    margin-left: 0;
+}
+
+.filtro-pill.selected {
+    background-color: #6e729f;
+    color: white;
+}
+
+.filtro-pill.secundaria {
+    border-width: 1px;
+    font-size: 9.5pt;
+    font-weight: 600;
+}
+
+.acordes-contador {
+    font-size: 10pt;
+    color: gray;
+    margin: 8px 0 12px 0;
+}
+
+.acordes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+    gap: 10px;
+    padding-bottom: 30px;
+}
+
+.acorde-card {
+    border: 1px solid #6e729f66;
+    border-radius: 6px;
+    padding: 8px 6px 6px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #fff;
+    cursor: pointer;
+}
+
+.acorde-card:hover {
+    background-color: #6e729f2f;
+}
+
+.acorde-nombre {
+    font-weight: bold;
+    font-size: 11pt;
+    color: black;
+    line-height: 1.2;
+}
+
+.acorde-alt {
+    font-size: 9pt;
+    color: gray;
+    margin-bottom: 4px;
+}
+
+.acorde-card img {
+    width: 100%;
+    max-width: 110px;
+    height: auto;
+    display: block;
+}
+
+.acordes-vacio {
+    color: gray;
+    padding: 15px 0;
+}
+
+/* Modal de ampliación */
+.acorde-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+}
+
+.acorde-modal-backdrop.hidden {
+    display: none;
+}
+
+.acorde-modal {
+    background: #fff;
+    border: 2px solid #6e729f;
+    border-radius: 10px;
+    padding: 18px 20px 20px 20px;
+    max-width: 310px;
+    width: 100%;
+    text-align: center;
+    position: relative;
+}
+
+.acorde-modal-close {
+    position: absolute;
+    top: 6px;
+    right: 10px;
+    border: none;
+    background: transparent;
+    font-size: 1.6rem;
+    line-height: 1;
+    color: #6e729f;
+    cursor: pointer;
+}
+
+.acorde-modal h3 {
+    margin: 0 0 2px 0;
+    font-size: 1.3rem;
+    color: black;
+}
+
+.acorde-modal .acorde-modal-alt {
+    color: gray;
+    font-size: 10pt;
+    margin-bottom: 12px;
+}
+
+.acorde-modal img {
+    width: 100%;
+    max-width: 230px;
+    height: auto;
+}

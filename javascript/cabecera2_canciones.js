@@ -100,4 +100,28 @@ document.addEventListener('DOMContentLoaded', ev=>{
         <li><a href="../about.html">Acerca de</a><img src="../images/right-arrow.svg"></li>
         <li><a href="../config.html">Configuración</a><img src="../images/right-arrow.svg"></li>
     </ul>`;
+
+    // Botón de volver atrás en línea con el título de la canción
+    const titleEl = document.querySelector('#cuerpo #title');
+    if (titleEl && !document.getElementById('volver-cancion')) {
+        const headerRow = document.createElement('div');
+        headerRow.id = 'cabecera-cancion';
+
+        const backBtn = document.createElement('button');
+        backBtn.id = 'volver-cancion';
+        backBtn.type = 'button';
+        backBtn.title = 'Volver atrás';
+        backBtn.innerHTML = '<img src="../images/left-arrow.svg" alt="Volver">';
+        backBtn.addEventListener('click', () => {
+            if (window.history.length > 1 && document.referrer) {
+                window.history.back();
+            } else {
+                window.location.href = '../indice.html';
+            }
+        });
+
+        titleEl.parentNode.insertBefore(headerRow, titleEl);
+        headerRow.appendChild(backBtn);
+        headerRow.appendChild(titleEl);
+    }
 })
