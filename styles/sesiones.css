@@ -1,13 +1,14 @@
 #cabecera-sesion {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 4px;
     margin-bottom: 16px;
 }
 
 #boton-volver-pagina-principal {
     display: flex;
     align-items: center;
+    margin-left: -10px;
 }
 
 #boton-volver-pagina-principal:empty {
@@ -16,8 +17,8 @@
 
 #boton-volver-pagina-principal img,
 #boton-volver-pagina-principal svg {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     display: block;
     color: var(--text);
 }
@@ -38,7 +39,7 @@
 
 #titulo > h2 {
     margin: 0;
-    font-size: 1.9rem;
+    font-size: 1.55rem;
     font-weight: 700;
     color: var(--text);
     white-space: nowrap;

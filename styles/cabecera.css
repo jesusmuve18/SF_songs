@@ -230,29 +230,9 @@
     }
 
     #icono-menu,
-    #icono-buscar {
-        display: none !important;
-    }
-
+    #icono-buscar,
     #icono-tools {
-        height: 38px;
-        width: 38px;
-        background: transparent;
-        border: none;
-        border-radius: 10px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    #icono-tools:hover {
-        background-color: var(--surface-hover);
-    }
-
-    #icono-tools img {
-        height: 20px;
-        filter: var(--icon-filter);
+        display: none !important;
     }
 
     #cabecera nav,

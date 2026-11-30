@@ -177,10 +177,14 @@ int main(int argc, char** argv){
 
 
     string plantilla = "<!DOCTYPE html>\n \
-<html lang=\"en\">\n\
+<html lang=\"es\" translate=\"no\">\n\
 <head>\n\
     <meta charset=\"UTF-8\">\n\
     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\
+    <meta name=\"google\" content=\"notranslate\">\n\
+    <meta http-equiv=\"Cache-Control\" content=\"no-cache, no-store, must-revalidate\">\n\
+    <meta http-equiv=\"Pragma\" content=\"no-cache\">\n\
+    <meta http-equiv=\"Expires\" content=\"0\">\n\
     <title>" + title + "</title>\n\
     <link rel=\"stylesheet\" href=\"" + main_dir + "styles/general.css\">\n\
     <link rel=\"stylesheet\" href=\"" + main_dir + "styles/cabecera.css\">\n\

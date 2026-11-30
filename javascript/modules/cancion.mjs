@@ -258,7 +258,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         // console.log(`Se han encontrado ${chords.length} acordes ajustables`);
         
         for(let i=0; i<chords.length; i++){
-            if(chords[i].getAttribute("id")!="reserved"){
+            if(chords[i].getAttribute("id")!="reserved" && !chords[i].hasAttribute("acorde")){
                 chords[i].setAttribute("acorde", `${chords[i].innerHTML}`);
             }
         }  

@@ -27,13 +27,18 @@
 #song-topbar {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     margin-bottom: 4px;
+}
+
+#volver-cancion {
+    margin-left: -10px;
+    width: 30px;
 }
 
 #volver-cancion,
 #song-tools-btn {
-    width: 36px;
+    width: 34px;
     height: 36px;
     border: none;
     border-radius: 10px;
@@ -45,6 +50,10 @@
     cursor: pointer;
     padding: 0;
     flex-shrink: 0;
+}
+
+#volver-cancion {
+    width: 28px;
 }
 
 #volver-cancion:hover,
@@ -229,7 +238,7 @@ b:hover .hover-image, b2:hover .hover-image {
 
 @media (orientation: landscape) {
     #cuerpo #title {
-        font-size: 2rem;
+        font-size: 1.65rem;
     }
 
     #cuerpo #artist {
@@ -242,10 +251,6 @@ b:hover .hover-image, b2:hover .hover-image {
 
     #song-body {
         font-size: 1.05rem;
-    }
-
-    #song-tools-btn {
-        display: none;
     }
 }
 

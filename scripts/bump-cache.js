@@ -5,7 +5,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const HTML_FILES = [
+const SONGS_DIR = path.join(ROOT_DIR, 'songs');
+const ROOT_HTML_FILES = [
     'index.html',
     'indice.html',
     'sesiones.html',
@@ -15,45 +16,74 @@ const HTML_FILES = [
 ];
 
 const NO_CACHE_META = [
+    '    <meta name="google" content="notranslate">',
     '    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">',
     '    <meta http-equiv="Pragma" content="no-cache">',
     '    <meta http-equiv="Expires" content="0">',
 ].join('\n');
 
-function bumpCache(version = String(Math.floor(Date.now() / 1000))) {
-    let updated = 0;
+function processHtmlFile(filePath, version) {
+    let html = fs.readFileSync(filePath, 'utf8');
 
-    for (const file of HTML_FILES) {
-        const filePath = path.join(ROOT_DIR, file);
-        if (!fs.existsSync(filePath)) continue;
+    // 1. Asegurar lang="es" y translate="no" para que Chrome no ofrezca traducir
+    html = html.replace(/<html\b[^>]*>/i, '<html lang="es" translate="no">');
 
-        let html = fs.readFileSync(filePath, 'utf8');
-
-        // 1. Add no-cache meta tags if missing
-        if (!html.includes('http-equiv="Cache-Control"')) {
-            html = html.replace(
-                /(<meta\s+name="viewport"[^>]*>)/i,
-                `$1\n${NO_CACHE_META}`
-            );
-        }
-
-        // 2. Bump ?v=... on local styles/*.css and javascript/*.js
+    // 2. Añadir meta notranslate y anti-caché si faltan
+    if (!html.includes('http-equiv="Cache-Control"')) {
         html = html.replace(
-            /(href|src)=["']((?:\.\/)?(?:styles|javascript)\/[^"'?]+\.(?:css|js))(?:\?v=[^"']*)?["']/g,
-            `$1="$2?v=${version}"`
+            /(<meta\s+name="viewport"[^>]*>)/i,
+            `$1\n${NO_CACHE_META}`
         );
-
-        fs.writeFileSync(filePath, html, 'utf8');
-        updated++;
+    } else if (!html.includes('content="notranslate"')) {
+        html = html.replace(
+            /(<meta\s+name="viewport"[^>]*>)/i,
+            `$1\n    <meta name="google" content="notranslate">`
+        );
     }
 
-    return { updated, version };
+    // 3. Actualizar ?v=... en todos los CSS y en JS independientes (evitando duplicar módulos ES con imports cruzados)
+    html = html.replace(
+        /(href|src)=["']((?:\.\.?\/)?(?:styles|javascript)\/[^"'?]+\.(?:css|m?js))(?:\?v=[^"']*)?["']/g,
+        (match, attr, assetPath) => {
+            const isCrossImportedModule =
+                assetPath.endsWith('.mjs') ||
+                assetPath.endsWith('/indice.js') ||
+                assetPath.endsWith('/buscador_new.js');
+            if (isCrossImportedModule) {
+                return `${attr}="${assetPath}"`;
+            }
+            return `${attr}="${assetPath}?v=${version}"`;
+        }
+    );
+
+    fs.writeFileSync(filePath, html, 'utf8');
+}
+
+function bumpCache(version = String(Math.floor(Date.now() / 1000))) {
+    let updatedRoot = 0;
+    let updatedSongs = 0;
+
+    for (const file of ROOT_HTML_FILES) {
+        const filePath = path.join(ROOT_DIR, file);
+        if (!fs.existsSync(filePath)) continue;
+        processHtmlFile(filePath, version);
+        updatedRoot++;
+    }
+
+    if (fs.existsSync(SONGS_DIR)) {
+        const songFiles = fs.readdirSync(SONGS_DIR).filter((f) => f.endsWith('.html'));
+        for (const file of songFiles) {
+            processHtmlFile(path.join(SONGS_DIR, file), version);
+            updatedSongs++;
+        }
+    }
+
+    return { updatedRoot, updatedSongs, version };
 }
 
 if (require.main === module) {
     const res = bumpCache();
-    console.log(`Cache-busting actualizado (?v=${res.version}) en ${res.updated} archivos HTML.`);
+    console.log(`Actualizados ${res.updatedRoot} HTML principales y ${res.updatedSongs} canciones (?v=${res.version}, lang="es", notranslate).`);
 }
 
 module.exports = { bumpCache };
-
