@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+ <html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>En Ti creer</title>
+    <link rel="stylesheet" href="../styles/general.css">
+    <link rel="stylesheet" href="../styles/cabecera.css">
+    <link rel="stylesheet" href="../styles/cancion.css">
+    <link rel="stylesheet" href="../styles/ajuste_velocidad_tactil.css">
+
+    <script type="module" src="../javascript/cabecera2_canciones.js"></script>
+    <script type="module" src="../javascript/modules/cancion.mjs"></script>
+    <script type="module" src="../javascript/modules/scroll.mjs"></script>
+    <script type="module" src="../javascript/modules/tools.mjs"></script>
+    <script type="module" src="../javascript/modules/ajuste_velocidad_tactil.mjs"></script>
+
+    <link rel="icon" href="../images/logo_sf.png">
+</head>
+<body>
+    <div id="pagina">
+        <div id="cabecera">
+            <header>
+                <img id="logo" src="../images/logo_sf.png" alt="Logo Sf">
+                <div id="grupo-sf">Grupo San Francisco</div>
+                <button id="icono-buscar" class="hidden"><img src="../images/search.svg"></button>
+                <button id="icono-tools"><img src="../images/tools.svg"></button>
+                <button id="icono-menu"><img src="../images/menu.svg"></button>
+            </header>
+
+            <nav>
+                <ul>
+                    <li><a href="../index.html">Inicio</a><img src="../images/right-arrow.svg"></li>
+                    <li><a href="../indice.html">Indice</a><img src="../images/right-arrow.svg"></li>
+                    <li><a href="../acordes.html">Acordes</a><img src="../images/right-arrow.svg"></li>
+                    <li><a href="../about.html">Acerca de</a><img src="../images/right-arrow.svg"></li>
+                </ul>
+            </nav>
+
+            <div id="contenedor-buscador">
+                <div id="marco-buscador">
+                    <input type="text" name="buscador" id="buscador" placeholder="Buscar...">
+                </div>
+            </div>
+        </div>
+
+        <div id="contenedor-tools">
+            <h2>Herramientas</h2>
+            <div id="herramientas">
+                <div id="ajuste-cejilla">
+                    <b>Cejilla: </b>
+                    <button id="dim-capo">-</button>
+                    <input id="input-ajuste-cejilla" type="number">
+                    <button id="inc-capo">+</button>
+                </div>
+                <div id="ajuste-tono">
+                    <b>Tono: </b>
+                    <button id="dim-tone">-</button>
+                    <input id="input-ajuste-tono" type="number">
+                    <button id="inc-tone">+</button>
+                </div>
+                <div id="ajuste-velocidad">
+                    <b>Velocidad: </b>
+                    <button id="dim-velocidad">-</button>
+                    <input id="input-ajuste-velocidad" type="number">
+                    <button id="inc-velocidad">+</button>
+                </div>
+            </div>
+            <div id="contenedor-reestablecer">
+                <button id="reestablecer">Reestablecer</button>
+            </div>
+        </div>
+
+        <div id="contenedor-ajuste-velocidad-tactil" class="hidden">
+            <div id="velocidad">Velocidad
+                <div id="valor"></div>
+            </div>
+        </div>
+
+        <div id="cuerpo">
+            <div id="notation">europe sharp</div>
+            <div id="title">En Ti creer</div>
+            <div id="artist"></div>
+            <div id="info">
+                <div id="tone">
+                    <b>Tono: </b> <span id="original-tone">La </span><br>
+                    <b>Cejilla: </b><span id="capo">0</span><br>
+                    <b>Transpuesta:</b> <span id="traspose">0</span>
+                </div>
+            </div>
+            <div id="song-body" class="texto-principal"><b>La</b> <b>Re</b>         <b>La</b> <b>Re</b>
+¿Por qué creer?
+<b>La</b> <b>Re</b>         <b>La</b> <b>Re</b>
+¿En quién creer? (**)
+
+<b>fa# m</b>    <b>Mi</b>      <b>Re</b>
+Debe haber algo cierto en la vida
+<b>fa# m</b>  <b>Mi</b>       <b>Re</b>
+Buscaré la respuesta en ti, Jesús
+<b>fa# m</b>    <b>Mi</b>   <b>Re</b>
+3 verdades hallo en Ti:
+
+<b>si m</b>
+Dios es amor,
+<b>fa# m</b>            <b>Re</b>         <b>Mi</b>
+Tú nos salvas y vives en mí
+<strong>
+<b>Re</b>                    <b>Mi</b>
+Y creo en que es tu amor
+        <b>fa# m</b>      <b>Re</b>
+el que sana mis heridas
+<b>Re</b>                 <b>Mi</b>
+Y creo en Dios creador,
+        <b>fa# m</b>        <b>Re</b>
+de su amor brota la vida
+  <b>si m</b>            <b>Mi</b>
+Y creo en Ti, Jesús,
+       <b>Re</b>             <b>fa# m</b>
+por tu cruz salvas al mundo
+  <b>si m</b>            <b>Mi</b>          <b>La</b> <b>Re</b> (<b>Si</b>)
+Creo en tu Espíritu que nos guía (**)
+</strong>
+<b>La</b> <b>Re</b>         <b>La</b> <b>Re</b>
+¿Por qué creer?
+<b>La</b> <b>Re</b>         <b>La</b> <b>Re</b>
+¿En quién creer? (**)
+
+<b>Re</b>                      <b>La</b>
+Con lazos de amor no me olvidas,
+<b>Re</b>                       <b>Mi</b>
+con cuerdas humanas me atraes
+<b>fa# m</b> <b>Mi</b>    <b>Re</b>
+Eres Tú: Camino, Verdad, Vida
+<b>si m</b>
+Tú eres amor
+<b>fa# m</b>            <b>Re</b>       <b>Mi</b>
+Tú nos salvas y vives en mí
+<strong>
+<b>Re</b>                    <b>Mi</b>
+Y creo en que es tu amor
+        <b>fa# m</b>      <b>Re</b>
+el que sana mis heridas
+<b>Re</b>                 <b>Mi</b>
+Y creo en Dios creador,
+        <b>fa# m</b>        <b>Re</b>
+de su amor brota la vida
+  <b>si m</b>            <b>Mi</b>
+Y creo en Ti, Jesús,
+       <b>Re</b>             <b>fa# m</b>
+por tu cruz salvas al mundo
+  <b>si m</b>            <b>Mi</b>          <b>La</b> <b>Re</b> (<b>Si</b>)
+Creo en tu Espíritu que nos guía (**)
+</strong>
+<b>La</b> <b>Re</b>         <b>La</b> <b>Re</b>
+¿Por qué creer?
+<b>La</b> <b>Re</b>         <b>La</b> <b>Re</b>
+¿En quién creer? (**)
+<strong>
+En Ti creer
+</strong>
+</div>
+             </div>
+        </div>
+
+
+        <div id="controls">
+            <div id="pauseButton-frame"><img id="pauseButton" src="../images/play_2.svg" alt="play"></div>
+             <div id="speed-bar">
+                <input type="range" class="scroll-speed-bar" id="scroll-speed-bar" min="1" max="100" value="60" steps="1" oninput="ajustarVelocidad()">
+                <span class="scroll-speed-value" id="scroll-speed-value">60</span></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

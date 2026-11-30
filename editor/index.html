@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Canciones — SF_songs</title>
+    <link rel="icon" href="/images/logo_sf.png">
+    <link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">
+            <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
+            <div>
+                <h1>Panel de Canciones</h1>
+                <span class="brand-subtitle">Editor local · SF_songs</span>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            <button id="btn-regenerate-all" class="btn btn-ghost" title="Vuelve a generar el HTML de todas las canciones y el índice completo">
+                Regenerar toda la web
+            </button>
+            <button id="btn-open-git" class="btn btn-github" title="Ver los cambios pendientes y subirlos a GitHub">
+                <svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+                </svg>
+                <span>Subir a GitHub</span>
+                <span id="git-badge" class="badge hidden">0</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <!-- COLUMNA IZQUIERDA: BIBLIOTECA -->
+        <aside class="panel sidebar">
+            <div class="panel-header">
+                <h2>Biblioteca</h2>
+                <button id="btn-new-song" class="btn btn-primary btn-sm" title="Empezar una canción nueva desde cero">
+                    + Nueva canción
+                </button>
+            </div>
+
+            <div class="sidebar-filters">
+                <input type="search" id="song-search" placeholder="Buscar por título o autor..." autocomplete="off">
+                <select id="section-filter" aria-label="Filtrar por sección">
+                    <option value="">Todas las secciones</option>
+                </select>
+                <div class="song-count" id="song-count">Cargando canciones...</div>
+            </div>
+
+            <ul id="song-list" class="song-list"></ul>
+        </aside>
+
+        <!-- COLUMNA CENTRAL: EDITOR -->
+        <section class="panel editor-panel">
+            <div class="panel-header">
+                <div class="mode-indicator">
+                    <span id="mode-pill" class="pill pill-new">Nueva canción</span>
+                    <span id="editing-filename" class="filename-hint"></span>
+                </div>
+                <div class="editor-header-actions">
+                    <button id="btn-clear" class="btn btn-ghost btn-sm" title="Vaciar todos los campos del formulario">
+                        Limpiar
+                    </button>
+                    <button id="btn-delete" class="btn btn-danger btn-sm hidden" title="Eliminar esta canción de la base de datos y de la web">
+                        Eliminar
+                    </button>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="input-title">Título <span class="req">*</span></label>
+                    <input type="text" id="input-title" placeholder="Ej. Hermano Sol, Hermana Luna" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label for="input-author">Autor / Grupo</label>
+                    <input type="text" id="input-author" placeholder="Ej. Brotes de Olivo" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label for="input-section">Sección <span class="req">*</span></label>
+                    <select id="input-section"></select>
+                </div>
+                <div class="field field-small">
+                    <label for="input-capo">Cejilla (traste)</label>
+                    <select id="input-capo">
+                        <option value="">Sin cejilla</option>
+                        <option value="1">Traste 1</option>
+                        <option value="2">Traste 2</option>
+                        <option value="3">Traste 3</option>
+                        <option value="4">Traste 4</option>
+                        <option value="5">Traste 5</option>
+                        <option value="6">Traste 6</option>
+                        <option value="7">Traste 7</option>
+                        <option value="8">Traste 8</option>
+                        <option value="9">Traste 9</option>
+                        <option value="10">Traste 10</option>
+                        <option value="11">Traste 11</option>
+                        <option value="12">Traste 12</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="editor-toolbar">
+                <div class="toolbar-left">
+                    <span class="toolbar-title">Letra y acordes</span>
+                    <button type="button" id="btn-bold" class="btn-tool" title="Envolver el texto seleccionado en negrita (útil para estribillos)">
+                        <strong>B</strong> Negrita
+                    </button>
+                    <button type="button" id="btn-nbsp" class="btn-tool" title="Inserta &amp;nbsp; al final de una línea para evitar que palabras como 'Amen' se detecten como acordes">
+                        +&nbsp;Espacio (&amp;nbsp;)
+                    </button>
+                </div>
+                <div class="toolbar-right">
+                    <span id="line-counter" class="counter-pill">Línea 1: 0 / 39</span>
+                </div>
+            </div>
+
+            <div id="limit-warning" class="limit-warning hidden" role="alert"></div>
+
+            <div class="code-editor-wrapper">
+                <div id="line-numbers" class="line-numbers" aria-hidden="true">1</div>
+                <div class="textarea-stage">
+                    <div class="ruler-39" aria-hidden="true" title="Límite máximo: 39 caracteres por línea"></div>
+                    <textarea
+                        id="input-content"
+                        spellcheck="false"
+                        wrap="off"
+                        placeholder="Do         Sol&#10;Escribe aquí los acordes y la letra...&#10;Lam        Fa&#10;Máximo 39 caracteres por línea."
+                    ></textarea>
+                </div>
+            </div>
+
+            <div class="editor-footer">
+                <div class="footer-hint" id="save-hint">
+                    Guarda el archivo <code>.dat</code>, genera su <code>.html</code> y actualiza el índice.
+                </div>
+                <button id="btn-save" class="btn btn-success">
+                    Guardar y actualizar web
+                </button>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: VISTA PREVIA -->
+        <section class="panel preview-panel">
+            <div class="panel-header">
+                <h2>Vista previa</h2>
+                <div class="preview-controls">
+                    <div class="segmented" role="group" aria-label="Tamaño de vista previa">
+                        <button type="button" id="btn-view-mobile" class="seg-btn active" title="Simular pantalla de móvil (390px)">Móvil</button>
+                        <button type="button" id="btn-view-desktop" class="seg-btn" title="Ver a ancho completo">Escritorio</button>
+                    </div>
+                    <button id="btn-refresh-preview" class="btn btn-ghost btn-sm" title="Volver a renderizar la vista previa">
+                        Refrescar
+                    </button>
+                    <a id="btn-open-song" class="btn btn-ghost btn-sm hidden" target="_blank" rel="noopener" title="Abrir la página generada en una pestaña nueva">
+                        Abrir ↗
+                    </a>
+                </div>
+            </div>
+
+            <div class="preview-stage" id="preview-stage">
+                <div class="preview-frame-wrap mobile" id="preview-frame-wrap">
+                    <iframe id="preview-frame" title="Vista previa de la canción"></iframe>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL GITHUB -->
+    <div id="git-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="git-modal-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="git-modal-title">Subir cambios a GitHub</h3>
+                <button id="btn-close-git" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="git-meta">
+                    Rama actual: <strong id="git-branch">...</strong> ·
+                    Archivos con cambios: <strong id="git-count">0</strong>
+                </div>
+
+                <div id="git-files-list" class="git-files-list"></div>
+
+                <div class="field">
+                    <label for="git-commit-msg">Mensaje del commit</label>
+                    <input type="text" id="git-commit-msg" placeholder="Ej. Añadir canción: Hermano Sol">
+                </div>
+
+                <pre id="git-output" class="git-output hidden"></pre>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-git" class="btn btn-ghost">Cancelar</button>
+                <button id="btn-confirm-push" class="btn btn-github">
+                    Confirmar y subir (git push)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script src="/editor.js"></script>
+</body>
+</html>
+
