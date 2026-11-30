@@ -598,8 +598,25 @@ function indexView(sesiones){
                   <span id="entrada-sesion-titulo" data-my-id="${i}">${s[0]}</span>
                   <span class="sesion-item-count" data-my-id="${i}">${countLabel}</span>
               </span>
-              <button id="editar-sesion" data-my-id="${i}" title="Editar"><img src="${EDIT}" id="${ID_EDIT}" data-my-id="${i}"></button>
-              <button id="eliminar-sesion" data-my-id="${i}" title="Eliminar"><img src="${REMOVE}" id="${ID_REMOVE_SESION}" data-my-id="${i}"></button></li>`;
+              <div class="sesion-menu-wrap">
+                  <button type="button" class="sesion-more-btn" data-my-id="${i}" title="Opciones" aria-label="Opciones">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                  </button>
+                  <div class="sesion-dropdown hidden">
+                      <button type="button" id="editar-sesion" class="sesion-dropdown-item" data-my-id="${i}">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                          <span>Editar</span>
+                      </button>
+                      <button type="button" id="compartir-sesion" class="sesion-dropdown-item" data-my-id="${i}">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                          <span>Compartir</span>
+                      </button>
+                      <button type="button" id="eliminar-sesion" class="sesion-dropdown-item danger" data-my-id="${i}">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                          <span>Borrar</span>
+                      </button>
+                  </div>
+              </div></li>`;
         i++;
     });
 
@@ -663,12 +680,13 @@ function updateTitleView(id) {
 
 async function addSongView(id) {
 
-    let res = `<div class="add-song-bar">
-        <div class="search-pill-wrap">
-            <input type="search" id="barra-busqueda-canciones-sesion" placeholder="Buscar canciones..." autocomplete="off">
-            <svg class="search-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
-        </div>
-        <button id="cancelar-add-cancion" data-my-id="${id}" title="Cancelar"><img src="${CANCEL}" data-my-id="${id}" id="${ID_CANCEL}"></button>
+    let res = `<div class="add-song-header">
+        <h3>Añadir canción</h3>
+        <button type="button" id="cancelar-add-cancion" data-my-id="${id}">Cancelar</button>
+    </div>
+    <div class="search-pill-wrap">
+        <input type="search" id="barra-busqueda-canciones-sesion" placeholder="Buscar canciones..." autocomplete="off">
+        <svg class="search-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
     </div>`;
 
     res += `<div id="lista-canciones-add">`;
@@ -726,6 +744,8 @@ function activarDragAndDrop(sesionId) {
     if (!lista) return;
 
     let draggedLi = null;
+    let lastClientY = 0;
+    let slotTopAtStart = 0;
 
     function actualizarNumeros() {
         const items = lista.querySelectorAll('li.cancion-editable');
@@ -735,41 +755,89 @@ function activarDragAndDrop(sesionId) {
         });
     }
 
+    function animateSiblingsFlip(siblings, beforeRects) {
+        siblings.forEach((sib) => {
+            const oldTop = beforeRects.get(sib);
+            if (oldTop === undefined) return;
+            const newTop = sib.getBoundingClientRect().top;
+            const deltaY = oldTop - newTop;
+            if (Math.abs(deltaY) < 1) return;
+
+            sib.style.transition = 'none';
+            sib.style.transform = `translateY(${deltaY}px)`;
+            // Forzar reflow para iniciar la transición suavemente
+            sib.getBoundingClientRect();
+            sib.style.transition = 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
+            sib.style.transform = 'translateY(0)';
+        });
+    }
+
     function onPointerMove(e) {
         if (!draggedLi) return;
         e.preventDefault();
 
-        const siblings = Array.from(lista.querySelectorAll('li.cancion-editable:not(.dragging)'));
-        let inserted = false;
+        const dy = e.clientY - lastClientY;
+        const currentOffset = (parseFloat(draggedLi.dataset.dragOffset) || 0) + dy;
+        lastClientY = e.clientY;
+        draggedLi.dataset.dragOffset = String(currentOffset);
+        draggedLi.style.transform = `translateY(${currentOffset}px) scale(1.02)`;
 
+        const siblings = Array.from(lista.querySelectorAll('li.cancion-editable:not(.dragging)'));
+        const draggedCenterY = draggedLi.getBoundingClientRect().top + draggedLi.offsetHeight / 2;
+
+        let targetNode = null;
         for (const sib of siblings) {
             const rect = sib.getBoundingClientRect();
             const midY = rect.top + rect.height / 2;
-            if (e.clientY < midY) {
-                lista.insertBefore(draggedLi, sib);
-                inserted = true;
+            if (draggedCenterY < midY) {
+                targetNode = sib;
                 break;
             }
         }
-        if (!inserted) {
-            lista.appendChild(draggedLi);
+
+        const needsMove = targetNode
+            ? draggedLi.nextElementSibling !== targetNode
+            : draggedLi.nextElementSibling !== null;
+
+        if (needsMove) {
+            const beforeRects = new Map();
+            siblings.forEach((sib) => beforeRects.set(sib, sib.getBoundingClientRect().top));
+            const oldSlotTop = draggedLi.getBoundingClientRect().top - currentOffset;
+
+            if (targetNode) {
+                lista.insertBefore(draggedLi, targetNode);
+            } else {
+                lista.appendChild(draggedLi);
+            }
+
+            const newSlotTop = draggedLi.getBoundingClientRect().top - currentOffset;
+            const adjustedOffset = currentOffset - (newSlotTop - oldSlotTop);
+            draggedLi.dataset.dragOffset = String(adjustedOffset);
+            draggedLi.style.transform = `translateY(${adjustedOffset}px) scale(1.02)`;
+
+            animateSiblingsFlip(siblings, beforeRects);
+            actualizarNumeros();
         }
-        actualizarNumeros();
     }
 
     function onPointerUp() {
         if (!draggedLi) return;
-        draggedLi.classList.remove('dragging');
+        const li = draggedLi;
         draggedLi = null;
 
         document.removeEventListener('pointermove', onPointerMove);
         document.removeEventListener('pointerup', onPointerUp);
         document.removeEventListener('pointercancel', onPointerUp);
 
+        li.style.transition = 'transform 160ms ease';
+        li.style.transform = 'translateY(0) scale(1)';
+        li.classList.remove('dragging');
+        delete li.dataset.dragOffset;
+
         const ordenNuevo = [sesiones[sesionId][0]];
         const items = lista.querySelectorAll('li.cancion-editable');
-        items.forEach((li) => {
-            const oldIdx = Number(li.dataset.myId);
+        items.forEach((item) => {
+            const oldIdx = Number(item.dataset.myId);
             if (sesiones[sesionId][oldIdx]) {
                 ordenNuevo.push(sesiones[sesionId][oldIdx]);
             }
@@ -777,7 +845,10 @@ function activarDragAndDrop(sesionId) {
 
         sesiones[sesionId] = ordenNuevo;
         guardarSesiones();
-        editSesionContr(sesionId);
+
+        setTimeout(() => {
+            editSesionContr(sesionId);
+        }, 165);
     }
 
     lista.addEventListener('pointerdown', (e) => {
@@ -788,7 +859,12 @@ function activarDragAndDrop(sesionId) {
 
         e.preventDefault();
         draggedLi = li;
+        lastClientY = e.clientY;
+        slotTopAtStart = li.getBoundingClientRect().top;
+        draggedLi.dataset.dragOffset = '0';
+        draggedLi.style.transition = 'none';
         draggedLi.classList.add('dragging');
+        draggedLi.style.transform = 'translateY(0) scale(1.02)';
 
         document.addEventListener('pointermove', onPointerMove, { passive: false });
         document.addEventListener('pointerup', onPointerUp);
@@ -955,8 +1031,26 @@ function loadSesionContr(id) {
 }
 
 
+function cerrarMenusSesion() {
+    document.querySelectorAll('.sesion-dropdown').forEach((menu) => menu.classList.add(oculto));
+}
+
 // EVENTOS
 document.addEventListener('click', ev=>{
+    if (ev.target.closest('.sesion-more-btn')) {
+        ev.stopPropagation();
+        const wrap = ev.target.closest('.sesion-menu-wrap');
+        const dropdown = wrap ? wrap.querySelector('.sesion-dropdown') : null;
+        const estabaAbierto = dropdown && !dropdown.classList.contains(oculto);
+        cerrarMenusSesion();
+        if (dropdown && !estabaAbierto) dropdown.classList.remove(oculto);
+        return;
+    }
+
+    if (!ev.target.closest('.sesion-dropdown')) {
+        cerrarMenusSesion();
+    }
+
     if      (ev.target.matches('#nueva-sesion, #nueva-sesion *')) newSesionContr();
     else if (ev.target.matches('#editar-titulo-sesion, #editar-titulo-sesion *')) editTitleContr(ev.target.dataset.myId);
     else if (ev.target.matches('#actualizar-titulo-sesion *, #actualizar-titulo-sesion')) updateTitleContr(ev.target.dataset.myId);
@@ -974,9 +1068,18 @@ document.addEventListener('click', ev=>{
             });
         }
     }
-    else if (ev.target.matches('#compartir-sesion, #compartir-sesion *')) compartirSesionContr(ev.target.closest('#compartir-sesion').dataset.myId);
-    else if (ev.target.matches('#editar-sesion, #editar-sesion *')) editSesionContr(ev.target.dataset.myId);
-    else if (ev.target.matches('#eliminar-sesion, #eliminar-sesion *'))  deleteSesionContr(ev.target.dataset.myId);
+    else if (ev.target.matches('#compartir-sesion, #compartir-sesion *')) {
+        cerrarMenusSesion();
+        compartirSesionContr(ev.target.closest('#compartir-sesion').dataset.myId);
+    }
+    else if (ev.target.matches('#editar-sesion, #editar-sesion *')) {
+        cerrarMenusSesion();
+        editSesionContr(ev.target.closest('#editar-sesion').dataset.myId);
+    }
+    else if (ev.target.matches('#eliminar-sesion, #eliminar-sesion *')) {
+        cerrarMenusSesion();
+        deleteSesionContr(ev.target.closest('#eliminar-sesion').dataset.myId);
+    }
     else if (ev.target.matches("#add-cancion, #add-cancion *")) addSongContr(ev.target.dataset.myId);
     else if (ev.target.matches("#cancelar-add-cancion, #cancelar-add-cancion *")) editSesionContr(ev.target.dataset.myId);
     else if (ev.target.matches("#lista-canciones-add .seccion-indice *")) {

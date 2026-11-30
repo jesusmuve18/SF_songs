@@ -184,6 +184,86 @@ li#entrada-sesion:hover {
     padding: 12px 0;
 }
 
+/* MENÚ DE 3 PUNTOS EN CADA SESIÓN */
+.sesion-menu-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.sesion-more-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    border-radius: 50%;
+}
+
+.sesion-more-btn:hover {
+    color: var(--text);
+    background-color: var(--surface-hover);
+}
+
+.sesion-more-btn svg {
+    width: 20px;
+    height: 20px;
+}
+
+.sesion-dropdown {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    min-width: 158px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+    padding: 5px;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sesion-dropdown .sesion-dropdown-item,
+.sesion-dropdown #editar-sesion,
+.sesion-dropdown #compartir-sesion,
+.sesion-dropdown #eliminar-sesion {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text);
+    background: transparent;
+}
+
+.sesion-dropdown .sesion-dropdown-item svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.sesion-dropdown .sesion-dropdown-item:hover {
+    background-color: var(--surface-hover);
+}
+
+.sesion-dropdown #eliminar-sesion.danger {
+    color: var(--chord);
+}
+
+.sesion-dropdown #eliminar-sesion.danger:hover {
+    background-color: rgba(255, 59, 48, 0.14);
+}
+
 #edit-sesion-icon,
 #remove-sesion-icon,
 #remove-song-icon,
@@ -399,23 +479,48 @@ li#entrada-sesion:hover {
     color: var(--blue);
 }
 
+li.cancion-editable {
+    position: relative;
+    will-change: transform;
+}
+
 li.cancion-editable.dragging {
-    background-color: var(--surface-hover) !important;
-    opacity: 0.85;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    z-index: 20;
+    background-color: var(--surface) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    border-radius: 12px;
 }
 
 /* AÑADIR CANCIONES A SESIÓN */
-.add-song-bar {
+.add-song-header {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
 }
 
-.add-song-bar .search-pill-wrap {
-    flex: 1;
-    margin-bottom: 0;
+.add-song-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+#cancelar-add-cancion {
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 2px solid var(--peach);
+    color: var(--peach-outline-text);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background: transparent;
+}
+
+#cancelar-add-cancion:hover {
+    background-color: var(--peach);
+    color: var(--peach-ink);
 }
 
 #lista-canciones-add h2 {

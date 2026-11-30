@@ -88,3 +88,38 @@ a {
 .hidden {
     display: none !important;
 }
+
+/* Quitar la X azul nativa del navegador en los buscadores */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.search-clear-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin-right: 4px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--blue-ink);
+    opacity: 0.65;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.12s, background-color 0.12s;
+}
+
+.search-clear-btn:hover {
+    opacity: 1;
+    background-color: rgba(27, 27, 27, 0.12);
+}
+
+.search-clear-btn svg {
+    width: 17px;
+    height: 17px;
+}

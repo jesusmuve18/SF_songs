@@ -70,6 +70,12 @@ body {
     display: none !important;
 }
 
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
 /* TOPBAR */
 .topbar {
     height: 60px;
@@ -471,6 +477,21 @@ body {
 .btn-tool:hover {
     background: var(--surface-hover);
     border-color: var(--blue);
+}
+
+.transpose-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 4px;
+    padding-left: 8px;
+    border-left: 1px solid var(--border-strong);
+}
+
+.transpose-label {
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: var(--text-muted);
 }
 
 .counter-pill {

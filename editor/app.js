@@ -36,6 +36,8 @@ const el = {
     btnSave: document.getElementById('btn-save'),
     btnBold: document.getElementById('btn-bold'),
     btnNbsp: document.getElementById('btn-nbsp'),
+    btnTransposeDown: document.getElementById('btn-transpose-down'),
+    btnTransposeUp: document.getElementById('btn-transpose-up'),
     btnRegenerateAll: document.getElementById('btn-regenerate-all'),
 
     btnViewMobile: document.getElementById('btn-view-mobile'),
@@ -233,6 +235,87 @@ el.btnNbsp.addEventListener('click', () => {
     updateEditorMetrics();
     schedulePreview();
 });
+
+// --- TRANSPOSICIÓN DEFINITIVA DE ACORDES ---
+
+const NOTES_EU_STD = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'Sib', 'Si'];
+const NOTES_AM_STD = ['C',  'C#',  'D',  'D#',  'E',  'F',  'F#',  'G',   'G#',   'A',  'Bb',  'B'];
+
+const NOTE_TO_SEMITONE = {
+    do: 0, 'do#': 1, reb: 1, re: 2, 're#': 3, mib: 3, mi: 4, fa: 5, 'fa#': 6,
+    solb: 6, sol: 7, 'sol#': 8, lab: 8, la: 9, 'la#': 10, sib: 10, si: 11,
+    c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6,
+    gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11,
+};
+
+const SINGLE_CHORD_STR = '(?:[dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(?:#|b)?(?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+\\-])*';
+const CHORD_LINE_TOKEN_RE = new RegExp(
+    `^(?:${SINGLE_CHORD_STR}(?:\\/${SINGLE_CHORD_STR})?|Intro:|Final:|Estribillo:|Puente:|\\*+|1ª:?|2ª:?|1º:?|2º:?|vez:?|-|\\/|\\(|\\)|\\[|\\]|x[0-9]+|[0-9]+x)$`
+);
+const SINGLE_CHORD_PARTS_RE = /^([dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(#|b)?(.*)$/;
+
+function isChordLineText(line) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.includes('&nbsp;')) return false;
+    const tokens = trimmed.split(/\s+/);
+    let hasChord = false;
+    for (const tok of tokens) {
+        if (!CHORD_LINE_TOKEN_RE.test(tok)) return false;
+        if (/^(?:[dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])/.test(tok)) hasChord = true;
+    }
+    return hasChord;
+}
+
+function transposeSingleChord(chordStr, semitones) {
+    const m = chordStr.match(SINGLE_CHORD_PARTS_RE);
+    if (!m) return chordStr;
+    const [, root, acc = '', suffix = ''] = m;
+    const key = (root + acc).toLowerCase();
+    const idx = NOTE_TO_SEMITONE[key];
+    if (idx === undefined) return chordStr;
+
+    const newIdx = (idx + semitones + 120) % 12;
+    const isEuropean = root.length >= 2;
+    let newRoot = isEuropean ? NOTES_EU_STD[newIdx] : NOTES_AM_STD[newIdx];
+    if (isEuropean && root[0] === root[0].toLowerCase()) {
+        newRoot = newRoot.toLowerCase();
+    }
+    return newRoot + suffix;
+}
+
+function transposeChordToken(token, semitones) {
+    if (!/^(?:[dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])/.test(token)) {
+        return token;
+    }
+    if (token.includes('/')) {
+        return token.split('/').map((part) => transposeSingleChord(part, semitones)).join('/');
+    }
+    return transposeSingleChord(token, semitones);
+}
+
+function transposeSongContent(semitones) {
+    const lines = el.inputContent.value.replace(/\r\n/g, '\n').split('\n');
+    let changedCount = 0;
+
+    const transposed = lines.map((line) => {
+        if (!isChordLineText(line)) return line;
+        changedCount++;
+        return line.replace(/\S+/g, (tok) => transposeChordToken(tok, semitones));
+    });
+
+    if (changedCount === 0) {
+        showToast('No se han detectado líneas de acordes para transponer.', 'warn');
+        return;
+    }
+
+    el.inputContent.value = transposed.join('\n');
+    updateEditorMetrics();
+    updatePreview();
+    showToast(`Tono transpuesto ${semitones > 0 ? '+½' : '−½'} (${changedCount} líneas de acordes). Recuerda pulsar «Guardar y actualizar web».`, 'info', 3000);
+}
+
+el.btnTransposeDown.addEventListener('click', () => transposeSongContent(-1));
+el.btnTransposeUp.addEventListener('click', () => transposeSongContent(1));
 
 // --- LIVE PREVIEW ---
 
