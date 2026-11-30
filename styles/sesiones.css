@@ -252,10 +252,25 @@ li.cancion-editable.dragging {
     outline: none;
 }
 
+#cabecera-sesion {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+#boton-volver-pagina-principal {
+    display: flex;
+    align-items: center;
+}
+
+#boton-volver-pagina-principal:empty {
+    display: none;
+}
+
 #boton-volver-pagina-principal img {
-    max-height: 30px;
-    position: absolute;
-    transform: translate(-15px, -10px);
+    width: 28px;
+    height: 28px;
+    display: block;
 }
 
 .acciones-sesion {

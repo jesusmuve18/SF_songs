@@ -427,6 +427,10 @@ const server = http.createServer(async (req, res) => {
                 return sendJson(res, 200, { ok: true, message: 'No hay cambios pendientes para subir.' });
             }
 
+            // Actualizar versión de caché (?v=...) en los HTML antes de publicar en GitHub Pages
+            const { bumpCache } = require(path.join(ROOT_DIR, 'scripts', 'bump-cache.js'));
+            bumpCache();
+
             await runGit(['add', '-A']);
             const commitRes = await runGit(['commit', '-m', message]);
             const pushRes = await runGit(['push']);

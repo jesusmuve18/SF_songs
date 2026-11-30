@@ -95,7 +95,7 @@ window.addEventListener('load', async function(){
 
 async function loadIndex(filename) {
     try {
-        const response = await fetch(filename);
+        const response = await fetch(`${filename}?t=${Date.now()}`, { cache: 'no-store' });
         if (!response.ok) {
             throw new Error('Error al cargar el archivo');
         }

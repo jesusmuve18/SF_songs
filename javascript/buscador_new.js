@@ -316,7 +316,7 @@ function renderRankedResults(matches) {
 async function loadLyricsIndex() {
     if (!document.getElementById('indice')) return;
     try {
-        const response = await fetch('./songs/0-lyrics.json');
+        const response = await fetch(`./songs/0-lyrics.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!response.ok) return;
         lyricsMap = await response.json();
         lyricsCache.clear();
