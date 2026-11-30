@@ -1,11 +1,88 @@
+:root {
+    --bg: #ffffff;
+    --surface: #f4f5f7;
+    --surface-hover: rgba(174, 196, 219, 0.22);
+    --border: #e5e7eb;
+    --text: #1b1b1b;
+    --text-secondary: #6e6e73;
+
+    /* Paleta oficial SF_songs */
+    --blue: #aec4db;
+    --blue-ink: #1b1b1b;
+    --coral: #e99469;
+    --peach: #f2b476;
+    --peach-ink: #1b1b1b;
+    --peach-outline-text: #b86a24;
+    --gold: #ecd189;
+    --chord: #d92626;
+
+    --nav-bg: rgba(255, 255, 255, 0.96);
+    --nav-border: #e5e7eb;
+    --icon-filter: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #1b1b1b;
+        --surface: #262626;
+        --surface-hover: rgba(174, 196, 219, 0.14);
+        --border: #2e2e2e;
+        --text: #ffffff;
+        --text-secondary: #98989d;
+
+        --peach-outline-text: #f2b476;
+        --chord: #ff3b30;
+
+        --nav-bg: rgba(23, 23, 23, 0.96);
+        --nav-border: #2a2a2a;
+        --icon-filter: invert(1);
+    }
+}
+
+:root[data-theme="dark"] {
+    --bg: #1b1b1b;
+    --surface: #262626;
+    --surface-hover: rgba(174, 196, 219, 0.14);
+    --border: #2e2e2e;
+    --text: #ffffff;
+    --text-secondary: #98989d;
+
+    --peach-outline-text: #f2b476;
+    --chord: #ff3b30;
+
+    --nav-bg: rgba(23, 23, 23, 0.96);
+    --nav-border: #2a2a2a;
+    --icon-filter: invert(1);
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
 html, body {
     margin: 0;
     padding: 0;
-    font-family: 'Open Sans';
+    font-family: 'Open Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    min-height: 100%;
+}
+
+a {
+    color: inherit;
 }
 
 #cuerpo {
-    padding: 20px 20px 0 20px;
+    padding: 18px 20px 92px 20px;
+}
+
+@media (min-width: 768px) {
+    #cuerpo {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 28px 24px 60px 24px;
+    }
 }
 
 .hidden {

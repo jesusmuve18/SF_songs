@@ -6,16 +6,16 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Acordes</title>
+    <title>Acordes — Grupo San Francisco</title>
 
-    <link href='https://fonts.googleapis.com/css?family=Open Sans' rel='stylesheet'>
+    <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
 
-    <link rel="stylesheet" href="./styles/general.css?v=1796037849">
-    <link rel="stylesheet" href="./styles/cabecera.css?v=1796037849">
-    <link rel="stylesheet" href="./styles/acordes.css?v=1796037849">
+    <link rel="stylesheet" href="./styles/general.css?v=1796039406">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1796039406">
+    <link rel="stylesheet" href="./styles/acordes.css?v=1796039406">
 
-    <script type="module" src="javascript/cabecera2.js?v=1796037849"></script>
-    <script type="module" src="javascript/acordes_diccionario.js?v=1796037849"></script>
+    <script type="module" src="javascript/cabecera2.js?v=1796039406"></script>
+    <script type="module" src="javascript/acordes_diccionario.js?v=1796039406"></script>
 
     <link rel="icon" href="./images/logo_sf.png">
 </head>
@@ -24,22 +24,22 @@
         <header>
             <img id="logo" src="images/logo_sf.png" alt="Logo Sf">
             <div id="grupo-sf">Grupo San Francisco</div>
-            <button id="icono-menu"><img src="images/menu.svg"></button>
         </header>
         <nav></nav>
     </div>
 
     <div id="cuerpo">
         <div class="acordes-header">
-            <h2>Diccionario de acordes</h2>
+            <h1>Acordes</h1>
             <div class="notacion-toggle" role="group" aria-label="Sistema de notación">
                 <button type="button" id="btn-notacion-europe" class="active">Europeo</button>
                 <button type="button" id="btn-notacion-american">Americano</button>
             </div>
         </div>
 
-        <div class="acordes-buscador-wrap">
-            <input type="search" id="buscador-acordes" placeholder="Buscar acorde (ej. Lam7, Sol, Cmaj7, Re/Fa#)...">
+        <div class="search-pill-wrap">
+            <input type="search" id="buscador-acordes" placeholder="Buscar acorde (ej. Lam7, Sol, Cmaj7)..." autocomplete="off">
+            <svg class="search-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
         </div>
 
         <div id="filtros-nota" class="filtro-fila" aria-label="Filtrar por nota"></div>
@@ -55,7 +55,9 @@
             <button type="button" id="acorde-modal-close" class="acorde-modal-close" aria-label="Cerrar">&times;</button>
             <h3 id="acorde-modal-title"></h3>
             <div id="acorde-modal-alt" class="acorde-modal-alt"></div>
-            <img id="acorde-modal-img" src="" alt="">
+            <div class="acorde-modal-img-wrap">
+                <img id="acorde-modal-img" src="" alt="">
+            </div>
         </div>
     </div>
 </body>

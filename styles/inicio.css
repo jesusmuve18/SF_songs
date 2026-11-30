@@ -1,144 +1,202 @@
-#cuerpo {
-    padding-bottom: 30px;
+.page-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
 }
 
-#cuerpo h2 {
+.page-top h1 {
+    margin: 0;
+    font-size: 1.9rem;
     font-weight: 700;
-    margin: 0 0 18px 0;
+    color: var(--text);
 }
 
-.menu-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    max-width: 680px;
-    margin-bottom: 24px;
+.page-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
-.menu-box {
+.icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--blue);
+    text-decoration: none;
+    transition: background-color 0.15s, transform 0.12s;
+}
+
+.icon-btn:hover {
+    background-color: var(--surface-hover);
+}
+
+.icon-btn svg {
+    width: 26px;
+    height: 26px;
+}
+
+/* TARJETAS DE PALOMA (mismo diseño exacto que MainMenu.jsx) */
+.dove-menu {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 16px 14px;
-    border: 2px solid #6e729f;
-    border-radius: 10px;
+    gap: 14px;
+    margin-bottom: 28px;
+}
+
+.dove-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.dove-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    display: flex;
+    align-items: flex-end;
     text-decoration: none;
-    background: #fff;
-    color: black;
-    transition: background-color 0.15s;
+    transition: transform 0.15s ease, filter 0.15s ease;
 }
 
-.menu-box:hover {
-    background-color: #6e729f2f;
+.dove-card:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.03);
 }
 
-.menu-box-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    background-color: #6e729f1f;
-    color: #6e729f;
+.dove-card-wide {
+    aspect-ratio: 2 / 1;
+    background-color: var(--blue);
+}
+
+.dove-card-left {
+    aspect-ratio: 1 / 1;
+    background-color: var(--coral);
+}
+
+.dove-card-right {
+    aspect-ratio: 1 / 1;
+    background-color: var(--peach);
+}
+
+.dove-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.dove-label {
+    position: relative;
+    z-index: 1;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.55rem;
+    padding: 14px 16px;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.14);
+}
+
+/* SECCIONES INFERIORES */
+.home-section {
+    margin-bottom: 26px;
+}
+
+.home-section h2 {
+    margin: 0 0 12px 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.home-empty {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+}
+
+.home-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.home-item a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    padding: 4px;
+    border-radius: 12px;
+    transition: background-color 0.12s;
+}
+
+.home-item a:hover {
+    background-color: var(--surface-hover);
+}
+
+.home-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background-color: var(--blue);
+    color: var(--blue-ink);
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: 2px;
     flex-shrink: 0;
+    font-weight: 600;
 }
 
-.menu-box-icon svg {
-    width: 20px;
-    height: 20px;
+.home-badge img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
 }
 
-.menu-box-title {
-    font-size: 11.5pt;
-    font-weight: bold;
-    color: black;
-}
-
-.menu-box-desc {
-    font-size: 9.5pt;
-    color: gray;
-    line-height: 1.3;
-}
-
-.menu-box-wide {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
-}
-
-.menu-box-wide .menu-box-icon {
-    margin-bottom: 0;
-}
-
-.menu-box-wide-text {
+.home-item-info {
     display: flex;
     flex-direction: column;
-    flex: 1;
+    min-width: 0;
 }
 
-.menu-box-arrow {
-    width: 18px;
-    height: 18px;
-    opacity: 0.6;
-    flex-shrink: 0;
-}
-
-.inicio-sesiones {
-    max-width: 680px;
-}
-
-.inicio-sesiones h3 {
-    margin: 0 0 10px 0;
-    font-size: 11pt;
-    font-weight: 700;
-    color: black;
-}
-
-.sesiones-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.sesion-chip {
-    text-decoration: none;
-    padding: 2px 12px;
-    border-radius: 25px;
-    border: 2px solid #6e729f;
-    color: #6e729f;
-    font-size: 10.5pt;
-    font-weight: bold;
+.home-item-title {
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.sesion-chip:hover {
-    background-color: #6e729f;
-    color: white;
+.home-item-sub {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-@media (orientation: landscape) and (min-width: 768px) {
-    #cuerpo {
-        max-width: 700px;
-        margin: 0 auto;
-        padding-top: 28px;
+@media (min-width: 768px) {
+    .page-top-actions {
+        display: none;
     }
 
-    .menu-grid,
-    .inicio-sesiones {
-        max-width: 100%;
+    .dove-menu {
+        max-width: 560px;
+        margin: 0 auto 32px auto;
     }
-}
 
-@media (max-width: 440px) {
-    .menu-grid {
-        gap: 10px;
-    }
-    .menu-box {
-        padding: 13px 11px;
+    .home-section {
+        max-width: 560px;
+        margin: 0 auto 28px auto;
     }
 }

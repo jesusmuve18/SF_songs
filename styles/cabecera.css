@@ -1,262 +1,292 @@
-header{
-    display: flex;
-    background-color: #23275b;
-    align-items: center;
-    height: 7vh;
-    padding: 0 10px 0 20px;
+/* =========================================================
+   CABECERA Y NAVEGACIÓN (Móvil: barra inferior / PC: barra superior)
+   ========================================================= */
+
+#cabecera header {
+    display: none;
 }
 
-#logo {
-    max-height: 30px;
+/* En móvil: barra de navegación fija abajo */
+#cabecera nav,
+#cabecera nav.hidden {
+    display: block !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    background-color: var(--nav-bg);
+    border-top: 1px solid var(--nav-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
-#grupo-sf {
-    font-weight: bold;
-    color: white;
-    padding-left: 20px;
-    font-family: 'Open Sans';
-    margin-right: auto; /*Empuja los iconos a la derecha*/
-}
-
-header button{
-    height: 40px;
-    width: 40px;
-    background: none;
-    border: none;
-    border-radius: 5px;
-}
-
-header button:hover {
-    background-color: rgba(255, 255, 255, 0.2);
-    cursor: pointer;
-}
-
-#icono-buscar img{
-    height: 17px;
-}
-
-#icono-menu img{
-    height: 20px;
-}
-
-#icono-tools img {
-    height: 20px;
-}
-
-#cabecera nav{
-    background-color: #6e729f;
-    position: absolute;
-    z-index: 1;
-}
-
-#cabecera nav ul{
+#cabecera nav ul {
     margin: 0;
-    padding: 0;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) 8px;
     list-style: none;
     display: flex;
-    flex-direction: column;
-}
-
-#cabecera nav ul li{
-    padding: 15px 10px 15px 20px;
-    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
     align-items: center;
 }
 
-#cabecera nav ul li:hover{
-    background-color: rgba(255, 255, 255, 0.2);
-    cursor: pointer;
+#cabecera nav ul li {
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-#cabecera nav ul li a{
-    margin-right: auto;
-    text-decoration: none;
-    color: white;
-    font-family: 'Open Sans';
-    font-weight: 600;
-}
-
-#cabecera nav ul li img{
-    max-height: 25px;
-}
-
-#cabecera #marco-buscador{
-    background-color: #6e729f;
-    height: 7vh;
+#cabecera nav ul li a {
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
-    position: absolute;
-    width: 100vw;
-    z-index: 1;
+    gap: 3px;
+    padding: 6px 14px;
+    border-radius: 12px;
+    text-decoration: none;
+    color: var(--text);
+    font-size: 0.72rem;
+    font-weight: 600;
+    opacity: 0.72;
+    transition: opacity 0.15s, color 0.15s, background-color 0.15s;
 }
 
-#cabecera #contenedor-buscador #buscador{
-    width: 90vw;
-    padding: 7px;
-    border-radius: 5px;
-    border: none;
+#cabecera nav ul li a svg {
+    width: 24px;
+    height: 24px;
 }
 
-/*TOOLS*/
+#cabecera nav ul li a .nav-label {
+    display: none;
+}
+
+#cabecera nav ul li a.nav-active {
+    color: var(--blue);
+    opacity: 1;
+}
+
+#cabecera nav ul li a:hover {
+    opacity: 1;
+}
+
+#cabecera nav ul li.nav-desktop-only {
+    display: none;
+}
+
+/* Buscador en cabecera (solo cuando existe) */
+#cabecera #contenedor-buscador {
+    display: none;
+}
+
+/* TOOLS (Panel de herramientas en canciones) */
 #contenedor-tools {
-    position: absolute;
-    width: 100vw;
-    background-color: #6e729f;
+    position: fixed;
+    top: 56px;
+    right: 16px;
+    left: 16px;
+    max-width: 360px;
+    margin-left: auto;
+    background-color: var(--blue);
+    color: var(--blue-ink);
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    z-index: 950;
+    padding-bottom: 10px;
 }
 
 #contenedor-tools h2 {
     margin: 0;
-    padding: 20px 0 0 20px;
-    color: white;
+    padding: 16px 20px 6px 20px;
+    color: var(--blue-ink);
+    font-size: 1.05rem;
 }
 
 #contenedor-tools #herramientas {
-    padding: 20px 20px 0 20px;    
+    padding: 8px 20px 0 20px;
 }
 
-#contenedor-tools #herramientas b{
-    color: white;
+#contenedor-tools #herramientas b {
+    color: var(--blue-ink);
     margin-right: auto;
+    font-size: 0.95rem;
 }
 
 #contenedor-tools #herramientas div {
-    padding: 0 40px 10px 40px;
+    padding: 6px 0;
     display: flex;
     align-items: center;
-    align-content: center;
 }
 
 #contenedor-tools #herramientas button {
-    width: 30px;
-    height: 30px;
-    border: 1px solid white;
-    border-radius: 5px;
-    font-weight: 600;
-    color: white;
-    font-size: 16pt;
-    background-color: #6e729f;
-    margin: 5px;
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid rgba(27, 27, 27, 0.35);
+    border-radius: 8px;
+    font-weight: 700;
+    color: var(--blue-ink);
+    font-size: 14pt;
+    background-color: rgba(255, 255, 255, 0.35);
+    margin: 0 5px;
+    cursor: pointer;
 }
 
 #contenedor-tools #herramientas button:hover {
-    cursor: pointer;
-    background-color: #959ad3;
+    background-color: rgba(255, 255, 255, 0.65);
 }
 
 #contenedor-tools #herramientas input {
-    width: 25px;
-    height: 25px;
+    width: 34px;
+    height: 32px;
     border: none;
-    border-radius: 2px;
+    border-radius: 6px;
     text-align: center;
-    font-family: 'Open Sans';
+    font-family: inherit;
+    font-weight: 700;
+    background: #fff;
+    color: #1b1b1b;
 }
 
 #contenedor-reestablecer {
     text-align: right;
-    padding-bottom: 10px;
-    padding-right: 10px;
+    padding: 6px 20px 4px 20px;
 }
 
-#reestablecer{
-    border: 1px solid white;
-    border-radius: 5px;
-    color: white;
-    background-color: #6e729f;
-    margin: 5px;
-}
-
-#reestablecer:hover{
+#reestablecer {
+    border: 1.5px solid rgba(27, 27, 27, 0.4);
+    border-radius: 8px;
+    color: var(--blue-ink);
+    background-color: rgba(255, 255, 255, 0.35);
+    padding: 5px 12px;
+    font-weight: 600;
     cursor: pointer;
-    background-color: #959ad3;
 }
 
-.visible-tools {
-    display: flex;
-    flex-direction: column;
-    background-color: red;
+#reestablecer:hover {
+    background-color: rgba(255, 255, 255, 0.65);
 }
 
-/*VISTA ORDENADOR*/
-@media (orientation: landscape){
-    #cabecera nav{
-        right: 0;
-        width: 400px;
+/* =========================================================
+   VISTA ORDENADOR (barra horizontal arriba)
+   ========================================================= */
+@media (min-width: 768px) {
+    #cabecera {
+        position: sticky;
+        top: 0;
+        z-index: 900;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background-color: var(--nav-bg);
+        border-bottom: 1px solid var(--nav-border);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        padding: 0 24px;
+        height: 60px;
     }
 
-    #cabecera #marco-buscador{
-        align-items: right;
-        padding-left: 20px;
+    #cabecera header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: transparent;
+        height: auto;
+        padding: 0;
     }
 
-    #cabecera #contenedor-buscador #buscador{
-        width: 400px;
-        padding: 7px;
-        border-radius: 5px;
-        border: none;
+    #logo {
+        max-height: 30px;
+        display: block;
     }
 
-    #contenedor-tools{
-        right: 0;
-        width: 400px;
+    #grupo-sf {
+        font-weight: 700;
+        font-size: 1rem;
+        color: var(--text);
+        white-space: nowrap;
     }
 
-    /* Quitar los botones en navegadores basados en Webkit (Chrome, Safari, Edge) */
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-
-    /* Quitar los botones en Firefox */
-    input[type="number"] {
-      -moz-appearance: textfield;
-    }
-}
-
-@media (orientation: landscape) and (min-width: 768px) {
-    #icono-menu {
+    #icono-menu,
+    #icono-buscar {
         display: none !important;
+    }
+
+    #icono-tools {
+        height: 38px;
+        width: 38px;
+        background: transparent;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    #icono-tools:hover {
+        background-color: var(--surface-hover);
+    }
+
+    #icono-tools img {
+        height: 20px;
+        filter: var(--icon-filter);
     }
 
     #cabecera nav,
     #cabecera nav.hidden {
-        display: block !important;
         position: static;
-        width: 100%;
-        background-color: #6e729f;
+        background: transparent;
+        border: none;
+        backdrop-filter: none;
     }
 
     #cabecera nav ul {
-        flex-direction: row;
-        justify-content: center;
-        flex-wrap: wrap;
+        padding: 0;
+        gap: 6px;
     }
 
-    #cabecera nav ul li {
-        padding: 10px 18px;
+    #cabecera nav ul li.nav-desktop-only {
+        display: flex;
     }
 
     #cabecera nav ul li a {
-        margin-right: 0;
+        flex-direction: row;
+        gap: 6px;
+        padding: 7px 13px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        opacity: 0.8;
     }
 
-    #cabecera nav ul li img {
-        display: none;
+    #cabecera nav ul li a svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    #cabecera nav ul li a .nav-label {
+        display: inline;
+    }
+
+    #cabecera nav ul li a:hover {
+        background-color: var(--surface-hover);
+        opacity: 1;
+    }
+
+    #cabecera nav ul li a.nav-active {
+        background-color: var(--blue);
+        color: var(--blue-ink);
+        opacity: 1;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    input[type="number"] {
+        -moz-appearance: textfield;
     }
 }
-
-/*VISTA MOVIL*/
-@media (orientation: portrait){
-    #cabecera nav{
-        width: 100vw;
-    }
-
-    #cabecera #marco-buscador {
-        align-items: center;
-    }
-
-    
-}
-

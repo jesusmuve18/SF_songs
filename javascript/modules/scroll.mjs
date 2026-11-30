@@ -63,7 +63,7 @@ function updateScroll() {
 }
 
 document.addEventListener('click', ev=>{
-    if  (ev.target.matches(`#${BUTTON_ID}`)) {
+    if  (ev.target.matches(`#${BUTTON_ID}, #${BUTTON_FRAME_ID}`)) {
         if(scrolling) {
             stopScrolling();
             setIcon(PLAY_ICON);

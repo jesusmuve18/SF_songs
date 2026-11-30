@@ -1,261 +1,8 @@
-#titulo {
-    display: flex;
-    align-items: center;
-    margin: 0;
-}
-
-#titulo > h2 {
-    margin-right: 10px;
-}
-
-.visible-list-item {
-    display: flex;
-}
-
-.hidden {
-    display: none;
-}
-
-button {
-    background-color: rgba(255, 0, 0, 0);
-    border: none;
-    border-radius: 5px;
-}
-
-button:hover {
-    background-color: #959ad33d;
-    cursor: pointer;
-}
-
-/*PANTALLA SESIONES*/
-
-
-/*Botón añadir sesión*/
-#nueva-sesion {
-    height: 40px;
-    width: 40px;
-    padding: 0;
-    align-content: center;
-}
-
-#nueva-sesion img {
-    max-height: 25px;
-}
-
-/*Lista de sesiones*/
-
-#main ul {
-    margin: 0;
-    padding: 0;
-}
-
-#main ul li {
-    list-style-type: none;
-    /* background-color: red; */
-    height: 40px;
-    display: flex;
-    align-items: center;
-    padding: 0 5px 0 5px;
-    border-radius: 5px;
-}
-
-#entrada-sesion{
-    font-weight: 600;
-    margin-right: auto;
-}
-
-li#entrada-sesion:hover{
-    background-color: #959ad33d;
-    cursor: pointer;
-}
-
-#edit-sesion-icon, #remove-sesion-icon, #remove-song-icon, #edit-title-icon, #accept-icon, #cancel-icon {
-    max-height: 20px;
-    opacity: 0.5;
-}
-
-.drag-handle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 36px;
-    color: #6e729f;
-    opacity: 0.65;
-    font-size: 14pt;
-    letter-spacing: -2px;
-    cursor: grab;
-    user-select: none;
-    touch-action: none;
-    flex-shrink: 0;
-}
-
-.drag-handle:active {
-    cursor: grabbing;
-    opacity: 1;
-}
-
-li.cancion-editable.dragging {
-    background-color: #6e729f33 !important;
-    opacity: 0.85;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-    border-radius: 5px;
-}
-
-/*MODO EDICIÓN DE SESIÓN*/
-#main img {
-    max-height: 20px;
-}
-
-#eliminar-cancion {
-    margin-left: auto;
-}
-
-#main ol {
-    margin: 0;
-    padding: 0;
-    list-style-type: none;
-}
-
-#main ol li {
-    /* background-color: red; */
-    padding: 5px 0 5px 0;
-    list-style: none;
-    align-items: center;
-    border-bottom: 1px solid #6e729f;
-}
-
-#main ol li#lista-canciones {
-    display: flex;
-    height: 40px;
-    display: flex;
-    font-size: 11pt;
-    padding: 5px 0 5px 7px;
-    height: 40px;
-}
-
-#main ol li#lista-canciones a {
-    text-decoration: none;
-}
-
-#info-cancion {
-    display: flex;
-    flex-direction: column;
-    font-size: 11pt;
-    padding: 5px 0 5px 7px;
-    height: 40px;
-    justify-content: center;   
-}
-
-#main ol li#lista-canciones:hover{
-    cursor: pointer;
-    background-color: #6e729f2f;
-}
-
-#main ol li:hover{
-    cursor: pointer;
-    background-color: #6e729f2f;
-}
-
-#list-number {
-    font-size: 11pt;
-    width: 40px;
-    height: 30px;
-    /* background-color: blue; */
-    text-align: center;
-    align-content: center;
-    border-right: 2px solid #6e729f;
-}
-
-#song-title{
-    color: black;
-    font-weight: bold;
-}
-
-#author{
-    color: gray;
-}
-
-#lista-canciones-add li {
-    padding: 5px 0 5px 0;
-    list-style: none;
-    align-items: center;
-    /* background-color: red; */
-    border-bottom: 1px solid #6e729f;
-}
-
-#lista-canciones-add li a{
-    text-decoration: none;
-    display: flex;
-    flex-direction: column;
-    font-size: 11pt;
-    padding: 5px 0 5px 7px;
-    height: 40px;
-    justify-content: center;
-}
-
-#main #enlaces {
-    margin-top: 20px;
-    display: flex;
-    overflow-x: scroll;
-    margin-bottom: 20px;
-}
-
-#main #enlaces::-webkit-scrollbar {
-    display: none; /* Oculta el scrollbar en Chrome, Edge y Safari */
-}
-
-
-#main #enlaces a{
-    text-decoration: none;
-    padding: 0 10px 0 10px;
-    margin: 0 5px 0 5px;
-    border-radius: 25px;
-    border: 2px solid #6e729f;
-    white-space: nowrap;
-    font-weight: bold;
-}
-
-#main #enlaces a:hover{
-    cursor: pointer;
-}
-
-#main #enlaces a.selected {
-    background-color: #6e729f;
-    color: white;
-}
-
-#main #enlaces a.not-selected {
-    color: #6e729f;
-}
-
-#titulo-sesion-input {
-    height: 24px;
-    padding: 6.5px 0 6.5px 0;
-    margin: 17.5px 0 17.5px 0;
-    font-size: 24px;
-    font-family: 'Open Sans';
-    font-weight: 600;
-    border: none;
-    border-bottom: 1px solid #6e729f;
-    outline: none;
-}
-
-#barra-busqueda-canciones-sesion {
-    height: 20px;
-    width: 250px;
-    padding: 6.5px 0 6.5px 0;
-    margin: 17.5px 0 17.5px 0;
-    font-family: 'Open Sans';
-    border: none;
-    border-bottom: 1px solid #6e729f;
-    outline: none;
-}
-
 #cabecera-sesion {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    margin-bottom: 16px;
 }
 
 #boton-volver-pagina-principal {
@@ -267,69 +14,483 @@ li.cancion-editable.dragging {
     display: none;
 }
 
-#boton-volver-pagina-principal img {
+#boton-volver-pagina-principal img,
+#boton-volver-pagina-principal svg {
     width: 28px;
     height: 28px;
     display: block;
+    color: var(--text);
 }
 
+#pagina-principal:hover {
+    cursor: pointer;
+    opacity: 0.75;
+}
+
+#titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    gap: 10px;
+    min-width: 0;
+}
+
+#titulo > h2 {
+    margin: 0;
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.visible-list-item {
+    display: flex;
+}
+
+button {
+    background-color: transparent;
+    border: none;
+    border-radius: 10px;
+    color: var(--text);
+}
+
+button:hover {
+    background-color: var(--surface-hover);
+    cursor: pointer;
+}
+
+/* Botón añadir sesión (+) en la esquina derecha */
+#nueva-sesion {
+    height: 40px;
+    width: 40px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+    flex-shrink: 0;
+}
+
+#nueva-sesion img {
+    max-height: 24px;
+    filter: var(--icon-filter);
+}
+
+/* Buscador azul pastel redondeado */
+.search-pill-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background-color: var(--blue);
+    border-radius: 12px;
+    padding: 0 14px;
+    height: 46px;
+    margin-bottom: 18px;
+}
+
+.search-pill-wrap input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--blue-ink);
+    font-family: inherit;
+    font-size: 1rem;
+    outline: none;
+    padding-right: 10px;
+}
+
+.search-pill-wrap input::placeholder {
+    color: rgba(27, 27, 27, 0.72);
+}
+
+.search-pill-icon {
+    width: 22px;
+    height: 22px;
+    color: var(--blue-ink);
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+/* LISTA DE SESIONES (como la captura de Listas) */
+#main ul {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#main ul li {
+    list-style-type: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px;
+    border-radius: 12px;
+    transition: background-color 0.12s;
+}
+
+li#entrada-sesion:hover {
+    background-color: var(--surface-hover);
+    cursor: pointer;
+}
+
+.sesion-dove-badge {
+    width: 50px;
+    height: 50px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sesion-dove-badge img {
+    width: 36px;
+    height: 36px;
+    max-height: 36px !important;
+    object-fit: contain;
+}
+
+.sesion-item-info {
+    display: flex;
+    flex-direction: column;
+    margin-right: auto;
+    min-width: 0;
+}
+
+#entrada-sesion-titulo {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sesion-item-count {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.sesiones-vacio {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    padding: 12px 0;
+}
+
+#edit-sesion-icon,
+#remove-sesion-icon,
+#remove-song-icon,
+#edit-title-icon,
+#accept-icon,
+#cancel-icon,
+#add-song-icon,
+#save-sesion-icon {
+    max-height: 20px;
+    opacity: 0.65;
+    filter: var(--icon-filter);
+}
+
+/* ACCIONES DENTRO DE UNA SESIÓN */
 .acciones-sesion {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
-}
-
-#editar-sesion-icon {
-    height: 24px;
-    display: block;
-    padding: 0 8px 0 8px;
-    border-radius: 5px;
-    align-content: center;
-    border: 1px solid #6e729f;
-    color:  #6e729f;
-}
-
-#editar-sesion-icon:hover {
-    background-color: #6e729f;
-    color:  white;
+    margin-bottom: 16px;
 }
 
 #editar-sesion {
     padding: 0;
 }
 
+#editar-sesion-icon {
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 2px solid var(--peach);
+    color: var(--peach-outline-text);
+    font-weight: 600;
+    font-size: 0.88rem;
+}
+
+#editar-sesion-icon:hover {
+    background-color: var(--peach);
+    color: var(--peach-ink);
+}
+
 #compartir-sesion {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 4px;
-    color: #6e729f;
+    padding: 6px;
+    color: var(--blue);
 }
 
 #share-sesion-icon {
-    width: 22px;
-    height: 22px;
-    opacity: 0.75;
+    width: 24px;
+    height: 24px;
 }
 
-img#pagina-principal:hover {
+.edit-toolbar-sesion {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.edit-toolbar-sesion button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background-color: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.88rem;
+}
+
+/* SELECTOR DE ICONO DE SESIÓN */
+.icon-picker-sesion {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.icon-picker-label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.icon-picker-options {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.icon-picker-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 10px;
+    border: 2.5px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.7;
+    transition: transform 0.12s, opacity 0.12s, border-color 0.12s;
+}
+
+.icon-picker-btn:hover {
+    opacity: 1;
+    transform: scale(1.06);
+}
+
+.icon-picker-btn.selected {
+    opacity: 1;
+    border-color: var(--text);
+    transform: scale(1.06);
+}
+
+.icon-picker-btn img {
+    width: 28px;
+    height: 28px;
+    max-height: 28px !important;
+    object-fit: contain;
+}
+
+/* CANCIONES DENTRO DE UNA SESIÓN */
+#main ol {
+    margin: 0;
+    padding: 0;
+    list-style-type: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#main ol li#lista-canciones {
+    display: flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 12px;
+    transition: background-color 0.12s;
+}
+
+#main ol li#lista-canciones:hover {
+    cursor: pointer;
+    background-color: var(--surface-hover);
+}
+
+#main ol li#lista-canciones a {
+    text-decoration: none;
+}
+
+#list-number {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    background-color: var(--blue);
+    color: var(--blue-ink);
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#info-cancion {
+    display: flex;
+    flex-direction: column;
+    padding: 2px 8px 2px 12px;
+    min-height: 46px;
+    justify-content: center;
+    min-width: 0;
+    flex: 1;
+}
+
+#song-title {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.98rem;
+}
+
+#author {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    margin-top: 2px;
+}
+
+#eliminar-cancion {
+    margin-left: auto;
+    padding: 6px;
+}
+
+/* DRAG & DROP */
+.drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 40px;
+    color: var(--text-secondary);
+    font-size: 14pt;
+    letter-spacing: -2px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    flex-shrink: 0;
+}
+
+.drag-handle:active {
+    cursor: grabbing;
+    color: var(--blue);
+}
+
+li.cancion-editable.dragging {
+    background-color: var(--surface-hover) !important;
+    opacity: 0.85;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+
+/* AÑADIR CANCIONES A SESIÓN */
+.add-song-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.add-song-bar .search-pill-wrap {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+#lista-canciones-add h2 {
+    font-size: 1.15rem;
+    color: var(--text);
+    margin: 16px 0 10px 0;
+}
+
+#lista-canciones-add ol {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#lista-canciones-add li {
+    padding: 4px;
+    list-style: none;
+    align-items: center;
+    border-radius: 12px;
+}
+
+#lista-canciones-add li:hover {
+    background-color: var(--surface-hover);
     cursor: pointer;
 }
 
-
-
-/*VISTA MOVIL*/
-@media (orientation: portrait){
-
-    #nueva-sesion {
-        margin-left: auto;
-    }
+#lista-canciones-add li a {
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    padding: 2px 6px 2px 12px;
+    min-height: 46px;
+    justify-content: center;
+    flex: 1;
 }
 
-/*VISTA ORDENADOR*/
-@media (orientation: landscape){
-    #main ul {
-        max-width: 600px;
-    }
+#main #enlaces {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    margin: 8px 0 14px 0;
+}
+
+#main #enlaces::-webkit-scrollbar {
+    display: none;
+}
+
+#main #enlaces a {
+    text-decoration: none;
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 2px solid var(--peach);
+    white-space: nowrap;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#main #enlaces a.selected {
+    background-color: var(--peach);
+    color: var(--peach-ink);
+}
+
+#main #enlaces a.not-selected {
+    color: var(--peach-outline-text);
+}
+
+#titulo-sesion-input {
+    flex: 1;
+    padding: 6px 4px;
+    font-size: 1.45rem;
+    font-family: inherit;
+    font-weight: 700;
+    color: var(--text);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--blue);
+    outline: none;
 }

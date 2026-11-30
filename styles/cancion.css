@@ -12,196 +12,216 @@
     font-style: italic;
 }
 
-
-/*SONG*/
-
-#cabecera-cancion {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+/* En móvil, en páginas de canción ocultamos la barra inferior para maximizar la letra */
+@media (max-width: 767px) {
+    #cabecera nav.song-nav,
+    #cabecera nav.song-nav.hidden {
+        display: none !important;
+    }
+    #cuerpo {
+        padding-bottom: 90px;
+    }
 }
 
-#volver-cancion {
-    background: none;
+/* BARRA SUPERIOR DE CANCIÓN (< volver + título + engranaje en la misma línea) */
+#song-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+#volver-cancion,
+#song-tools-btn {
+    width: 36px;
+    height: 36px;
     border: none;
-    padding: 0;
-    cursor: pointer;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
     flex-shrink: 0;
 }
 
-#volver-cancion img {
-    width: 24px;
-    height: 24px;
-    display: block;
+#volver-cancion:hover,
+#song-tools-btn:hover {
+    background-color: var(--surface-hover);
 }
 
+#volver-cancion svg,
+#song-tools-btn svg {
+    width: 26px;
+    height: 26px;
+}
+
+/* SONG */
 #cuerpo #title {
     font-weight: 700;
-    font-size: 20px;
+    font-size: 1.65rem;
+    line-height: 1.2;
+    color: var(--text);
+    flex: 1;
+    min-width: 0;
 }
 
 #cuerpo #artist {
-    color: grey;
+    color: var(--text-secondary);
+    font-size: 1.05rem;
+    margin-top: 4px;
 }
 
 #cuerpo #info {
-    font-size: 11pt;
-    /* background-color: pink; */
-    padding-left: 10px;
-    margin: 10px 0 10px 0;
-    border-left: 2px solid #6e729f;
-    margin-bottom: 30px;
+    font-size: 0.95rem;
+    padding-left: 12px;
+    margin: 14px 0 24px 0;
+    border-left: 3.5px solid var(--blue);
+    color: var(--text);
+    line-height: 1.5;
+}
+
+#cuerpo #info #capo,
+#cuerpo #info #traspose {
+    color: var(--text-secondary);
 }
 
 #song-body {
-    line-height: 1.5em;
-    font-family: "Fragment Mono", 'Courier New', Courier, monospace; /*Si no tiene internet tomará la segunda fuente*/
+    line-height: 1.55em;
+    font-family: "Fragment Mono", 'Courier New', Courier, monospace;
     unicode-bidi: isolate;
     white-space: pre;
     word-wrap: break-word;
     break-inside: avoid;
-    
-    overflow: visible;  /*Permite que se vean las imágenes aunque se salgan del contenedor*/
+    overflow: visible;
+    color: var(--text);
 }
 
 #song-body b, #original-tone, b2 {
-    color: red;
+    color: var(--chord);
     cursor: pointer;
     font-weight: 600;
 }
 
 #reserved {
-    /* font-weight: 600; */
-    color: rgb(82, 82, 82);
+    color: var(--text-secondary);
 }
 
 #notation {
     display: none;
 }
 
-.hidden {
-    display: none;
-    height: 0;
-    width: 0;
-}
-
-/*CHORD IMAGES*/
+/* CHORD IMAGES */
 .hover-image {
-    display: none; /*Oculta la imagen por defecto */
+    display: none;
     position: fixed;
-    top: 35%; /* Muestra la imagen justo debajo del texto "Lam" */
-    left: 50%; 
+    top: 35%;
+    left: 50%;
     transform: translateX(-50%);
-    border: 1px solid #ccc;
-    background-color: #fff;
+    border: 2px solid var(--blue);
+    border-radius: 12px;
+    background-color: #ffffff;
     height: 250px;
-    image-rendering: pixelated; /*Para que no se pixelen los laterales*/
-    padding: 5px;
-    z-index: 1; /* Asegura que la imagen esté encima de otros elementos */
-    white-space: nowrap; /* Evita que la imagen se corte */
+    image-rendering: pixelated;
+    padding: 8px;
+    z-index: 980;
+    white-space: nowrap;
     overflow: hidden;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
 #original-tone:hover .hover-image {
-    display: block; /* Muestra la imagen cuando se pasa el ratón por encima del span */
+    display: block;
 }
 
-b:hover .hover-image,  b2:hover .hover-image{
-    display: flex; /* Muestra la imagen cuando se pasa el ratón por encima del span */
+b:hover .hover-image, b2:hover .hover-image {
+    display: flex;
 }
 
-
-/*SCROLL PLAY/PAUSE*/
-
+/* SCROLL PLAY/PAUSE FAB (pequeño y semitransparente al reproducir) */
 #pauseButton {
-    
-    /* opacity: 0.75; */
-    font-size: 1.2em;
-    color: grey;
-    padding: 10px;
+    width: 16px;
+    height: 16px;
+    display: block;
+    padding: 0;
     background: none;
-    max-height: 15px;
-    /* width: 30px; */
-    text-align: right;
     border: none;
+    object-fit: contain;
+    filter: brightness(0);
 }
 
 #pauseButton-frame {
     position: fixed;
-    bottom: 10px;
-    right: 10px;
-    z-index: 3;
-    background-color: #6e729f;
-    width: 50px;
-    height: 50px;
+    bottom: 14px;
+    right: 14px;
+    z-index: 900;
+    background-color: var(--blue);
+    width: 42px;
+    height: 42px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 25px;
+    border-radius: 50%;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    opacity: 0.85;
+    transition: opacity 0.6s ease, filter 0.15s ease;
 }
 
-.shown {
-    opacity: 1;
+#pauseButton-frame.hidden-fade-out {
+    opacity: 0.15;
 }
 
-.hidden-fade-out {
-    opacity: 0.25;
-    /* visibility: hidden; */
-    transition: opacity 1.5s linear, visibility 1s 1s;
+#pauseButton-frame.shown {
+    opacity: 0.85;
 }
 
 #pauseButton-frame:hover {
     cursor: pointer;
+    opacity: 1;
 }
 
-.scroll-speed-value {
+#speed-bar {
     display: none;
-    position: fixed;
-    bottom: 20px;
-    right: 12px;
-    width: 30px;
-    height: 200px;
-    text-align: center;
-    z-index: 1;
 }
 
-.scroll-speed-bar {
-    display: none;
-    transform: rotate(270deg); /* Gira el deslizable */
-    position: fixed;
-    bottom: 120px;
-    right: -30px;
-    border: 1px solid black;
-    z-index: 2;
-    color: red;
-    border-radius: 10px;
-    outline: none;
-}
-
-
-
-#controls:hover .scroll-speed-bar {
-    /* display: block; */
-}
-
-#controls:hover .scroll-speed-value {
-    /* display: block; */
-}
-
-/* @media (orientation: portrait)  {
-    #song-body {
-        font-size: 0.87em;
+@media (orientation: landscape) {
+    #cuerpo #title {
+        font-size: 2rem;
     }
-} */
 
-/* Solo se aplica para pantallas de menos de 400px*/
-@media (max-width: 400px)  {
+    #cuerpo #artist {
+        font-size: 1.1rem;
+    }
+
+    #cuerpo #info {
+        font-size: 1rem;
+    }
+
     #song-body {
-        font-size: 0.87em;
+        font-size: 1.05rem;
+    }
+
+    #song-tools-btn {
+        display: none;
     }
 }
 
+@media (orientation: portrait) {
+    #cuerpo #title {
+        font-size: 1.55rem;
+    }
 
+    #cuerpo #artist {
+        font-size: 1rem;
+    }
 
+    #cuerpo #info {
+        font-size: 0.95rem;
+    }
+
+    #song-body {
+        font-size: 3.7vw;
+    }
+}

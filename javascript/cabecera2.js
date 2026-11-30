@@ -1,137 +1,50 @@
-let icono_buscar='#icono-buscar, #icono-buscar *';
-let icono_menu='#icono-menu, #icono-menu *';
-let icono_tool='#icono-tools, #icono-tools *';
-
-let menu=document.querySelector('#cabecera nav');
-let menu_buscar=document.querySelector('#cabecera #contenedor-buscador');
-let menu_tools=document.querySelector('#contenedor-tools');
-
-let enlaces_menu='#cabecera nav ul li, #cabecera nav ul li *';
-let input_buscar=document.querySelector('#marco-buscador #buscador');
-
-let oculto='hidden';
-let visible_tools='visible-tools';
-
-let menus = [menu, menu_buscar, menu_tools];
-let iconos = [icono_menu, icono_buscar, icono_tool];
-let mostrando = [false, false, false]; // Estado inicial de cada menú
-
-function ocultar(elemento) {
-    elemento.classList.add(oculto);
-}
-
-function mostrar(elemento) {
-    elemento.classList.remove(oculto);
-}
-
-function ocultarTodo(){
-    for(let i=0; i<menus.length; i++){
-        ocultar(menus[i]);
+// Aplicar tema guardado (auto | light | dark) antes de pintar
+(function applySavedTheme() {
+    const saved = localStorage.getItem('theme') || 'auto';
+    if (saved === 'dark' || saved === 'light') {
+        document.documentElement.setAttribute('data-theme', saved);
+    } else {
+        document.documentElement.removeAttribute('data-theme');
     }
-}
+})();
 
-document.addEventListener('click', ev=>{
+const NAV_ICONS = {
+    home: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.172 3 10.5V20a1 1 0 0 0 1 1h5.5v-6.5h5V21H20a1 1 0 0 0 1-1v-9.5l-9-7.328z"/></svg>`,
+    search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>`,
+    list: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>`,
+    chords: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="21"/><line x1="15" y1="9" x2="15" y2="21"/></svg>`,
+    config: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    about: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="16" x2="12" y2="11.5"/><circle cx="12" cy="8" r="0.8" fill="currentColor"/></svg>`,
+};
 
-    let encontrado=false;
+document.addEventListener('DOMContentLoaded', () => {
+    const nav = document.querySelector('#cabecera nav');
+    if (!nav) return;
 
-    for(let i=0; i<iconos.length; i++) {
+    const currentPage = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
 
-        if(ev.target.matches(iconos[i])){
-            ocultarTodo();
+    const items = [
+        { href: './index.html',   page: 'index.html',   label: 'Inicio',        icon: NAV_ICONS.home,   desktopOnly: false },
+        { href: './indice.html',  page: 'indice.html',  label: 'Índice',        icon: NAV_ICONS.search, desktopOnly: false },
+        { href: './sesiones.html',page: 'sesiones.html',label: 'Sesiones',      icon: NAV_ICONS.list,   desktopOnly: false },
+        { href: './acordes.html', page: 'acordes.html', label: 'Acordes',       icon: NAV_ICONS.chords, desktopOnly: false },
+        { href: './config.html',  page: 'config.html',  label: 'Configuración', icon: NAV_ICONS.config, desktopOnly: true },
+        { href: './about.html',   page: 'about.html',   label: 'Acerca de',     icon: NAV_ICONS.about,  desktopOnly: true },
+    ];
 
-            if(!mostrando[i]){
-                mostrar(menus[i]);
+    nav.innerHTML = `<ul>${items.map((it) => {
+        const active = currentPage === it.page || (currentPage === '' && it.page === 'index.html');
+        const liClass = it.desktopOnly ? ' class="nav-desktop-only"' : '';
+        return `<li${liClass}><a href="${it.href}" class="${active ? 'nav-active' : ''}" aria-label="${it.label}">${it.icon}<span class="nav-label">${it.label}</span></a></li>`;
+    }).join('')}</ul>`;
 
-                if(menus[i] == menu_buscar) {
-                    input_buscar.focus();
-                }
-
-                mostrando[i] = true;
-            } else {
-                mostrando[i] = false;
-            }
-
-            encontrado=true;
+    // En desktop, hacer clic en el logo lleva al inicio
+    const logo = document.getElementById('logo');
+    const brand = document.getElementById('grupo-sf');
+    [logo, brand].forEach((el) => {
+        if (el) {
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', () => { window.location.href = './index.html'; });
         }
-    }
-
-    if(!encontrado) {
-        
-        
-        if(ev.target.matches(enlaces_menu)){
-            let link =ev.target.querySelector("a")??ev.target.parentElement.querySelector("a");
-            window.open(link.href, "_self");
-            encontrado=true;
-        }
-
-        // No ocultar los menús si es uno de ellos
-        if(ev.target.matches('#contenedor-buscador *') ||
-           ev.target.matches('#contenedor-tools *')){
-            encontrado=true;
-        };
-
-        if(!encontrado) {
-            ocultarTodo();
-
-            for(let i=0; i<mostrando.length; i++){
-                mostrando[i]=false;
-            }
-        }
-        
-    }
-})
-
-document.addEventListener('DOMContentLoaded', ev=>{
-
-    // Compruebo los menús disponibles
-    for(let i=0; i<menus.length; i++){
-
-        if(!menus[i]){
-            menus.splice(i, 1);
-            iconos.splice(i,1);
-            mostrando.splice(i, 1);
-            i--;
-        }
-    }
-
-    if(menu_buscar) {
-        document.addEventListener("keyup", e=>{
-            if(e.target.matches("#buscador")){
-                
-                // Ocultar el teclado al pulsar enter
-                if(e.key == 'Enter'){
-                    e.target.blur();
-                }
-        
-            } else {
-        
-                if(e.key != "Tab" && e.key != "ArrowDown" && e.key != 'ArrowUp'){
-                    // Si no se pulsa sobre el input, al escribir aparecerá en el input
-                    // Mostraré el input
-                    
-                    mostrar(menu_buscar);
-                    input_buscar.focus();
-        
-                    if (/^[a-zA-Z0-9]$/.test(e.key)){
-                        input_buscar.value=e.key;
-                        input_buscar.dispatchEvent(new Event('input', { bubbles: true }));
-                    } else 
-                        input_buscar.select();
-                }
-            }
-        })
-    }
-
-    // Oculto los menús disponibles
-    ocultarTodo();
-
-    document.querySelector('#cabecera nav').innerHTML = 
-    `<ul>
-        <li><a href="./index.html">Inicio</a><img src="./images/right-arrow.svg"></li>
-        <li><a href="./indice.html">Indice</a><img src="./images/right-arrow.svg"></li>
-        <li><a href="./sesiones.html">Sesiones</a><img src="./images/right-arrow.svg"></li>
-        <li><a href="./acordes.html">Acordes</a><img src="./images/right-arrow.svg"></li>
-        <li><a href="./about.html">Acerca de</a><img src="./images/right-arrow.svg"></li>
-        <li><a href="./config.html">Configuración</a><img src="./images/right-arrow.svg"></li>
-    </ul>`;
-})
+    });
+});

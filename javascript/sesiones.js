@@ -12,7 +12,7 @@ const ADD_SONG = `images/add.svg`;
 const ID_ADD_SONG = `add-song-icon`;
 const SAVE_SESION = `images/save.svg`;
 const ID_SAVE_SESION = `save-sesion-icon`;
-const ICONO_VOLVER = `<img src="images/left-arrow.svg" id="pagina-principal">`
+const ICONO_VOLVER = `<svg id="pagina-principal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`;
 const ACCEPT = `images/accept.svg`
 const ID_ACCEPT = `accept-icon`
 const CANCEL = `images/cancel.svg`
@@ -251,29 +251,98 @@ function busqueda(w) {
 
 // VISTAS
 
+const DOVE_ICONS = {
+    default: { bg: '#aec4db', icon: 'images/design/icons/paloma_default.svg', label: 'Normal' },
+    coral:   { bg: '#e99469', icon: 'images/design/icons/paloma_coral.svg',   label: 'Rojo' },
+    gold:    { bg: '#ecd189', icon: 'images/design/icons/paloma_gold.svg',    label: 'Amarillo' },
+    peach:   { bg: '#f2b476', icon: 'images/design/icons/paloma_peach.svg',   label: 'Naranja' },
+    blue:    { bg: '#aec4db', icon: 'images/design/icons/paloma_blue.svg',    label: 'Azul' },
+};
+
+function cargarIconosSesiones() {
+    try {
+        return JSON.parse(localStorage.getItem('sesion_iconos') || '{}') || {};
+    } catch {
+        return {};
+    }
+}
+
+function guardarIconosSesiones(map) {
+    localStorage.setItem('sesion_iconos', JSON.stringify(map));
+}
+
+function iconoPorDefectoParaTitulo(titulo) {
+    const norm = String(titulo || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    if (norm.startsWith('eucaristia')) return 'coral';
+    if (norm.startsWith('oracion')) return 'gold';
+    return 'default';
+}
+
+function obtenerClaveIconoSesion(titulo) {
+    const map = cargarIconosSesiones();
+    if (map[titulo] && DOVE_ICONS[map[titulo]]) {
+        return map[titulo];
+    }
+    return iconoPorDefectoParaTitulo(titulo);
+}
+
+function obtenerIconoSesion(titulo) {
+    return DOVE_ICONS[obtenerClaveIconoSesion(titulo)] || DOVE_ICONS.default;
+}
+
 function indexView(sesiones){
-    
-    let res = "<ul>";
-    let i=0;
+    let res = `<div class="search-pill-wrap">
+        <input type="search" id="buscar-sesiones" placeholder="Buscar" autocomplete="off">
+        <svg class="search-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
+    </div>`;
+
+    if (sesiones.length === 0) {
+        return res + `<p class="sesiones-vacio">Todavía no tienes sesiones. Pulsa + para crear una.</p>`;
+    }
+
+    res += `<ul id="lista-sesiones-ul">`;
+    let i = 0;
 
     sesiones.forEach(s => {
-        res+=`<li id="entrada-sesion" data-my-id=${i}><a id="entrada-sesion" data-my-id=${i}>${s[0]}</a>
-              <button id="editar-sesion" data-my-id="${i}"><img src="${EDIT}" id="${ID_EDIT}" data-my-id="${i}"></button>
-              <button id="eliminar-sesion" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SESION}" data-my-id="${i}"></button></li>`;
+        const pal = obtenerIconoSesion(s[0]);
+        const count = Math.max(0, s.length - 1);
+        const countLabel = count === 1 ? '1 canción' : `${count} canciones`;
+
+        res += `<li id="entrada-sesion" data-my-id="${i}" data-title="${String(s[0]).toLowerCase()}">
+              <span class="sesion-dove-badge" style="background-color: ${pal.bg};" data-my-id="${i}"><img src="${pal.icon}" alt="" data-my-id="${i}"></span>
+              <span class="sesion-item-info" data-my-id="${i}">
+                  <span id="entrada-sesion-titulo" data-my-id="${i}">${s[0]}</span>
+                  <span class="sesion-item-count" data-my-id="${i}">${countLabel}</span>
+              </span>
+              <button id="editar-sesion" data-my-id="${i}" title="Editar"><img src="${EDIT}" id="${ID_EDIT}" data-my-id="${i}"></button>
+              <button id="eliminar-sesion" data-my-id="${i}" title="Eliminar"><img src="${REMOVE}" id="${ID_REMOVE_SESION}" data-my-id="${i}"></button></li>`;
         i++;
     });
 
-    res+=`</ul>`;
-
-    // res+=`<button id="nueva-sesion">Nueva</button>`;
-
+    res += `</ul>`;
     return res;
 }
 
 function editSesionView(id){
+    const currentIconKey = obtenerClaveIconoSesion(sesiones[id][0]);
 
-    let res = `<button id="add-cancion" data-my-id="${id}"><img src=${ADD_SONG} data-my-id="${id}" id=${ID_ADD_SONG}></button>`
-    res += `<button id="guardar-sesion" data-my-id="${id}"><img src=${SAVE_SESION} data-my-id="${id}" id=${ID_SAVE_SESION}></button>`;
+    let res = `<div class="edit-toolbar-sesion">
+        <button id="add-cancion" data-my-id="${id}"><img src="${ADD_SONG}" data-my-id="${id}" id="${ID_ADD_SONG}"><span data-my-id="${id}">Añadir canción</span></button>
+        <button id="guardar-sesion" data-my-id="${id}"><img src="${SAVE_SESION}" data-my-id="${id}" id="${ID_SAVE_SESION}"><span data-my-id="${id}">Listo</span></button>
+    </div>`;
+
+    res += `<div class="icon-picker-sesion">
+        <span class="icon-picker-label">Icono:</span>
+        <div class="icon-picker-options">
+            ${Object.entries(DOVE_ICONS).map(([key, info]) =>
+                `<button type="button" class="icon-picker-btn ${key === currentIconKey ? 'selected' : ''}" data-my-sesion="${id}" data-icon-key="${key}" title="${info.label}" style="background-color: ${info.bg};"><img src="${info.icon}" alt="${info.label}"></button>`
+            ).join('')}
+        </div>
+    </div>`;
 
     res += `<ol id="lista-canciones-edit" data-my-sesion="${id}">`;
 
@@ -293,12 +362,16 @@ function editTitleView(id) {
 
 function updateTitleView(id) {
 
+    const tituloAnterior = sesiones[id][0];
     titulo_sesion = document.getElementById("titulo-sesion-input").value;
 
     if(titulo_sesion!="") {
-        // console.log(`Actualizando el titulo de la sesion ${id}`);
-
-        // console.log(`Se quiere actualizar ${sesiones[id][0]} a ${titulo_sesion}`);
+        const iconos = cargarIconosSesiones();
+        if (iconos[tituloAnterior] && tituloAnterior !== titulo_sesion) {
+            iconos[titulo_sesion] = iconos[tituloAnterior];
+            delete iconos[tituloAnterior];
+            guardarIconosSesiones(iconos);
+        }
 
         sesiones[id][0]=titulo_sesion;
         guardarSesiones();
@@ -310,9 +383,13 @@ function updateTitleView(id) {
 
 async function addSongView(id) {
 
-    let res = `<input id="barra-busqueda-canciones-sesion" placeholder="Buscar canciones...">`
-    res += `<button id="cancelar-add-cancion" data-my-id="${id}"><img src="${CANCEL}" data-my-id="${id}" id="${ID_CANCEL}"></button>`;
-    // console.log(res);
+    let res = `<div class="add-song-bar">
+        <div class="search-pill-wrap">
+            <input type="search" id="barra-busqueda-canciones-sesion" placeholder="Buscar canciones..." autocomplete="off">
+            <svg class="search-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
+        </div>
+        <button id="cancelar-add-cancion" data-my-id="${id}" title="Cancelar"><img src="${CANCEL}" data-my-id="${id}" id="${ID_CANCEL}"></button>
+    </div>`;
 
     res += `<div id="lista-canciones-add">`;
     res += await loadIndex("./songs/0-data.txt");
@@ -468,6 +545,10 @@ function updateTitleContr(id) {
 function deleteSesionContr(id) {
     // console.log(`Se quiere eliminar la sesion ${id}`);
     if(window.confirm(`Está seguro de eliminar la sesión "${sesiones[id][0]}".\n\nAVISO: esta acción no se puede deshacer`)){
+        const iconos = cargarIconosSesiones();
+        delete iconos[sesiones[id][0]];
+        guardarIconosSesiones(iconos);
+
         sesiones.splice(id,1);
         guardarSesiones();
         indexContr();
@@ -601,6 +682,19 @@ document.addEventListener('click', ev=>{
     else if (ev.target.matches('#editar-titulo-sesion, #editar-titulo-sesion *')) editTitleContr(ev.target.dataset.myId);
     else if (ev.target.matches('#actualizar-titulo-sesion *, #actualizar-titulo-sesion')) updateTitleContr(ev.target.dataset.myId);
     else if (ev.target.matches('#pagina-principal, #pagina-principal *')) indexContr();
+    else if (ev.target.closest('.icon-picker-btn')) {
+        const btn = ev.target.closest('.icon-picker-btn');
+        const sesionId = Number(btn.dataset.mySesion);
+        const iconKey = btn.dataset.iconKey;
+        if (sesiones[sesionId] && DOVE_ICONS[iconKey]) {
+            const iconos = cargarIconosSesiones();
+            iconos[sesiones[sesionId][0]] = iconKey;
+            guardarIconosSesiones(iconos);
+            document.querySelectorAll('.icon-picker-btn').forEach((b) => {
+                b.classList.toggle('selected', b.dataset.iconKey === iconKey);
+            });
+        }
+    }
     else if (ev.target.matches('#compartir-sesion, #compartir-sesion *')) compartirSesionContr(ev.target.closest('#compartir-sesion').dataset.myId);
     else if (ev.target.matches('#editar-sesion, #editar-sesion *')) editSesionContr(ev.target.dataset.myId);
     else if (ev.target.matches('#eliminar-sesion, #eliminar-sesion *'))  deleteSesionContr(ev.target.dataset.myId);
@@ -610,13 +704,19 @@ document.addEventListener('click', ev=>{
         ev.preventDefault();
         updateSongContr(ev.target.dataset.myId, ev.target);
     } else if (ev.target.matches("#eliminar-cancion, #eliminar-cancion *")) removeSongContr(ev.target.dataset.mySesion, ev.target.dataset.myId)
-    else if (ev.target.matches("#entrada-sesion")) loadSesionContr(ev.target.dataset.myId);
-    else if (ev.target.matches("#guardar-sesion, #guardar-sesion *")) loadSesionContr(ev.target.dataset.myId);
+    else if (ev.target.closest("#entrada-sesion")) loadSesionContr(ev.target.closest("#entrada-sesion").dataset.myId);
+    else if (ev.target.matches("#guardar-sesion, #guardar-sesion *")) loadSesionContr(ev.target.closest("#guardar-sesion").dataset.myId);
 })
 
-document.addEventListener('keyup', ev => {
+document.addEventListener('input', ev => {
     if (ev.target.matches("#barra-busqueda-canciones-sesion")){
         busqueda(ev.target.value);
+    } else if (ev.target.matches("#buscar-sesiones")) {
+        const q = ev.target.value.trim().toLowerCase();
+        document.querySelectorAll('#lista-sesiones-ul li').forEach((li) => {
+            const title = li.dataset.title || '';
+            li.classList.toggle(oculto, q !== '' && !title.includes(q));
+        });
     }
 })
 

@@ -1,94 +1,156 @@
-#cuerpo h2 {
+#cuerpo h1 {
+    font-size: 1.9rem;
     font-weight: 700;
-    margin: 0;
-    margin-bottom: 20px;
+    margin: 0 0 16px 0;
+    color: var(--text);
 }
 
+/* Barra de búsqueda azul pastel redondeada (como la captura) */
+.search-pill-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background-color: var(--blue);
+    border-radius: 12px;
+    padding: 0 14px;
+    height: 46px;
+    margin-bottom: 14px;
+}
+
+.search-pill-wrap #buscador {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--blue-ink);
+    font-family: inherit;
+    font-size: 1rem;
+    outline: none;
+    padding-right: 10px;
+}
+
+.search-pill-wrap #buscador::placeholder {
+    color: rgba(27, 27, 27, 0.72);
+}
+
+.search-pill-icon {
+    width: 22px;
+    height: 22px;
+    color: var(--blue-ink);
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+/* Pastillas de secciones en melocotón (#f2b476) */
 #cuerpo #indice #enlaces {
     display: flex;
-    overflow-x: scroll;
-    margin-bottom: 20px;
+    overflow-x: auto;
+    gap: 8px;
+    margin-bottom: 18px;
+    padding-bottom: 2px;
 }
 
 #cuerpo #indice #enlaces::-webkit-scrollbar {
-    display: none; /* Oculta el scrollbar en Chrome, Edge y Safari */
+    display: none;
 }
 
-#cuerpo #indice #enlaces a{
+#cuerpo #indice #enlaces a {
     text-decoration: none;
-    padding: 0 10px 0 10px;
-    margin: 0 5px 0 5px;
-    border-radius: 25px;
-    border: 2px solid #6e729f;
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 2px solid var(--peach);
     white-space: nowrap;
-    font-weight: bold;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
 }
 
 #cuerpo #indice #enlaces a.selected {
-    background-color: #6e729f;
-    color: white;
+    background-color: var(--peach);
+    color: var(--peach-ink);
 }
 
-#cuerpo #indice #enlaces a.not-selected{
-    color: #6e729f;
+#cuerpo #indice #enlaces a.not-selected {
+    background-color: transparent;
+    color: var(--peach-outline-text);
+}
+
+#cuerpo #indice h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 18px 0 12px 0;
+    color: var(--text);
 }
 
 #cuerpo #indice ol {
-    margin: 0 0 20px 0;
+    margin: 0 0 16px 0;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
-#cuerpo #indice ol li{
-    padding: 5px 0 5px 0;
+#cuerpo #indice ol li {
+    padding: 4px;
     list-style: none;
     align-items: center;
-    /* background-color: red; */
-    border-bottom: 1px solid #6e729f;
+    border-radius: 12px;
+    transition: background-color 0.12s;
 }
 
-#cuerpo #indice ol li:hover{
+#cuerpo #indice ol li:hover {
     cursor: pointer;
-    background-color: #6e729f2f;
+    background-color: var(--surface-hover);
 }
 
+/* Cuadrado azul pastel para el número (como la captura) */
 #cuerpo #indice ol li #list-number {
-    font-size: 11pt;
-    width: 40px;
-    height: 30px;
-    /* background-color: blue; */
-    text-align: center;
-    align-content: center;
-    border-right: 2px solid #6e729f;
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background-color: var(--blue);
+    color: var(--blue-ink);
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
-#cuerpo #indice ol li a{
+#cuerpo #indice ol li a {
     text-decoration: none;
     display: flex;
     flex-direction: column;
-    font-size: 11pt;
-    padding: 5px 0 5px 7px;
-    min-height: 40px;
     justify-content: center;
+    padding: 2px 6px 2px 12px;
+    min-height: 48px;
+    min-width: 0;
+    flex: 1;
 }
 
-#cuerpo #indice ol li a #song-title{
-    color: black;
-    font-weight: bold;
+#cuerpo #indice ol li a #song-title {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.98rem;
 }
 
-#cuerpo #indice ol li a #author{
-    color: gray;
-}
-
-#cuerpo #indice ol li a .lyrics-match{
-    color: #6e729f;
-    font-size: 9.5pt;
-    font-style: italic;
+#cuerpo #indice ol li a #author {
+    color: var(--text-secondary);
+    font-size: 0.86rem;
     margin-top: 2px;
 }
 
-.hidden {
-    display: none;
+#cuerpo #indice ol li a .lyrics-match {
+    color: var(--peach-outline-text);
+    font-size: 0.83rem;
+    font-style: italic;
+    margin-top: 3px;
+}
+
+#indice-vacio {
+    color: var(--text-secondary);
+    padding: 20px 0;
 }
 
 .visible-list-item {

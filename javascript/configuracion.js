@@ -157,3 +157,28 @@ document.addEventListener('DOMContentLoaded', ev=>{
 
     preView();
 })
+
+// Selector de tema (Automático / Claro / Oscuro)
+document.addEventListener('DOMContentLoaded', () => {
+    const buttons = document.querySelectorAll('#tema button[data-theme-choice]');
+    if (!buttons.length) return;
+
+    function applyChoice(choice) {
+        localStorage.setItem('theme', choice);
+        if (choice === 'dark' || choice === 'light') {
+            document.documentElement.setAttribute('data-theme', choice);
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+        }
+        buttons.forEach((b) => {
+            b.classList.toggle('selected', b.dataset.themeChoice === choice);
+        });
+    }
+
+    const current = localStorage.getItem('theme') || 'auto';
+    applyChoice(current);
+
+    buttons.forEach((b) => {
+        b.addEventListener('click', () => applyChoice(b.dataset.themeChoice));
+    });
+});
