@@ -1,131 +1,119 @@
-import {cancion} from './cancion.mjs'
+import { cancion } from './cancion.mjs';
 import { updateScroll } from './scroll.mjs';
 
-document.addEventListener("DOMContentLoaded", () => {
-    if (!("ontouchstart" in window)) return; // Solo en pantallas táctiles
+document.addEventListener('DOMContentLoaded', () => {
+    const btnFrame = document.getElementById('pauseButton-frame');
+    const speedBar = document.getElementById('speed-bar');
+    const slider = document.getElementById('scroll-speed-bar');
+    const valueEl = document.getElementById('scroll-speed-value');
+    const toolsInput = document.getElementById('input-ajuste-velocidad');
 
-    const TIME = 1000;
-    const DEFAULT_VALUE = cancion.getSpeed();
-    const HIDDEN = "hidden";
-    const VISIBLE = "flex";
+    if (!btnFrame || !speedBar || !slider) return;
 
-    let mostrar=false;
-    let pulsando=false;
+    slider.removeAttribute('oninput');
 
-    const PANTALLA=document.getElementById("contenedor-ajuste-velocidad-tactil");
-    const VALOR = document.getElementById("valor");
+    const LONG_PRESS_MS = 350;
+    let pressTimer = null;
+    let longPressTriggered = false;
+    let draggingFromButton = false;
+    let movedOnSlider = false;
+    let activePointerId = null;
 
-    VALOR.innerHTML = DEFAULT_VALUE;
-
-    let touchTimeout;
-    let initValue;
-    let initPulse;
-
-    document.addEventListener("touchstart", (event) => {
-        if (event.touches.length !== 1) return; // Se pulsa con un solo dedo
-
-        touchTimeout = setTimeout(() => {
-            mostrar = true;
-
-            PANTALLA.classList.remove(HIDDEN);
-            PANTALLA.classList.add(VISIBLE);
-        }, TIME); // Mantener presionado por 500ms
-
-        
-    });
-
-    document.addEventListener("touchmove", (event) => {
-        if (!mostrar){
-             return
-        }
-
-        const touch = event.touches[0];
-
-        if(!pulsando){
-            
-            initValue = cancion.getSpeed();
-            initPulse = touch.pageX;
-            pulsando = true;
-        }
-        
-        // Interpolación
-        // 25 -> 0
-        // 75 -> 100
-        // let newValue = Math.round(((((touch.pageX - initPulse) / screen.width))*200)-50);
-
-        let newValue = Math.round((touch.pageX - initPulse)/2 + initValue);
-
-        newValue = (Math.max(0, Math.min(100, newValue)));
-
-        // Ajusto la velocidad
-        cancion.setSpeed(newValue);
+    function applySpeed(val) {
+        const clamped = Math.max(1, Math.min(100, Math.round(val)));
+        cancion.setSpeed(clamped);
         updateScroll();
-        
+        slider.value = clamped;
+        if (valueEl) valueEl.textContent = clamped;
+        if (toolsInput) toolsInput.value = clamped;
+    }
 
-        // Ajusto el valor para que sea visible
-        VALOR.innerHTML = newValue; 
+    function syncSliderUI() {
+        const speed = cancion.getSpeed();
+        slider.value = speed;
+        if (valueEl) valueEl.textContent = speed;
+        if (toolsInput) toolsInput.value = speed;
+    }
+
+    function openSpeedBar() {
+        syncSliderUI();
+        speedBar.classList.add('speed-bar-open');
+    }
+
+    function closeSpeedBar() {
+        speedBar.classList.remove('speed-bar-open');
+    }
+
+    function updateSpeedFromClientX(clientX) {
+        const rect = slider.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        // Solo empieza a ajustar cuando el dedo entra en la zona del deslizable
+        if (!movedOnSlider && clientX > rect.right + 6) return;
+        movedOnSlider = true;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        applySpeed(1 + ratio * 99);
+    }
+
+    function onDocumentPointerMove(e) {
+        if (!draggingFromButton || e.pointerId !== activePointerId) return;
+        e.preventDefault();
+        updateSpeedFromClientX(e.clientX);
+    }
+
+    function onDocumentPointerUp(e) {
+        if (e.pointerId !== activePointerId) return;
+        clearTimeout(pressTimer);
+        document.removeEventListener('pointermove', onDocumentPointerMove);
+        document.removeEventListener('pointerup', onDocumentPointerUp);
+        document.removeEventListener('pointercancel', onDocumentPointerUp);
+
+        if (draggingFromButton && movedOnSlider) {
+            closeSpeedBar();
+        }
+        draggingFromButton = false;
+        movedOnSlider = false;
+        activePointerId = null;
+    }
+
+    btnFrame.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        longPressTriggered = false;
+        draggingFromButton = false;
+        movedOnSlider = false;
+        activePointerId = e.pointerId;
+
+        clearTimeout(pressTimer);
+        pressTimer = setTimeout(() => {
+            longPressTriggered = true;
+            draggingFromButton = true;
+            openSpeedBar();
+        }, LONG_PRESS_MS);
+
+        document.addEventListener('pointermove', onDocumentPointerMove, { passive: false });
+        document.addEventListener('pointerup', onDocumentPointerUp);
+        document.addEventListener('pointercancel', onDocumentPointerUp);
     });
 
-    document.addEventListener("touchend", () => {
-        clearTimeout(touchTimeout);
+    btnFrame.addEventListener('contextmenu', (e) => e.preventDefault());
 
-        mostrar = false;
-        pulsando = false;
+    btnFrame.addEventListener('click', (e) => {
+        if (longPressTriggered) {
+            e.preventDefault();
+            e.stopPropagation();
+            longPressTriggered = false;
+        }
+    }, true);
 
-        PANTALLA.classList.remove(VISIBLE);
-        PANTALLA.classList.add(HIDDEN);
+    slider.addEventListener('input', () => {
+        applySpeed(Number(slider.value));
     });
+
+    document.addEventListener('pointerdown', (e) => {
+        if (!speedBar.classList.contains('speed-bar-open')) return;
+        if (!e.target.closest('#speed-bar') && !e.target.closest('#pauseButton-frame')) {
+            closeSpeedBar();
+        }
+    });
+
+    syncSliderUI();
 });
-
-/*
-document.addEventListener("DOMContentLoaded", () => {
-    if (!("ontouchstart" in window)) return; // Solo en pantallas táctiles
-
-    const TIME = 1000;
-    const DEFAULT_VALUE = 60;
-
-    let touchTimeout;
-    let inputRange;
-
-    
-
-    inputRange = document.createElement("input");
-                inputRange.type = "range";
-                inputRange.min = 0;
-                inputRange.max = 100;
-                inputRange.value = 50;
-                inputRange.style.position = "fixed";
-                inputRange.style.left = "50%";
-                inputRange.style.top = "80%";
-                inputRange.style.width = "200px";
-                inputRange.style.transform = "translateX(-50%)";
-                inputRange.classList.add("hidden");
-
-    document.body.appendChild(inputRange);
-
-    document.addEventListener("touchstart", (event) => {
-        if (event.touches.length !== 1) return; // Solo un dedo
-
-        touchTimeout = setTimeout(() => {
-            inputRange.classList.remove("hidden");
-        }, TIME); // Mantener presionado por 500ms
-
-        
-    });
-
-    document.addEventListener("touchmove", (event) => {
-        if (inputRange.classList.contains("hidden")) return;
-        
-        const touch = event.touches[0];
-        let newValue = 50 + ((touch.pageX - inputRange.offsetLeft) / inputRange.offsetWidth) * 100;
-        inputRange.value = Math.max(0, Math.min(100, newValue));
-
-        document.getElementById("valor").innerHTML = inputRange.value;
-    });
-
-    document.addEventListener("touchend", () => {
-        clearTimeout(touchTimeout);
-        document.querySelector("input").classList.add("hidden");
-    });
-});
-*/

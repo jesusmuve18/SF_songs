@@ -84,88 +84,109 @@
 /* TOOLS (Panel de herramientas en canciones) */
 #contenedor-tools {
     position: fixed;
-    top: 56px;
+    top: 64px;
     right: 16px;
     left: 16px;
-    max-width: 360px;
+    max-width: 330px;
     margin-left: auto;
-    background-color: var(--blue);
-    color: var(--blue-ink);
-    border-radius: 16px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    background-color: var(--surface);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
     z-index: 950;
-    padding-bottom: 10px;
+    padding: 16px 18px 14px 18px;
 }
 
 #contenedor-tools h2 {
-    margin: 0;
-    padding: 16px 20px 6px 20px;
-    color: var(--blue-ink);
+    margin: 0 0 12px 0;
+    padding: 0 0 10px 0;
+    color: var(--text);
     font-size: 1.05rem;
+    font-weight: 700;
+    border-bottom: 1px solid var(--border);
 }
 
 #contenedor-tools #herramientas {
-    padding: 8px 20px 0 20px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 #contenedor-tools #herramientas b {
-    color: var(--blue-ink);
+    color: var(--text);
     margin-right: auto;
-    font-size: 0.95rem;
+    font-size: 0.94rem;
+    font-weight: 600;
 }
 
 #contenedor-tools #herramientas div {
-    padding: 6px 0;
+    padding: 0;
     display: flex;
     align-items: center;
+    gap: 8px;
 }
 
 #contenedor-tools #herramientas button {
-    width: 32px;
-    height: 32px;
-    border: 1.5px solid rgba(27, 27, 27, 0.35);
-    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 10px;
     font-weight: 700;
     color: var(--blue-ink);
-    font-size: 14pt;
-    background-color: rgba(255, 255, 255, 0.35);
-    margin: 0 5px;
+    font-size: 1.15rem;
+    line-height: 1;
+    background-color: var(--blue);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
+    transition: filter 0.12s;
 }
 
 #contenedor-tools #herramientas button:hover {
-    background-color: rgba(255, 255, 255, 0.65);
+    filter: brightness(1.08);
 }
 
 #contenedor-tools #herramientas input {
-    width: 34px;
-    height: 32px;
-    border: none;
-    border-radius: 6px;
+    width: 44px;
+    height: 34px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
     text-align: center;
     font-family: inherit;
+    font-size: 0.95rem;
     font-weight: 700;
-    background: #fff;
-    color: #1b1b1b;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
 }
 
 #contenedor-reestablecer {
-    text-align: right;
-    padding: 6px 20px 4px 20px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
 }
 
 #reestablecer {
-    border: 1.5px solid rgba(27, 27, 27, 0.4);
-    border-radius: 8px;
-    color: var(--blue-ink);
-    background-color: rgba(255, 255, 255, 0.35);
-    padding: 5px 12px;
+    border: 2px solid var(--peach);
+    border-radius: 999px;
+    color: var(--peach-outline-text);
+    background-color: transparent;
+    padding: 5px 14px;
+    font-family: inherit;
+    font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
 }
 
 #reestablecer:hover {
-    background-color: rgba(255, 255, 255, 0.65);
+    background-color: var(--peach);
+    color: var(--peach-ink);
 }
 
 /* =========================================================

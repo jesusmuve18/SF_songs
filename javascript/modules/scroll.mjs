@@ -63,6 +63,9 @@ function updateScroll() {
 }
 
 document.addEventListener('click', ev=>{
+    if (ev.target.closest('#speed-bar') || ev.target.closest('#contenedor-tools') || ev.target.closest('#song-topbar')) {
+        return;
+    }
     if  (ev.target.matches(`#${BUTTON_ID}, #${BUTTON_FRAME_ID}`)) {
         if(scrolling) {
             stopScrolling();
