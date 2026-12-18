@@ -11,6 +11,15 @@ const PORT = Number(process.env.PORT) || 3456;
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_SONGS_DIR = path.join(ROOT_DIR, 'data', 'songs');
 const OTHER_SONGS_DIR = path.join(ROOT_DIR, 'data', 'other_songs');
+const CANTORAL_DIR = path.join(ROOT_DIR, 'generador_cantoral');
+const CANTORAL_SCRIPT = path.join(CANTORAL_DIR, 'cantoral.py');
+const CANTORAL_TEX = path.join(CANTORAL_DIR, 'cantoral.tex');
+const CANTORAL_PDF = path.join(CANTORAL_DIR, 'cantoral.pdf');
+const CANTORAL_OFICIAL_SCRIPT = path.join(CANTORAL_DIR, 'cantoral_oficial.py');
+const CANTORAL_OFICIAL_TEX = path.join(CANTORAL_DIR, 'cantoral_oficial.tex');
+const CANTORAL_OFICIAL_PDF = path.join(CANTORAL_DIR, 'cantoral_oficial.pdf');
+const OFFICIAL_POOL_IDS = ['General', 'Oración'];
+const OFFICIAL_ALBUM_IDS = ['Dios_mío_y_todas_mis_cosas', 'Qué_noche_tan_grande', 'Te_llena_de_vida'];
 const MAX_LINE_LENGTH = 39;
 
 const MIME_TYPES = {
@@ -24,6 +33,8 @@ const MIME_TYPES = {
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
     '.txt': 'text/plain; charset=utf-8',
+    '.tex': 'text/plain; charset=utf-8',
+    '.pdf': 'application/pdf',
     '.ico': 'image/x-icon',
 };
 
@@ -210,6 +221,106 @@ function runGit(args) {
             }
         });
     });
+}
+
+function runExec(cmd, args, cwd, timeout = 120000) {
+    return new Promise((resolve, reject) => {
+        execFile(cmd, args, {
+            cwd,
+            timeout,
+            maxBuffer: 20 * 1024 * 1024,
+        }, (err, stdout, stderr) => {
+            if (err) {
+                const detail = ((stdout || '') + '\n' + (stderr || '')).trim();
+                const e = new Error(detail ? detail.split('\n').slice(-12).join('\n') : err.message);
+                e.fullLog = detail;
+                reject(e);
+            } else {
+                resolve({ stdout: stdout || '', stderr: stderr || '' });
+            }
+        });
+    });
+}
+
+let cachedHasLualatex = null;
+async function checkHasLualatex() {
+    if (cachedHasLualatex !== null) return cachedHasLualatex;
+    try {
+        await runExec('lualatex', ['--version'], CANTORAL_DIR, 5000);
+        cachedHasLualatex = true;
+    } catch {
+        cachedHasLualatex = false;
+    }
+    return cachedHasLualatex;
+}
+
+async function getCantoralStatus() {
+    const { sections: cfgSections } = loadSectionsConfig();
+    const sections = [];
+    for (const s of cfgSections) {
+        if (s.hidden) continue;
+        const dir = path.join(DATA_SONGS_DIR, s.id);
+        if (!fs.existsSync(dir)) continue;
+        const count = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).length;
+        if (count > 0) {
+            sections.push({ id: s.id, name: s.name, count });
+        }
+    }
+
+    const pdf = fs.existsSync(CANTORAL_PDF)
+        ? (() => {
+            const st = fs.statSync(CANTORAL_PDF);
+            return { exists: true, sizeMb: (st.size / (1024 * 1024)).toFixed(2), mtime: st.mtimeMs };
+        })()
+        : { exists: false };
+
+    const tex = fs.existsSync(CANTORAL_TEX)
+        ? (() => {
+            const st = fs.statSync(CANTORAL_TEX);
+            return { exists: true, sizeKb: (st.size / 1024).toFixed(1), mtime: st.mtimeMs };
+        })()
+        : { exists: false };
+
+    const hasLualatex = await checkHasLualatex();
+    return { sections, pdf, tex, hasLualatex };
+}
+
+async function getOfficialCantoralStatus() {
+    const { sections: cfgSections } = loadSectionsConfig();
+    const nameMap = Object.fromEntries(cfgSections.map((s) => [s.id, s.name]));
+
+    let poolCount = 0;
+    for (const id of OFFICIAL_POOL_IDS) {
+        const dir = path.join(DATA_SONGS_DIR, id);
+        if (fs.existsSync(dir)) {
+            poolCount += fs.readdirSync(dir).filter((f) => f.endsWith('.json')).length;
+        }
+    }
+
+    const albums = [];
+    for (const id of OFFICIAL_ALBUM_IDS) {
+        const dir = path.join(DATA_SONGS_DIR, id);
+        if (!fs.existsSync(dir)) continue;
+        const count = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).length;
+        if (count > 0) albums.push({ id, name: nameMap[id] || id, count });
+    }
+
+    const pdf = fs.existsSync(CANTORAL_OFICIAL_PDF)
+        ? (() => {
+            const st = fs.statSync(CANTORAL_OFICIAL_PDF);
+            return { exists: true, sizeMb: (st.size / (1024 * 1024)).toFixed(2), mtime: st.mtimeMs };
+        })()
+        : { exists: false };
+
+    const tex = fs.existsSync(CANTORAL_OFICIAL_TEX)
+        ? (() => {
+            const st = fs.statSync(CANTORAL_OFICIAL_TEX);
+            return { exists: true, sizeKb: (st.size / 1024).toFixed(1), mtime: st.mtimeMs };
+        })()
+        : { exists: false };
+
+    const hasLualatex = await checkHasLualatex();
+    return { poolCount, albums, pdf, tex, hasLualatex };
 }
 
 function serveStaticFile(res, filePath) {
@@ -424,8 +535,197 @@ const server = http.createServer(async (req, res) => {
             });
         }
 
-        if (pathname === '/' || pathname === '/index.html') {
+        if (pathname === '/api/admin/summary' && req.method === 'GET') {
+            const cantoralInfo = await getCantoralStatus();
+            const songCount = cantoralInfo.sections.reduce((acc, s) => acc + s.count, 0);
+            let git = { count: 0 };
+            try {
+                const { stdout: status } = await runGit(['status', '--short']);
+                git = { count: status ? status.split('\n').filter(Boolean).length : 0 };
+            } catch {
+                // ignorar si no es repo git
+            }
+            return sendJson(res, 200, {
+                songCount,
+                sectionCount: cantoralInfo.sections.length,
+                pdf: cantoralInfo.pdf,
+                git,
+            });
+        }
+
+        if (pathname === '/api/cantoral/status' && req.method === 'GET') {
+            const info = await getCantoralStatus();
+            return sendJson(res, 200, info);
+        }
+
+        if (pathname === '/api/cantoral/build' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const titulo = String(body.titulo || 'Cantoral').trim() || 'Cantoral';
+            const edicion = String(body.edicion || '').trim();
+            const presentacion = String(body.presentacion || '');
+            const secciones = Array.isArray(body.secciones) ? body.secciones.map(String).filter(Boolean) : [];
+            const compilePdf = body.compilePdf !== false;
+
+            if (secciones.length === 0) {
+                return sendJson(res, 400, { error: 'Debes seleccionar al menos una sección.' });
+            }
+
+            const pyArgs = [
+                CANTORAL_SCRIPT,
+                ROOT_DIR,
+                '--salida', CANTORAL_TEX,
+                '--titulo', titulo,
+                '--edicion', edicion,
+                '--secciones', secciones.join(','),
+            ];
+            if (presentacion.trim()) pyArgs.push('--presentacion', presentacion);
+            if (body.incluirComentarios) pyArgs.push('--incluir-comentarios');
+            if (body.demo) pyArgs.push('--demo');
+            if (body.incluirIndiceAlfabetico === false) pyArgs.push('--sin-indice-alfabetico');
+            if (body.incluirIndiceSecciones === false) pyArgs.push('--sin-indice-secciones');
+
+            const logs = [];
+            const t0 = Date.now();
+            const pyRes = await runExec('python3', pyArgs, CANTORAL_DIR, 60000);
+            logs.push(`$ python3 cantoral.py ...\n${pyRes.stdout || ''}${pyRes.stderr || ''}`.trim());
+
+            if (compilePdf) {
+                for (let pass = 1; pass <= 2; pass++) {
+                    const texRes = await runExec(
+                        'lualatex',
+                        ['-interaction=nonstopmode', '-halt-on-error', 'cantoral.tex'],
+                        CANTORAL_DIR,
+                        180000
+                    );
+                    const tail = (texRes.stdout || '').split('\n').slice(-18).join('\n');
+                    logs.push(`--- LuaLaTeX (pasada ${pass}/2) ---\n${tail}`);
+                }
+                for (const ext of ['.aux', '.log', '.out', '.toc']) {
+                    const auxFile = path.join(CANTORAL_DIR, 'cantoral' + ext);
+                    if (fs.existsSync(auxFile)) {
+                        try { fs.unlinkSync(auxFile); } catch { /* noop */ }
+                    }
+                }
+            }
+
+            const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
+            const status = await getCantoralStatus();
+            return sendJson(res, 200, {
+                ok: true,
+                message: compilePdf
+                    ? `Cantoral PDF generado correctamente en ${elapsedSec} s.`
+                    : `Archivo cantoral.tex generado en ${elapsedSec} s.`,
+                log: logs.join('\n\n'),
+                pdf: status.pdf,
+                tex: status.tex,
+            });
+        }
+
+        if (pathname === '/api/cantoral/pdf' && req.method === 'GET') {
+            if (!fs.existsSync(CANTORAL_PDF)) {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                return res.end('cantoral.pdf no existe todavía');
+            }
+            return serveStaticFile(res, CANTORAL_PDF);
+        }
+
+        if (pathname === '/api/cantoral/tex' && req.method === 'GET') {
+            if (!fs.existsSync(CANTORAL_TEX)) {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                return res.end('cantoral.tex no existe todavía');
+            }
+            return serveStaticFile(res, CANTORAL_TEX);
+        }
+
+        if (pathname === '/api/cantoral-oficial/status' && req.method === 'GET') {
+            const info = await getOfficialCantoralStatus();
+            return sendJson(res, 200, info);
+        }
+
+        if (pathname === '/api/cantoral-oficial/build' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const titulo = String(body.titulo || 'Cantoral').trim() || 'Cantoral';
+            const edicion = String(body.edicion || '').trim();
+            const presentacion = String(body.presentacion || '');
+            const compilePdf = body.compilePdf !== false;
+
+            const pyArgs = [
+                CANTORAL_OFICIAL_SCRIPT,
+                ROOT_DIR,
+                '--salida', CANTORAL_OFICIAL_TEX,
+                '--titulo', titulo,
+                '--edicion', edicion,
+            ];
+            if (body.colorAcordes) pyArgs.push('--color-acordes', String(body.colorAcordes));
+            if (presentacion.trim()) pyArgs.push('--presentacion', presentacion);
+            if (body.incluirComentarios) pyArgs.push('--incluir-comentarios');
+            if (body.demo) pyArgs.push('--demo');
+            if (body.incluirIndice === false) pyArgs.push('--sin-indice');
+
+            const logs = [];
+            const t0 = Date.now();
+            const pyRes = await runExec('python3', pyArgs, CANTORAL_DIR, 60000);
+            logs.push(`$ python3 cantoral_oficial.py ...\n${pyRes.stdout || ''}${pyRes.stderr || ''}`.trim());
+
+            if (compilePdf) {
+                for (let pass = 1; pass <= 2; pass++) {
+                    const texRes = await runExec(
+                        'lualatex',
+                        ['-interaction=nonstopmode', '-halt-on-error', 'cantoral_oficial.tex'],
+                        CANTORAL_DIR,
+                        180000
+                    );
+                    const tail = (texRes.stdout || '').split('\n').slice(-18).join('\n');
+                    logs.push(`--- LuaLaTeX (pasada ${pass}/2) ---\n${tail}`);
+                }
+                for (const ext of ['.aux', '.log', '.out', '.toc']) {
+                    const auxFile = path.join(CANTORAL_DIR, 'cantoral_oficial' + ext);
+                    if (fs.existsSync(auxFile)) {
+                        try { fs.unlinkSync(auxFile); } catch { /* noop */ }
+                    }
+                }
+            }
+
+            const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
+            const status = await getOfficialCantoralStatus();
+            return sendJson(res, 200, {
+                ok: true,
+                message: compilePdf
+                    ? `Cantoral Oficial PDF generado correctamente en ${elapsedSec} s.`
+                    : `Archivo cantoral_oficial.tex generado en ${elapsedSec} s.`,
+                log: logs.join('\n\n'),
+                pdf: status.pdf,
+                tex: status.tex,
+            });
+        }
+
+        if (pathname === '/api/cantoral-oficial/pdf' && req.method === 'GET') {
+            if (!fs.existsSync(CANTORAL_OFICIAL_PDF)) {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                return res.end('cantoral_oficial.pdf no existe todavía');
+            }
+            return serveStaticFile(res, CANTORAL_OFICIAL_PDF);
+        }
+
+        if (pathname === '/api/cantoral-oficial/tex' && req.method === 'GET') {
+            if (!fs.existsSync(CANTORAL_OFICIAL_TEX)) {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                return res.end('cantoral_oficial.tex no existe todavía');
+            }
+            return serveStaticFile(res, CANTORAL_OFICIAL_TEX);
+        }
+
+        if (pathname === '/' || pathname === '/admin') {
+            return serveStaticFile(res, path.join(__dirname, 'admin.html'));
+        }
+        if (pathname === '/editor') {
             return serveStaticFile(res, path.join(__dirname, 'index.html'));
+        }
+        if (pathname === '/cantoral') {
+            return serveStaticFile(res, path.join(__dirname, 'cantoral.html'));
+        }
+        if (pathname === '/cantoral-oficial') {
+            return serveStaticFile(res, path.join(__dirname, 'cantoral-oficial.html'));
         }
         if (pathname === '/editor.css') {
             return serveStaticFile(res, path.join(__dirname, 'style.css'));
@@ -433,9 +733,15 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/editor.js') {
             return serveStaticFile(res, path.join(__dirname, 'app.js'));
         }
+        if (pathname === '/cantoral.js') {
+            return serveStaticFile(res, path.join(__dirname, 'cantoral.js'));
+        }
+        if (pathname === '/cantoral-oficial.js') {
+            return serveStaticFile(res, path.join(__dirname, 'cantoral-oficial.js'));
+        }
 
         const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/songs/'];
-        const allowedRootPages = ['/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html'];
+        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html'];
         if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);
             if (resolved.startsWith(ROOT_DIR + path.sep)) {
@@ -451,5 +757,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-    console.log(`\n  Panel de Canciones SF_songs activo en: http://localhost:${PORT}\n`);
+    console.log(`\n  Panel de Administración SF_songs activo en: http://localhost:${PORT}`);
+    console.log(`    · Editor de canciones:    http://localhost:${PORT}/editor`);
+    console.log(`    · Generador de cantoral:  http://localhost:${PORT}/cantoral\n`);
 });

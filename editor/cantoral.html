@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cantoral Genérico — SF_songs</title>
+    <link rel="icon" href="/images/logo_sf.png">
+    <link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">
+            <a href="/" class="btn btn-ghost btn-sm topbar-back" title="Volver al Panel de Administración">← Admin</a>
+            <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
+            <div>
+                <h1>Cantoral Genérico</h1>
+                <span class="brand-subtitle">Cantoral personalizable · A5 a dos columnas</span>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            <a href="/cantoral-oficial" class="btn btn-ghost btn-sm">Cantoral oficial</a>
+            <a href="/editor" class="btn btn-ghost btn-sm">Editor</a>
+            <a id="btn-download-tex" href="/api/cantoral/tex" download="cantoral.tex" class="btn btn-ghost btn-sm hidden">
+                Descargar .tex
+            </a>
+            <a id="btn-download-pdf" href="/api/cantoral/pdf" download="cantoral.pdf" class="btn btn-primary btn-sm hidden">
+                Descargar PDF
+            </a>
+        </div>
+    </header>
+
+    <main class="cantoral-workspace">
+        <!-- COLUMNA IZQUIERDA: CONFIGURACIÓN -->
+        <aside class="panel cantoral-config">
+            <div class="panel-header">
+                <h2>Configuración</h2>
+                <span id="cantoral-total-pill" class="pill pill-edit">0 canciones</span>
+            </div>
+
+            <div class="cantoral-scroll">
+                <div class="cantoral-group">
+                    <h3 class="cantoral-group-title">Portada y presentación</h3>
+                    <div class="field">
+                        <label for="cfg-titulo">Título de portada</label>
+                        <input type="text" id="cfg-titulo" value="Cantoral" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="cfg-edicion">Edición / Subtítulo</label>
+                        <input type="text" id="cfg-edicion" value="Edición 2027" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="cfg-presentacion">Texto de presentación</label>
+                        <textarea id="cfg-presentacion" rows="3" placeholder="Texto que aparecerá en la página de presentación (opcional)"></textarea>
+                    </div>
+                </div>
+
+                <div class="cantoral-group">
+                    <div class="cantoral-group-head">
+                        <h3 class="cantoral-group-title">Secciones incluidas</h3>
+                        <div class="cantoral-mini-actions">
+                            <button type="button" id="btn-sec-all" class="link-btn">Todas</button>
+                            <span>·</span>
+                            <button type="button" id="btn-sec-none" class="link-btn">Ninguna</button>
+                        </div>
+                    </div>
+                    <div id="sections-checklist" class="sections-checklist">
+                        <div class="song-count">Cargando secciones...</div>
+                    </div>
+                </div>
+
+                <div class="cantoral-group">
+                    <h3 class="cantoral-group-title">Opciones de contenido</h3>
+                    <label class="check-row">
+                        <input type="checkbox" id="cfg-idx-alpha" checked>
+                        <span>Incluir índice alfabético</span>
+                    </label>
+                    <label class="check-row">
+                        <input type="checkbox" id="cfg-idx-sec" checked>
+                        <span>Incluir índice por secciones</span>
+                    </label>
+                    <label class="check-row">
+                        <input type="checkbox" id="cfg-comentarios">
+                        <span>Incluir bloques <code>[Comentario]</code></span>
+                    </label>
+                    <label class="check-row">
+                        <input type="checkbox" id="cfg-demo">
+                        <span>Modo demo (sustituye la letra por texto de relleno)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="cantoral-actions">
+                <button type="button" id="btn-build-tex" class="btn btn-ghost" title="Genera solo cantoral.tex sin compilar el PDF">
+                    Solo .tex
+                </button>
+                <button type="button" id="btn-build-pdf" class="btn btn-primary" title="Genera cantoral.tex y compila el PDF con LuaLaTeX (2 pasadas)">
+                    Generar Cantoral (PDF)
+                </button>
+            </div>
+        </aside>
+
+        <!-- COLUMNA DERECHA: VISTA PREVIA PDF + LOG -->
+        <section class="panel cantoral-preview">
+            <div class="panel-header">
+                <div class="mode-indicator">
+                    <h2>Vista previa del PDF</h2>
+                    <span id="pdf-meta" class="filename-hint">Cargando...</span>
+                </div>
+                <div class="editor-header-actions">
+                    <button type="button" id="btn-toggle-log" class="btn btn-ghost btn-sm">
+                        Ver registro
+                    </button>
+                    <a id="btn-open-pdf" href="/api/cantoral/pdf" target="_blank" class="btn btn-ghost btn-sm hidden">
+                        Abrir en pestaña ↗
+                    </a>
+                </div>
+            </div>
+
+            <div class="pdf-stage">
+                <div id="pdf-overlay" class="pdf-overlay hidden">
+                    <div class="spinner"></div>
+                    <div id="pdf-overlay-text">Compilando cantoral con LuaLaTeX...</div>
+                    <small>Con todas las canciones puede tardar alrededor de 1–2 minutos (2 pasadas para los índices).</small>
+                </div>
+
+                <div id="pdf-empty" class="pdf-empty hidden">
+                    <p>Todavía no se ha generado ningún PDF del cantoral.</p>
+                    <p class="muted">Configura las opciones a la izquierda y pulsa <strong>Generar Cantoral (PDF)</strong>.</p>
+                </div>
+
+                <iframe id="pdf-frame" title="Vista previa del cantoral en PDF"></iframe>
+            </div>
+
+            <div id="cantoral-log-wrap" class="cantoral-log-wrap hidden">
+                <div class="cantoral-log-header">
+                    <span>Registro de compilación</span>
+                    <button type="button" id="btn-close-log" class="link-btn">Ocultar</button>
+                </div>
+                <pre id="cantoral-log" class="cantoral-log"></pre>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="/cantoral.js"></script>
+</body>
+</html>
+

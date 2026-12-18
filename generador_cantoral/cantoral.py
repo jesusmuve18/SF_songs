@@ -52,16 +52,18 @@ def esc(s):
 # ---------------------------------------------------------------- acordes
 
 ROOT = r'(?:Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-G])'
+CHORD_QUAL = r'(?:m|maj|min|dim|aug|sus|add|M|º|°|\+|-|b|#|\d)*'
+SINGLE_CHORD = ROOT + r'[#b]?' + CHORD_QUAL
 CHORD_RE = re.compile(
-    r'^\(?' + ROOT + r'[#b]?'
-    r'(?:m|maj|min|dim|aug|sus|add|M|º|°|\+|-)*\d*'
-    r'(?:(?:maj|sus|add|dim|aug|m|b|#)?\d+)*'
-    r'(?:/' + ROOT + r'[#b]?)?\)?[,.]?$'
+    r'^\(?' + SINGLE_CHORD + r'(?:/' + SINGLE_CHORD + r')?\)?[,.]?$'
 )
 # palabras que también son acordes; solas no bastan para decidir
 AMBIGUOUS = {'la', 'mi', 'si', 'sol', 're', 'do', 'fa', 'A', 'E', 'La', 'Mi',
              'Si', 'Sol', 'Re', 'Do', 'Fa'}
-EXTRA_TOKENS = re.compile(r'^(\(?x\s?\d+\)?|\(bis\)|\(\*+\)|\*+|[-|/:]+|x\d+)$', re.I)
+EXTRA_TOKENS = re.compile(
+    r'^(\(?x\s?\d+\)?|\(bis\)|\(\*+\)|\*+|[-|/:]+|x\d+|\(?(?:1ª|2ª|1º|2º|vez):?\)?|dim\d*)$',
+    re.I,
+)
 LABEL_RE = re.compile(r'^(Intro|Final|Puente|Solo|Interludio|Outro|Fin)\s*:', re.I)
 
 
@@ -88,21 +90,70 @@ def is_chord_line(line):
     return True
 
 
-# ---------------------------------------------------------------- lectura .dat
+# ---------------------------------------------------------------- transposición
+
+NOTES_ES_SHARP = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si']
+NOTES_ES_LOWER = ['do', 'do#', 're', 're#', 'mi', 'fa', 'fa#', 'sol', 'sol#', 'la', 'la#', 'si']
+NOTES_EN_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+NOTE_TO_SEMI = {
+    'do': 0, 'do#': 1, 'reb': 1, 're': 2, 're#': 3, 'mib': 3,
+    'mi': 4, 'fa': 5, 'fa#': 6, 'solb': 6, 'sol': 7, 'sol#': 8,
+    'lab': 8, 'la': 9, 'la#': 10, 'sib': 10, 'si': 11,
+    'c': 0, 'c#': 1, 'db': 1, 'd': 2, 'd#': 3, 'eb': 3,
+    'e': 4, 'f': 5, 'f#': 6, 'gb': 6, 'g': 7, 'g#': 8,
+    'ab': 8, 'a': 9, 'a#': 10, 'bb': 10, 'b': 11,
+}
+CHORD_PART_RE = re.compile(r'^(\(?)(Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-G])([#b]?)(.*)$')
+
+
+def transpose_root(root, acc, shift):
+    key = (root + acc).lower()
+    if key not in NOTE_TO_SEMI:
+        return root + acc
+    idx = (NOTE_TO_SEMI[key] + shift) % 12
+    if len(root) == 1 and root.isupper():
+        return NOTES_EN_SHARP[idx]
+    if root[0].islower():
+        return NOTES_ES_LOWER[idx]
+    return NOTES_ES_SHARP[idx]
+
+
+def transpose_chord_token(tok, shift):
+    if not shift:
+        return tok
+    if '/' in tok:
+        parts = tok.split('/', 1)
+        return transpose_chord_token(parts[0], shift) + '/' + transpose_chord_token(parts[1], shift)
+    m = CHORD_PART_RE.match(tok)
+    if not m:
+        return tok
+    pre, root, acc, rest = m.groups()
+    return pre + transpose_root(root, acc, shift) + rest
+
+
+def transpose_chord_line(line, shift):
+    if not shift:
+        return line
+    return re.sub(r'\S+', lambda m: transpose_chord_token(m.group(0), shift) if is_chord(m.group(0)) else m.group(0), line)
+
+
+# ---------------------------------------------------------------- lectura .json / .dat
 
 TAG_RE = re.compile(r'<[^>]+>')
 
 
-def parse_song(path):
+def parse_song(path, incluir_comentarios=False):
     """Devuelve dict con cejilla y lista de bloques.
-    Cada línea: ('pair', chordline, lyric, bold) | ('chords', text, bold)
-                | ('text', lyric, bold) | ('blank',)"""
+    Cada línea: ('pair', chordline, lyric, bold, italic) | ('chords', text, bold, italic)
+                | ('text', lyric, bold, italic) | ('comment', text) | ('blank',)"""
     capo = None
+    base_transpose = 0
     if path.endswith('.json'):
         with open(path, encoding='utf-8') as f:
             data = json.load(f)
         raw = str(data.get('content', '')).replace('\t', '    ')
         capo = data.get('capo') or None
+        base_transpose = int(data.get('baseTranspose') or 0)
     else:
         raw = open(path, encoding='utf-8', errors='replace').read().replace('\t', '    ')
         m = re.search(r'<span id="?cejilla-original"?>\s*(\d+)\s*</span>', raw)
@@ -111,26 +162,56 @@ def parse_song(path):
             raw = raw.replace(m.group(0), '')
     raw = re.sub(r'<div class="hidden">.*?</div>', '', raw, flags=re.S)
 
+    # Cada elemento: (text, bold, italic, is_comment, force_mode)
+    # force_mode: None | 'chords' | 'lyrics'
     lines = []
     bold = False
+    italic = False
     in_comment = False
-    for ln in raw.split('\n'):
+    next_mode = None
+
+    for ln in raw.replace('\r\n', '\n').split('\n'):
         stripped = ln.strip()
         if stripped == '[Estribillo]':
             bold = True
+            next_mode = None
             continue
         if stripped == '[FinEstribillo]':
             bold = False
+            next_mode = None
+            continue
+        if stripped == '[Puente]':
+            italic = True
+            next_mode = None
+            continue
+        if stripped == '[FinPuente]':
+            italic = False
+            next_mode = None
             continue
         if stripped == '[Comentario]':
             in_comment = True
+            next_mode = None
             continue
         if stripped == '[FinComentario]':
             in_comment = False
+            next_mode = None
             continue
-        if stripped in ('[Puente]', '[FinPuente]', '[Fijo]', '[FinFijo]', '[Acordes]', '[NoAcordes]'):
+        if stripped in ('[Fijo]', '[FinFijo]'):
+            next_mode = None
             continue
+        if stripped == '[Acordes]':
+            next_mode = 'chords'
+            continue
+        if stripped == '[NoAcordes]':
+            next_mode = 'lyrics'
+            continue
+
+        mode = next_mode
+        next_mode = None
+
         if in_comment:
+            if incluir_comentarios and stripped:
+                lines.append((stripped, False, True, True, 'lyrics'))
             continue
 
         # compatibilidad con etiquetas HTML antiguas si quedara alguna
@@ -142,26 +223,43 @@ def parse_song(path):
             bold = False
         ln = ln.replace('<strong>', '').replace('</strong>', '')
         ln = TAG_RE.sub('', ln).rstrip()
-        lines.append((ln, b_here))
+        lines.append((ln, b_here, italic, False, mode))
+
+    def line_is_chords(entry):
+        ln, _, _, is_comm, mode = entry
+        if is_comm:
+            return False
+        if mode == 'chords':
+            return True
+        if mode == 'lyrics':
+            return False
+        return is_chord_line(ln)
 
     out = []
     i = 0
     while i < len(lines):
-        ln, b = lines[i]
+        entry = lines[i]
+        ln, b, it, is_comm, mode = entry
+        if is_comm:
+            out.append(('comment', ln))
+            i += 1
+            continue
         if not ln.strip():
             if out and out[-1][0] != 'blank':
                 out.append(('blank',))
             i += 1
             continue
-        if is_chord_line(ln):
-            nxt = lines[i + 1] if i + 1 < len(lines) else ('', False)
-            if nxt[0].strip() and not is_chord_line(nxt[0]) and not LABEL_RE.match(ln.strip()):
-                out.append(('pair', ln, nxt[0], b or nxt[1]))
+        if line_is_chords(entry):
+            chord_ln = transpose_chord_line(ln, base_transpose)
+            nxt = lines[i + 1] if i + 1 < len(lines) else None
+            if (nxt is not None and not nxt[3] and nxt[0].strip()
+                    and not line_is_chords(nxt) and not LABEL_RE.match(ln.strip())):
+                out.append(('pair', chord_ln, nxt[0], b or nxt[1], it or nxt[2]))
                 i += 2
                 continue
-            out.append(('chords', ln.strip(), b))
+            out.append(('chords', chord_ln.strip(), b, it))
         else:
-            out.append(('text', ln, b))
+            out.append(('text', ln, b, it))
         i += 1
     while out and out[0][0] == 'blank':
         out.pop(0)
@@ -203,7 +301,15 @@ def chord_tex(tok):
     return tok
 
 
-def render_pair(chordline, lyric, bold, demo):
+def wrap_style(body, bold, italic):
+    if bold:
+        body = r'\textbf{%s}' % body
+    if italic:
+        body = r'\textit{%s}' % body
+    return body
+
+
+def render_pair(chordline, lyric, bold, italic, demo):
     if demo:
         lyric = mask(lyric)
     # posiciones de los acordes
@@ -214,14 +320,12 @@ def render_pair(chordline, lyric, bold, demo):
     parts = []
     first = pos[0][0]
     if first > 0:
-        parts.append(esc(lyric[:first]))
+        parts.append(r'\chpre{%s}' % esc(lyric[:first]))
     for idx, (p, c) in enumerate(pos):
         end = pos[idx + 1][0] if idx + 1 < len(pos) else None
         seg = lyric[p:end] if p < len(lyric) else ''
         parts.append(r'\ch{%s}{%s}' % (chord_tex(c), esc(seg)))
-    body = ''.join(parts)
-    if bold:
-        body = r'\textbf{%s}' % body
+    body = wrap_style(''.join(parts), bold, italic)
     return r'\lc{%s}' % body
 
 
@@ -233,19 +337,21 @@ def render_song(num, title, author, song, demo):
         kind = item[0]
         if kind == 'blank':
             o.append(r'\estrofa')
+        elif kind == 'comment':
+            o.append(r'\comentario{%s}' % esc(item[1]))
         elif kind == 'pair':
-            o.append(render_pair(item[1], item[2], item[3], demo))
+            o.append(render_pair(item[1], item[2], item[3], item[4], demo))
         elif kind == 'chords':
             txt = item[1]
             m = LABEL_RE.match(txt)
             if m:
                 o.append(r'\soloacordes{\textit{%s}%s}' % (esc(m.group(0)), esc(txt[m.end():])))
             else:
-                o.append(r'\soloacordes{%s}' % esc(re.sub(r'\s+', ' ', txt)))
+                o.append(r'\soloacordes{%s}' % r'\quad '.join(esc(t) for t in txt.split()))
         else:
             t = mask(item[1]) if demo else item[1]
             t = esc(t.strip())
-            o.append(r'\lt{%s}' % (r'\textbf{%s}' % t if item[2] else t))
+            o.append(r'\lt{%s}' % wrap_style(t, item[2], item[3]))
     o.append(r'\fincancion')
     return '\n'.join(o)
 
@@ -276,23 +382,33 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
 \setlength{\emergencystretch}{3em}
 
 % ---------- acordes
-\newcommand{\chordfont}{\fontseries{sb}\selectfont\footnotesize\color{acorde}}
+\newcommand{\chordfont}{\normalfont\fontseries{sb}\selectfont\footnotesize\color{acorde}}
 \newlength{\chordh}\setlength{\chordh}{1.05em}
+\newdimen\lyricx
+\newdimen\chordx
+\newdimen\chshift
 \newsavebox{\chbox}\newsavebox{\segbox}
+\newcommand{\chpre}[1]{%
+  \sbox{\segbox}{#1}\global\advance\lyricx by \wd\segbox#1}
 \newcommand{\ch}[2]{%
-  \sbox{\chbox}{\chordfont #1\hspace{0.45em}}%
-  \sbox{\segbox}{#2}%
-  \ifdim\wd\segbox<\wd\chbox
-    \makebox[\wd\chbox][l]{\rlap{\raisebox{\chordh}{\chordfont #1}}#2}%
+  \sbox{\chbox}{\chordfont #1\hspace{0.35em}}%
+  \ifdim\chordx>\lyricx
+    \chshift=\dimexpr\chordx-\lyricx\relax
+    \global\advance\chordx by \wd\chbox
   \else
-    \rlap{\raisebox{\chordh}{\chordfont #1}}#2%
-  \fi}
+    \chshift=0pt
+    \global\chordx=\dimexpr\lyricx+\wd\chbox\relax
+  \fi
+  \rlap{\hspace*{\chshift}\raisebox{\chordh}{\chordfont #1}}%
+  \sbox{\segbox}{#2}\global\advance\lyricx by \wd\segbox#2}
 % línea con acordes
-\newcommand{\lc}[1]{\par\hangindent=1.2em\hangafter=1\noindent\rule{0pt}{1.95em}#1\par}
+\newcommand{\lc}[1]{\par\hangindent=1.2em\hangafter=1\noindent\rule{0pt}{1.95em}\global\lyricx=0pt\global\chordx=0pt#1\par}
 % línea sin acordes
 \newcommand{\lt}[1]{\par\hangindent=1.2em\hangafter=1\noindent #1\par}
 % línea solo de acordes (intro, final...)
 \newcommand{\soloacordes}[1]{\par\noindent\rule{0pt}{1.3em}{\chordfont #1}\par}
+% comentario editorial
+\newcommand{\comentario}[1]{\par\noindent{\footnotesize\itshape\color{gris} #1}\par}
 \newcommand{\estrofa}{\par\vspace{0.55em}}
 
 % ---------- canciones
@@ -333,7 +449,11 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
 """
 
 
-def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir):
+def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir,
+          secciones=None, presentacion='', incluir_comentarios=False,
+          sin_indice_alfabetico=False, sin_indice_secciones=False):
+    root = os.path.abspath(root)
+    fontdir = os.path.abspath(fontdir)
     songs_dir = os.path.join(root, 'data', 'songs')
     if not os.path.isdir(songs_dir):
         sys.exit('No encuentro %s' % songs_dir)
@@ -346,23 +466,38 @@ def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir):
 
     disk_dirs = sorted(d for d in os.listdir(songs_dir) if os.path.isdir(os.path.join(songs_dir, d)))
     seen = set()
+    hidden_ids = set()
     ordered_secs = []
     for s in sec_meta:
+        if s.get('hidden'):
+            hidden_ids.add(s['id'])
+            seen.add(s['id'])
+            continue
         if s['id'] in disk_dirs:
             ordered_secs.append((s['id'], s['name'], s.get('sort', 'alpha')))
             seen.add(s['id'])
     for d in disk_dirs:
-        if d not in seen:
+        if d not in seen and d not in hidden_ids:
             ordered_secs.append((d, decode_name(d), 'alpha'))
+
+    allowed_ids = None
+    if secciones:
+        allowed_ids = set(x.strip() for x in secciones.split(',') if x.strip())
 
     sections = []  # (nombre, sort_mode, [rutas])
     for d, name, sort_mode in ordered_secs:
-        if sin_otras and name.lower() == 'otras':
+        if allowed_ids is not None:
+            if d not in allowed_ids:
+                continue
+        elif sin_otras and name.lower() == 'otras':
             continue
         p = os.path.join(songs_dir, d)
         files = sorted(f for f in os.listdir(p) if f.endswith('.json'))
         if files:
             sections.append((name, sort_mode, [os.path.join(p, f) for f in files]))
+
+    if not sections:
+        sys.exit('No hay ninguna canción en las secciones seleccionadas.')
 
     # numeración y ordenación
     entries = []  # (seccion, num, titulo, autor, ruta)
@@ -402,30 +537,34 @@ def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir):
                  r'\textbf{VERSIÓN DE PRUEBA DE DISEÑO.} La letra se ha sustituido por texto de relleno; '
                  r'títulos, autores, acordes, cejillas y estructura son los reales.}}\end{center}')
     # presentación
+    pres_txt = presentacion.strip() if presentacion and presentacion.strip() else '[Aquí irá el texto de presentación del nuevo cantoral.]'
+    pres_tex = r'\\ '.join(esc(line) for line in pres_txt.splitlines())
     o.append(r'\clearpage\thispagestyle{empty}\vspace*{\fill}{\centering\itshape\color{titulo}\large ¡Señor, hazme instrumento de tu Paz!\par}'
-             r'\vspace{8mm}{\small\color{gris}[Aquí irá el texto de presentación del nuevo cantoral.]\par}\vspace*{\fill}')
+             r'\vspace{8mm}{\centering\small\color{gris}%s\par}\vspace*{\fill}' % pres_tex)
 
     # índice alfabético
-    o.append(r'\seccion{Índice alfabético}\renewcommand{\seccionactual}{Índice}')
-    o.append(r'\begin{multicols}{2}\footnotesize')
-    letter = None
-    for e in sorted(entries, key=lambda e: sort_key(e[2])):
-        L = sort_key(e[2])[:1].upper() or '#'
-        if L != letter:
-            letter = L
-            o.append(r'\letra{%s}' % esc(L))
-        o.append(r'\entrada{%s}{%d}' % (esc(e[2]), e[1]))
-    o.append(r'\end{multicols}')
+    if not sin_indice_alfabetico:
+        o.append(r'\seccion{Índice alfabético}\renewcommand{\seccionactual}{Índice}')
+        o.append(r'\begin{multicols}{2}\footnotesize')
+        letter = None
+        for e in sorted(entries, key=lambda e: sort_key(e[2])):
+            L = sort_key(e[2])[:1].upper() or '#'
+            if L != letter:
+                letter = L
+                o.append(r'\letra{%s}' % esc(L))
+            o.append(r'\entrada{%s}{%d}' % (esc(e[2]), e[1]))
+        o.append(r'\end{multicols}')
 
     # índice por secciones
-    o.append(r'\seccion{Índice por secciones}\renewcommand{\seccionactual}{Índice}')
-    o.append(r'\begin{multicols}{2}\footnotesize')
-    for sname, _ in sections:
-        o.append(r'\letra{%s}' % esc(sname))
-        for e in entries:
-            if e[0] == sname:
-                o.append(r'\entrada{%s}{%d}' % (esc(e[2]), e[1]))
-    o.append(r'\end{multicols}')
+    if not sin_indice_secciones:
+        o.append(r'\seccion{Índice por secciones}\renewcommand{\seccionactual}{Índice}')
+        o.append(r'\begin{multicols}{2}\footnotesize')
+        for sname, _, _ in sections:
+            o.append(r'\letra{%s}' % esc(sname))
+            for e in entries:
+                if e[0] == sname:
+                    o.append(r'\entrada{%s}{%d}' % (esc(e[2]), e[1]))
+        o.append(r'\end{multicols}')
 
     # canciones
     cur = None
@@ -436,7 +575,7 @@ def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir):
             cur = sname
             o.append(r'\seccion{%s}' % esc(sname))
             o.append(r'\begin{multicols}{2}\small')
-        o.append(render_song(n, t, a, parse_song(p), demo))
+        o.append(render_song(n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
     o.append(r'\end{multicols}')
     o.append(r'\end{document}')
 
@@ -447,12 +586,24 @@ def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('raiz', help='carpeta SF_songs-main')
+    ap.add_argument('raiz', help='carpeta SF_songs')
     ap.add_argument('--salida', default='cantoral.tex')
     ap.add_argument('--demo', action='store_true')
     ap.add_argument('--sin-otras', action='store_true')
+    ap.add_argument('--secciones', default=None, help='IDs de secciones separados por coma')
     ap.add_argument('--titulo', default='Cantoral')
     ap.add_argument('--edicion', default='Edición 2027')
+    ap.add_argument('--presentacion', default='')
+    ap.add_argument('--incluir-comentarios', action='store_true')
+    ap.add_argument('--sin-indice-alfabetico', action='store_true')
+    ap.add_argument('--sin-indice-secciones', action='store_true')
     ap.add_argument('--fuentes', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fuentes'))
     a = ap.parse_args()
-    build(a.raiz, a.salida, a.demo, a.sin_otras, a.titulo, a.edicion, a.fuentes)
+    build(
+        a.raiz, a.salida, a.demo, a.sin_otras, a.titulo, a.edicion, a.fuentes,
+        secciones=a.secciones,
+        presentacion=a.presentacion,
+        incluir_comentarios=a.incluir_comentarios,
+        sin_indice_alfabetico=a.sin_indice_alfabetico,
+        sin_indice_secciones=a.sin_indice_secciones,
+    )

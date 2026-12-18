@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración — SF_songs</title>
+    <link rel="icon" href="/images/logo_sf.png">
+    <link rel="stylesheet" href="/editor.css">
+</head>
+<body class="admin-body">
+    <header class="topbar">
+        <div class="topbar-brand">
+            <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
+            <div>
+                <h1>Panel de Administración</h1>
+                <span class="brand-subtitle">Herramientas locales · SF_songs</span>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            <a href="/index.html" target="_blank" class="btn btn-ghost btn-sm" title="Abrir la web local en una pestaña nueva">
+                Ver web
+            </a>
+            <span id="admin-git-pill" class="pill pill-edit hidden"></span>
+        </div>
+    </header>
+
+    <main class="admin-main">
+        <div class="admin-container">
+            <section class="admin-hero">
+                <h2>¿Qué quieres hacer hoy?</h2>
+                <p>Gestiona el repertorio de canciones de la web o compila el cantoral en PDF desde un mismo lugar.</p>
+                <div class="admin-stats" id="admin-stats">
+                    <div class="stat-chip"><strong id="stat-songs">—</strong><span>Canciones</span></div>
+                    <div class="stat-chip"><strong id="stat-sections">—</strong><span>Secciones activas</span></div>
+                    <div class="stat-chip"><strong id="stat-pdf">—</strong><span>Último cantoral PDF</span></div>
+                </div>
+            </section>
+
+            <section class="admin-grid admin-grid-3">
+                <a href="/editor" class="admin-card admin-card-blue">
+                    <div class="admin-card-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 18V5l12-2v13"/>
+                            <circle cx="6" cy="18" r="3"/>
+                            <circle cx="18" cy="16" r="3"/>
+                        </svg>
+                    </div>
+                    <div class="admin-card-body">
+                        <h3>Editor de canciones</h3>
+                        <p>Añade, edita, etiqueta o transpone canciones con vista previa en vivo, validación de marcas y subida directa a GitHub.</p>
+                    </div>
+                    <span class="admin-card-cta">Abrir editor →</span>
+                </a>
+
+                <a href="/cantoral-oficial" class="admin-card admin-card-coral">
+                    <div class="admin-card-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                            <path d="M12 6l1.2 2.4 2.6.4-1.9 1.8.4 2.6L12 12l-2.3 1.2.4-2.6-1.9-1.8 2.6-.4z"/>
+                        </svg>
+                    </div>
+                    <div class="admin-card-body">
+                        <h3>Cantoral Oficial</h3>
+                        <p>Compila la edición oficial del Grupo San Francisco: bolsa alfabética (General + Oración), los 3 discos en su orden y diseño oficial.</p>
+                    </div>
+                    <span class="admin-card-cta">Abrir cantoral oficial →</span>
+                </a>
+
+                <a href="/cantoral" class="admin-card admin-card-peach">
+                    <div class="admin-card-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                            <line x1="9" y1="7" x2="16" y2="7"/>
+                            <line x1="9" y1="11" x2="14" y2="11"/>
+                        </svg>
+                    </div>
+                    <div class="admin-card-body">
+                        <h3>Cantoral Genérico</h3>
+                        <p>Genera cantorales a medida eligiendo cualquier combinación de secciones, portada, índices y formato para eventos o convivencias.</p>
+                    </div>
+                    <span class="admin-card-cta">Abrir generador genérico →</span>
+                </a>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        (async function loadAdminSummary() {
+            try {
+                const res = await fetch('/api/admin/summary');
+                if (!res.ok) return;
+                const data = await res.json();
+                document.getElementById('stat-songs').textContent = data.songCount;
+                document.getElementById('stat-sections').textContent = data.sectionCount;
+                if (data.pdf && data.pdf.exists) {
+                    const dt = new Date(data.pdf.mtime);
+                    document.getElementById('stat-pdf').textContent =
+                        `${data.pdf.sizeMb} MB · ${dt.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}`;
+                } else {
+                    document.getElementById('stat-pdf').textContent = 'Sin generar';
+                }
+                const gitPill = document.getElementById('admin-git-pill');
+                if (data.git && data.git.count > 0) {
+                    gitPill.textContent = `${data.git.count} cambio${data.git.count === 1 ? '' : 's'} sin subir`;
+                    gitPill.classList.remove('hidden');
+                }
+            } catch {
+                // silencioso
+            }
+        })();
+    </script>
+</body>
+</html>
+

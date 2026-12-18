@@ -26,19 +26,14 @@
 /* BARRA SUPERIOR DE CANCIÓN (< volver + título + engranaje en la misma línea) */
 #song-topbar {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 4px;
     margin-bottom: 4px;
 }
 
-#volver-cancion {
-    margin-left: -10px;
-    width: 30px;
-}
-
 #volver-cancion,
 #song-tools-btn {
-    width: 34px;
+    width: 36px;
     height: 36px;
     border: none;
     border-radius: 10px;
@@ -53,7 +48,14 @@
 }
 
 #volver-cancion {
-    width: 28px;
+    width: 40px;
+    height: 40px;
+    margin-left: -12px;
+    margin-top: -4px;
+}
+
+#song-tools-btn {
+    margin-top: -2px;
 }
 
 #volver-cancion:hover,
@@ -61,20 +63,27 @@
     background-color: var(--surface-hover);
 }
 
-#volver-cancion svg,
+#volver-cancion svg {
+    width: 32px;
+    height: 32px;
+}
+
 #song-tools-btn svg {
     width: 26px;
     height: 26px;
 }
 
 /* SONG */
+#song-heading {
+    flex: 1;
+    min-width: 0;
+}
+
 #cuerpo #title {
     font-weight: 700;
     font-size: 1.65rem;
     line-height: 1.2;
     color: var(--text);
-    flex: 1;
-    min-width: 0;
 }
 
 #cuerpo #artist {

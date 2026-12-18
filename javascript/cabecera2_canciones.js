@@ -99,9 +99,16 @@ document.addEventListener('DOMContentLoaded', () => {
         toolsBtn.setAttribute('aria-label', 'Herramientas');
         toolsBtn.innerHTML = NAV_ICONS.config;
 
+        const heading = document.createElement('div');
+        heading.id = 'song-heading';
+
+        const artistEl = document.querySelector('#cuerpo #artist');
+
         titleEl.parentNode.insertBefore(topbar, titleEl);
         topbar.appendChild(backBtn);
-        topbar.appendChild(titleEl);
+        heading.appendChild(titleEl);
+        if (artistEl) heading.appendChild(artistEl);
+        topbar.appendChild(heading);
         topbar.appendChild(toolsBtn);
     }
 });
