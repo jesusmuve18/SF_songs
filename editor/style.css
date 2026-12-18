@@ -439,6 +439,64 @@ input[type="search"]::-webkit-search-decoration {
     border-color: var(--blue);
 }
 
+.field-row-4 {
+    display: grid;
+    grid-template-columns: 1fr 72px 84px 72px;
+    gap: 8px;
+}
+
+.field-full {
+    grid-column: 1 / -1;
+}
+
+.tags-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tags-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.tag-chip-btn {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.tag-chip-btn:hover {
+    border-color: var(--peach);
+    color: var(--text);
+}
+
+.tag-chip-btn.selected {
+    background: var(--peach);
+    border-color: var(--peach);
+    color: var(--peach-ink);
+}
+
+.tags-custom-row {
+    display: flex;
+    gap: 6px;
+}
+
+.tags-custom-row input {
+    flex: 1;
+    max-width: 240px;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+}
+
 /* EDITOR TOOLBAR */
 .editor-toolbar {
     padding: 8px 16px;

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google" content="notranslate">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Canción — Grupo San Francisco</title>
+
+    <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
+
+    <link rel="stylesheet" href="./styles/general.css?v=1797593976">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1797593976">
+    <link rel="stylesheet" href="./styles/cancion.css?v=1797593976">
+    <link rel="stylesheet" href="./styles/ajuste_velocidad_tactil.css?v=1797593976">
+
+    <script type="module" src="./javascript/cabecera2_canciones.js?v=1797593976"></script>
+    <script type="module" src="./javascript/cancion_page.js?v=1797593976"></script>
+    <script type="module" src="./javascript/modules/scroll.mjs"></script>
+    <script type="module" src="./javascript/modules/tools.mjs"></script>
+    <script type="module" src="./javascript/modules/ajuste_velocidad_tactil.mjs"></script>
+
+    <link rel="icon" href="./images/logo_sf.png">
+</head>
+<body>
+    <div id="pagina">
+        <div id="cabecera">
+            <header>
+                <img id="logo" src="./images/logo_sf.png" alt="Logo Sf">
+                <div id="grupo-sf">Grupo San Francisco</div>
+            </header>
+            <nav></nav>
+        </div>
+
+        <div id="contenedor-tools" class="hidden">
+            <h2>Herramientas</h2>
+            <div id="herramientas">
+                <div id="ajuste-cejilla">
+                    <b>Cejilla: </b>
+                    <button id="dim-capo">-</button>
+                    <input id="input-ajuste-cejilla" type="number">
+                    <button id="inc-capo">+</button>
+                </div>
+                <div id="ajuste-tono">
+                    <b>Tono: </b>
+                    <button id="dim-tone">-</button>
+                    <input id="input-ajuste-tono" type="number">
+                    <button id="inc-tone">+</button>
+                </div>
+                <div id="ajuste-velocidad">
+                    <b>Velocidad: </b>
+                    <button id="dim-velocidad">-</button>
+                    <input id="input-ajuste-velocidad" type="number">
+                    <button id="inc-velocidad">+</button>
+                </div>
+            </div>
+            <div id="contenedor-reestablecer">
+                <button id="reestablecer">Reestablecer</button>
+            </div>
+        </div>
+
+        <div id="cuerpo">
+            <div id="notation">europe sharp</div>
+            <div id="title">Cargando...</div>
+            <div id="artist"></div>
+            <div id="song-tags" class="song-tags hidden"></div>
+            <div id="info">
+                <div id="tone">
+                    <b>Tono: </b> <span id="original-tone"></span><br>
+                    <b>Cejilla: </b><span id="capo">no</span><br>
+                    <b>Transpuesta:</b> <span id="traspose">no</span>
+                </div>
+            </div>
+            <div id="song-body" class="texto-principal"></div>
+        </div>
+
+        <div id="controls">
+            <div id="pauseButton-frame"><img id="pauseButton" src="./images/play_2.svg" alt="play"></div>
+            <div id="speed-bar">
+                <input type="range" class="scroll-speed-bar" id="scroll-speed-bar" min="1" max="100" value="60">
+                <span class="scroll-speed-value" id="scroll-speed-value">60</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

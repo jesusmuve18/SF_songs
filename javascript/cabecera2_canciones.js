@@ -45,17 +45,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuBuscar = document.querySelector('#cabecera #contenedor-buscador');
     if (menuBuscar) menuBuscar.classList.add(oculto);
 
+    const BASE = location.pathname.includes('/songs/') ? '..' : '.';
+
     // Poblar barra de navegación (solo visible en escritorio en páginas de canción)
     const nav = document.querySelector('#cabecera nav');
     if (nav) {
         nav.classList.add('song-nav');
         const items = [
-            { href: '../index.html',    label: 'Inicio',        icon: NAV_ICONS.home },
-            { href: '../indice.html',   label: 'Índice',        icon: NAV_ICONS.search },
-            { href: '../sesiones.html', label: 'Sesiones',      icon: NAV_ICONS.list },
-            { href: '../acordes.html',  label: 'Acordes',       icon: NAV_ICONS.chords },
-            { href: '../config.html',   label: 'Configuración', icon: NAV_ICONS.config },
-            { href: '../about.html',    label: 'Acerca de',     icon: NAV_ICONS.about },
+            { href: `${BASE}/index.html`,    label: 'Inicio',        icon: NAV_ICONS.home },
+            { href: `${BASE}/indice.html`,   label: 'Índice',        icon: NAV_ICONS.search },
+            { href: `${BASE}/sesiones.html`, label: 'Sesiones',      icon: NAV_ICONS.list },
+            { href: `${BASE}/acordes.html`,  label: 'Acordes',       icon: NAV_ICONS.chords },
+            { href: `${BASE}/config.html`,   label: 'Configuración', icon: NAV_ICONS.config },
+            { href: `${BASE}/about.html`,    label: 'Acerca de',     icon: NAV_ICONS.about },
         ];
         nav.innerHTML = `<ul>${items.map((it) =>
             `<li><a href="${it.href}">${it.icon}<span class="nav-label">${it.label}</span></a></li>`
@@ -66,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
     [document.getElementById('logo'), document.getElementById('grupo-sf')].forEach((el) => {
         if (el) {
             el.style.cursor = 'pointer';
-            el.addEventListener('click', () => { window.location.href = '../index.html'; });
+            el.addEventListener('click', () => { window.location.href = `${BASE}/index.html`; });
         }
     });
 
@@ -86,7 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.history.length > 1 && document.referrer) {
                 window.history.back();
             } else {
-                window.location.href = '../indice.html';
+                window.location.href = `${BASE}/indice.html`;
             }
         });
 
@@ -101,25 +103,5 @@ document.addEventListener('DOMContentLoaded', () => {
         topbar.appendChild(backBtn);
         topbar.appendChild(titleEl);
         topbar.appendChild(toolsBtn);
-    }
-
-    // Guardar esta canción en "Recientes" (localStorage) para mostrarla en Inicio
-    try {
-        const titleEl = document.querySelector('#cuerpo #title');
-        const artistEl = document.querySelector('#cuerpo #artist');
-        const filename = location.pathname.split('/').pop();
-        if (titleEl && filename && filename !== '__preview__.html') {
-            const entry = {
-                titulo: titleEl.textContent.trim(),
-                autor: artistEl ? artistEl.textContent.trim() : '',
-                href: `./songs/${filename}`,
-            };
-            const list = JSON.parse(localStorage.getItem('recientes') || '[]');
-            const filtered = Array.isArray(list) ? list.filter((s) => s && s.href !== entry.href) : [];
-            filtered.unshift(entry);
-            localStorage.setItem('recientes', JSON.stringify(filtered.slice(0, 8)));
-        }
-    } catch {
-        // Ignorar si localStorage no está disponible
     }
 });

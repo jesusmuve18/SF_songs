@@ -35,6 +35,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     const _FLAT = "flat";
     const _STANDARD = "standard"
 
+    const _IMG_BASE = location.pathname.includes('/songs/') ? '..' : '.';
     const _INICIAL = JSON.stringify([_EUROPE, _STANDARD]);
 
     localStorage.setItem('notation', localStorage.getItem('notation') || _INICIAL);
@@ -341,8 +342,8 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
                     // Devuelvo la notación
                     notation = save_notation;
     
-                    chords[i].innerHTML = `${chord}${variation}/${chord2}${variation2}<img src="../images/svg_chords/${american_chord}${variation}_${american_chord2}${variation2}.svg" alt="Acorde de ${chord}${variation}/${chord2}${variation2}" class="hover-image">`;
-                    chords[j].innerHTML = `<img src="../images/svg_chords/${american_chord}${variation}_${american_chord2}${variation2}.svg" alt="Acorde de ${chord}${variation}/${chord2}${variation2}" class="hover-image">`;
+                    chords[i].innerHTML = `${chord}${variation}/${chord2}${variation2}<img src="${_IMG_BASE}/images/svg_chords/${american_chord}${variation}_${american_chord2}${variation2}.svg" alt="Acorde de ${chord}${variation}/${chord2}${variation2}" class="hover-image">`;
+                    chords[j].innerHTML = `<img src="${_IMG_BASE}/images/svg_chords/${american_chord}${variation}_${american_chord2}${variation2}.svg" alt="Acorde de ${chord}${variation}/${chord2}${variation2}" class="hover-image">`;
     
                     i++;
     
@@ -353,7 +354,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
                     let american_chord = Chord(w_note);
     
                     // chords[i].innerHTML = `<a title="${chord}${variation}">${chord}${variation}<\a>`
-                    chords[i].innerHTML = `${chord}${variation}<img src="../images/svg_chords/${american_chord}${variation}.svg" alt="Acorde de ${chord}${variation}" class="hover-image">`;
+                    chords[i].innerHTML = `${chord}${variation}<img src="${_IMG_BASE}/images/svg_chords/${american_chord}${variation}.svg" alt="Acorde de ${chord}${variation}" class="hover-image">`;
                     
                     // Devuelvo la notación
                     notation = save_notation;
@@ -371,6 +372,9 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
 
 
 let cancion = new Cancion();
-cancion.initialize();
+const _bodyEl = document.getElementById('song-body');
+if (_bodyEl && _bodyEl.innerHTML.trim() !== '') {
+    cancion.initialize();
+}
 
 export {cancion}

@@ -72,7 +72,7 @@
             <div class="form-grid">
                 <div class="field">
                     <label for="input-title">Título <span class="req">*</span></label>
-                    <input type="text" id="input-title" placeholder="Ej. Hermano Sol, Hermana Luna" autocomplete="off">
+                    <input type="text" id="input-title" placeholder="Ej. ¿Cómo te podré pagar?" autocomplete="off">
                 </div>
                 <div class="field">
                     <label for="input-author">Autor / Grupo</label>
@@ -82,34 +82,84 @@
                     <label for="input-section">Sección <span class="req">*</span></label>
                     <select id="input-section"></select>
                 </div>
-                <div class="field field-small">
-                    <label for="input-capo">Cejilla (traste)</label>
-                    <select id="input-capo">
-                        <option value="">Sin cejilla</option>
-                        <option value="1">Traste 1</option>
-                        <option value="2">Traste 2</option>
-                        <option value="3">Traste 3</option>
-                        <option value="4">Traste 4</option>
-                        <option value="5">Traste 5</option>
-                        <option value="6">Traste 6</option>
-                        <option value="7">Traste 7</option>
-                        <option value="8">Traste 8</option>
-                        <option value="9">Traste 9</option>
-                        <option value="10">Traste 10</option>
-                        <option value="11">Traste 11</option>
-                        <option value="12">Traste 12</option>
-                    </select>
+                <div class="field-row-4">
+                    <div class="field">
+                        <label for="input-tone" title="Tono de la canción (si se deja vacío se detecta del primer acorde)">Tono</label>
+                        <input type="text" id="input-tone" placeholder="Auto (Do, lam...)" autocomplete="off">
+                    </div>
+                    <div class="field">
+                        <label for="input-capo">Cejilla</label>
+                        <select id="input-capo">
+                            <option value="">Sin</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                            <option value="9">9</option>
+                            <option value="10">10</option>
+                            <option value="11">11</option>
+                            <option value="12">12</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="input-base-transpose" title="Transpone el tono al abrir en la web sin modificar los acordes originales">Tono base</label>
+                        <select id="input-base-transpose">
+                            <option value="-6">−6 st</option>
+                            <option value="-5">−5 st</option>
+                            <option value="-4">−4 st</option>
+                            <option value="-3">−3 st</option>
+                            <option value="-2">−2 st</option>
+                            <option value="-1">−1 st</option>
+                            <option value="0" selected>0</option>
+                            <option value="1">+1 st</option>
+                            <option value="2">+2 st</option>
+                            <option value="3">+3 st</option>
+                            <option value="4">+4 st</option>
+                            <option value="5">+5 st</option>
+                            <option value="6">+6 st</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="input-order">Orden</label>
+                        <input type="number" id="input-order" min="1" max="999" placeholder="Auto">
+                    </div>
+                </div>
+                <div class="field field-full">
+                    <label>Etiquetas</label>
+                    <div class="tags-editor">
+                        <div id="tags-chips" class="tags-chips"></div>
+                        <div class="tags-custom-row">
+                            <input type="text" id="input-custom-tag" placeholder="Añadir etiqueta libre..." autocomplete="off">
+                            <button type="button" id="btn-add-tag" class="btn-tool">+ Añadir</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <div class="editor-toolbar">
                 <div class="toolbar-left">
-                    <span class="toolbar-title">Letra y acordes</span>
-                    <button type="button" id="btn-bold" class="btn-tool" title="Envolver el texto seleccionado en negrita (útil para estribillos)">
-                        <strong>B</strong> Negrita
+                    <span class="toolbar-title">Marcas</span>
+                    <button type="button" class="btn-tool btn-block-tag" data-open="Estribillo" data-close="FinEstribillo" title="Envolver selección en [Estribillo] ... [FinEstribillo] (negrita)">
+                        Estribillo
                     </button>
-                    <button type="button" id="btn-nbsp" class="btn-tool" title="Inserta &amp;nbsp; al final de una línea para evitar que palabras como 'Amen' se detecten como acordes">
-                        +&nbsp;Espacio (&amp;nbsp;)
+                    <button type="button" class="btn-tool btn-block-tag" data-open="Puente" data-close="FinPuente" title="Envolver selección en [Puente] ... [FinPuente] (cursiva)">
+                        Puente
+                    </button>
+                    <button type="button" class="btn-tool btn-block-tag" data-open="Fijo" data-close="FinFijo" title="Envolver selección en [Fijo] ... [FinFijo] (se queda fijo arriba al bajar)">
+                        Fijo
+                    </button>
+                    <button type="button" class="btn-tool btn-block-tag" data-open="Comentario" data-close="FinComentario" title="Envolver selección en [Comentario] ... [FinComentario]">
+                        Comentario
+                    </button>
+                    <button type="button" class="btn-tool btn-line-tag" data-directive="Acordes" title="Insertar [Acordes] encima de la línea actual para forzar reconocimiento de acordes">
+                        Acordes
+                    </button>
+                    <button type="button" class="btn-tool btn-line-tag" data-directive="NoAcordes" title="Insertar [NoAcordes] encima de la línea actual para evitar falsos acordes">
+                        NoAcordes
                     </button>
                     <div class="transpose-group" title="Transponer definitivamente todos los acordes del texto">
                         <span class="transpose-label">Tono:</span>

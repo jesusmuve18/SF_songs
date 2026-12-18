@@ -4,17 +4,13 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const os = require('os');
-const { execFileSync, execFile } = require('child_process');
+const { execFile } = require('child_process');
+const { buildDb, processSongBody, loadSectionsConfig, makeSlug, validateMarkup, isMarkupTagLine } = require('../scripts/build-db.js');
 
 const PORT = Number(process.env.PORT) || 3456;
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_SONGS_DIR = path.join(ROOT_DIR, 'data', 'songs');
 const OTHER_SONGS_DIR = path.join(ROOT_DIR, 'data', 'other_songs');
-const OUT_HTML_DIR = path.join(ROOT_DIR, 'songs');
-const CPP_OUT_DIR = path.join(ROOT_DIR, 'cpp', 'out');
-const CPP_PROCESS = path.join(ROOT_DIR, 'cpp', 'process');
-const CPP_PLANTILLA = path.join(ROOT_DIR, 'cpp', 'hacer_plantilla');
 const MAX_LINE_LENGTH = 39;
 
 const MIME_TYPES = {
@@ -72,9 +68,7 @@ function checkLineLengths(content) {
     const lines = content.replace(/\r\n/g, '\n').split('\n');
     const violations = [];
     lines.forEach((line, idx) => {
-        if (line.includes('id="cejilla-original"') || line.includes('id=cejilla-original')) {
-            return;
-        }
+        if (isMarkupTagLine(line)) return;
         const len = visibleLength(line);
         if (len > MAX_LINE_LENGTH) {
             violations.push({ line: idx + 1, length: len });
@@ -83,37 +77,16 @@ function checkLineLengths(content) {
     return violations;
 }
 
-function parseFilename(filename) {
-    const base = filename.replace(/\.dat$/i, '');
-    const dashIndex = base.indexOf('-');
-    if (dashIndex !== -1) {
-        return {
-            base,
-            title: base.slice(0, dashIndex).replace(/_/g, ' '),
-            author: base.slice(dashIndex + 1).replace(/_/g, ' '),
-        };
-    }
-    return {
-        base,
-        title: base.replace(/_/g, ' '),
-        author: '',
-    };
-}
-
-function buildFilename(title, author) {
-    const cleanTitle = title.trim().replace(/\s+/g, '_').replace(/[/\\]/g, '');
-    const cleanAuthor = (author || '').trim().replace(/\s+/g, '_').replace(/[/\\]/g, '');
-    if (!cleanTitle) {
-        throw new Error('El título es obligatorio.');
-    }
-    const base = cleanAuthor ? `${cleanTitle}-${cleanAuthor}` : cleanTitle;
-    return { base, filename: `${base}.dat` };
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
 }
 
 function getSectionDir(section) {
-    if (section === 'other_songs') {
-        return OTHER_SONGS_DIR;
-    }
+    if (section === 'other_songs') return OTHER_SONGS_DIR;
     const safeSection = path.basename(section);
     const full = path.join(DATA_SONGS_DIR, safeSection);
     if (!full.startsWith(DATA_SONGS_DIR + path.sep)) {
@@ -123,110 +96,105 @@ function getSectionDir(section) {
 }
 
 function listSections() {
-    const dirs = fs.readdirSync(DATA_SONGS_DIR, { withFileTypes: true })
-        .filter((d) => d.isDirectory())
-        .map((d) => d.name)
-        .sort();
-
-    const sections = dirs.map((folder) => {
-        const dash = folder.indexOf('-');
-        const label = (dash !== -1 ? folder.slice(dash + 1) : folder).replace(/_/g, ' ');
-        return { id: folder, label, isTest: false };
-    });
+    const { defaultTags, sections } = loadSectionsConfig();
+    const result = sections.map((s) => ({
+        id: s.id,
+        label: s.name,
+        sort: s.sort,
+        isTest: false,
+    }));
 
     if (fs.existsSync(OTHER_SONGS_DIR)) {
-        sections.push({ id: 'other_songs', label: 'Pruebas (other_songs)', isTest: true });
+        result.push({ id: 'other_songs', label: 'Pruebas (other_songs)', sort: 'alpha', isTest: true });
     }
-    return sections;
+    return { defaultTags, sections: result };
 }
 
 function listSongs() {
-    const sections = listSections();
+    const { sections } = listSections();
     const songs = [];
 
     for (const sec of sections) {
         const dir = getSectionDir(sec.id);
         if (!fs.existsSync(dir)) continue;
         const files = fs.readdirSync(dir, { withFileTypes: true })
-            .filter((f) => f.isFile() && f.name.endsWith('.dat'))
-            .map((f) => f.name)
-            .sort((a, b) => a.replace(/_/g, ' ').localeCompare(b.replace(/_/g, ' '), 'es'));
+            .filter((f) => f.isFile() && f.name.endsWith('.json'))
+            .map((f) => f.name);
 
-        for (const filename of files) {
-            const { base, title, author } = parseFilename(filename);
-            songs.push({
+        const secItems = files.map((filename) => {
+            const base = filename.replace(/\.json$/i, '');
+            const data = JSON.parse(fs.readFileSync(path.join(dir, filename), 'utf8'));
+            return {
                 section: sec.id,
                 sectionLabel: sec.label,
                 isTest: sec.isTest,
                 filename,
                 base,
-                title,
-                author,
+                title: data.title || base,
+                author: data.author || '',
+                order: data.order !== null && data.order !== undefined ? data.order : null,
+                tags: Array.isArray(data.tags) ? data.tags : [],
+            };
+        });
+
+        if (sec.sort === 'order') {
+            secItems.sort((a, b) => {
+                if (a.order !== null && b.order !== null && a.order !== b.order) return a.order - b.order;
+                if (a.order !== null && b.order === null) return -1;
+                if (a.order === null && b.order !== null) return 1;
+                return a.title.localeCompare(b.title, 'es');
             });
+        } else {
+            secItems.sort((a, b) => a.title.localeCompare(b.title, 'es'));
         }
+
+        songs.push(...secItems);
     }
     return songs;
 }
 
-function extractCapoAndContent(raw) {
-    const normalized = raw.replace(/\r\n/g, '\n');
-    const capoRegex = /\n?<span\s+id=["']?cejilla-original["']?\s*>\s*([^<]*?)\s*<\/span>\s*/gi;
-    let capo = '';
-    const cleaned = normalized.replace(capoRegex, (_, val) => {
-        capo = val.trim();
-        return '';
-    });
-    return { capo, content: cleaned.replace(/\n+$/, '') };
-}
-
-function composeDatContent(content, capo) {
-    const cleanContent = (content || '').replace(/\r\n/g, '\n').replace(/\s+$/, '');
-    const cleanCapo = String(capo || '').trim();
-    if (cleanCapo && cleanCapo !== '0') {
-        return `${cleanContent}\n\n<span id="cejilla-original">${cleanCapo}</span>\n`;
-    }
-    return `${cleanContent}\n`;
-}
-
-function renderPreviewHtml(title, author, capo, content) {
+function renderPreviewHtml({ title, author, tone: manualTone, capo, baseTranspose, tags, content }) {
     const safeTitle = (title || 'Vista previa').trim();
-    const { base } = buildFilename(safeTitle, author || '');
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-preview-'));
-    const datPath = path.join(tmpDir, `${base}.dat`);
-    const outPath = path.join(tmpDir, `${base}.out`);
+    const safeAuthor = (author || '').trim();
+    const shift = Number(baseTranspose) || 0;
+    const { html, tone } = processSongBody((content || '').replace(/\r\n/g, '\n'), shift, manualTone || '');
+    const cleanCapo = String(capo || '').trim();
+    const bodyHtml = cleanCapo && cleanCapo !== '0'
+        ? `${html}<span id="cejilla-original">${escapeHtml(cleanCapo)}</span>`
+        : html;
 
-    try {
-        fs.writeFileSync(datPath, composeDatContent(content || '', capo), 'utf8');
-        const processed = execFileSync(CPP_PROCESS, [datPath], {
-            cwd: ROOT_DIR,
-            encoding: 'utf8',
-            maxBuffer: 10 * 1024 * 1024,
-        });
-        fs.writeFileSync(outPath, processed, 'utf8');
-        const html = execFileSync(CPP_PLANTILLA, [outPath], {
-            cwd: ROOT_DIR,
-            encoding: 'utf8',
-            maxBuffer: 10 * 1024 * 1024,
-        });
-        return html;
-    } finally {
-        fs.rmSync(tmpDir, { recursive: true, force: true });
-    }
-}
-
-function runScript(scriptRelPath, args = []) {
-    return new Promise((resolve, reject) => {
-        execFile('bash', [path.join(ROOT_DIR, scriptRelPath), ...args], {
-            cwd: ROOT_DIR,
-            maxBuffer: 10 * 1024 * 1024,
-        }, (err, stdout, stderr) => {
-            if (err) {
-                reject(new Error(stderr || stdout || err.message));
-            } else {
-                resolve({ stdout, stderr });
-            }
-        });
-    });
+    return `<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${escapeHtml(safeTitle)}</title>
+    <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
+    <link rel="stylesheet" href="/styles/general.css">
+    <link rel="stylesheet" href="/styles/cabecera.css">
+    <link rel="stylesheet" href="/styles/cancion.css">
+    <script type="module" src="/javascript/modules/cancion.mjs"></script>
+    <style>
+        #cabecera nav, #song-topbar, #controls { display: none !important; }
+        #cuerpo { padding: 18px 18px 40px 18px !important; }
+    </style>
+</head>
+<body>
+    <div id="cuerpo">
+        <div id="notation">europe sharp</div>
+        <div id="title">${escapeHtml(safeTitle)}</div>
+        <div id="artist">${escapeHtml(safeAuthor)}</div>
+        <div id="info">
+            <div id="tone">
+                <b>Tono: </b> <span id="original-tone">${tone}</span><br>
+                <b>Cejilla: </b><span id="capo">no</span><br>
+                <b>Transpuesta:</b> <span id="traspose">no</span>
+            </div>
+        </div>
+        <div id="song-body" class="texto-principal">${bodyHtml}</div>
+    </div>
+</body>
+</html>`;
 }
 
 function runGit(args) {
@@ -260,9 +228,8 @@ const server = http.createServer(async (req, res) => {
     const pathname = decodeURIComponent(urlObj.pathname);
 
     try {
-        // --- API routes ---
         if (pathname === '/api/sections' && req.method === 'GET') {
-            return sendJson(res, 200, { sections: listSections() });
+            return sendJson(res, 200, listSections());
         }
 
         if (pathname === '/api/songs' && req.method === 'GET') {
@@ -276,16 +243,20 @@ const server = http.createServer(async (req, res) => {
             if (!fs.existsSync(filePath)) {
                 return sendJson(res, 404, { error: 'Canción no encontrada' });
             }
-            const raw = fs.readFileSync(filePath, 'utf8');
-            const { capo, content } = extractCapoAndContent(raw);
-            const { base, title, author } = parseFilename(filename);
+            const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+            const base = filename.replace(/\.json$/i, '');
+            const content = String(data.content || '').replace(/\r\n/g, '\n');
             return sendJson(res, 200, {
                 section,
                 filename,
                 base,
-                title,
-                author,
-                capo,
+                title: data.title || base,
+                author: data.author || '',
+                tone: data.tone || '',
+                capo: data.capo ? String(data.capo) : '',
+                baseTranspose: Number(data.baseTranspose) || 0,
+                order: data.order !== null && data.order !== undefined ? String(data.order) : '',
+                tags: Array.isArray(data.tags) ? data.tags : [],
                 content,
                 violations: checkLineLengths(content),
             });
@@ -293,11 +264,11 @@ const server = http.createServer(async (req, res) => {
 
         if (pathname === '/api/preview' && req.method === 'POST') {
             const body = await readJsonBody(req);
-            latestPreviewHtml = renderPreviewHtml(body.title, body.author, body.capo, body.content);
-            return sendJson(res, 200, { ok: true, previewUrl: `/songs/__preview__.html?t=${Date.now()}` });
+            latestPreviewHtml = renderPreviewHtml(body);
+            return sendJson(res, 200, { ok: true, previewUrl: `/__preview__.html?t=${Date.now()}` });
         }
 
-        if (pathname === '/songs/__preview__.html' && req.method === 'GET') {
+        if (pathname === '/__preview__.html' && req.method === 'GET') {
             res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
             res.end(latestPreviewHtml);
             return;
@@ -305,7 +276,7 @@ const server = http.createServer(async (req, res) => {
 
         if (pathname === '/api/save' && req.method === 'POST') {
             const body = await readJsonBody(req);
-            const { title, author, section, capo, content, originalSection, originalFilename } = body;
+            const { title, author, tone, section, capo, baseTranspose, order, tags, content, originalSection, originalFilename } = body;
 
             if (!title || !title.trim()) {
                 return sendJson(res, 400, { error: 'El título es obligatorio.' });
@@ -326,46 +297,60 @@ const server = http.createServer(async (req, res) => {
                 });
             }
 
+            const markupErrors = validateMarkup(content);
+            if (markupErrors.length > 0) {
+                const errStr = markupErrors.map((e) => `L${e.line}: ${e.message}`).join(' | ');
+                return sendJson(res, 400, {
+                    error: `Error en las marcas: ${errStr}`,
+                    markupErrors,
+                });
+            }
+
             const targetDir = getSectionDir(section);
             if (!fs.existsSync(targetDir)) {
                 return sendJson(res, 400, { error: `La sección "${section}" no existe.` });
             }
 
-            const { base, filename } = buildFilename(title, author);
+            // Regenerar siempre el slug normalizado a partir del título y autor actuales
+            const base = makeSlug(title, author);
+            const filename = `${base}.json`;
             const targetPath = path.join(targetDir, filename);
 
-            // If editing and filename or section changed, clean up old files
             const isRenaming = originalFilename && originalSection &&
                 (originalFilename !== filename || originalSection !== section);
 
-            if (!originalFilename && fs.existsSync(targetPath)) {
+            if ((!originalFilename || isRenaming) && fs.existsSync(targetPath)) {
                 return sendJson(res, 409, {
-                    error: `Ya existe una canción llamada "${filename}" en esta sección. Búscala en la lista izquierda para editarla.`,
+                    error: `Ya existe una canción con archivo "${filename}" en esta sección.`,
                 });
             }
 
-            fs.writeFileSync(targetPath, composeDatContent(content, capo), 'utf8');
+            const songObj = {
+                title: title.trim(),
+                author: (author || '').trim(),
+                tone: (tone || '').trim(),
+                capo: Number(capo) || 0,
+                baseTranspose: Number(baseTranspose) || 0,
+                order: order !== '' && order !== null && order !== undefined && !Number.isNaN(Number(order)) ? Number(order) : null,
+                tags: Array.isArray(tags) ? tags.map((t) => String(t).trim()).filter(Boolean) : [],
+                content: content.replace(/\r\n/g, '\n').replace(/\s+$/, ''),
+            };
 
+            fs.writeFileSync(targetPath, JSON.stringify(songObj, null, 2) + '\n', 'utf8');
+
+            // Si cambió el slug o la sección, borrar el archivo anterior
             if (isRenaming) {
                 const oldPath = path.join(getSectionDir(originalSection), path.basename(originalFilename));
                 if (fs.existsSync(oldPath) && oldPath !== targetPath) {
                     fs.unlinkSync(oldPath);
                 }
-                const oldBase = path.basename(originalFilename, '.dat');
-                if (oldBase !== base && originalSection !== 'other_songs') {
-                    const oldHtml = path.join(OUT_HTML_DIR, `${oldBase}.html`);
-                    const oldOut = path.join(CPP_OUT_DIR, `${oldBase}.out`);
-                    if (fs.existsSync(oldHtml)) fs.unlinkSync(oldHtml);
-                    if (fs.existsSync(oldOut)) fs.unlinkSync(oldOut);
-                }
             }
 
             let htmlUrl = null;
+            let buildInfo = null;
             if (section !== 'other_songs') {
-                const relDatPath = './' + path.relative(ROOT_DIR, targetPath);
-                await runScript('scripts/generate.sh', [relDatPath]);
-                await runScript('scripts/generate-index.sh');
-                htmlUrl = `/songs/${base}.html`;
+                buildInfo = buildDb();
+                htmlUrl = `/cancion.html?id=${encodeURIComponent(base)}`;
             }
 
             return sendJson(res, 200, {
@@ -373,12 +358,12 @@ const server = http.createServer(async (req, res) => {
                 section,
                 filename,
                 base,
-                title: title.trim(),
-                author: (author || '').trim(),
+                title: songObj.title,
+                author: songObj.author,
                 htmlUrl,
                 message: section === 'other_songs'
-                    ? 'Guardado en data/other_songs (solo pruebas, no se añade al índice público).'
-                    : 'Canción guardada, HTML generado e índice actualizado.',
+                    ? 'Guardado en data/other_songs (solo pruebas).'
+                    : `Canción guardada y base de datos actualizada en ${buildInfo.elapsed} ms.`,
             });
         }
 
@@ -394,19 +379,17 @@ const server = http.createServer(async (req, res) => {
 
             fs.unlinkSync(filePath);
             if (section !== 'other_songs') {
-                const base = path.basename(filename, '.dat');
-                const htmlPath = path.join(OUT_HTML_DIR, `${base}.html`);
-                const outPath = path.join(CPP_OUT_DIR, `${base}.out`);
-                if (fs.existsSync(htmlPath)) fs.unlinkSync(htmlPath);
-                if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
-                await runScript('scripts/generate-index.sh');
+                buildDb();
             }
-            return sendJson(res, 200, { ok: true, message: 'Canción eliminada y el índice ha sido actualizado.' });
+            return sendJson(res, 200, { ok: true, message: 'Canción eliminada y base de datos actualizada.' });
         }
 
         if (pathname === '/api/regenerate-all' && req.method === 'POST') {
-            const result = await runScript('scripts/generate-all.sh');
-            return sendJson(res, 200, { ok: true, output: result.stdout.trim() });
+            const info = buildDb();
+            return sendJson(res, 200, {
+                ok: true,
+                output: `Base de datos recompilada: ${info.count} canciones en ${info.sections} secciones (${info.sizeKb} KB, ${info.elapsed} ms).`,
+            });
         }
 
         if (pathname === '/api/git/status' && req.method === 'GET') {
@@ -427,7 +410,6 @@ const server = http.createServer(async (req, res) => {
                 return sendJson(res, 200, { ok: true, message: 'No hay cambios pendientes para subir.' });
             }
 
-            // Actualizar versión de caché (?v=...) en los HTML antes de publicar en GitHub Pages
             const { bumpCache } = require(path.join(ROOT_DIR, 'scripts', 'bump-cache.js'));
             bumpCache();
 
@@ -442,7 +424,6 @@ const server = http.createServer(async (req, res) => {
             });
         }
 
-        // --- Static files ---
         if (pathname === '/' || pathname === '/index.html') {
             return serveStaticFile(res, path.join(__dirname, 'index.html'));
         }
@@ -453,9 +434,9 @@ const server = http.createServer(async (req, res) => {
             return serveStaticFile(res, path.join(__dirname, 'app.js'));
         }
 
-        // Serve project assets for live preview iframe (/styles, /javascript, /images, /songs)
         const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/songs/'];
-        if (allowedPrefixes.some((p) => pathname.startsWith(p))) {
+        const allowedRootPages = ['/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html'];
+        if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);
             if (resolved.startsWith(ROOT_DIR + path.sep)) {
                 return serveStaticFile(res, resolved);
@@ -472,4 +453,3 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, '127.0.0.1', () => {
     console.log(`\n  Panel de Canciones SF_songs activo en: http://localhost:${PORT}\n`);
 });
-

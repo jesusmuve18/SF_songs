@@ -1,0 +1,28 @@
+{
+    "defaultTags": [
+        "Entrada",
+        "Perdón",
+        "Gloria",
+        "Aleluya",
+        "Ofertorio",
+        "Santo",
+        "Paz",
+        "Comunión",
+        "Salida",
+        "Adoración",
+        "María",
+        "Navidad",
+        "Pascua"
+    ],
+    "sections": [
+        { "id": "General", "name": "General", "sort": "alpha" },
+        { "id": "Oración", "name": "Oración", "sort": "alpha" },
+        { "id": "Dios_mío_y_todas_mis_cosas", "name": "Dios mío y todas mis cosas", "sort": "order" },
+        { "id": "Qué_noche_tan_grande", "name": "Qué noche tan grande", "sort": "order" },
+        { "id": "Te_llena_de_vida", "name": "Te llena de vida", "sort": "order" },
+        { "id": "Pascua", "name": "Pascua", "sort": "alpha" },
+        { "id": "Hakuna", "name": "Hakuna", "sort": "alpha" },
+        { "id": "Otras", "name": "Otras", "sort": "alpha" },
+        { "id": "Test", "name": "Test", "sort": "alpha", "hidden": true }
+    ]
+}

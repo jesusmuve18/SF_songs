@@ -3,8 +3,9 @@ import {cancion} from './cancion.mjs'
 const BUTTON_ID = 'pauseButton';
 const BUTTON_FRAME_ID = 'pauseButton-frame';
 
-const PAUSE_ICON = "../images/pause_2.svg";
-const PLAY_ICON = "../images/play_2.svg";
+const IMG_BASE = location.pathname.includes('/songs/') ? '..' : '.';
+const PAUSE_ICON = `${IMG_BASE}/images/pause_2.svg`;
+const PLAY_ICON = `${IMG_BASE}/images/play_2.svg`;
 const OCULTO = 'hidden-fade-out';
 const VISIBLE = 'shown';
 

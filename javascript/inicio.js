@@ -1,3 +1,5 @@
+import { normalizeSongHref } from './db_client.js';
+
 const DOVE_ICONS = {
     default: { bg: '#aec4db', icon: './images/design/icons/paloma_default.svg' },
     coral:   { bg: '#e99469', icon: './images/design/icons/paloma_coral.svg' },
@@ -49,7 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         </span>
                     </a>
                 `;
-                li.querySelector('a').href = song.href;
+                li.querySelector('a').href = normalizeSongHref(song.href);
                 li.querySelector('.home-item-title').textContent = song.titulo || 'Canción';
                 li.querySelector('.home-item-sub').textContent = song.autor || '';
                 ul.appendChild(li);

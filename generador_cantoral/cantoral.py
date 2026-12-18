@@ -17,6 +17,7 @@ Opciones:
     --edicion TEXTO texto bajo el título (p. ej. "Edición 2027")
 """
 import argparse
+import json
 import os
 import re
 import sys
@@ -96,18 +97,43 @@ def parse_song(path):
     """Devuelve dict con cejilla y lista de bloques.
     Cada línea: ('pair', chordline, lyric, bold) | ('chords', text, bold)
                 | ('text', lyric, bold) | ('blank',)"""
-    raw = open(path, encoding='utf-8', errors='replace').read().replace('\t', '    ')
     capo = None
-    m = re.search(r'<span id="?cejilla-original"?>\s*(\d+)\s*</span>', raw)
-    if m:
-        capo = int(m.group(1))
-        raw = raw.replace(m.group(0), '')
+    if path.endswith('.json'):
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        raw = str(data.get('content', '')).replace('\t', '    ')
+        capo = data.get('capo') or None
+    else:
+        raw = open(path, encoding='utf-8', errors='replace').read().replace('\t', '    ')
+        m = re.search(r'<span id="?cejilla-original"?>\s*(\d+)\s*</span>', raw)
+        if m:
+            capo = int(m.group(1))
+            raw = raw.replace(m.group(0), '')
     raw = re.sub(r'<div class="hidden">.*?</div>', '', raw, flags=re.S)
 
     lines = []
     bold = False
+    in_comment = False
     for ln in raw.split('\n'):
-        # gestionar etiquetas de estribillo
+        stripped = ln.strip()
+        if stripped == '[Estribillo]':
+            bold = True
+            continue
+        if stripped == '[FinEstribillo]':
+            bold = False
+            continue
+        if stripped == '[Comentario]':
+            in_comment = True
+            continue
+        if stripped == '[FinComentario]':
+            in_comment = False
+            continue
+        if stripped in ('[Puente]', '[FinPuente]', '[Fijo]', '[FinFijo]', '[Acordes]', '[NoAcordes]'):
+            continue
+        if in_comment:
+            continue
+
+        # compatibilidad con etiquetas HTML antiguas si quedara alguna
         b_here = bold
         if '<strong>' in ln:
             bold = True
@@ -312,32 +338,49 @@ def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir):
     if not os.path.isdir(songs_dir):
         sys.exit('No encuentro %s' % songs_dir)
 
-    sections = []  # (nombre, [rutas])
-    for d in sorted(os.listdir(songs_dir)):
-        p = os.path.join(songs_dir, d)
-        if not os.path.isdir(p):
-            continue
-        name = decode_name(d.split('-', 1)[1] if '-' in d else d)
+    sections_cfg_path = os.path.join(root, 'data', 'sections.json')
+    sec_meta = []
+    if os.path.isfile(sections_cfg_path):
+        with open(sections_cfg_path, encoding='utf-8') as f:
+            sec_meta = json.load(f).get('sections', [])
+
+    disk_dirs = sorted(d for d in os.listdir(songs_dir) if os.path.isdir(os.path.join(songs_dir, d)))
+    seen = set()
+    ordered_secs = []
+    for s in sec_meta:
+        if s['id'] in disk_dirs:
+            ordered_secs.append((s['id'], s['name'], s.get('sort', 'alpha')))
+            seen.add(s['id'])
+    for d in disk_dirs:
+        if d not in seen:
+            ordered_secs.append((d, decode_name(d), 'alpha'))
+
+    sections = []  # (nombre, sort_mode, [rutas])
+    for d, name, sort_mode in ordered_secs:
         if sin_otras and name.lower() == 'otras':
             continue
-        files = sorted(f for f in os.listdir(p) if f.endswith('.dat'))
+        p = os.path.join(songs_dir, d)
+        files = sorted(f for f in os.listdir(p) if f.endswith('.json'))
         if files:
-            sections.append((name, [os.path.join(p, f) for f in files]))
+            sections.append((name, sort_mode, [os.path.join(p, f) for f in files]))
 
     # numeración y ordenación
     entries = []  # (seccion, num, titulo, autor, ruta)
     num = 0
-    for sname, paths in sections:
+    for sname, sort_mode, paths in sections:
         items = []
         for p in paths:
-            base = os.path.basename(p)[:-4]
-            if '-' in base:
-                t, a = base.split('-', 1)
-            else:
-                t, a = base, ''
-            items.append((decode_name(t), decode_name(a), p))
-        items.sort(key=lambda x: sort_key(x[0]))
-        for t, a, p in items:
+            with open(p, encoding='utf-8') as f:
+                data = json.load(f)
+            t = data.get('title', os.path.basename(p)[:-5])
+            a = data.get('author', '')
+            order = data.get('order')
+            items.append((t, a, order, p))
+        if sort_mode == 'order':
+            items.sort(key=lambda x: (0 if x[2] is not None else 1, x[2] if x[2] is not None else 0, sort_key(x[0])))
+        else:
+            items.sort(key=lambda x: sort_key(x[0]))
+        for t, a, _, p in items:
             num += 1
             entries.append((sname, num, t, a, p))
 

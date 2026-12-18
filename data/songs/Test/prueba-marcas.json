@@ -1,0 +1,14 @@
+{
+  "title": "Prueba completa de marcas",
+  "author": "Grupo San Francisco (Test)",
+  "tone": "Do",
+  "capo": 2,
+  "baseTranspose": 0,
+  "order": null,
+  "tags": [
+    "Entrada",
+    "Adoración"
+  ],
+  "content": "[Comentario]\nEsta canción de prueba demuestra todas\nlas marcas nuevas del editor.\n[FinComentario]\n\n[Acordes]\nDo   (arpegio suave)   Sol   lam\n\n[Fijo]\n[Estribillo]\nDo          Sol         lam\nEste estribillo se queda fijo arriba\nFa          Sol         Do\ncuando deslizas el resto de la letra.\n[FinEstribillo]\n[FinFijo]\n\nDo                  Sol\nPrimera estrofa de prueba para ver\nlam                 Fa\ncómo empieza a deslizarse el texto\nDo                  Sol\ndebajo del estribillo que pusimos fijo\nFa          Sol     Do\nen la parte superior de la pantalla.\n\n[NoAcordes]\nSol\n[NoAcordes]\nLa\nDo                  Sol\nLas dos líneas anteriores eran \"Sol\"\nlam                 Fa\ny \"La\" forzadas como letra normal\nDo                  Sol\ngracias a la marca NoAcordes.\n\n[Puente]\nlam         Fa          Do\nEsto es un puente en cursiva suave,\nSol         lam         Fa\ndonde los acordes siguen exactamente\nDo          Sol         Do\nigual de nítidos y sin inclinarse.\n[FinPuente]\n\nDo                  Sol\nSegunda estrofa para seguir bajando\nlam                 Fa\ny comprobar cómo la región fija\nDo                  Sol\npermanece anclada en la parte de arriba\nFa          Sol     Do\nmientras lees el resto del canto.\n\nDo                  Sol\nTercera estrofa con acordes de paso\nlam         Sol/Si  Do\ncomo Sol/Si o Fa/Do sin problemas,\nFa                  rem\ny manteniendo siempre el límite\nSol                 Do\nde 39 caracteres por cada línea.\n\n[Estribillo]\nDo          Sol         lam\nTambién puedes tener otro estribillo\nFa          Sol         Do\nnormal en negrita fuera de Fijo.\n[FinEstribillo]\n\nDo                  Sol\nCuarta estrofa larga para poder probar\nlam                 Fa\nel scroll automático con el botón\nDo                  Sol\nde play abajo a la derecha y ver\nFa          Sol     Do\nel efecto completo hasta el final.\n\nDo                  Sol\nQuinta estrofa ya cerca del cierre,\nlam                 Fa\ncon todo el bloque fijo arriba\nDo                  Sol\nsin tapar ni mezclarse con la letra\nFa          Sol     Do\nque pasa limpiamente por detrás.\n\n[Comentario]\nFinal suave bajando el volumen.\n[FinComentario]\n\n[Acordes]\nDo   (final lento)   Fa   Do"
+}
+

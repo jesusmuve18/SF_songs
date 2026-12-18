@@ -4,6 +4,8 @@ const MAX_LINE_LEN = 39;
 
 const state = {
     sections: [],
+    defaultTags: [],
+    selectedTags: new Set(),
     songs: [],
     editing: null, // { section, filename, base } or null for new song
     lastActionSummary: '',
@@ -23,7 +25,13 @@ const el = {
     inputTitle: document.getElementById('input-title'),
     inputAuthor: document.getElementById('input-author'),
     inputSection: document.getElementById('input-section'),
+    inputTone: document.getElementById('input-tone'),
     inputCapo: document.getElementById('input-capo'),
+    inputBaseTranspose: document.getElementById('input-base-transpose'),
+    inputOrder: document.getElementById('input-order'),
+    tagsChips: document.getElementById('tags-chips'),
+    inputCustomTag: document.getElementById('input-custom-tag'),
+    btnAddTag: document.getElementById('btn-add-tag'),
     inputContent: document.getElementById('input-content'),
     lineNumbers: document.getElementById('line-numbers'),
     lineCounter: document.getElementById('line-counter'),
@@ -34,8 +42,6 @@ const el = {
     btnClear: document.getElementById('btn-clear'),
     btnDelete: document.getElementById('btn-delete'),
     btnSave: document.getElementById('btn-save'),
-    btnBold: document.getElementById('btn-bold'),
-    btnNbsp: document.getElementById('btn-nbsp'),
     btnTransposeDown: document.getElementById('btn-transpose-down'),
     btnTransposeUp: document.getElementById('btn-transpose-up'),
     btnRegenerateAll: document.getElementById('btn-regenerate-all'),
@@ -71,10 +77,69 @@ function visibleLength(line) {
     return Array.from(withoutTags).length;
 }
 
+// Reglas declarativas de marcas (espejo de scripts/markup.js)
+const BLOCK_TAGS = {
+    Estribillo: { close: 'FinEstribillo', allowSelfNesting: false, allowChildren: [] },
+    Puente:     { close: 'FinPuente',     allowSelfNesting: false, allowChildren: [] },
+    Fijo:       { close: 'FinFijo',       allowSelfNesting: false, allowChildren: ['Estribillo', 'Puente', 'Comentario'] },
+    Comentario: { close: 'FinComentario', allowSelfNesting: false, allowChildren: [] },
+};
+const LINE_DIRECTIVES = new Set(['Acordes', 'NoAcordes']);
+const CLOSE_TO_OPEN = Object.fromEntries(Object.entries(BLOCK_TAGS).map(([k, v]) => [v.close, k]));
+
+function parseMarkupTagLine(line) {
+    const m = line.match(/^\s*\[([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_-]+)\]\s*$/);
+    if (!m) return null;
+    const name = m[1];
+    if (BLOCK_TAGS[name]) return { kind: 'open', name, cfg: BLOCK_TAGS[name] };
+    if (CLOSE_TO_OPEN[name]) return { kind: 'close', name, openName: CLOSE_TO_OPEN[name], cfg: BLOCK_TAGS[CLOSE_TO_OPEN[name]] };
+    if (LINE_DIRECTIVES.has(name)) return { kind: 'directive', name };
+    return null;
+}
+
+function validateMarkupClient(text) {
+    const lines = text.replace(/\r\n/g, '\n').split('\n');
+    const stack = [];
+    const errors = [];
+    lines.forEach((line, i) => {
+        const tag = parseMarkupTagLine(line);
+        if (!tag) return;
+        const ln = i + 1;
+        if (tag.kind === 'open') {
+            if (stack.length > 0) {
+                const parent = stack[stack.length - 1];
+                if (parent.name === tag.name && !tag.cfg.allowSelfNesting) {
+                    errors.push(`L${ln}: [${tag.name}] no se puede anidar consigo mismo.`);
+                    return;
+                }
+                if (!parent.cfg.allowChildren.includes(tag.name)) {
+                    errors.push(`L${ln}: [${tag.name}] no puede ir dentro de [${parent.name}].`);
+                    return;
+                }
+            }
+            stack.push({ name: tag.name, line: ln, cfg: tag.cfg });
+        } else if (tag.kind === 'close') {
+            if (stack.length === 0) {
+                errors.push(`L${ln}: [${tag.name}] sin apertura [${tag.openName}].`);
+                return;
+            }
+            const top = stack[stack.length - 1];
+            if (top.name !== tag.openName) {
+                errors.push(`L${ln}: se encontró [${tag.name}] pero estaba abierto [${top.name}] (L${top.line}).`);
+                return;
+            }
+            stack.pop();
+        }
+    });
+    stack.forEach((u) => errors.push(`L${u.line}: falta cierre [${u.cfg.close}].`));
+    return errors;
+}
+
 function getLineViolations(text) {
     const lines = text.replace(/\r\n/g, '\n').split('\n');
     const violations = [];
     lines.forEach((line, idx) => {
+        if (parseMarkupTagLine(line)) return;
         const len = visibleLength(line);
         if (len > MAX_LINE_LEN) {
             violations.push({ line: idx + 1, length: len });
@@ -135,12 +200,22 @@ function updateEditorMetrics() {
         el.lineCounter.classList.add('near');
     }
 
-    // Violations check
+    // Violations & markup check
     const violations = getLineViolations(text);
+    const markupErrors = validateMarkupClient(text);
+    const messages = [];
+
     if (violations.length > 0) {
         const detail = violations.slice(0, 6).map((v) => `L${v.line} (${v.length} car.)`).join(', ');
         const extra = violations.length > 6 ? ` y ${violations.length - 6} más` : '';
-        el.limitWarning.textContent = `Atención: ${violations.length} línea(s) superan el límite de ${MAX_LINE_LEN} caracteres: ${detail}${extra}. Acórtalas para poder guardar.`;
+        messages.push(`Límite de ${MAX_LINE_LEN} car. superado: ${detail}${extra}.`);
+    }
+    if (markupErrors.length > 0) {
+        messages.push(`Marcas: ${markupErrors.slice(0, 3).join(' · ')}`);
+    }
+
+    if (messages.length > 0) {
+        el.limitWarning.textContent = messages.join('  |  ');
         el.limitWarning.classList.remove('hidden');
         el.btnSave.disabled = true;
     } else {
@@ -204,36 +279,50 @@ el.inputContent.addEventListener('scroll', () => {
     el.ruler39.style.transform = `translateX(${-el.inputContent.scrollLeft}px)`;
 });
 
-// Toolbar helpers
-el.btnBold.addEventListener('click', () => {
+// Toolbar helpers: marcas de bloque y directivas de línea
+function wrapSelectionWithBlock(openTag, closeTag) {
+    const value = el.inputContent.value;
     const start = el.inputContent.selectionStart;
     const end = el.inputContent.selectionEnd;
-    const value = el.inputContent.value;
-    const selected = value.slice(start, end) || 'Estribillo';
-    const wrapped = `<b>${selected}</b>`;
-    el.inputContent.value = value.slice(0, start) + wrapped + value.slice(end);
+
+    // Expandir a límites de línea completos para que las marcas siempre queden en su propia fila
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    let lineEnd = value.indexOf('\n', end);
+    if (lineEnd === -1) lineEnd = value.length;
+
+    const selectedBlock = value.slice(lineStart, lineEnd);
+    const wrapped = `[${openTag}]\n${selectedBlock}\n[${closeTag}]`;
+    el.inputContent.value = value.slice(0, lineStart) + wrapped + value.slice(lineEnd);
     el.inputContent.focus();
-    el.inputContent.setSelectionRange(start + 3, start + 3 + selected.length);
+    const innerStart = lineStart + openTag.length + 3;
+    el.inputContent.setSelectionRange(innerStart, innerStart + selectedBlock.length);
     updateEditorMetrics();
     schedulePreview();
+}
+
+function insertLineDirective(directive) {
+    const value = el.inputContent.value;
+    const start = el.inputContent.selectionStart;
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    const inserted = `[${directive}]\n`;
+    el.inputContent.value = value.slice(0, lineStart) + inserted + value.slice(lineStart);
+    el.inputContent.focus();
+    const newPos = start + inserted.length;
+    el.inputContent.setSelectionRange(newPos, newPos);
+    updateEditorMetrics();
+    schedulePreview();
+}
+
+document.querySelectorAll('.btn-block-tag').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        wrapSelectionWithBlock(btn.dataset.open, btn.dataset.close);
+    });
 });
 
-el.btnNbsp.addEventListener('click', () => {
-    const start = el.inputContent.selectionStart;
-    const end = el.inputContent.selectionEnd;
-    const value = el.inputContent.value;
-    const nextValue = value.slice(0, start) + '&nbsp;' + value.slice(end);
-    const lineIdx = value.slice(0, start).split('\n').length - 1;
-    const nextLine = nextValue.split('\n')[lineIdx] || '';
-    if (visibleLength(nextLine) > MAX_LINE_LEN) {
-        notifyLimitBlocked(lineIdx + 1);
-        return;
-    }
-    el.inputContent.value = nextValue;
-    el.inputContent.focus();
-    el.inputContent.setSelectionRange(start + 6, start + 6);
-    updateEditorMetrics();
-    schedulePreview();
+document.querySelectorAll('.btn-line-tag').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        insertLineDirective(btn.dataset.directive);
+    });
 });
 
 // --- TRANSPOSICIÓN DEFINITIVA DE ACORDES ---
@@ -331,7 +420,10 @@ async function updatePreview() {
             body: JSON.stringify({
                 title: el.inputTitle.value || 'Vista previa',
                 author: el.inputAuthor.value || '',
+                tone: el.inputTone.value.trim(),
                 capo: el.inputCapo.value || '',
+                baseTranspose: Number(el.inputBaseTranspose.value) || 0,
+                tags: Array.from(state.selectedTags),
                 content: el.inputContent.value || '',
             }),
         });
@@ -341,9 +433,46 @@ async function updatePreview() {
     }
 }
 
+function renderTagChips() {
+    const allTags = new Set([...state.defaultTags, ...state.selectedTags]);
+    el.tagsChips.innerHTML = '';
+    for (const tag of allTags) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tag-chip-btn ${state.selectedTags.has(tag) ? 'selected' : ''}`;
+        btn.textContent = tag;
+        btn.addEventListener('click', () => {
+            if (state.selectedTags.has(tag)) state.selectedTags.delete(tag);
+            else state.selectedTags.add(tag);
+            renderTagChips();
+            schedulePreview();
+        });
+        el.tagsChips.appendChild(btn);
+    }
+}
+
+function addCustomTag() {
+    const val = el.inputCustomTag.value.trim();
+    if (!val) return;
+    state.selectedTags.add(val);
+    el.inputCustomTag.value = '';
+    renderTagChips();
+    schedulePreview();
+}
+
+el.btnAddTag.addEventListener('click', addCustomTag);
+el.inputCustomTag.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        addCustomTag();
+    }
+});
+
 el.inputTitle.addEventListener('input', schedulePreview);
 el.inputAuthor.addEventListener('input', schedulePreview);
+el.inputTone.addEventListener('input', schedulePreview);
 el.inputCapo.addEventListener('change', schedulePreview);
+el.inputBaseTranspose.addEventListener('change', schedulePreview);
 el.btnRefreshPreview.addEventListener('click', updatePreview);
 
 el.btnViewMobile.addEventListener('click', () => {
@@ -370,7 +499,12 @@ function setModeNew() {
 
     el.inputTitle.value = '';
     el.inputAuthor.value = '';
+    el.inputTone.value = '';
     el.inputCapo.value = '';
+    el.inputBaseTranspose.value = '0';
+    el.inputOrder.value = '';
+    state.selectedTags.clear();
+    renderTagChips();
     el.inputContent.value = '';
     if (state.sections.length > 0 && !el.inputSection.value) {
         el.inputSection.value = state.sections[0].id;
@@ -393,7 +527,7 @@ async function loadSongForEdit(section, filename) {
         el.btnDelete.classList.remove('hidden');
 
         if (song.section !== 'other_songs') {
-            el.btnOpenSong.href = `/songs/${encodeURIComponent(song.base)}.html`;
+            el.btnOpenSong.href = `/cancion.html?id=${encodeURIComponent(song.base)}`;
             el.btnOpenSong.classList.remove('hidden');
         } else {
             el.btnOpenSong.classList.add('hidden');
@@ -401,8 +535,13 @@ async function loadSongForEdit(section, filename) {
 
         el.inputTitle.value = song.title;
         el.inputAuthor.value = song.author;
+        el.inputTone.value = song.tone || '';
         el.inputSection.value = song.section;
         el.inputCapo.value = song.capo || '';
+        el.inputBaseTranspose.value = String(song.baseTranspose || 0);
+        el.inputOrder.value = song.order || '';
+        state.selectedTags = new Set(song.tags || []);
+        renderTagChips();
         el.inputContent.value = song.content;
 
         renderSongList();
@@ -464,8 +603,12 @@ el.btnClear.addEventListener('click', () => {
 el.btnSave.addEventListener('click', async () => {
     const title = el.inputTitle.value.trim();
     const author = el.inputAuthor.value.trim();
+    const tone = el.inputTone.value.trim();
     const section = el.inputSection.value;
     const capo = el.inputCapo.value;
+    const baseTranspose = Number(el.inputBaseTranspose.value) || 0;
+    const order = el.inputOrder.value.trim();
+    const tags = Array.from(state.selectedTags);
     const content = el.inputContent.value;
 
     if (!title) {
@@ -489,8 +632,12 @@ el.btnSave.addEventListener('click', async () => {
             body: JSON.stringify({
                 title,
                 author,
+                tone,
                 section,
                 capo,
+                baseTranspose,
+                order,
+                tags,
                 content,
                 originalSection: state.editing ? state.editing.section : null,
                 originalFilename: state.editing ? state.editing.filename : null,
@@ -648,6 +795,8 @@ el.btnConfirmPush.addEventListener('click', async () => {
 async function loadSections() {
     const data = await api('/api/sections');
     state.sections = data.sections;
+    state.defaultTags = data.defaultTags || [];
+    renderTagChips();
 
     el.inputSection.innerHTML = '';
     el.sectionFilter.innerHTML = '<option value="">Todas las secciones</option>';

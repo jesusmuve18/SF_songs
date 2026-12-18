@@ -75,6 +75,93 @@
     color: var(--peach-outline-text);
 }
 
+/* Búsqueda avanzada por etiquetas (acumulativa) */
+.adv-filter-wrap {
+    margin-bottom: 14px;
+}
+
+.adv-filter-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.adv-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.adv-toggle-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+.adv-toggle-btn.active {
+    border-color: var(--blue);
+    background-color: var(--surface-hover);
+}
+
+.adv-clear-btn {
+    border: none;
+    background: transparent;
+    color: var(--peach-outline-text);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 6px;
+}
+
+.adv-clear-btn:hover {
+    text-decoration: underline;
+}
+
+.tag-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+.tag-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1.5px solid var(--blue);
+    background: transparent;
+    color: var(--text);
+    white-space: nowrap;
+    font-family: inherit;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.tag-pill.selected {
+    background-color: var(--blue);
+    color: var(--blue-ink);
+}
+
+.browser-empty {
+    color: var(--text-secondary);
+    padding: 16px 0;
+}
+
 #cuerpo #indice h2 {
     font-size: 1.25rem;
     font-weight: 700;
