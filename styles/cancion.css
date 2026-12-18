@@ -140,9 +140,17 @@
     font-style: normal;
 }
 
+#cuerpo #song-body b#reserved,
 #reserved {
     color: var(--text-secondary);
+    cursor: default;
     font-weight: 600;
+    font-style: normal;
+}
+
+#cuerpo #song-body .chord-paren {
+    color: var(--text);
+    font-weight: 400;
     font-style: normal;
 }
 

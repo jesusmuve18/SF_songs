@@ -8,7 +8,7 @@ const { renderSongMarkup, validateMarkup, isMarkupTagLine, BLOCK_TAGS, LINE_DIRE
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_SONGS_DIR = path.join(ROOT_DIR, 'data', 'songs');
 const SECTIONS_FILE = path.join(ROOT_DIR, 'data', 'sections.json');
-const OUT_DB_FILE = path.join(ROOT_DIR, 'songs', 'db.json');
+const OUT_DB_FILE = path.join(ROOT_DIR, 'data', 'db.json');
 
 const RESERVED_TOKENS = new Set([
     'Intro:', 'Final:', 'Estribillo:', 'Puente:',
@@ -135,18 +135,26 @@ function formatNoteTag(num, variation, baseTranspose) {
     return variation ? `${noteName} ${variation}` : noteName;
 }
 
+function formatReservedTextToHtml(text) {
+    // Los paréntesis salen en el color normal de la letra; el resto como palabra reservada (gris)
+    return String(text || '').replace(/([()])|([^()]+)/g, (_, paren, other) => {
+        if (paren) return `<span class="chord-paren">${paren}</span>`;
+        return `<b id="reserved">${other}</b>`;
+    });
+}
+
 function formatChordLineToHtml(line, baseTranspose = 0, forceMode = false) {
     return line.replace(/\S+/g, (tok) => {
         const parsed = parseChordToken(tok);
         if (!parsed) {
-            // En modo [Acordes], cualquier palabra no reconocida como acorde se muestra como reservada
-            return forceMode ? `<b id="reserved">${tok}</b>` : tok;
+            // En modo [Acordes], todo lo que no sea acorde (salvo paréntesis) se trata como palabra reservada
+            return forceMode ? formatReservedTextToHtml(tok) : tok;
         }
-        const pre = parsed.prefixTags + (parsed.prefixPunct ? `<b id="reserved">${parsed.prefixPunct}</b>` : '');
-        const suf = (parsed.suffixPunct ? `<b id="reserved">${parsed.suffixPunct}</b>` : '') + parsed.suffixTags;
+        const pre = parsed.prefixTags + (parsed.prefixPunct ? formatReservedTextToHtml(parsed.prefixPunct) : '');
+        const suf = (parsed.suffixPunct ? formatReservedTextToHtml(parsed.suffixPunct) : '') + parsed.suffixTags;
 
         if (parsed.kind === 'reserved') {
-            return `${parsed.prefixTags}<b id="reserved">${parsed.prefixPunct}${parsed.core}${parsed.suffixPunct}</b>${parsed.suffixTags}`;
+            return `${parsed.prefixTags}${formatReservedTextToHtml(parsed.prefixPunct + parsed.core + parsed.suffixPunct)}${parsed.suffixTags}`;
         }
         if (parsed.kind === 'slash') {
             const first = formatNoteTag(parsed.c1.num, `${parsed.c1.variation}/`, baseTranspose);

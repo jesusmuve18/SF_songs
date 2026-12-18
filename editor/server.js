@@ -10,7 +10,6 @@ const { buildDb, processSongBody, loadSectionsConfig, makeSlug, validateMarkup, 
 const PORT = Number(process.env.PORT) || 3456;
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_SONGS_DIR = path.join(ROOT_DIR, 'data', 'songs');
-const OTHER_SONGS_DIR = path.join(ROOT_DIR, 'data', 'other_songs');
 const CANTORAL_DIR = path.join(ROOT_DIR, 'generador_cantoral');
 const CANTORAL_SCRIPT = path.join(CANTORAL_DIR, 'cantoral.py');
 const CANTORAL_TEX = path.join(CANTORAL_DIR, 'cantoral.tex');
@@ -18,8 +17,8 @@ const CANTORAL_PDF = path.join(CANTORAL_DIR, 'cantoral.pdf');
 const CANTORAL_OFICIAL_SCRIPT = path.join(CANTORAL_DIR, 'cantoral_oficial.py');
 const CANTORAL_OFICIAL_TEX = path.join(CANTORAL_DIR, 'cantoral_oficial.tex');
 const CANTORAL_OFICIAL_PDF = path.join(CANTORAL_DIR, 'cantoral_oficial.pdf');
-const OFFICIAL_POOL_IDS = ['General', 'Oración'];
-const OFFICIAL_ALBUM_IDS = ['Dios_mío_y_todas_mis_cosas', 'Qué_noche_tan_grande', 'Te_llena_de_vida'];
+const OFFICIAL_POOL_IDS = ['general', 'oracion'];
+const OFFICIAL_ALBUM_IDS = ['dios-mio-y-todas-mis-cosas', 'que-noche-tan-grande', 'te-llena-de-vida'];
 const MAX_LINE_LENGTH = 39;
 
 const MIME_TYPES = {
@@ -97,7 +96,6 @@ function escapeHtml(str) {
 }
 
 function getSectionDir(section) {
-    if (section === 'other_songs') return OTHER_SONGS_DIR;
     const safeSection = path.basename(section);
     const full = path.join(DATA_SONGS_DIR, safeSection);
     if (!full.startsWith(DATA_SONGS_DIR + path.sep)) {
@@ -112,12 +110,8 @@ function listSections() {
         id: s.id,
         label: s.name,
         sort: s.sort,
-        isTest: false,
+        isTest: !!s.hidden,
     }));
-
-    if (fs.existsSync(OTHER_SONGS_DIR)) {
-        result.push({ id: 'other_songs', label: 'Pruebas (other_songs)', sort: 'alpha', isTest: true });
-    }
     return { defaultTags, sections: result };
 }
 
@@ -188,6 +182,11 @@ function renderPreviewHtml({ title, author, tone: manualTone, capo, baseTranspos
     <style>
         #cabecera nav, #song-topbar, #controls { display: none !important; }
         #cuerpo { padding: 18px 18px 40px 18px !important; }
+        * { scrollbar-width: thin; scrollbar-color: rgba(174, 196, 219, 0.35) transparent; }
+        *::-webkit-scrollbar { width: 6px; height: 6px; }
+        *::-webkit-scrollbar-track { background: transparent; }
+        *::-webkit-scrollbar-thumb { background: rgba(174, 196, 219, 0.3); border-radius: 999px; }
+        *::-webkit-scrollbar-thumb:hover { background: rgba(174, 196, 219, 0.6); }
     </style>
 </head>
 <body>
@@ -457,12 +456,8 @@ const server = http.createServer(async (req, res) => {
                 }
             }
 
-            let htmlUrl = null;
-            let buildInfo = null;
-            if (section !== 'other_songs') {
-                buildInfo = buildDb();
-                htmlUrl = `/cancion.html?id=${encodeURIComponent(base)}`;
-            }
+            const buildInfo = buildDb();
+            const htmlUrl = `/cancion.html?id=${encodeURIComponent(base)}`;
 
             return sendJson(res, 200, {
                 ok: true,
@@ -472,9 +467,7 @@ const server = http.createServer(async (req, res) => {
                 title: songObj.title,
                 author: songObj.author,
                 htmlUrl,
-                message: section === 'other_songs'
-                    ? 'Guardado en data/other_songs (solo pruebas).'
-                    : `Canción guardada y base de datos actualizada en ${buildInfo.elapsed} ms.`,
+                message: `Canción guardada y base de datos actualizada en ${buildInfo.elapsed} ms.`,
             });
         }
 
@@ -489,9 +482,7 @@ const server = http.createServer(async (req, res) => {
             }
 
             fs.unlinkSync(filePath);
-            if (section !== 'other_songs') {
-                buildDb();
-            }
+            buildDb();
             return sendJson(res, 200, { ok: true, message: 'Canción eliminada y base de datos actualizada.' });
         }
 
@@ -740,7 +731,7 @@ const server = http.createServer(async (req, res) => {
             return serveStaticFile(res, path.join(__dirname, 'cantoral-oficial.js'));
         }
 
-        const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/songs/'];
+        const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/'];
         const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html'];
         if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);

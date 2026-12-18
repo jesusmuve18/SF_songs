@@ -31,15 +31,16 @@ from cantoral import (
     esc,
     mask,
     parse_song,
+    solo_chords_tex,
     sort_key,
     wrap_style,
 )
 
-POOL_SECTION_IDS = ['General', 'Oración']
+POOL_SECTION_IDS = ['general', 'oracion']
 ALBUM_SECTION_IDS = [
-    'Dios_mío_y_todas_mis_cosas',
-    'Qué_noche_tan_grande',
-    'Te_llena_de_vida',
+    'dios-mio-y-todas-mis-cosas',
+    'que-noche-tan-grande',
+    'te-llena-de-vida',
 ]
 
 
@@ -67,11 +68,35 @@ def render_pair_official(chordline, lyric, bold, italic, demo):
     return r'\lc{%s}' % body
 
 
-def render_song_official(num, title, author, song, demo):
+LOWER_ES_WORDS = {
+    'a', 'al', 'ante', 'bajo', 'con', 'contra', 'de', 'del', 'desde', 'en',
+    'entre', 'hacia', 'hasta', 'para', 'por', 'según', 'sin', 'sobre', 'tras',
+    'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas',
+    'y', 'e', 'o', 'u', 'ni', 'mi', 'mis', 'tu', 'tus', 'su', 'sus', 'tan', 'que',
+}
+
+
+def title_case_es(text):
+    words = str(text or '').split()
+    out = []
+    for i, w in enumerate(words):
+        m = re.match(r'^([^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]*)(.*)$', w)
+        pre, rest = m.group(1), m.group(2)
+        lw = rest.lower()
+        core = re.sub(r'[^a-záéíóúüñ]+$', '', lw)
+        if i == 0 or core not in LOWER_ES_WORDS:
+            out.append(pre + (lw[:1].upper() + lw[1:] if lw else ''))
+        else:
+            out.append(pre + lw)
+    return ' '.join(out)
+
+
+def render_song_official(uid, display_num, title, author, song, demo):
     o = []
     capo_str = '(Cejilla t.%d)' % song['capo'] if song['capo'] else ''
-    o.append(r'\cancion{%d}{%s}{%s}{%s}' % (
-        num,
+    o.append(r'\cancion{%d}{%s}{%s}{%s}{%s}' % (
+        uid,
+        esc(str(display_num)),
         esc(title),
         esc(author),
         esc(capo_str),
@@ -85,12 +110,7 @@ def render_song_official(num, title, author, song, demo):
         elif kind == 'pair':
             o.append(render_pair_official(item[1], item[2], item[3], item[4], demo))
         elif kind == 'chords':
-            txt = item[1]
-            m = LABEL_RE.match(txt)
-            if m:
-                o.append(r'\soloacordes{\textit{%s}%s}' % (esc(m.group(0)), esc(txt[m.end():])))
-            else:
-                o.append(r'\soloacordes{%s}' % r'\quad '.join(esc(t) for t in txt.split()))
+            o.append(r'\soloacordes{%s}' % solo_chords_tex(item[1]))
         else:
             t = mask(item[1]) if demo else item[1]
             t = esc(t.strip())
@@ -100,7 +120,7 @@ def render_song_official(num, title, author, song, demo):
 
 
 PREAMBLE_OFFICIAL = r"""\documentclass[9pt,twoside]{extarticle}
-\usepackage[a5paper,top=13mm,bottom=14mm,inner=12mm,outer=13mm,headsep=4mm,footskip=7mm,columnsep=7mm]{geometry}
+\usepackage[a5paper,top=13mm,bottom=14mm,inner=13mm,outer=13mm,headsep=4mm,footskip=7mm,columnsep=8mm]{geometry}
 \usepackage{fontspec}
 FONTSETUP
 \hyphenpenalty=10000\exhyphenpenalty=10000
@@ -132,8 +152,10 @@ FONTSETUP
 \setlength{\emergencystretch}{3em}
 
 % ---------- acordes y letra (letra continua; si dos acordes chocan, el siguiente se desplaza a la derecha)
-\newcommand{\chordfont}{\normalfont\fontseries{sb}\selectfont\footnotesize\color{acorde}}
-\newlength{\chordh}\setlength{\chordh}{1.08em}
+\newcommand{\chordfont}{\normalfont\fontseries{b}\selectfont\fontsize{8.3}{9.5}\selectfont\color{acorde}}
+\newcommand{\reservedfont}{\normalfont\fontseries{sb}\selectfont\fontsize{8.3}{9.5}\selectfont\color{gris}}
+\newcommand{\parenfont}{\normalfont\fontsize{8.3}{9.5}\selectfont\color{ink}}
+\newlength{\chordh}\setlength{\chordh}{1.00em}
 \newdimen\lyricx
 \newdimen\chordx
 \newdimen\chshift
@@ -141,7 +163,7 @@ FONTSETUP
 \newcommand{\chpre}[1]{%
   \sbox{\segbox}{#1}\global\advance\lyricx by \wd\segbox#1}
 \newcommand{\ch}[2]{%
-  \sbox{\chbox}{\chordfont #1\hspace{0.35em}}%
+  \sbox{\chbox}{#1\hspace{0.35em}}%
   \ifdim\chordx>\lyricx
     \chshift=\dimexpr\chordx-\lyricx\relax
     \global\advance\chordx by \wd\chbox
@@ -149,38 +171,42 @@ FONTSETUP
     \chshift=0pt
     \global\chordx=\dimexpr\lyricx+\wd\chbox\relax
   \fi
-  \rlap{\hspace*{\chshift}\raisebox{\chordh}{\chordfont #1}}%
+  \rlap{\hspace*{\chshift}\raisebox{\chordh}{#1}}%
   \sbox{\segbox}{#2}\global\advance\lyricx by \wd\segbox#2}
-% línea con acordes
-\newcommand{\lc}[1]{\par\hangindent=1em\hangafter=1\noindent\rule{0pt}{1.95em}\global\lyricx=0pt\global\chordx=0pt#1\par}
+% línea con acordes (interlineado 100% uniforme independiente de descendentes/acentos)
+\newcommand{\lc}[1]{\par\nointerlineskip\hangindent=1em\hangafter=1\noindent\rule[-0.30em]{0pt}{2.06em}\global\lyricx=0pt\global\chordx=0pt#1\par}
 % línea sin acordes
-\newcommand{\lt}[1]{\par\hangindent=1em\hangafter=1\noindent #1\par}
+\newcommand{\lt}[1]{\par\nointerlineskip\hangindent=1em\hangafter=1\noindent\rule[-0.28em]{0pt}{1.02em}#1\par}
 % línea solo de acordes (intro, final...)
-\newcommand{\soloacordes}[1]{\par\noindent\rule{0pt}{1.3em}{\chordfont #1}\par}
+\newcommand{\soloacordes}[1]{\par\nointerlineskip\noindent\rule[-0.25em]{0pt}{1.35em}#1\par}
 % comentario editorial
-\newcommand{\comentario}[1]{\par\noindent{\footnotesize\itshape\color{gris}#1}\par}
-\newcommand{\estrofa}{\par\vspace{0.55em}}
+\newcommand{\comentario}[1]{\par\nointerlineskip\noindent\rule[-0.25em]{0pt}{1.05em}{\footnotesize\itshape\color{gris}#1}\par}
+\newcommand{\estrofa}{\par\vspace{1.05em}}
 
-% ---------- encabezado de canción: "N. Título" con autor pegado debajo (alineado al título) y "(Cejilla t.X)" en negro a la derecha
+% ---------- encabezado de canción: número alineado con la letra, título ExtraBold y autor alineado al inicio del título
+% Args: #1=uid único (label/bookmark), #2=número visible, #3=título, #4=autor, #5=cejilla
 \newlength{\songnumw}
-\newcommand{\songtitlefont}{\fontseries{b}\selectfont\normalsize\color{navy}}
-\newcommand{\cancion}[4]{%
-  \par\needspace{7\baselineskip}\vspace{0.95em}%
+\newcommand{\songtitlefont}{\fontseries{eb}\selectfont\fontsize{10.2}{12}\selectfont\color{navy}}
+\newcommand{\songnumfont}{\fontseries{eb}\selectfont\fontsize{10.2}{12}\selectfont\color{navy}}
+\newcommand{\cancion}[5]{%
+  \par\needspace{7\baselineskip}\vspace{1.55em}%
   \phantomsection\label{c#1}%
-  \pdfbookmark[2]{#1. #2}{bm#1}%
-  \settowidth{\songnumw}{\songtitlefont #1.~}%
-  {\noindent\hangindent=\songnumw\hangafter=1\songtitlefont #1.~#2\par}%
-  \if\relax\detokenize{#3#4}\relax\else
+  \pdfbookmark[2]{#2. #3}{bm#1}%
+  \settowidth{\songnumw}{\songnumfont #2.\hspace{1.2mm}}%
+  {\noindent\hangindent=\songnumw\hangafter=1{\songnumfont #2.\hspace{1.2mm}}{\songtitlefont #3}\par}%
+  \if\relax\detokenize{#4#5}\relax
+    \vspace{0.58em}%
+  \else
     \nointerlineskip\vspace{1.8pt}%
     {\noindent\hspace*{\songnumw}%
       \parbox[t]{\dimexpr\linewidth-\songnumw\relax}{%
         \footnotesize%
-        \if\relax\detokenize{#3}\relax\else{\color{gris}\textit{#3}}\fi
-        \if\relax\detokenize{#4}\relax\else\hfill\mbox{\normalfont\footnotesize\color{ink}#4}\fi
+        \if\relax\detokenize{#4}\relax\else{\color{gris}\textit{#4}}\fi
+        \if\relax\detokenize{#5}\relax\else\hfill\mbox{\normalfont\footnotesize\color{ink}#5}\fi
       }\par}%
-  \fi
-  \vspace{0.22em}}
-\newcommand{\fincancion}{\par\vspace{0.45em}}
+    \vspace{0.58em}%
+  \fi}
+\newcommand{\fincancion}{\par\vspace{0.75em}}
 
 % ---------- secciones (Índice y Discos)
 \newcommand{\seccionactual}{}
@@ -204,6 +230,33 @@ FONTSETUP
   {\noindent\color{sfblue}\rule{26mm}{1.8pt}\par}%
   \vspace{5mm}}
 
+\newcommand{\cabeceradiscoimg}[2]{%
+  \clearpage
+  \thispagestyle{discostart}%
+  \renewcommand{\seccionactual}{#1}%
+  \pdfbookmark[1]{#1}{sec#1}%
+  \phantomsection\label{sec:#1}%
+  \begin{tikzpicture}[remember picture,overlay]
+    % Banner azul SF liso a ancho completo
+    \fill[sfblue] (current page.north west) rectangle ([yshift=-36mm]current page.north east);
+    % Portada cuadrada completa a la izquierda (ocupando casi todo el alto del banner)
+    \begin{scope}
+      \clip[rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
+        rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
+      \node[anchor=center,inner sep=0pt] at ([xshift=29.5mm,yshift=-18mm]current page.north west)
+        {\includegraphics[width=28mm,height=28mm,keepaspectratio]{#2}};
+    \end{scope}
+    \draw[white,line width=0.8pt,rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
+      rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
+    % Título del disco a la derecha de la portada
+    \node[anchor=west,align=left,text width=86mm,text=navy]
+      at ([xshift=48.5mm,yshift=-18mm]current page.north west) {%
+        {\fontseries{sb}\selectfont\fontsize{7.5}{9}\selectfont\color{navy!70}\MakeUppercase{Disco \textperiodcentered\ Grupo San Francisco}\par}\vspace{1.2mm}%
+        {\fontseries{eb}\selectfont\fontsize{19}{22}\selectfont\color{navy}#1\par}%
+      };
+  \end{tikzpicture}%
+  \vspace*{25mm}}
+
 % ---------- índice de uñero (thumb index) en el canto exterior para la bolsa alfabética
 \newif\ifthumbactive
 \thumbactivefalse
@@ -214,12 +267,12 @@ FONTSETUP
 \newcommand{\drawthumbright}{%
   \ifthumbactive
     \begin{tikzpicture}[remember picture,overlay]
-      \fill[sfblue] ([xshift=-8.2mm,yshift=-\thumby mm]current page.north east)
-        [rounded corners=2.6pt] -- ([xshift=-8.2mm,yshift=-\thumby mm-7.2mm]current page.north east)
-        [sharp corners] -- ([yshift=-\thumby mm-7.2mm]current page.north east)
+      \fill[sfblue] ([xshift=-5.6mm,yshift=-\thumby mm]current page.north east)
+        [rounded corners=2.2pt] -- ([xshift=-5.6mm,yshift=-\thumby mm-7.0mm]current page.north east)
+        [sharp corners] -- ([yshift=-\thumby mm-7.0mm]current page.north east)
         -- ([yshift=-\thumby mm]current page.north east) -- cycle;
-      \node[text=navy,font=\fontseries{b}\selectfont\footnotesize]
-        at ([xshift=-4.1mm,yshift=-\thumby mm-3.6mm]current page.north east) {\thumbletter};
+      \node[text=navy,font=\fontseries{b}\selectfont\scriptsize]
+        at ([xshift=-2.8mm,yshift=-\thumby mm-3.5mm]current page.north east) {\thumbletter};
     \end{tikzpicture}%
   \fi}
 
@@ -227,12 +280,12 @@ FONTSETUP
   \ifthumbactive
     \begin{tikzpicture}[remember picture,overlay]
       \fill[sfblue] ([yshift=-\thumby mm]current page.north west)
-        -- ([yshift=-\thumby mm-7.2mm]current page.north west)
-        [rounded corners=2.6pt] -- ([xshift=8.2mm,yshift=-\thumby mm-7.2mm]current page.north west)
-        -- ([xshift=8.2mm,yshift=-\thumby mm]current page.north west)
+        -- ([yshift=-\thumby mm-7.0mm]current page.north west)
+        [rounded corners=2.2pt] -- ([xshift=5.6mm,yshift=-\thumby mm-7.0mm]current page.north west)
+        -- ([xshift=5.6mm,yshift=-\thumby mm]current page.north west)
         [sharp corners] -- cycle;
-      \node[text=navy,font=\fontseries{b}\selectfont\footnotesize]
-        at ([xshift=4.1mm,yshift=-\thumby mm-3.6mm]current page.north west) {\thumbletter};
+      \node[text=navy,font=\fontseries{b}\selectfont\scriptsize]
+        at ([xshift=2.8mm,yshift=-\thumby mm-3.5mm]current page.north west) {\thumbletter};
     \end{tikzpicture}%
   \fi}
 
@@ -240,9 +293,15 @@ FONTSETUP
 \pagestyle{fancy}
 \fancyhf{}
 \renewcommand{\headrulewidth}{0pt}
-\fancyhead[LE]{\drawthumbleft{\scriptsize\color{gris}\MakeUppercase{Cantoral}}}
-\fancyhead[RO]{\drawthumbright{\scriptsize\color{gris}\MakeUppercase{\seccionactual}}}
+\fancyhead[LE]{\drawthumbleft{\scriptsize\color{gris}Cantoral Grupo San Francisco Granada}}
+\fancyhead[RO]{\drawthumbright{\scriptsize\color{gris}\seccionactual}}
 \fancyfoot[C]{\footnotesize\color{navy}\thepage}
+
+\fancypagestyle{discostart}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\footnotesize\color{navy}\thepage}%
+}
 
 % ---------- índice estilo SF_songs (badge circular azul + barra horizontal + "N. Título ... pág")
 \newcommand{\letra}[1]{%
@@ -259,16 +318,26 @@ FONTSETUP
 
 \newlength{\idxnumcolw}
 \newlength{\idxpagew}
-\setlength{\idxnumcolw}{6.8mm}
+\setlength{\idxnumcolw}{8.5mm}
 \setlength{\idxpagew}{8mm}
-\newcommand{\entrada}[2]{%
+\newcommand{\entrada}[3]{%
   \par\nointerlineskip\vspace{2.6pt}\noindent\hyperref[c#1]{%
     \parbox[c]{\dimexpr\linewidth-\idxpagew\relax}{%
       \raggedright\hangindent=\idxnumcolw\hangafter=1%
-      \strut\makebox[\idxnumcolw][r]{\color{ink}#1.\hspace{1.4mm}}{\color{ink}#2}\strut%
+      \strut\makebox[\idxnumcolw][r]{\color{ink}#2.\hspace{1.4mm}}{\color{ink}#3}\strut%
     }%
     \parbox[c]{\idxpagew}{%
       \raggedleft\fontseries{sb}\selectfont\color{numidx}\pageref{c#1}%
+    }%
+  }\par}
+
+\newcommand{\entradadisco}[2]{%
+  \par\nointerlineskip\vspace{3pt}\noindent\hyperref[sec:#1]{%
+    \parbox[c]{\dimexpr\linewidth-\idxpagew\relax}{%
+      \raggedright\strut{\fontseries{sb}\selectfont\color{navy}#2}\strut%
+    }%
+    \parbox[c]{\idxpagew}{%
+      \raggedleft\fontseries{sb}\selectfont\color{numidx}\pageref{sec:#1}%
     }%
   }\par}
 """
@@ -321,31 +390,34 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
     pool_raw.sort(key=lambda x: sort_key(x[0]))
 
     # 2. Discos en secciones separadas con orden propio
-    albums = []  # (album_name, [(title, author, order, path), ...])
+    albums = []  # (sec_id, album_name, [(title, author, order, path), ...])
     for sec_id in ALBUM_SECTION_IDS:
         items = read_songs_from_dir(songs_dir, sec_id)
         if not items:
             continue
         items.sort(key=lambda x: (0 if x[2] is not None else 1, x[2] if x[2] is not None else 0, sort_key(x[0])))
-        albums.append((sec_names.get(sec_id, sec_id.replace('_', ' ')), items))
+        albums.append((sec_id, sec_names.get(sec_id, sec_id.replace('_', ' ')), items))
 
-    # Numeración continua: primero bolsa alfabética (1..N), luego cada disco (N+1..)
-    pool_entries = []  # (num, title, author, path)
-    album_entries = []  # (album_name, [(num, title, author, path), ...])
-    num = 0
-    for t, a, _, p in pool_raw:
-        num += 1
-        pool_entries.append((num, t, a, p))
+    # Numeración: bolsa alfabética 1..N; cada disco se resetea desde 1 (en el índice salen como "D.1", "D.2"...).
+    # Cada canción lleva además un uid único (1..total) para \label/\pageref sin colisiones.
+    pool_entries = []   # (uid, display_num, idx_label, title, author, path)
+    album_entries = []  # (sec_id, album_name_titlecase, [(uid, display_num, idx_label, title, author, path), ...])
+    uid = 0
+    for idx_p, (t, a, _, p) in enumerate(pool_raw, start=1):
+        uid += 1
+        pool_entries.append((uid, str(idx_p), str(idx_p), t, a, p))
 
-    for alb_name, items in albums:
+    for sec_id, alb_name, items in albums:
+        alb_title = title_case_es(alb_name)
         alb_list = []
-        for t, a, _, p in items:
-            num += 1
-            alb_list.append((num, t, a, p))
-        album_entries.append((alb_name, alb_list))
+        for idx_a, (t, a, order, p) in enumerate(items, start=1):
+            uid += 1
+            display_num = int(order) if order is not None else idx_a
+            alb_list.append((uid, str(display_num), 'D.%d' % display_num, t, a, p))
+        album_entries.append((sec_id, alb_title, alb_list))
 
     all_entries = list(pool_entries)
-    for _, alb_list in album_entries:
+    for _, _, alb_list in album_entries:
         all_entries.extend(alb_list)
 
     if not all_entries:
@@ -353,7 +425,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
 
     # Calcular posiciones verticales (mm) de los uñeros según las letras presentes en la bolsa
     pool_letters = []
-    for _, t, _, _ in pool_entries:
+    for _, _, _, t, _, _ in pool_entries:
         L = sort_key(t)[:1].upper() or '#'
         if L not in pool_letters:
             pool_letters.append(L)
@@ -380,6 +452,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
             r'ItalicFeatures={RawAxis={wght=400},FakeSlant=0.16}, '
             r'BoldItalicFeatures={RawAxis={wght=700},FakeSlant=0.16}, '
             r'FontFace={sb}{n}{Font=DMSans.ttf,RawAxis={wght=600}}, '
+            r'FontFace={eb}{n}{Font=DMSans.ttf,RawAxis={wght=850}}, '
             r'FontFace={l}{n}{Font=DMSans.ttf,RawAxis={wght=300}}'
             r']'
         )
@@ -387,7 +460,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
         font_setup = (
             r'\setmainfont{FiraSans}[Path=' + fontdir.replace(os.sep, '/') + r'/, Extension=.ttf, '
             r'UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic, '
-            r'FontFace={sb}{n}{*-SemiBold}, FontFace={l}{n}{*-Light}]'
+            r'FontFace={sb}{n}{*-SemiBold}, FontFace={eb}{n}{*-Bold}, FontFace={l}{n}{*-Light}]'
         )
 
     preamble = (
@@ -398,55 +471,176 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
     o = [preamble, r'\begin{document}']
     logo = os.path.join(root, 'images', 'logo_sf.png')
 
-    # ---------------- PORTADA (estilo moderno SF_songs) ----------------
+    # ---------------- PORTADA (geometría radial estilo referencia con paleta SF_songs) ----------------
     o.append(r"""\thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay]
-  % Fondo limpio con franja superior azul y acentos geométricos SF_songs
-  \fill[sfblue!22] (current page.north west) rectangle ([yshift=-68mm]current page.north east);
-  \fill[sfblue] ([yshift=-68mm]current page.north west) rectangle ([yshift=-70.2mm]current page.north east);
-  \fill[sfcoral] ([xshift=0mm,yshift=-70.2mm]current page.north west) rectangle ([xshift=48mm,yshift=-72mm]current page.north west);
-  \fill[sfpeach] ([xshift=48mm,yshift=-70.2mm]current page.north west) rectangle ([xshift=96mm,yshift=-72mm]current page.north west);
-  \fill[sfgold] ([xshift=96mm,yshift=-70.2mm]current page.north west) rectangle ([yshift=-72mm]current page.north east);
-  % Detalle inferior minimalista
-  \fill[sfblue!30] (current page.south west) rectangle ([yshift=14mm]current page.south east);
+  % Fondo blanco limpio
+  \fill[white] (current page.south west) rectangle (current page.north east);
+
+  % --- ABANICO GEOMÉTRICO SUPERIOR ---
+  % Vértice principal superior-izquierda: (52mm, -48mm)
+  \coordinate (T1) at ([xshift=52mm,yshift=-48mm]current page.north west);
+  % Vértice secundario lateral izquierdo: (17mm, -46mm)
+  \coordinate (T2) at ([xshift=17mm,yshift=-46mm]current page.north west);
+
+  % Gran cuña lateral izquierda bajando por el borde
+  \fill[sfcoral]
+    ([xshift=0mm,yshift=-14mm]current page.north west)
+    -- (T2)
+    -- ([xshift=0mm,yshift=-88mm]current page.north west) -- cycle;
+
+  % Triángulos superiores desde T2
+  \fill[navy]
+    (current page.north west)
+    -- ([xshift=17mm,yshift=0mm]current page.north west)
+    -- (T2)
+    -- ([xshift=0mm,yshift=-14mm]current page.north west) -- cycle;
+
+  \fill[sfcoral]
+    ([xshift=17mm,yshift=0mm]current page.north west)
+    -- ([xshift=34mm,yshift=0mm]current page.north west)
+    -- (T2) -- cycle;
+
+  % Rayos superiores convergiendo en T1
+  \fill[navy]
+    ([xshift=29mm,yshift=-13mm]current page.north west)
+    -- (T1)
+    -- ([xshift=25mm,yshift=-22mm]current page.north west) -- cycle;
+
+  \fill[sfpeach]
+    ([xshift=34mm,yshift=0mm]current page.north west)
+    -- ([xshift=52mm,yshift=0mm]current page.north west)
+    -- (T1) -- cycle;
+
+  \fill[navy]
+    ([xshift=52mm,yshift=0mm]current page.north west)
+    -- ([xshift=62mm,yshift=0mm]current page.north west)
+    -- (T1) -- cycle;
+
+  \fill[sfcoral]
+    ([xshift=62mm,yshift=0mm]current page.north west)
+    -- ([xshift=88mm,yshift=0mm]current page.north west)
+    -- (T1) -- cycle;
+
+  \fill[sfblue]
+    ([xshift=88mm,yshift=0mm]current page.north west)
+    -- ([xshift=102mm,yshift=0mm]current page.north west)
+    -- (T1) -- cycle;
+
+  % Cuña aguda superior derecha
+  \fill[navy]
+    ([xshift=86mm,yshift=-15mm]current page.north west)
+    -- ([xshift=148mm,yshift=0mm]current page.north west)
+    -- ([xshift=148mm,yshift=-13mm]current page.north west) -- cycle;
+
+  \fill[sfblue!60]
+    ([xshift=102mm,yshift=0mm]current page.north west)
+    -- ([xshift=148mm,yshift=0mm]current page.north west)
+    -- ([xshift=86mm,yshift=-15mm]current page.north west) -- cycle;
+
+  % --- RAYOS RADIALES INFERIORES ---
+  % Vértice inferior descentrado a la derecha: (98mm, 54mm) desde south west
+  \coordinate (B1) at ([xshift=98mm,yshift=54mm]current page.south west);
+
+  \fill[navy]
+    (B1) -- ([xshift=0mm,yshift=36mm]current page.south west)
+    -- ([xshift=0mm,yshift=31mm]current page.south west) -- cycle;
+
+  \fill[sfcoral]
+    (B1) -- ([xshift=0mm,yshift=31mm]current page.south west)
+    -- ([xshift=0mm,yshift=26mm]current page.south west) -- cycle;
+
+  \fill[navy]
+    (B1) -- ([xshift=0mm,yshift=26mm]current page.south west)
+    -- ([xshift=0mm,yshift=8mm]current page.south west) -- cycle;
+
+  % Hueco blanco entre y=8mm y y=0mm / x=16mm
+  \fill[sfblue]
+    (B1) -- ([xshift=16mm,yshift=0mm]current page.south west)
+    -- ([xshift=52mm,yshift=0mm]current page.south west) -- cycle;
+
+  \fill[sfpeach]
+    (B1) -- ([xshift=52mm,yshift=0mm]current page.south west)
+    -- ([xshift=63mm,yshift=0mm]current page.south west) -- cycle;
+
+  \fill[navy]
+    (B1) -- ([xshift=63mm,yshift=0mm]current page.south west)
+    -- ([xshift=94mm,yshift=0mm]current page.south west) -- cycle;
+
+  % Hueco blanco entre x=94mm y x=106mm
+  \fill[navy]
+    (B1) -- ([xshift=106mm,yshift=0mm]current page.south west)
+    -- ([xshift=115mm,yshift=0mm]current page.south west) -- cycle;
+
+  % Hueco blanco entre x=115mm y x=132mm
+  \fill[sfcoral]
+    (B1) -- ([xshift=132mm,yshift=0mm]current page.south west)
+    -- ([xshift=148mm,yshift=0mm]current page.south west)
+    -- ([xshift=148mm,yshift=10mm]current page.south west) -- cycle;
+
+  \fill[navy]
+    (B1) -- ([xshift=148mm,yshift=10mm]current page.south west)
+    -- ([xshift=148mm,yshift=22mm]current page.south west) -- cycle;
+
+  \fill[sfgold]
+    (B1) -- ([xshift=148mm,yshift=22mm]current page.south west)
+    -- ([xshift=148mm,yshift=26mm]current page.south west) -- cycle;
 \end{tikzpicture}""")
 
-    o.append(r'\vspace*{10mm}\begin{center}')
-    if os.path.exists(logo):
+    cover_logo = os.path.join(SCRIPT_DIR, 'portadas', 'logo_portada.png')
+    if not os.path.exists(cover_logo):
+        cover_logo = logo
+
+    o.append(r'\vspace*{42mm}\begin{center}')
+    if os.path.exists(cover_logo):
         o.append(
             r'\begin{tikzpicture}'
-            r'\node[fill=sfblue,rounded corners=14pt,inner sep=10pt]'
-            r'{\includegraphics[width=32mm]{%s}};'
-            r'\end{tikzpicture}\\[18mm]' % logo.replace(os.sep, '/')
+            r'\fill[sfblue] (0,0) circle (23mm);'
+            r'\begin{scope}\clip (0,0) circle (22.5mm);'
+            r'\node[anchor=center,inner sep=0pt] at (0,0) {\includegraphics[width=34mm]{%s}};'
+            r'\end{scope}'
+            r'\end{tikzpicture}\\[8mm]' % cover_logo.replace(os.sep, '/')
         )
     else:
-        o.append(r'\vspace*{34mm}')
+        o.append(r'\vspace*{44mm}')
 
-    o.append(r'{\color{navy}\fontseries{b}\selectfont\fontsize{32}{36}\selectfont %s\par}\vspace{4mm}' % esc(titulo))
-    o.append(r'{\color{ink}\Large Grupo San Francisco\par}\vspace{1.5mm}')
-    o.append(r'{\color{gris}\normalsize Granada\par}\vspace{12mm}')
-    if edicion:
-        o.append(
-            r'\begin{tikzpicture}'
-            r'\node[draw=sfblue,line width=1.1pt,rounded corners=10pt,inner xsep=12pt,inner ysep=5pt,text=navy,font=\fontseries{sb}\selectfont\normalsize]{%s};'
-            r'\end{tikzpicture}\par' % esc(edicion)
-        )
+    o.append(
+        r'{\color{navy}\fontseries{eb}\selectfont\fontsize{33}{37}\selectfont'
+        r'\addfontfeature{LetterSpace=10}\MakeUppercase{%s}\par}\vspace{3.5mm}' % esc(titulo)
+    )
+    o.append(
+        r'{\color{navy}\fontseries{sb}\selectfont\fontsize{11}{14}\selectfont'
+        r'\addfontfeature{LetterSpace=14}GRUPO SAN FRANCISCO\par}\vspace{1.8mm}'
+    )
+    o.append(
+        r'{\color{gris}\fontsize{9.5}{12}\selectfont'
+        r'\addfontfeature{LetterSpace=26}GRANADA\par}'
+    )
     if demo:
-        o.append(r'\vspace{6mm}\begin{center}\fcolorbox{acorde}{white}{\parbox{0.85\textwidth}{\centering\footnotesize '
+        o.append(r'\vspace{8mm}\begin{center}\fcolorbox{acorde}{white}{\parbox{0.82\textwidth}{\centering\footnotesize '
                  r'\textbf{VERSIÓN DE PRUEBA DE DISEÑO.} La letra se ha sustituido por texto de relleno; '
                  r'títulos, autores, acordes, cejillas y estructura son los reales.}}\end{center}')
-    o.append(r'\vfill{\footnotesize\color{navy} Camino de Ronda 65, 18004, Granada \quad$\cdot$\quad www.gruposanfrancisco.org\par}\vspace*{1mm}')
     o.append(r'\end{center}')
 
-    # ---------------- PRESENTACIÓN ----------------
+    # ---------------- PÁGINA 2: PRESENTACIÓN Y DATOS DE EDICIÓN ----------------
     pres_txt = presentacion.strip() if presentacion and presentacion.strip() else '¡Señor, hazme instrumento de tu Paz!'
     pres_tex = r'\\ '.join(esc(line) for line in pres_txt.splitlines())
+    edicion_tex = (
+        r'{\fontseries{sb}\selectfont\color{navy}%s\par}\vspace{1.5mm}' % esc(edicion)
+        if edicion else ''
+    )
     o.append(
-        r'\clearpage\thispagestyle{empty}\vspace*{\fill}'
+        r'\clearpage\thispagestyle{empty}'
+        r'\vspace*{\fill}'
         r'{\centering\color{sfblue}\rule{18mm}{1.4pt}\par}\vspace{6mm}'
         r'{\centering\itshape\color{navy}\large %s\par}'
         r'\vspace{6mm}{\centering\color{sfblue}\rule{18mm}{1.4pt}\par}'
-        r'\vspace*{\fill}' % pres_tex
+        r'\vspace*{\fill}'
+        r'\begin{center}'
+        r'%s'
+        r'{\footnotesize\color{gris}Grupo San Francisco \textperiodcentered\ Camino de Ronda 65, 18004, Granada\\'
+        r'www.gruposanfrancisco.org\par}'
+        r'\end{center}\vspace*{4mm}' % (pres_tex, edicion_tex)
     )
 
     # ---------------- ÍNDICE ALFABÉTICO UNIFICADO (BOLSA + DISCOS) ----------------
@@ -455,37 +649,51 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
         o.append(r'\setlength{\columnsep}{9mm}')
         o.append(r'\begin{multicols}{2}\fontsize{8.2}{10.5}\selectfont')
         letter = None
-        for n, t, _, _ in sorted(all_entries, key=lambda e: sort_key(e[1])):
+        for u, _, idx_lbl, t, _, _ in sorted(all_entries, key=lambda e: sort_key(e[3])):
             L = sort_key(t)[:1].upper() or '#'
             if L != letter:
                 letter = L
                 o.append(r'\letra{%s}' % esc(L))
-            o.append(r'\entrada{%d}{%s}' % (n, esc(t)))
+            o.append(r'\entrada{%d}{%s}{%s}' % (u, esc(idx_lbl), esc(t)))
+        if album_entries:
+            o.append(r'\subseccionindice{Discos}')
+            for _, alb_name, _ in album_entries:
+                o.append(r'\entradadisco{%s}{%s}' % (esc(alb_name), esc(alb_name)))
         o.append(r'\end{multicols}')
-        o.append(r'\setlength{\columnsep}{7mm}')
+        o.append(r'\setlength{\columnsep}{8mm}')
 
     # ---------------- CANCIONES: BOLSA ÚNICA ALFABÉTICA (CON UÑERO AZUL) ----------------
     first_L = pool_letters[0] if pool_letters else 'A'
-    o.append(r'\clearpage\renewcommand{\seccionactual}{Canciones}')
+    o.append(r'\clearpage\renewcommand{\seccionactual}{}')
     o.append(r'\pdfbookmark[1]{Canciones}{secCanciones}')
     o.append(r'\setthumb{%s}{%.2f}\thumbactivetrue' % (esc(first_L), letter_y.get(first_L, top_y)))
-    o.append(r'\begin{multicols}{2}\small')
+    o.append(r'\begin{multicols}{2}\fontsize{8.7}{9.9}\selectfont')
     cur_L = first_L
-    for n, t, a, p in pool_entries:
+    for u, n, _, t, a, p in pool_entries:
         L = sort_key(t)[:1].upper() or '#'
         if L != cur_L:
             cur_L = L
             o.append(r'\setthumb{%s}{%.2f}' % (esc(L), letter_y.get(L, top_y)))
-        o.append(render_song_official(n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
+        o.append(render_song_official(u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
     o.append(r'\end{multicols}')
     o.append(r'\clearpage\thumbactivefalse')
 
     # ---------------- DISCOS EN SECCIONES SEPARADAS (SIN UÑERO) ----------------
-    for alb_name, alb_list in album_entries:
-        o.append(r'\cabeceraseccion{%s}' % esc(alb_name))
-        o.append(r'\begin{multicols}{2}\small')
-        for n, t, a, p in alb_list:
-            o.append(render_song_official(n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
+    covers_dir = os.path.join(SCRIPT_DIR, 'portadas')
+    for sec_id, alb_name, alb_list in album_entries:
+        cover_path = None
+        for ext in ('.jpg', '.jpeg', '.png'):
+            cand = os.path.join(covers_dir, sec_id + ext)
+            if os.path.isfile(cand):
+                cover_path = cand.replace(os.sep, '/')
+                break
+        if cover_path:
+            o.append(r'\cabeceradiscoimg{%s}{%s}' % (esc(alb_name), cover_path))
+        else:
+            o.append(r'\cabeceraseccion{%s}' % esc(alb_name))
+        o.append(r'\begin{multicols}{2}\fontsize{8.7}{9.9}\selectfont')
+        for u, n, _, t, a, p in alb_list:
+            o.append(render_song_official(u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
         o.append(r'\end{multicols}')
 
     o.append(r'\end{document}')

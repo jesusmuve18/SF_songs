@@ -296,9 +296,38 @@ def _mask(text):
 
 # ---------------------------------------------------------------- LaTeX
 
+def format_reserved_tex(text):
+    """Paréntesis en color de letra (\\parenfont); el resto como palabra reservada gris (\\reservedfont)."""
+    parts = []
+    for m in re.finditer(r'([()])|([^()]+)', text):
+        if m.group(1):
+            parts.append(r'{\parenfont %s}' % esc(m.group(1)))
+        else:
+            parts.append(r'{\reservedfont %s}' % esc(m.group(2)))
+    return ''.join(parts)
+
+
 def chord_tex(tok):
-    tok = esc(tok)
-    return tok
+    """Formatea un token de línea de acordes: acordes en \\chordfont, paréntesis en \\parenfont, resto en \\reservedfont."""
+    m = re.match(r'^(\(*)([^()]*?)(\)*)$', tok)
+    if not m:
+        return format_reserved_tex(tok)
+    pre, core, suf = m.groups()
+    out = []
+    if pre:
+        out.append(r'{\parenfont %s}' % esc(pre))
+    if core:
+        if is_chord(core) and not EXTRA_TOKENS.match(core) and not LABEL_RE.match(core):
+            out.append(r'{\chordfont %s}' % esc(core))
+        else:
+            out.append(format_reserved_tex(core))
+    if suf:
+        out.append(r'{\parenfont %s}' % esc(suf))
+    return ''.join(out)
+
+
+def solo_chords_tex(txt):
+    return r'\quad '.join(chord_tex(t) for t in txt.split())
 
 
 def wrap_style(body, bold, italic):
@@ -342,12 +371,7 @@ def render_song(num, title, author, song, demo):
         elif kind == 'pair':
             o.append(render_pair(item[1], item[2], item[3], item[4], demo))
         elif kind == 'chords':
-            txt = item[1]
-            m = LABEL_RE.match(txt)
-            if m:
-                o.append(r'\soloacordes{\textit{%s}%s}' % (esc(m.group(0)), esc(txt[m.end():])))
-            else:
-                o.append(r'\soloacordes{%s}' % r'\quad '.join(esc(t) for t in txt.split()))
+            o.append(r'\soloacordes{%s}' % solo_chords_tex(item[1]))
         else:
             t = mask(item[1]) if demo else item[1]
             t = esc(t.strip())
@@ -382,8 +406,10 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
 \setlength{\emergencystretch}{3em}
 
 % ---------- acordes
-\newcommand{\chordfont}{\normalfont\fontseries{sb}\selectfont\footnotesize\color{acorde}}
-\newlength{\chordh}\setlength{\chordh}{1.05em}
+\newcommand{\chordfont}{\normalfont\fontseries{b}\selectfont\footnotesize\color{acorde}}
+\newcommand{\reservedfont}{\normalfont\fontseries{sb}\selectfont\footnotesize\color{gris}}
+\newcommand{\parenfont}{\normalfont\footnotesize\color{black}}
+\newlength{\chordh}\setlength{\chordh}{0.90em}
 \newdimen\lyricx
 \newdimen\chordx
 \newdimen\chshift
@@ -391,7 +417,7 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
 \newcommand{\chpre}[1]{%
   \sbox{\segbox}{#1}\global\advance\lyricx by \wd\segbox#1}
 \newcommand{\ch}[2]{%
-  \sbox{\chbox}{\chordfont #1\hspace{0.35em}}%
+  \sbox{\chbox}{#1\hspace{0.35em}}%
   \ifdim\chordx>\lyricx
     \chshift=\dimexpr\chordx-\lyricx\relax
     \global\advance\chordx by \wd\chbox
@@ -399,17 +425,17 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
     \chshift=0pt
     \global\chordx=\dimexpr\lyricx+\wd\chbox\relax
   \fi
-  \rlap{\hspace*{\chshift}\raisebox{\chordh}{\chordfont #1}}%
+  \rlap{\hspace*{\chshift}\raisebox{\chordh}{#1}}%
   \sbox{\segbox}{#2}\global\advance\lyricx by \wd\segbox#2}
 % línea con acordes
-\newcommand{\lc}[1]{\par\hangindent=1.2em\hangafter=1\noindent\rule{0pt}{1.95em}\global\lyricx=0pt\global\chordx=0pt#1\par}
+\newcommand{\lc}[1]{\par\hangindent=1.2em\hangafter=1\noindent\rule{0pt}{2.10em}\global\lyricx=0pt\global\chordx=0pt#1\par}
 % línea sin acordes
 \newcommand{\lt}[1]{\par\hangindent=1.2em\hangafter=1\noindent #1\par}
 % línea solo de acordes (intro, final...)
-\newcommand{\soloacordes}[1]{\par\noindent\rule{0pt}{1.3em}{\chordfont #1}\par}
+\newcommand{\soloacordes}[1]{\par\noindent\rule{0pt}{1.35em}#1\par}
 % comentario editorial
 \newcommand{\comentario}[1]{\par\noindent{\footnotesize\itshape\color{gris} #1}\par}
-\newcommand{\estrofa}{\par\vspace{0.55em}}
+\newcommand{\estrofa}{\par\vspace{1.15em}}
 
 % ---------- canciones
 \newcommand{\capo}[1]{\hfill{\scriptsize\color{gris}Cejilla #1}}

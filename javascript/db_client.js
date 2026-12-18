@@ -1,4 +1,4 @@
-// Cliente compartido para cargar songs/db.json de forma ultrarrápida y siempre actualizada
+// Cliente compartido para cargar data/db.json de forma ultrarrápida y siempre actualizada
 const STORAGE_KEY = 'sf_songs_db_cache_v1';
 let memoryPromise = null;
 
@@ -34,7 +34,7 @@ export function getDb(base = '.') {
 
     memoryPromise = (async () => {
         try {
-            const res = await fetch(`${base}/songs/db.json?t=${Date.now()}`, { cache: 'no-store' });
+            const res = await fetch(`${base}/data/db.json?t=${Date.now()}`, { cache: 'no-store' });
             if (!res.ok) throw new Error('Error al cargar la base de datos de canciones');
             const db = await res.json();
             try {
