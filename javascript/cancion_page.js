@@ -64,7 +64,7 @@ function renderSong(song) {
     }
 
     cancion.setChordVariants(song.chordVariants || {});
-    applySongVersion('full');
+    applySongVersion(song.defaultWebVersion || 'full');
 
     // Guardar en Recientes
     try {

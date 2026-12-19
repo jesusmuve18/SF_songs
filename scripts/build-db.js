@@ -287,6 +287,7 @@ function buildDb() {
                 lyrics,
                 html,
                 reducedHtml,
+                defaultWebVersion: (data.defaultWebVersion === 'reduced' && reducedHtml) ? 'reduced' : 'full',
                 chordVariants: (data.chordVariants && typeof data.chordVariants === 'object') ? data.chordVariants : {},
             };
         });

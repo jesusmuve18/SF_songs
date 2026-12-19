@@ -44,6 +44,9 @@ const el = {
     reducedBadge: document.getElementById('reduced-badge'),
     btnCopyToReduced: document.getElementById('btn-copy-to-reduced'),
     btnClearReduced: document.getElementById('btn-clear-reduced'),
+    versionDefaultsSection: document.getElementById('version-defaults-section'),
+    inputDefaultWeb: document.getElementById('input-default-web'),
+    inputDefaultCantoral: document.getElementById('input-default-cantoral'),
     chordVariantsSection: document.getElementById('chord-variants-section'),
     chordVariantsList: document.getElementById('chord-variants-list'),
     lineNumbers: document.getElementById('line-numbers'),
@@ -580,6 +583,8 @@ function setModeNew() {
     state.reducedContent = '';
     state.chordVariants = {};
     state.activeVersion = 'full';
+    if (el.inputDefaultWeb) el.inputDefaultWeb.value = 'full';
+    if (el.inputDefaultCantoral) el.inputDefaultCantoral.value = 'reduced';
     el.inputContent.value = '';
     syncVersionUI();
     renderChordVariantsSelector();
@@ -622,6 +627,8 @@ async function loadSongForEdit(section, filename) {
         renderTagChips();
         state.fullContent = song.content || '';
         state.reducedContent = song.reducedContent || '';
+        if (el.inputDefaultWeb) el.inputDefaultWeb.value = song.defaultWebVersion === 'reduced' ? 'reduced' : 'full';
+        if (el.inputDefaultCantoral) el.inputDefaultCantoral.value = song.defaultCantoralVersion === 'full' ? 'full' : 'reduced';
         state.chordVariants = (song.chordVariants && typeof song.chordVariants === 'object') ? { ...song.chordVariants } : {};
         state.activeVersion = 'full';
         el.inputContent.value = state.fullContent;
@@ -701,6 +708,8 @@ function getFormSnapshot() {
         tags: Array.from(state.selectedTags).sort(),
         fullContent: state.fullContent,
         reducedContent: state.reducedContent,
+        defaultWebVersion: el.inputDefaultWeb ? el.inputDefaultWeb.value : 'full',
+        defaultCantoralVersion: el.inputDefaultCantoral ? el.inputDefaultCantoral.value : 'reduced',
         chordVariants: sortedVariants,
     });
 }
@@ -742,6 +751,7 @@ function syncVersionUI() {
     if (el.reducedBadge) el.reducedBadge.classList.toggle('hidden', !hasReduced);
     if (el.btnCopyToReduced) el.btnCopyToReduced.classList.toggle('hidden', !isReduced);
     if (el.btnClearReduced) el.btnClearReduced.classList.toggle('hidden', !(isReduced && hasReduced));
+    if (el.versionDefaultsSection) el.versionDefaultsSection.classList.toggle('hidden', !hasReduced);
 }
 
 function switchLyricsVersion(target) {
@@ -936,6 +946,8 @@ el.btnSave.addEventListener('click', async () => {
                 tags,
                 content,
                 reducedContent,
+                defaultWebVersion: el.inputDefaultWeb ? el.inputDefaultWeb.value : 'full',
+                defaultCantoralVersion: el.inputDefaultCantoral ? el.inputDefaultCantoral.value : 'reduced',
                 chordVariants: state.chordVariants,
                 originalSection: state.editing ? state.editing.section : null,
                 originalFilename: state.editing ? state.editing.filename : null,

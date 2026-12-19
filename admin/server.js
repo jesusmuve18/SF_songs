@@ -477,6 +477,8 @@ const server = http.createServer(async (req, res) => {
                 tags: Array.isArray(data.tags) ? data.tags : [],
                 content,
                 reducedContent,
+                defaultWebVersion: data.defaultWebVersion === 'reduced' ? 'reduced' : 'full',
+                defaultCantoralVersion: data.defaultCantoralVersion === 'full' ? 'full' : 'reduced',
                 chordVariants: (data.chordVariants && typeof data.chordVariants === 'object') ? data.chordVariants : {},
                 violations: checkLineLengths(content),
             });
@@ -496,7 +498,7 @@ const server = http.createServer(async (req, res) => {
 
         if (pathname === '/api/save' && req.method === 'POST') {
             const body = await readJsonBody(req);
-            const { title, author, tone, section, capo, baseTranspose, order, tags, content, reducedContent, chordVariants, originalSection, originalFilename } = body;
+            const { title, author, tone, section, capo, baseTranspose, order, tags, content, reducedContent, defaultWebVersion, defaultCantoralVersion, chordVariants, originalSection, originalFilename } = body;
 
             if (!title || !title.trim()) {
                 return sendJson(res, 400, { error: 'El título es obligatorio.' });
@@ -585,6 +587,10 @@ const server = http.createServer(async (req, res) => {
                 tags: Array.isArray(tags) ? tags.map((t) => String(t).trim()).filter(Boolean) : [],
                 content: content.replace(/\r\n/g, '\n').replace(/\s+$/, ''),
                 reducedContent: cleanReduced,
+                ...(cleanReduced ? {
+                    defaultWebVersion: defaultWebVersion === 'reduced' ? 'reduced' : 'full',
+                    defaultCantoralVersion: defaultCantoralVersion === 'full' ? 'full' : 'reduced',
+                } : {}),
                 ...(Object.keys(cleanVariants).length > 0 ? { chordVariants: cleanVariants } : {}),
             };
 

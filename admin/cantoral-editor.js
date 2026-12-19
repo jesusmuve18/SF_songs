@@ -430,7 +430,7 @@ function paginateDocument(lines, pdfMap = null, firstEditedLine = Infinity) {
         }
         if (t.startsWith('\\lc{')) {
             const parsed = parseLcContent(t.slice(4, -1));
-            const wrapLimit = parsed.bold ? 36 : 39;
+            const wrapLimit = parsed.bold ? 40 : 43;
             const extraWraps = Math.max(0, Math.ceil(parsed.plainText.length / wrapLimit) - 1);
             songStream.push({
                 kind: 'lc',
@@ -1408,6 +1408,12 @@ function upgradeLegacyLayoutTex(tex) {
     }
     // 3. Sustituir \estrofa % [sf:blank] por \par\vspace*{1.05em} % [sf:blank] para que TeX no descarte el espacio al principio de una columna/página
     out = out.replace(/^\\estrofa(\s+% \[sf:blank\])$/gm, '\\par\\vspace*{1.05em}$1');
+    // 4. Actualizar márgenes antiguos (inner=13mm,outer=13mm,columnsep=8mm) para que quepan líneas de 39 caracteres sin partirse
+    out = out.replace(
+        'inner=13mm,outer=13mm,headsep=4mm,footskip=7mm,columnsep=8mm',
+        'inner=10mm,outer=9mm,headsep=4mm,footskip=7mm,columnsep=6mm'
+    );
+    out = out.replace(/\\setlength\{\\columnsep\}\{8mm\}/g, '\\setlength{\\columnsep}{6mm}');
     return out;
 }
 

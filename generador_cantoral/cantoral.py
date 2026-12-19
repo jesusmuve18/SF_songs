@@ -152,7 +152,8 @@ def parse_song(path, incluir_comentarios=False, usar_reducida=True):
         with open(path, encoding='utf-8') as f:
             data = json.load(f)
         reduced = data.get('reducedContent')
-        if usar_reducida and isinstance(reduced, str) and reduced.strip():
+        default_cantoral_ver = data.get('defaultCantoralVersion') or 'reduced'
+        if usar_reducida and default_cantoral_ver != 'full' and isinstance(reduced, str) and reduced.strip():
             raw = reduced.replace('\t', '    ')
         else:
             raw = str(data.get('content', '')).replace('\t', '    ')

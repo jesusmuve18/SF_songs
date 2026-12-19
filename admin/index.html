@@ -155,6 +155,26 @@
                     </div>
                 </div>
 
+                <div class="field hidden" id="version-defaults-section">
+                    <label>Versión por defecto</label>
+                    <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <div class="field" style="margin:0;">
+                            <label for="input-default-web" style="font-size:0.74rem; color:var(--text-muted);">Página web</label>
+                            <select id="input-default-web">
+                                <option value="full" selected>Normal</option>
+                                <option value="reduced">Reducida</option>
+                            </select>
+                        </div>
+                        <div class="field" style="margin:0;">
+                            <label for="input-default-cantoral" style="font-size:0.74rem; color:var(--text-muted);">Cantoral</label>
+                            <select id="input-default-cantoral">
+                                <option value="reduced" selected>Reducida</option>
+                                <option value="full">Normal</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="field hidden" id="chord-variants-section">
                     <label>Diagramas de acordes (variantes)</label>
                     <div id="chord-variants-list" class="chord-variants-list"></div>

@@ -120,7 +120,7 @@ def render_song_official(uid, display_num, title, author, song, demo):
 
 
 PREAMBLE_OFFICIAL = r"""\documentclass[9pt,twoside]{extarticle}
-\usepackage[a5paper,top=13mm,bottom=14mm,inner=13mm,outer=13mm,headsep=4mm,footskip=7mm,columnsep=8mm]{geometry}
+\usepackage[a5paper,top=13mm,bottom=14mm,inner=10mm,outer=9mm,headsep=4mm,footskip=7mm,columnsep=6mm]{geometry}
 \usepackage{fontspec}
 FONTSETUP
 \hyphenpenalty=10000\exhyphenpenalty=10000
@@ -371,7 +371,7 @@ def read_songs_from_dir(songs_dir, sec_id):
 
 
 def build_official(root, outfile, demo, titulo, edicion, fontdir,
-                   presentacion='', incluir_comentarios=False,
+                   presentacion='', incluir_comentarios=True,
                    incluir_indice=True, color_acordes='C0392B'):
     root = os.path.abspath(root)
     fontdir = os.path.abspath(fontdir)
@@ -659,7 +659,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
             for _, alb_name, _ in album_entries:
                 o.append(r'\entradadisco{%s}{%s}' % (esc(alb_name), esc(alb_name)))
         o.append(r'\end{multicols}')
-        o.append(r'\setlength{\columnsep}{8mm}')
+        o.append(r'\setlength{\columnsep}{6mm}')
 
     # ---------------- CANCIONES: BOLSA ÚNICA ALFABÉTICA (CON UÑERO AZUL) ----------------
     first_L = pool_letters[0] if pool_letters else 'A'
@@ -721,7 +721,7 @@ if __name__ == '__main__':
     build_official(
         a.raiz, a.salida, a.demo, a.titulo, a.edicion, a.fuentes,
         presentacion=a.presentacion,
-        incluir_comentarios=a.incluir_comentarios,
+        incluir_comentarios=True,
         incluir_indice=not a.sin_indice,
         color_acordes=a.color_acordes,
     )

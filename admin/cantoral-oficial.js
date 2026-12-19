@@ -9,7 +9,6 @@ const el = {
     indice: document.getElementById('cfg-indice'),
     chordColor: document.getElementById('cfg-chord-color'),
     chordColorHex: document.getElementById('cfg-chord-color-hex'),
-    comentarios: document.getElementById('cfg-comentarios'),
     demo: document.getElementById('cfg-demo'),
     btnBuildTex: document.getElementById('btn-build-tex'),
     btnBuildPdf: document.getElementById('btn-build-pdf'),
@@ -114,7 +113,7 @@ async function runBuild(compilePdf) {
         presentacion: el.presentacion.value,
         colorAcordes: el.chordColor.value || '#C0392B',
         incluirIndice: el.indice.checked,
-        incluirComentarios: el.comentarios.checked,
+        incluirComentarios: true,
         demo: el.demo.checked,
         compilePdf,
     };
