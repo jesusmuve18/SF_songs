@@ -1,0 +1,44 @@
+name: Recompilar base de datos de canciones
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'data/songs/**'
+      - 'data/sections.json'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-db:
+    if: "!contains(github.event.head_commit.message, '[skip-db]')"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Recompilar data/db.json
+        run: node scripts/build-db.js
+
+      - name: Publicar data/db.json si hay cambios
+        run: |
+          if git diff --quiet data/db.json; then
+            echo "Sin cambios en data/db.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/db.json
+          git commit -m "chore: actualizar data/db.json [skip-db]"
+          git push
+

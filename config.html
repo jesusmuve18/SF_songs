@@ -110,6 +110,25 @@
                     <div id="vista-previa" class="config-preview-song"></div>
                 </div>
             </section>
+
+            <!-- MODO ADMINISTRADOR (MÓVIL) -->
+            <section class="config-card">
+                <div class="config-card-head">
+                    <h2>Modo administrador</h2>
+                    <p>Introduce un token de GitHub con permiso de escritura en <code>SF_songs</code> para editar canciones directamente desde este dispositivo.</p>
+                </div>
+                <div class="config-card-body">
+                    <div class="admin-token-row">
+                        <input type="password" id="gh-token-input" class="config-text-input" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+                        <button type="button" id="btn-save-gh-token" class="config-btn-primary">Guardar</button>
+                        <button type="button" id="btn-clear-gh-token" class="btn-reset-link hidden">Quitar</button>
+                    </div>
+                    <div id="gh-token-status" class="admin-token-status"></div>
+                    <div id="admin-panel-actions" class="admin-panel-actions hidden">
+                        <a href="./editar.html" class="config-btn-open-editor">Abrir editor de canciones →</a>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 </body>

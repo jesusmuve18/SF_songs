@@ -20,22 +20,29 @@
         </div>
 
         <div class="topbar-actions">
-            <select id="tex-file-select" class="topbar-select" aria-label="Seleccionar cantoral .tex"></select>
-            <span id="ce-edits-pill" class="pill pill-edit">0 ajustes</span>
+            <button type="button" id="btn-open-file" class="btn btn-ghost btn-sm" title="Abrir un archivo .tex desde tu ordenador">
+                Abrir archivo
+            </button>
+            <input type="file" id="input-local-tex" accept=".tex" class="hidden">
+            <span id="current-file-pill" class="pill pill-edit hidden" title="Documento abierto actualmente"></span>
+            <span id="ce-edits-pill" class="pill pill-edit hidden">0 ajustes</span>
             <span id="dirty-pill" class="pill pill-new hidden">Sin guardar</span>
-            <button type="button" id="btn-jump-song" class="btn btn-ghost btn-sm" title="Buscar e ir a una canción (Ctrl+K)">
+            <button type="button" id="btn-jump-song" class="btn btn-ghost btn-sm" disabled title="Buscar e ir a una canción (Ctrl+K)">
                 Buscar canción
             </button>
             <button type="button" id="btn-undo" class="btn btn-ghost btn-sm" disabled title="Deshacer (Ctrl+Z)">
                 ↶ Deshacer
             </button>
-            <button type="button" id="btn-save-tex" class="btn btn-ghost btn-sm" title="Guardar cambios en .tex sin compilar PDF (Ctrl+S)">
+            <button type="button" id="btn-refresh-lyrics" class="btn btn-ghost btn-sm" disabled title="Refrescar letras desde data/songs/ conservando tus saltos y espacios (layout.json)">
+                ↻ Actualizar letras
+            </button>
+            <button type="button" id="btn-save-tex" class="btn btn-ghost btn-sm" disabled title="Guardar cambios en .tex sin compilar PDF (Ctrl+S)">
                 Guardar .tex
             </button>
-            <button type="button" id="btn-save-as" class="btn btn-ghost btn-sm" title="Guardar una copia con otro nombre para no modificar el original">
+            <button type="button" id="btn-save-as" class="btn btn-ghost btn-sm" disabled title="Guardar una copia con otro nombre para no modificar el original">
                 Guardar como…
             </button>
-            <button type="button" id="btn-save-compile" class="btn btn-primary btn-sm" title="Guardar .tex y compilar el PDF final con LuaLaTeX">
+            <button type="button" id="btn-save-compile" class="btn btn-primary btn-sm" disabled title="Guardar .tex y compilar el PDF final con LuaLaTeX">
                 Compilar PDF
             </button>
             <a id="btn-open-pdf" href="#" target="_blank" class="btn btn-ghost btn-sm hidden" title="Abrir el último PDF compilado en una pestaña nueva">
@@ -85,16 +92,34 @@
 
     <!-- VISOR A PANTALLA COMPLETA DE 2 PÁGINAS A5 (PAR IZQUIERDA · IMPAR DERECHA) -->
     <main class="wy-stage" id="wy-stage">
-        <button type="button" id="btn-prev-spread" class="wy-nav-arrow wy-nav-prev" title="Páginas anteriores (←)" aria-label="Páginas anteriores">‹</button>
+        <div id="wy-empty-state" class="wy-empty-state">
+            <svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--blue); opacity:0.9;">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <line x1="9" y1="15" x2="15" y2="15"/>
+            </svg>
+            <h2 style="margin:8px 0 4px 0; font-size:1.15rem; color:var(--text);">Ningún cantoral abierto</h2>
+            <p style="margin:0 0 18px 0; font-size:0.88rem; color:var(--text-muted); max-width:360px; text-align:center;">
+                Selecciona un archivo <code>.tex</code> desde tu ordenador para editar su maquetación.
+            </p>
+            <button type="button" id="btn-empty-open-file" class="btn btn-primary">
+                Abrir archivo
+            </button>
+        </div>
 
-        <div class="wy-spread-viewport" id="wy-spread-viewport">
-            <div class="wy-spread" id="wy-spread">
-                <div class="a5-page a5-even" id="page-left"></div>
-                <div class="a5-page a5-odd" id="page-right"></div>
+        <button type="button" id="btn-prev-spread" class="wy-nav-arrow wy-nav-prev hidden" title="Páginas anteriores (←)" aria-label="Páginas anteriores">‹</button>
+
+        <div class="wy-spread-viewport hidden" id="wy-spread-viewport">
+            <div class="wy-spread-sizer" id="wy-spread-sizer">
+                <div class="wy-spread" id="wy-spread">
+                    <div class="a5-page a5-even" id="page-left"></div>
+                    <div class="a5-page a5-odd" id="page-right"></div>
+                </div>
             </div>
         </div>
 
-        <button type="button" id="btn-next-spread" class="wy-nav-arrow wy-nav-next" title="Páginas siguientes (→)" aria-label="Páginas siguientes">›</button>
+        <button type="button" id="btn-next-spread" class="wy-nav-arrow wy-nav-next hidden" title="Páginas siguientes (→)" aria-label="Páginas siguientes">›</button>
 
         <!-- OVERLAY DE COMPILACIÓN LUALATEX -->
         <div id="pdf-overlay" class="pdf-overlay hidden">

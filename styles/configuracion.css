@@ -171,3 +171,74 @@
     color: var(--chord);
     font-weight: 700;
 }
+
+.admin-token-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.config-text-input {
+    flex: 1;
+    min-width: 180px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    outline: none;
+}
+
+.config-text-input:focus {
+    border-color: var(--blue);
+}
+
+.config-btn-primary {
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: none;
+    background: var(--blue);
+    color: var(--blue-ink);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-token-status {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    min-height: 18px;
+}
+
+.admin-token-status.ok {
+    color: #16a34a;
+    font-weight: 600;
+}
+
+.admin-token-status.err {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+.admin-panel-actions {
+    margin-top: 12px;
+}
+
+.config-btn-open-editor {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: var(--peach);
+    color: var(--peach-ink);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.95rem;
+}

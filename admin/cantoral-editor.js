@@ -24,11 +24,16 @@ const H_FINCANCION = 9.0;  // 6.75pt tras \fincancion
 const H_CANCION_TOP = 20.5; // \vspace{1.55em} (descartado al principio de columna como en TeX)
 
 const el = {
-    fileSelect: document.getElementById('tex-file-select'),
+    btnOpenFile: document.getElementById('btn-open-file'),
+    btnEmptyOpenFile: document.getElementById('btn-empty-open-file'),
+    inputLocalTex: document.getElementById('input-local-tex'),
+    emptyState: document.getElementById('wy-empty-state'),
+    currentFilePill: document.getElementById('current-file-pill'),
     editsPill: document.getElementById('ce-edits-pill'),
     dirtyPill: document.getElementById('dirty-pill'),
     btnJumpSong: document.getElementById('btn-jump-song'),
     btnUndo: document.getElementById('btn-undo'),
+    btnRefreshLyrics: document.getElementById('btn-refresh-lyrics'),
     btnSaveTex: document.getElementById('btn-save-tex'),
     btnSaveAs: document.getElementById('btn-save-as'),
     btnSaveCompile: document.getElementById('btn-save-compile'),
@@ -53,6 +58,7 @@ const el = {
     btnZoomIn: document.getElementById('btn-zoom-in'),
     stage: document.getElementById('wy-stage'),
     viewport: document.getElementById('wy-spread-viewport'),
+    spreadSizer: document.getElementById('wy-spread-sizer'),
     spread: document.getElementById('wy-spread'),
     pageLeft: document.getElementById('page-left'),
     pageRight: document.getElementById('page-right'),
@@ -79,6 +85,7 @@ const el = {
 const state = {
     files: [],
     currentFile: '',
+    fileHandle: null,     // FileSystemFileHandle cuando se abre con showOpenFilePicker
     lines: [],
     pages: [],            // Array de páginas A5 paginadas en memoria
     songs: [],            // [{ uid, num, title, author, section, pageNum, lineIdx }]
@@ -161,6 +168,11 @@ function getManualMarkerType(line) {
     if (t.includes(MARKERS.colbreak.tag)) return 'colbreak';
     if (t.includes(MARKERS.pagebreak.tag)) return 'pagebreak';
     return null;
+}
+
+function isRemovableLine(line) {
+    const t = String(line || '').trim();
+    return Boolean(getManualMarkerType(t)) || t === '\\estrofa';
 }
 
 function parseStyledTokens(raw) {
@@ -710,6 +722,13 @@ function paginateDocument(lines, pdfMap = null, firstEditedLine = Infinity) {
             nextSongCol(item);
         }
 
+        // En TeX, \vspace (sin *) al principio de una columna (\fincancion y \estrofa) se descarta automáticamente.
+        // Así las canciones/estrofas que abren columna o página siempre quedan alineadas arriba del todo.
+        if (y === 0 && (item.kind === 'fincancion' || item.kind === 'estrofa')) {
+            lineToPage[item.lineIdx] = curPage.pageNum;
+            continue;
+        }
+
         const effectiveTopGap = item.kind === 'cancion' && y > 0 ? (item.topGap || 0) : 0;
         if (item.thumbActive) {
             curPage.thumb = { letter: item.thumbLetter, y: item.thumbY };
@@ -1133,19 +1152,52 @@ function resolveChordCollisions() {
     }
 }
 
-function applyZoom() {
+function applyZoom(anchorClientX = null, anchorClientY = null) {
     const vw = el.viewport.clientWidth;
     const vh = el.viewport.clientHeight;
     if (!vw || !vh) return;
-    const spreadW = A5_W * 2 + 6;
+    const spreadW = A5_W * 2 + 4;
     const spreadH = A5_H;
+    const prevScale = state.zoomScale || 1;
+
     if (state.zoomMode === 'fit') {
-        const scale = Math.min((vw - 24) / spreadW, (vh - 20) / spreadH);
+        const scale = Math.min((vw - 116) / spreadW, (vh - 36) / spreadH);
         state.zoomScale = Math.max(0.35, Math.min(1.4, scale));
     }
-    el.spread.style.transform = `scale(${state.zoomScale.toFixed(4)})`;
-    // Ajustar el tamaño del contenedor wrapper para el scroll cuando haya zoom manual
-    el.spread.style.margin = '0';
+
+    const s = state.zoomScale;
+    let relX = 0.5;
+    let relY = 0.5;
+    if (anchorClientX !== null && anchorClientY !== null && el.spreadSizer) {
+        const sizerRect = el.spreadSizer.getBoundingClientRect();
+        if (sizerRect.width > 0 && sizerRect.height > 0) {
+            relX = (anchorClientX - sizerRect.left) / sizerRect.width;
+            relY = (anchorClientY - sizerRect.top) / sizerRect.height;
+        }
+    }
+
+    if (el.spreadSizer) {
+        el.spreadSizer.style.width = `${(spreadW * s).toFixed(1)}px`;
+        el.spreadSizer.style.height = `${(spreadH * s).toFixed(1)}px`;
+    }
+    el.spread.style.width = `${spreadW}px`;
+    el.spread.style.height = `${spreadH}px`;
+    el.spread.style.transform = `scale(${s.toFixed(4)})`;
+
+    if (anchorClientX !== null && anchorClientY !== null && s !== prevScale && el.spreadSizer) {
+        const vpRect = el.viewport.getBoundingClientRect();
+        const sizerRect = el.spreadSizer.getBoundingClientRect();
+        const targetX = (el.viewport.scrollLeft + (sizerRect.left - vpRect.left)) + relX * (spreadW * s) - (anchorClientX - vpRect.left);
+        const targetY = (el.viewport.scrollTop + (sizerRect.top - vpRect.top)) + relY * (spreadH * s) - (anchorClientY - vpRect.top);
+        el.viewport.scrollLeft = Math.max(0, targetX);
+        el.viewport.scrollTop = Math.max(0, targetY);
+    }
+}
+
+function setManualZoom(newScale, anchorClientX = null, anchorClientY = null) {
+    state.zoomMode = 'manual';
+    state.zoomScale = Math.max(0.4, Math.min(2.4, newScale));
+    applyZoom(anchorClientX, anchorClientY);
 }
 
 function goToPage(pageNum) {
@@ -1173,7 +1225,7 @@ function updateToolbar() {
 
     const raw = state.lines[state.selectedLineIdx] || '';
     const markerType = getManualMarkerType(raw);
-    el.btnDelMarker.classList.toggle('hidden', !markerType);
+    el.btnDelMarker.classList.toggle('hidden', !isRemovableLine(raw));
 
     let preview = '';
     if (markerType) {
@@ -1259,10 +1311,17 @@ function insertElement(type) {
 function removeLineAt(lineIdx) {
     if (lineIdx < 0 || lineIdx >= state.lines.length) return;
     pushUndo();
-    state.lines.splice(lineIdx, 1);
+    const isEstrofa = state.lines[lineIdx].trim() === '\\estrofa';
+    if (isEstrofa) {
+        // Dejar marca invisible para que .layout.json recuerde qué separación de estrofa se eliminó
+        state.lines[lineIdx] = '% [sf:del-estrofa]';
+        if (state.selectedLineIdx === lineIdx) state.selectedLineIdx = -1;
+    } else {
+        state.lines.splice(lineIdx, 1);
+        if (state.selectedLineIdx === lineIdx) state.selectedLineIdx = -1;
+        else if (state.selectedLineIdx > lineIdx) state.selectedLineIdx--;
+    }
     state.firstEditedLine = Math.min(state.firstEditedLine, lineIdx);
-    if (state.selectedLineIdx === lineIdx) state.selectedLineIdx = -1;
-    else if (state.selectedLineIdx > lineIdx) state.selectedLineIdx--;
     setDirty(true);
     repaginate(true);
 }
@@ -1290,63 +1349,93 @@ function updatePdfLink(pdfInfo) {
     }
 }
 
-async function openFile(filename) {
-    try {
-        const res = await fetch(`/api/cantoral-editor/file?name=${encodeURIComponent(filename)}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Error abriendo archivo');
-        state.currentFile = data.name;
-        state.lines = String(data.content || '').replace(/\r\n/g, '\n').split('\n');
-        state.pdfMap = data.pdfMap || null;
-        state.firstEditedLine = Infinity;
-        state.selectedLineIdx = -1;
-        state.undoStack = [];
-        setDirty(false);
-        el.fileSelect.value = data.name;
-        updatePdfLink(data.pdf);
-        repaginate(false);
-    } catch (err) {
-        showToast(err.message, 'error');
-    }
+function setDocumentLoadedUI(loaded) {
+    if (el.emptyState) el.emptyState.classList.toggle('hidden', loaded);
+    el.viewport.classList.toggle('hidden', !loaded);
+    el.btnPrevSpread.classList.toggle('hidden', !loaded);
+    el.btnNextSpread.classList.toggle('hidden', !loaded);
+    el.currentFilePill.classList.toggle('hidden', !loaded);
+    el.editsPill.classList.toggle('hidden', !loaded);
+    el.btnJumpSong.disabled = !loaded;
+    el.btnRefreshLyrics.disabled = !loaded;
+    el.btnSaveTex.disabled = !loaded;
+    el.btnSaveAs.disabled = !loaded;
+    el.btnSaveCompile.disabled = !loaded || !state.hasLualatex;
 }
 
-async function refreshFilesDropdown(selectedName) {
-    const res = await fetch('/api/cantoral-editor/files');
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Error listando archivos .tex');
-    state.files = data.files || [];
-    state.hasLualatex = !!data.hasLualatex;
-    if (!state.hasLualatex) {
-        el.btnSaveCompile.disabled = true;
-        el.btnSaveCompile.title = 'lualatex no está instalado en este equipo';
+async function openLoadedTexContent(filename, text, fileHandle = null) {
+    state.currentFile = filename;
+    state.fileHandle = fileHandle;
+    state.lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    state.pdfMap = null;
+    state.firstEditedLine = Infinity;
+    state.selectedLineIdx = -1;
+    state.undoStack = [];
+    setDirty(false);
+    el.currentFilePill.textContent = filename;
+    setDocumentLoadedUI(true);
+    updatePdfLink({ exists: false });
+
+    // Si el archivo también existe en generador_cantoral/, obtener su pdfMap y enlace PDF
+    try {
+        const res = await fetch(`/api/cantoral-editor/file?name=${encodeURIComponent(filename)}`);
+        if (res.ok) {
+            const data = await res.json();
+            if (data.content && data.content.replace(/\r\n/g, '\n') === state.lines.join('\n')) {
+                state.pdfMap = data.pdfMap || null;
+            }
+            updatePdfLink(data.pdf);
+        }
+    } catch { /* archivo externo a generador_cantoral/ */ }
+
+    repaginate(false);
+}
+
+async function triggerLocalFilePicker() {
+    if (state.currentFile && state.dirty) {
+        if (!confirm('Tienes cambios sin guardar en el documento actual. ¿Abrir otro archivo igualmente?')) return;
     }
-    el.fileSelect.innerHTML = '';
-    if (state.files.length === 0) {
-        const opt = document.createElement('option');
-        opt.textContent = 'No hay archivos .tex';
-        el.fileSelect.appendChild(opt);
-        return null;
+
+    if (typeof window.showOpenFilePicker === 'function') {
+        try {
+            const [handle] = await window.showOpenFilePicker({
+                multiple: false,
+                types: [{ description: 'Documento LaTeX (.tex)', accept: { 'application/x-tex': ['.tex'], 'text/plain': ['.tex'] } }],
+            });
+            if (!handle) return;
+            const file = await handle.getFile();
+            const text = await file.text();
+            await openLoadedTexContent(file.name, text, handle);
+            return;
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            // Fallback al input[type=file]
+        }
     }
-    for (const f of state.files) {
-        const opt = document.createElement('option');
-        opt.value = f.name;
-        opt.textContent = f.name;
-        el.fileSelect.appendChild(opt);
-    }
-    const target = selectedName && state.files.some((f) => f.name === selectedName)
-        ? selectedName
-        : state.files[0].name;
-    el.fileSelect.value = target;
-    return target;
+
+    el.inputLocalTex.value = '';
+    el.inputLocalTex.click();
+}
+
+async function refreshFilesList() {
+    try {
+        const res = await fetch('/api/cantoral-editor/files');
+        const data = await res.json();
+        if (res.ok) {
+            state.files = data.files || [];
+            state.hasLualatex = !!data.hasLualatex;
+            if (!state.hasLualatex) {
+                el.btnSaveCompile.disabled = true;
+                el.btnSaveCompile.title = 'lualatex no está instalado en este equipo';
+            }
+        }
+    } catch { /* silencioso */ }
+    return state.files;
 }
 
 async function loadFilesList() {
-    try {
-        const first = await refreshFilesDropdown();
-        if (first) await openFile(first);
-    } catch (err) {
-        showToast(err.message, 'error');
-    }
+    setDocumentLoadedUI(false);
+    await refreshFilesList();
 }
 
 function upgradeLegacyLayoutTex(tex) {
@@ -1433,6 +1522,19 @@ async function saveFile(compilePdf, targetFilename = null) {
     try {
         const upgraded = upgradeLegacyLayoutTex(state.lines.join('\n'));
         state.lines = upgraded.split('\n');
+
+        // Si se abrió con showOpenFilePicker y no estamos haciendo Guardar como…, escribir también en el archivo original del disco
+        if (!targetFilename && state.fileHandle && typeof state.fileHandle.createWritable === 'function') {
+            try {
+                const writable = await state.fileHandle.createWritable();
+                await writable.write(upgraded);
+                await writable.close();
+            } catch { /* si el usuario denegó permiso de escritura local, seguimos guardando en servidor */ }
+        }
+        if (targetFilename) {
+            state.fileHandle = null;
+        }
+
         const res = await fetch('/api/cantoral-editor/save', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1453,9 +1555,10 @@ async function saveFile(compilePdf, targetFilename = null) {
         }
         const switchedFile = filename !== state.currentFile;
         state.currentFile = data.name;
+        el.currentFilePill.textContent = data.name;
         setDirty(false);
         if (switchedFile) {
-            await refreshFilesDropdown(data.name);
+            await refreshFilesList();
         }
         if (compilePdf && data.pdfMap) {
             state.pdfMap = data.pdfMap;
@@ -1566,8 +1669,17 @@ function openJumpModal() {
 // EVENTOS
 // ============================================================================
 
-el.fileSelect.addEventListener('change', () => {
-    if (el.fileSelect.value) openFile(el.fileSelect.value);
+el.btnOpenFile.addEventListener('click', triggerLocalFilePicker);
+if (el.btnEmptyOpenFile) el.btnEmptyOpenFile.addEventListener('click', triggerLocalFilePicker);
+el.inputLocalTex.addEventListener('change', async () => {
+    const file = el.inputLocalTex.files && el.inputLocalTex.files[0];
+    if (!file) return;
+    try {
+        const text = await file.text();
+        await openLoadedTexContent(file.name, text, null);
+    } catch (err) {
+        showToast(err.message || 'Error leyendo el archivo', 'error');
+    }
 });
 
 el.btnPosAfter.addEventListener('click', () => {
@@ -1588,7 +1700,7 @@ el.btnInsBlank.addEventListener('click', () => insertElement('blank'));
 el.btnInsColbreak.addEventListener('click', () => insertElement('colbreak'));
 el.btnInsPagebreak.addEventListener('click', () => insertElement('pagebreak'));
 el.btnDelMarker.addEventListener('click', () => {
-    if (state.selectedLineIdx >= 0 && getManualMarkerType(state.lines[state.selectedLineIdx])) {
+    if (state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {
         removeLineAt(state.selectedLineIdx);
     }
 });
@@ -1599,16 +1711,16 @@ el.chkShowMarkers.addEventListener('change', () => {
 });
 
 el.btnZoomFit.addEventListener('click', () => { state.zoomMode = 'fit'; applyZoom(); });
-el.btnZoomIn.addEventListener('click', () => {
-    state.zoomMode = 'manual';
-    state.zoomScale = Math.min(1.6, state.zoomScale + 0.12);
-    applyZoom();
-});
-el.btnZoomOut.addEventListener('click', () => {
-    state.zoomMode = 'manual';
-    state.zoomScale = Math.max(0.4, state.zoomScale - 0.12);
-    applyZoom();
-});
+el.btnZoomIn.addEventListener('click', () => setManualZoom(state.zoomScale + 0.14));
+el.btnZoomOut.addEventListener('click', () => setManualZoom(state.zoomScale - 0.14));
+
+// Zoom del documento con Ctrl + rueda del ratón (sin hacer zoom de la página del navegador)
+window.addEventListener('wheel', (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    ev.preventDefault();
+    const factor = ev.deltaY < 0 ? 1.1 : 1 / 1.1;
+    setManualZoom(state.zoomScale * factor, ev.clientX, ev.clientY);
+}, { passive: false });
 
 function prevSpread() {
     if (state.spreadIndex > 0) {
@@ -1641,7 +1753,48 @@ el.quickJumps.querySelectorAll('.wy-jump-pill').forEach((btn) => {
     });
 });
 
+async function refreshLyricsKeepingLayout() {
+    if (state.isSaving || !state.currentFile) return;
+    if (!confirm('Se regenerarán las letras desde data/songs/ conservando todos tus saltos de línea, columna, página y estrofas eliminadas. ¿Continuar?')) {
+        return;
+    }
+    state.isSaving = true;
+    if (el.btnRefreshLyrics) el.btnRefreshLyrics.disabled = true;
+    el.btnSaveTex.disabled = true;
+    el.btnSaveAs.disabled = true;
+    el.btnSaveCompile.disabled = true;
+
+    try {
+        const upgraded = upgradeLegacyLayoutTex(state.lines.join('\n'));
+        const res = await fetch('/api/cantoral-editor/refresh-lyrics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: state.currentFile, content: upgraded }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error actualizando letras');
+
+        state.lines = String(data.content || '').replace(/\r\n/g, '\n').split('\n');
+        state.pdfMap = null;
+        state.firstEditedLine = 0;
+        state.selectedLineIdx = -1;
+        state.undoStack = [];
+        setDirty(false);
+        repaginate(true);
+        showToast(data.message || 'Letras actualizadas conservando tu maquetación.', 'ok');
+    } catch (err) {
+        showToast(err.message, 'error');
+    } finally {
+        state.isSaving = false;
+        if (el.btnRefreshLyrics) el.btnRefreshLyrics.disabled = false;
+        el.btnSaveTex.disabled = false;
+        el.btnSaveAs.disabled = false;
+        el.btnSaveCompile.disabled = !state.hasLualatex;
+    }
+}
+
 el.btnUndo.addEventListener('click', undo);
+if (el.btnRefreshLyrics) el.btnRefreshLyrics.addEventListener('click', refreshLyricsKeepingLayout);
 el.btnSaveTex.addEventListener('click', () => saveFile(false));
 el.btnSaveAs.addEventListener('click', openSaveAsModal);
 el.btnSaveCompile.addEventListener('click', () => saveFile(true));
@@ -1689,6 +1842,22 @@ window.addEventListener('resize', applyZoom);
 
 document.addEventListener('keydown', (ev) => {
     const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    if ((ev.ctrlKey || ev.metaKey) && (ev.key === '+' || ev.key === '=')) {
+        ev.preventDefault();
+        setManualZoom(state.zoomScale + 0.14);
+        return;
+    }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === '-') {
+        ev.preventDefault();
+        setManualZoom(state.zoomScale - 0.14);
+        return;
+    }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === '0') {
+        ev.preventDefault();
+        state.zoomMode = 'fit';
+        applyZoom();
+        return;
+    }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
         ev.preventDefault();
         saveFile(false);
@@ -1716,7 +1885,7 @@ document.addEventListener('keydown', (ev) => {
     else if (ev.key.toLowerCase() === 'b' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('blank'); }
     else if (ev.key.toLowerCase() === 'c' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('colbreak'); }
     else if (ev.key.toLowerCase() === 'p' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('pagebreak'); }
-    else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedLineIdx >= 0 && getManualMarkerType(state.lines[state.selectedLineIdx])) {
+    else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {
         ev.preventDefault();
         removeLineAt(state.selectedLineIdx);
     }

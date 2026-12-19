@@ -107,4 +107,73 @@ document.addEventListener('DOMContentLoaded', () => {
     applyTheme(localStorage.getItem('theme') || 'auto');
     applyCifrado(notation[0]);
     applyChordColor(localStorage.getItem('chordColor') || 'default');
+
+    // 4. MODO ADMINISTRADOR (TOKEN GITHUB)
+    const tokenInput = document.getElementById('gh-token-input');
+    const btnSaveToken = document.getElementById('btn-save-gh-token');
+    const btnClearToken = document.getElementById('btn-clear-gh-token');
+    const tokenStatus = document.getElementById('gh-token-status');
+    const adminActions = document.getElementById('admin-panel-actions');
+
+    function syncTokenUI(msg = '', cls = '') {
+        const saved = (localStorage.getItem('sf_gh_token') || '').trim();
+        if (tokenInput) {
+            tokenInput.value = saved ? '••••••••••••••••••••' : '';
+            tokenInput.placeholder = saved ? 'Token guardado' : 'github_pat_...';
+        }
+        if (btnClearToken) btnClearToken.classList.toggle('hidden', !saved);
+        if (adminActions) adminActions.classList.toggle('hidden', !saved);
+        if (tokenStatus) {
+            tokenStatus.className = `admin-token-status ${cls}`.trim();
+            tokenStatus.textContent = msg || (saved ? 'Modo administrador activo en este dispositivo.' : '');
+        }
+    }
+
+    if (tokenInput) {
+        tokenInput.addEventListener('focus', () => {
+            if (tokenInput.value.startsWith('••••')) tokenInput.value = '';
+        });
+    }
+
+    if (btnSaveToken) {
+        btnSaveToken.addEventListener('click', async () => {
+            const raw = (tokenInput ? tokenInput.value : '').trim();
+            if (!raw || raw.startsWith('••••')) {
+                syncTokenUI('Introduce un token de GitHub válido.', 'err');
+                return;
+            }
+            btnSaveToken.disabled = true;
+            syncTokenUI('Verificando permisos en GitHub...');
+            try {
+                const res = await fetch('https://api.github.com/repos/jesusmuve18/SF_songs', {
+                    headers: {
+                        Authorization: `Bearer ${raw}`,
+                        Accept: 'application/vnd.github+json',
+                    },
+                });
+                if (!res.ok) {
+                    throw new Error(res.status === 401 ? 'Token inválido o caducado.' : `Error de GitHub (${res.status}).`);
+                }
+                const repo = await res.json();
+                if (repo.permissions && repo.permissions.push === false) {
+                    throw new Error('El token no tiene permiso de escritura (Contents: Read and write) en SF_songs.');
+                }
+                localStorage.setItem('sf_gh_token', raw);
+                syncTokenUI('Token verificado y guardado correctamente.', 'ok');
+            } catch (err) {
+                syncTokenUI(err.message || 'No se pudo verificar el token.', 'err');
+            } finally {
+                btnSaveToken.disabled = false;
+            }
+        });
+    }
+
+    if (btnClearToken) {
+        btnClearToken.addEventListener('click', () => {
+            localStorage.removeItem('sf_gh_token');
+            syncTokenUI('Token eliminado de este dispositivo.');
+        });
+    }
+
+    syncTokenUI();
 });

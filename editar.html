@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="google" content="notranslate">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Editor móvil — Grupo San Francisco</title>
+
+    <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
+    <link rel="stylesheet" href="./styles/general.css?v=1797611610">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1797611610">
+    <link rel="stylesheet" href="./styles/editar.css?v=1797611610">
+
+    <script type="module" src="./javascript/cabecera2.js?v=1797611610"></script>
+    <script type="module" src="./javascript/editar_movil.js?v=1797611610"></script>
+
+    <link rel="icon" href="./images/logo_sf.png">
+</head>
+<body>
+    <div id="cabecera">
+        <header>
+            <img id="logo" src="images/logo_sf.png" alt="Logo Sf">
+            <div id="grupo-sf">Grupo San Francisco</div>
+        </header>
+        <nav></nav>
+    </div>
+
+    <div id="cuerpo" class="me-body">
+        <div class="me-topbar">
+            <a href="./config.html" class="me-back-btn" aria-label="Volver a Configuración">‹</a>
+            <div class="me-topbar-title">
+                <h1>Editor móvil</h1>
+                <span id="me-subtitle" class="me-subtitle">GitHub · SF_songs</span>
+            </div>
+            <button type="button" id="me-btn-new" class="me-btn-new">+ Nueva</button>
+        </div>
+
+        <!-- AVISO SI NO HAY TOKEN -->
+        <div id="me-no-token" class="me-card hidden">
+            <h3>Modo administrador no activado</h3>
+            <p>Para editar canciones desde el móvil necesitas configurar tu token de GitHub en la página de Configuración.</p>
+            <a href="./config.html" class="me-btn-primary">Ir a Configuración</a>
+        </div>
+
+        <!-- INTERFAZ PRINCIPAL -->
+        <div id="me-app" class="hidden">
+            <div class="me-tabs" role="tablist">
+                <button type="button" class="me-tab active" data-tab="list">Canciones</button>
+                <button type="button" class="me-tab" data-tab="meta">Datos</button>
+                <button type="button" class="me-tab" data-tab="lyrics">Letra</button>
+                <button type="button" class="me-tab" data-tab="preview">Vista</button>
+            </div>
+
+            <!-- TAB 1: LISTA DE CANCIONES -->
+            <section id="tab-list" class="me-pane">
+                <div class="me-search-row">
+                    <input type="search" id="me-search" class="me-input" placeholder="Buscar por título o autor..." autocomplete="off">
+                    <select id="me-section-filter" class="me-select"></select>
+                </div>
+                <div id="me-list-count" class="me-muted">Cargando canciones...</div>
+                <ul id="me-song-list" class="me-song-list"></ul>
+            </section>
+
+            <!-- TAB 2: DATOS DE LA CANCIÓN -->
+            <section id="tab-meta" class="me-pane hidden">
+                <div class="me-card">
+                    <div class="me-mode-row">
+                        <span id="me-mode-pill" class="me-pill">Nueva canción</span>
+                        <button type="button" id="me-btn-delete" class="me-btn-danger hidden">Eliminar</button>
+                    </div>
+
+                    <label class="me-field">
+                        <span>Título *</span>
+                        <input type="text" id="me-title" class="me-input" placeholder="Ej. A la paz por el perdón">
+                    </label>
+                    <label class="me-field">
+                        <span>Autor / Grupo</span>
+                        <input type="text" id="me-author" class="me-input" placeholder="Ej. Brotes de Olivo">
+                    </label>
+                    <label class="me-field">
+                        <span>Sección *</span>
+                        <select id="me-section" class="me-select"></select>
+                    </label>
+
+                    <div class="me-grid-2">
+                        <label class="me-field">
+                            <span>Tono</span>
+                            <input type="text" id="me-tone" class="me-input" placeholder="Auto (Do, lam...)">
+                        </label>
+                        <label class="me-field">
+                            <span>Cejilla</span>
+                            <select id="me-capo" class="me-select">
+                                <option value="0">Sin cejilla</option>
+                                <option value="1">Traste 1</option>
+                                <option value="2">Traste 2</option>
+                                <option value="3">Traste 3</option>
+                                <option value="4">Traste 4</option>
+                                <option value="5">Traste 5</option>
+                                <option value="6">Traste 6</option>
+                                <option value="7">Traste 7</option>
+                                <option value="8">Traste 8</option>
+                                <option value="9">Traste 9</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="me-grid-2">
+                        <label class="me-field">
+                            <span>Tono base</span>
+                            <select id="me-base-transpose" class="me-select">
+                                <option value="-6">-6 st</option><option value="-5">-5 st</option>
+                                <option value="-4">-4 st</option><option value="-3">-3 st</option>
+                                <option value="-2">-2 st</option><option value="-1">-1 st</option>
+                                <option value="0" selected>0</option>
+                                <option value="1">+1 st</option><option value="2">+2 st</option>
+                                <option value="3">+3 st</option><option value="4">+4 st</option>
+                                <option value="5">+5 st</option><option value="6">+6 st</option>
+                            </select>
+                        </label>
+                        <label class="me-field">
+                            <span>Orden (discos)</span>
+                            <input type="number" id="me-order" class="me-input" min="1" max="999" placeholder="Auto">
+                        </label>
+                    </div>
+
+                    <div id="me-version-defaults" class="me-grid-2 hidden">
+                        <label class="me-field">
+                            <span>Web por defecto</span>
+                            <select id="me-default-web" class="me-select">
+                                <option value="full">Normal</option>
+                                <option value="reduced">Reducida</option>
+                            </select>
+                        </label>
+                        <label class="me-field">
+                            <span>Cantoral por defecto</span>
+                            <select id="me-default-cantoral" class="me-select">
+                                <option value="reduced">Reducida</option>
+                                <option value="full">Normal</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="me-field">
+                        <span>Etiquetas</span>
+                        <div id="me-tags-chips" class="me-tags-chips"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: LETRA Y ACORDES -->
+            <section id="tab-lyrics" class="me-pane hidden">
+                <div class="me-ver-bar">
+                    <div class="me-seg">
+                        <button type="button" id="me-ver-full" class="active">Completa</button>
+                        <button type="button" id="me-ver-reduced">Reducida <span id="me-reduced-dot" class="hidden">✓</span></button>
+                    </div>
+                    <button type="button" id="me-copy-reduced" class="me-chip-btn hidden">Copiar completa</button>
+                    <button type="button" id="me-clear-reduced" class="me-chip-btn danger hidden">Quitar</button>
+                </div>
+
+                <div class="me-toolbar">
+                    <button type="button" class="me-chip-btn me-block-tag" data-open="Estribillo" data-close="FinEstribillo">Estribillo</button>
+                    <button type="button" class="me-chip-btn me-block-tag" data-open="Puente" data-close="FinPuente">Puente</button>
+                    <button type="button" class="me-chip-btn me-block-tag" data-open="Fijo" data-close="FinFijo">Fijo</button>
+                    <button type="button" class="me-chip-btn me-block-tag" data-open="Comentario" data-close="FinComentario">Comentario</button>
+                    <button type="button" class="me-chip-btn me-line-tag" data-dir="Acordes">Acordes</button>
+                    <button type="button" class="me-chip-btn me-line-tag" data-dir="NoAcordes">NoAcordes</button>
+                    <button type="button" id="me-btn-cambio-tono" class="me-chip-btn">CambioTono</button>
+                    <button type="button" id="me-btn-tr-down" class="me-chip-btn">−½</button>
+                    <button type="button" id="me-btn-tr-up" class="me-chip-btn">+½</button>
+                </div>
+
+                <textarea id="me-content" class="me-textarea" spellcheck="false" autocomplete="off" placeholder="Escribe la letra con acordes..."></textarea>
+
+                <div id="me-validation" class="me-validation hidden"></div>
+            </section>
+
+            <!-- TAB 4: VISTA PREVIA -->
+            <section id="tab-preview" class="me-pane hidden">
+                <div class="me-card me-preview-card">
+                    <div id="me-prev-title" class="me-prev-title"></div>
+                    <div id="me-prev-author" class="me-prev-author"></div>
+                    <pre id="me-prev-body" class="me-prev-body"></pre>
+                </div>
+            </section>
+
+            <!-- BARRA INFERIOR GUARDAR -->
+            <div id="me-save-bar" class="me-save-bar">
+                <button type="button" id="me-btn-save" class="me-btn-primary">Guardar en GitHub</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="me-toast" class="me-toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
+

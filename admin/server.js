@@ -427,6 +427,221 @@ async function getOfficialCantoralStatus() {
     return { poolCount, albums, pdf, tex, hasLualatex };
 }
 
+function unescapeTexSimple(s) {
+    return String(s || '')
+        .replace(/\\textbackslash\{\}/g, '\\')
+        .replace(/\\textasciitilde\{\}/g, '~')
+        .replace(/\\textasciicircum\{\}/g, '^')
+        .replace(/\\([&%$#_{}])/g, '$1')
+        .replace(/~/g, ' ');
+}
+
+function readBalancedBracesSimple(str, startPos) {
+    if (str[startPos] !== '{') return null;
+    let depth = 0;
+    let i = startPos;
+    while (i < str.length) {
+        const ch = str[i];
+        if (ch === '\\' && i + 1 < str.length) { i += 2; continue; }
+        if (ch === '{') depth++;
+        else if (ch === '}') {
+            depth--;
+            if (depth === 0) return { value: str.slice(startPos + 1, i), end: i + 1 };
+        }
+        i++;
+    }
+    return null;
+}
+
+function readMacroArgsSimple(str, prefix, maxArgs) {
+    if (!str.startsWith(prefix)) return null;
+    let pos = prefix.length;
+    const args = [];
+    for (let k = 0; k < maxArgs; k++) {
+        const r = readBalancedBracesSimple(str, pos);
+        if (!r) break;
+        args.push(r.value);
+        pos = r.end;
+    }
+    return args;
+}
+
+function normalizeLayoutHint(text) {
+    const s = String(text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    return s.length > 28 ? s.slice(-28) : s;
+}
+
+function extractPlainLyricFromLc(rawBody) {
+    let body = String(rawBody || '');
+    if (body.startsWith('\\textbf{') && body.endsWith('}')) body = body.slice(8, -1);
+    if (body.startsWith('\\textit{') && body.endsWith('}')) body = body.slice(8, -1);
+    let out = '';
+    let i = 0;
+    while (i < body.length) {
+        if (body.startsWith('\\chpre{', i)) {
+            const b = readBalancedBracesSimple(body, i + 6);
+            if (b) { out += unescapeTexSimple(b.value); i = b.end; continue; }
+        }
+        if (body.startsWith('\\ch{', i)) {
+            const b1 = readBalancedBracesSimple(body, i + 3);
+            if (b1) {
+                const b2 = readBalancedBracesSimple(body, b1.end);
+                if (b2) { out += unescapeTexSimple(b2.value); i = b2.end; continue; }
+            }
+        }
+        out += body[i];
+        i++;
+    }
+    return out;
+}
+
+function extractLayoutFromTex(texContent) {
+    const lines = String(texContent || '').replace(/\r\n/g, '\n').split('\n');
+    const songs = {};
+
+    const ensureEntry = (slug) => {
+        if (!songs[slug]) songs[slug] = {};
+        return songs[slug];
+    };
+
+    const getMarkerOp = (t) => {
+        if (t.includes('% [sf:blank]')) return 'blank';
+        if (t.includes('% [sf:colbreak]')) return 'colbreak';
+        if (t.includes('% [sf:pagebreak]')) return 'pagebreak';
+        return null;
+    };
+
+    let pendingSlug = null;
+    let currentSlug = null;
+    let lastFinishedSlug = null;
+    let inSong = false;
+    let contentIdx = -1;
+    let estrofaIdx = 0;
+    let lastHint = '';
+    let pendingBeforeSongOps = [];
+
+    for (const rawLine of lines) {
+        const t = rawLine.trim();
+        if (!t) continue;
+
+        const mSong = t.match(/^%\s*\[sf:song:([^\]]+)\]/);
+        if (mSong) {
+            pendingSlug = mSong[1].trim();
+            continue;
+        }
+
+        if (t.startsWith('\\cancion{')) {
+            const args = readMacroArgsSimple(t, '\\cancion', 5);
+            let slug = pendingSlug;
+            if (!slug && args) {
+                const title = args.length === 5 ? unescapeTexSimple(args[2]) : unescapeTexSimple(args[1]);
+                const author = args.length === 5 ? unescapeTexSimple(args[3]) : unescapeTexSimple(args[2]);
+                slug = makeSlug(title, author);
+            }
+            pendingSlug = null;
+            currentSlug = slug || null;
+            inSong = Boolean(currentSlug);
+            contentIdx = -1;
+            estrofaIdx = 0;
+            lastHint = '';
+
+            if (currentSlug && pendingBeforeSongOps.length > 0) {
+                const e = ensureEntry(currentSlug);
+                e.beforeSong = (e.beforeSong || []).concat(pendingBeforeSongOps);
+                pendingBeforeSongOps = [];
+            }
+            continue;
+        }
+
+        if (t === '\\fincancion') {
+            lastFinishedSlug = currentSlug;
+            currentSlug = null;
+            inSong = false;
+            contentIdx = -1;
+            continue;
+        }
+
+        if (t.startsWith('\\cabeceradiscoimg{') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\clearpage\\renewcommand{\\seccionactual}')) {
+            lastFinishedSlug = null;
+            currentSlug = null;
+            inSong = false;
+            pendingBeforeSongOps = [];
+            continue;
+        }
+
+        const op = getMarkerOp(t);
+        if (op) {
+            if (inSong && currentSlug) {
+                const e = ensureEntry(currentSlug);
+                if (contentIdx < 0) {
+                    e.afterTitle = (e.afterTitle || []).concat([op]);
+                } else {
+                    if (!e.edits) e.edits = [];
+                    const prev = e.edits[e.edits.length - 1];
+                    if (prev && prev.afterIdx === contentIdx && prev.textHint === lastHint) {
+                        prev.ops.push(op);
+                    } else {
+                        e.edits.push({ afterIdx: contentIdx, textHint: lastHint, ops: [op] });
+                    }
+                }
+            } else if (lastFinishedSlug) {
+                const e = ensureEntry(lastFinishedSlug);
+                e.afterSong = (e.afterSong || []).concat([op]);
+            } else {
+                pendingBeforeSongOps.push(op);
+            }
+            continue;
+        }
+
+        if (inSong && currentSlug) {
+            if (t === '% [sf:del-estrofa]') {
+                contentIdx++;
+                const e = ensureEntry(currentSlug);
+                if (!e.removedEstrofas) e.removedEstrofas = [];
+                e.removedEstrofas.push(estrofaIdx);
+                lastHint = `estrofa ${estrofaIdx}`;
+                estrofaIdx++;
+                continue;
+            }
+            if (t === '\\estrofa') {
+                contentIdx++;
+                lastHint = `estrofa ${estrofaIdx}`;
+                estrofaIdx++;
+                continue;
+            }
+            if (t.startsWith('\\lc{')) {
+                contentIdx++;
+                lastHint = normalizeLayoutHint(extractPlainLyricFromLc(t.slice(4, -1)));
+                continue;
+            }
+            if (t.startsWith('\\lt{')) {
+                contentIdx++;
+                const body = t.slice(4, -1).replace(/\\text(?:bf|it)\{([^}]*)\}/g, '$1');
+                lastHint = normalizeLayoutHint(unescapeTexSimple(body));
+                continue;
+            }
+            if (t.startsWith('\\comentario{')) {
+                contentIdx++;
+                lastHint = normalizeLayoutHint(unescapeTexSimple(t.slice(12, -1)));
+                continue;
+            }
+            if (t.startsWith('\\soloacordes{')) {
+                contentIdx++;
+                const stripped = t.slice(13, -1).replace(/\{\\(?:chord|reserved|paren)font\s+/g, '').replace(/[{}]/g, '');
+                lastHint = normalizeLayoutHint(unescapeTexSimple(stripped));
+                continue;
+            }
+        }
+    }
+
+    return { version: 1, updatedAt: new Date().toISOString(), songs };
+}
+
 function serveStaticFile(res, filePath) {
     if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -434,7 +649,10 @@ function serveStaticFile(res, filePath) {
         return;
     }
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+    res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Cache-Control': 'no-store',
+    });
     fs.createReadStream(filePath).pipe(res);
 }
 
@@ -665,6 +883,7 @@ const server = http.createServer(async (req, res) => {
 
             await runGit(['add', '-A']);
             const commitRes = await runGit(['commit', '-m', message]);
+            try { await runGit(['pull', '--rebase', '--autostash']); } catch { /* continuar si no aplica */ }
             const pushRes = await runGit(['push']);
 
             return sendJson(res, 200, {
@@ -800,6 +1019,10 @@ const server = http.createServer(async (req, res) => {
             if (body.incluirComentarios) pyArgs.push('--incluir-comentarios');
             if (body.demo) pyArgs.push('--demo');
             if (body.incluirIndice === false) pyArgs.push('--sin-indice');
+            const defaultLayoutPath = path.join(CANTORAL_DIR, 'cantoral_oficial.layout.json');
+            if (fs.existsSync(defaultLayoutPath)) {
+                pyArgs.push('--layout', defaultLayoutPath);
+            }
 
             const logs = [];
             const t0 = Date.now();
@@ -888,6 +1111,12 @@ const server = http.createServer(async (req, res) => {
             const compilePdf = !!body.compilePdf;
             fs.writeFileSync(full, body.content, 'utf8');
 
+            // Guardar automáticamente la capa de maquetación (<stem>.layout.json)
+            const stem = base.slice(0, -4);
+            const layoutFile = path.join(CANTORAL_DIR, `${stem}.layout.json`);
+            const layoutObj = extractLayoutFromTex(body.content);
+            fs.writeFileSync(layoutFile, JSON.stringify(layoutObj, null, 2) + '\n', 'utf8');
+
             const logs = [];
             const t0 = Date.now();
             if (compilePdf) {
@@ -901,7 +1130,6 @@ const server = http.createServer(async (req, res) => {
                     const tail = (texRes.stdout || '').split('\n').slice(-18).join('\n');
                     logs.push(`--- LuaLaTeX (pasada ${pass}/2) ---\n${tail}`);
                 }
-                const stem = base.slice(0, -4);
                 for (const ext of ['.aux', '.log', '.out', '.toc']) {
                     const auxFile = path.join(CANTORAL_DIR, stem + ext);
                     if (fs.existsSync(auxFile)) {
@@ -914,14 +1142,53 @@ const server = http.createServer(async (req, res) => {
             const hasPdf = fs.existsSync(pdfPath);
             const pdfSt = hasPdf ? fs.statSync(pdfPath) : null;
             const pdfMap = (hasPdf && compilePdf) ? await extractPdfMap(pdfPath) : null;
+            const layoutSongsCount = Object.keys(layoutObj.songs).length;
             return sendJson(res, 200, {
                 ok: true,
                 name: base,
                 message: compilePdf
-                    ? `${base} guardado y PDF compilado en ${elapsedSec} s.`
-                    : `${base} guardado correctamente.`,
+                    ? `${base} guardado (${layoutSongsCount} canciones en layout) y PDF compilado en ${elapsedSec} s.`
+                    : `${base} y ${stem}.layout.json guardados correctamente.`,
                 log: logs.join('\n\n'),
                 pdfMap,
+                pdf: hasPdf
+                    ? { exists: true, sizeMb: (pdfSt.size / (1024 * 1024)).toFixed(2), mtime: pdfSt.mtimeMs }
+                    : { exists: false },
+            });
+        }
+
+        if (pathname === '/api/cantoral-editor/refresh-lyrics' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const { base, full, pdfPath } = resolveCantoralTexFile(body.name || '');
+            const currentTex = typeof body.content === 'string'
+                ? body.content
+                : (fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : '');
+            const stem = base.slice(0, -4);
+            const layoutFile = path.join(CANTORAL_DIR, `${stem}.layout.json`);
+            const layoutObj = extractLayoutFromTex(currentTex);
+            fs.writeFileSync(layoutFile, JSON.stringify(layoutObj, null, 2) + '\n', 'utf8');
+
+            // Conservar color de acordes actual del .tex
+            const mColor = currentTex.match(/\\definecolor\{acorde\}\{HTML\}\{([0-9A-Fa-f]{6})\}/);
+            const chordHex = mColor ? mColor[1] : 'C0392B';
+
+            const pyArgs = [
+                CANTORAL_OFICIAL_SCRIPT,
+                ROOT_DIR,
+                '--salida', full,
+                '--color-acordes', chordHex,
+                '--layout', layoutFile,
+            ];
+            const pyRes = await runExec('python3', pyArgs, CANTORAL_DIR, 120000);
+            const refreshedTex = fs.readFileSync(full, 'utf8');
+            const hasPdf = fs.existsSync(pdfPath);
+            const pdfSt = hasPdf ? fs.statSync(pdfPath) : null;
+            return sendJson(res, 200, {
+                ok: true,
+                name: base,
+                content: refreshedTex,
+                log: (pyRes.stdout || '').trim(),
+                message: (pyRes.stdout || '').trim() || 'Letras actualizadas conservando tu maquetación.',
                 pdf: hasPdf
                     ? { exists: true, sizeMb: (pdfSt.size / (1024 * 1024)).toFixed(2), mtime: pdfSt.mtimeMs }
                     : { exists: false },
@@ -1058,7 +1325,7 @@ const server = http.createServer(async (req, res) => {
         }
 
         const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/'];
-        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html'];
+        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html'];
         if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);
             if (resolved.startsWith(ROOT_DIR + path.sep)) {

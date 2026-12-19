@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import re
+import unicodedata
 import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -91,8 +92,41 @@ def title_case_es(text):
     return ' '.join(out)
 
 
-def render_song_official(uid, display_num, title, author, song, demo):
+LAYOUT_OP_TEX = {
+    'blank': r'\par\vspace*{1.05em} % [sf:blank]',
+    'colbreak': r'\columnbreak % [sf:colbreak]',
+    'pagebreak': r'\end{multicols*}\clearpage\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont % [sf:pagebreak]',
+}
+
+
+def normalize_hint(text):
+    s = unicodedata.normalize('NFD', str(text or '').lower())
+    s = ''.join(ch for ch in s if unicodedata.category(ch) != 'Mn')
+    s = re.sub(r'[^a-z0-9]+', ' ', s).strip()
+    return s[-28:] if len(s) > 28 else s
+
+
+def emit_layout_ops(o, ops):
+    count = 0
+    for op in (ops or []):
+        tex_line = LAYOUT_OP_TEX.get(op)
+        if tex_line:
+            o.append(tex_line)
+            count += 1
+    return count
+
+
+def render_song_official(uid, display_num, title, author, song, demo, slug='', layout_entry=None, stats=None):
     o = []
+    le = layout_entry if isinstance(layout_entry, dict) else {}
+    applied = 0
+
+    if le.get('beforeSong'):
+        applied += emit_layout_ops(o, le['beforeSong'])
+
+    if slug:
+        o.append(f'% [sf:song:{slug}]')
+
     capo_str = '(Cejilla t.%d)' % song['capo'] if song['capo'] else ''
     o.append(r'\cancion{%d}{%s}{%s}{%s}{%s}' % (
         uid,
@@ -101,21 +135,78 @@ def render_song_official(uid, display_num, title, author, song, demo):
         esc(author),
         esc(capo_str),
     ))
+
+    if le.get('afterTitle'):
+        applied += emit_layout_ops(o, le['afterTitle'])
+
+    # Precalcular líneas renderizables y sus huellas (textHint) para anclar ediciones internas con precisión
+    rendered_items = []
+    estrofa_counter = 0
     for item in song['lines']:
         kind = item[0]
         if kind == 'blank':
-            o.append(r'\estrofa')
+            tex_ln = r'\estrofa'
+            hint = f'estrofa {estrofa_counter}'
+            e_idx = estrofa_counter
+            estrofa_counter += 1
         elif kind == 'comment':
-            o.append(r'\comentario{%s}' % esc(item[1]))
+            tex_ln = r'\comentario{%s}' % esc(item[1])
+            hint = normalize_hint(item[1])
+            e_idx = None
         elif kind == 'pair':
-            o.append(render_pair_official(item[1], item[2], item[3], item[4], demo))
+            tex_ln = render_pair_official(item[1], item[2], item[3], item[4], demo)
+            hint = normalize_hint(item[2])
+            e_idx = None
         elif kind == 'chords':
-            o.append(r'\soloacordes{%s}' % solo_chords_tex(item[1]))
+            tex_ln = r'\soloacordes{%s}' % solo_chords_tex(item[1])
+            hint = normalize_hint(item[1])
+            e_idx = None
         else:
             t = mask(item[1]) if demo else item[1]
-            t = esc(t.strip())
-            o.append(r'\lt{%s}' % wrap_style(t, item[2], item[3]))
+            tex_ln = r'\lt{%s}' % wrap_style(esc(t.strip()), item[2], item[3])
+            hint = normalize_hint(item[1])
+            e_idx = None
+        rendered_items.append((kind, tex_ln, hint, e_idx))
+
+    removed_estrofas = set(le.get('removedEstrofas') or [])
+
+    # Emparejar cada edición interna con el mejor índice de línea (por textHint exacto más cercano a afterIdx, o por afterIdx)
+    edits_by_idx = {}
+    for ed in (le.get('edits') or []):
+        ops = ed.get('ops') or []
+        if not ops:
+            continue
+        target_idx = None
+        want_hint = normalize_hint(ed.get('textHint', ''))
+        want_idx = ed.get('afterIdx')
+        if want_hint:
+            matches = [i for i, (_, _, h, _) in enumerate(rendered_items) if h == want_hint]
+            if matches:
+                if isinstance(want_idx, int):
+                    target_idx = min(matches, key=lambda i: abs(i - want_idx))
+                else:
+                    target_idx = matches[0]
+        if target_idx is None and isinstance(want_idx, int) and 0 <= want_idx < len(rendered_items):
+            target_idx = want_idx
+        if target_idx is not None:
+            edits_by_idx.setdefault(target_idx, []).extend(ops)
+
+    for idx, (kind, tex_ln, _, e_idx) in enumerate(rendered_items):
+        if kind == 'blank' and e_idx in removed_estrofas:
+            o.append('% [sf:del-estrofa]')
+            applied += 1
+        else:
+            o.append(tex_ln)
+        if idx in edits_by_idx:
+            applied += emit_layout_ops(o, edits_by_idx[idx])
+
     o.append(r'\fincancion')
+
+    if le.get('afterSong'):
+        applied += emit_layout_ops(o, le['afterSong'])
+
+    if stats is not None:
+        stats['applied'] += applied
     return '\n'.join(o)
 
 
@@ -372,11 +463,27 @@ def read_songs_from_dir(songs_dir, sec_id):
 
 def build_official(root, outfile, demo, titulo, edicion, fontdir,
                    presentacion='', incluir_comentarios=True,
-                   incluir_indice=True, color_acordes='C0392B'):
+                   incluir_indice=True, color_acordes='C0392B', layout_path=''):
     root = os.path.abspath(root)
     fontdir = os.path.abspath(fontdir)
     chord_hex = sanitize_hex_color(color_acordes, default='C0392B')
     songs_dir = os.path.join(root, 'data', 'songs')
+
+    # Cargar capa de maquetación (.layout.json) si existe
+    layout_songs = {}
+    resolved_layout = layout_path
+    if not resolved_layout:
+        cand = os.path.splitext(outfile)[0] + '.layout.json'
+        if os.path.isfile(cand):
+            resolved_layout = cand
+    if resolved_layout and os.path.isfile(resolved_layout):
+        try:
+            with open(resolved_layout, encoding='utf-8') as lf:
+                layout_songs = json.load(lf).get('songs', {})
+        except Exception as exc:
+            print(f'Aviso: no se pudo leer {resolved_layout}: {exc}')
+    layout_stats = {'applied': 0}
+    seen_slugs = set()
     if not os.path.isdir(songs_dir):
         sys.exit('No encuentro %s' % songs_dir)
 
@@ -673,7 +780,12 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
         if L != cur_L:
             cur_L = L
             o.append(r'\setthumb{%s}{%.2f}' % (esc(L), letter_y.get(L, top_y)))
-        o.append(render_song_official(u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
+        slug = os.path.splitext(os.path.basename(p))[0]
+        seen_slugs.add(slug)
+        o.append(render_song_official(
+            u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo,
+            slug=slug, layout_entry=layout_songs.get(slug), stats=layout_stats,
+        ))
     o.append(r'\end{multicols*}')
     o.append(r'\clearpage\thumbactivefalse')
 
@@ -692,16 +804,27 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
             o.append(r'\cabeceraseccion{%s}' % esc(alb_name))
         o.append(r'\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont')
         for u, n, _, t, a, p in alb_list:
-            o.append(render_song_official(u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
+            slug = os.path.splitext(os.path.basename(p))[0]
+            seen_slugs.add(slug)
+            o.append(render_song_official(
+                u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo,
+                slug=slug, layout_entry=layout_songs.get(slug), stats=layout_stats,
+            ))
         o.append(r'\end{multicols*}')
 
     o.append(r'\end{document}')
 
     with open(outfile, 'w', encoding='utf-8') as f:
         f.write('\n'.join(o))
+    extra = ''
+    if layout_stats['applied'] > 0:
+        extra = f' · {layout_stats["applied"]} ajustes de maquetación reaplicados'
+        orphans = [s for s in layout_songs.keys() if s not in seen_slugs]
+        if orphans:
+            extra += f' ({len(orphans)} canciones omitidas del layout)'
     print(
-        'Generado Cantoral Oficial %s con %d canciones (%d en bolsa alfabética + %d en %d discos, acordes #%s).'
-        % (outfile, len(all_entries), len(pool_entries), len(all_entries) - len(pool_entries), len(album_entries), chord_hex)
+        'Generado Cantoral Oficial %s con %d canciones (%d en bolsa alfabética + %d en %d discos, acordes #%s)%s.'
+        % (outfile, len(all_entries), len(pool_entries), len(all_entries) - len(pool_entries), len(album_entries), chord_hex, extra)
     )
 
 
@@ -716,6 +839,7 @@ if __name__ == '__main__':
     ap.add_argument('--color-acordes', default='C0392B', help='Color hex de los acordes (ej. C0392B)')
     ap.add_argument('--incluir-comentarios', action='store_true')
     ap.add_argument('--sin-indice', action='store_true')
+    ap.add_argument('--layout', default='', help='Ruta al archivo .layout.json con ajustes de maquetación')
     ap.add_argument('--fuentes', default=os.path.join(SCRIPT_DIR, 'fuentes'))
     a = ap.parse_args()
     build_official(
@@ -724,4 +848,5 @@ if __name__ == '__main__':
         incluir_comentarios=True,
         incluir_indice=not a.sin_indice,
         color_acordes=a.color_acordes,
+        layout_path=a.layout,
     )
