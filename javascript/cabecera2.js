@@ -1,10 +1,14 @@
-// Aplicar tema guardado (auto | light | dark) antes de pintar
+// Aplicar tema y color de acordes guardados antes de pintar
 (function applySavedTheme() {
     const saved = localStorage.getItem('theme') || 'auto';
     if (saved === 'dark' || saved === 'light') {
         document.documentElement.setAttribute('data-theme', saved);
     } else {
         document.documentElement.removeAttribute('data-theme');
+    }
+    const savedChordColor = localStorage.getItem('chordColor');
+    if (savedChordColor && /^#[0-9a-fA-F]{6}$/.test(savedChordColor)) {
+        document.documentElement.style.setProperty('--chord', savedChordColor);
     }
 })();
 

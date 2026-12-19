@@ -1,3 +1,20 @@
+import { spellNoteForKey, isMinorVariation, mod12 } from './tonalidades.mjs';
+import { renderChordSvg } from './chord_svg.mjs';
+
+let _chordsDbPromise = null;
+let _chordsDbCache = null;
+
+function loadChordsDb(basePath) {
+    if (_chordsDbCache) return Promise.resolve(_chordsDbCache);
+    if (!_chordsDbPromise) {
+        _chordsDbPromise = fetch(`${basePath}/data/chords.json`, { cache: 'no-cache' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => { _chordsDbCache = d; return d; })
+            .catch(() => null);
+    }
+    return _chordsDbPromise;
+}
+
 function Cancion(capo = 0, speed = 60, tone = 0) {
     
     let _tone = tone;
@@ -37,9 +54,14 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
 
     const _IMG_BASE = location.pathname.includes('/songs/') ? '..' : '.';
     const _INICIAL = JSON.stringify([_EUROPE, _STANDARD]);
+    let _chordVariants = {};
 
     localStorage.setItem('notation', localStorage.getItem('notation') || _INICIAL);
     let notation = JSON.parse(localStorage.getItem('notation')); // Cojo la notación de lo que tengo guardado
+
+    const setChordVariants = (variants) => {
+        _chordVariants = (variants && typeof variants === 'object') ? variants : {};
+    };
 
     const initialize = () => {
         Load();
@@ -47,6 +69,12 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         updateCapo();
         updateTone();
         updateSpeed();
+
+        if (!_chordsDbCache) {
+            loadChordsDb(_IMG_BASE).then((db) => {
+                if (db) Reload();
+            });
+        }
     }
 
     /**
@@ -215,30 +243,24 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     };
 
     /**
-     * Adjust a written note to the given variations (including notation)
-     * @param {*} note 
+     * Adjust a written note to the given variations using musical key-signature spelling.
      */
-    const Chord = (note) => {
-        let num = Grade(Index(note)+ +getTone() - +getCapo() + +_original_capo);
+    const Chord = (note, keyTonic = 0, keyIsMinor = false, forceSystem = null) => {
+        const idx = Index(note);
+        if (idx === undefined) return note;
+        const num = Grade(idx + +getTone() - +getCapo() + +_original_capo);
+        const sys = forceSystem || notation[0] || _EUROPE;
+        return spellNoteForKey(num, keyTonic, keyIsMinor, sys);
+    };
 
-        // console.log(`El índice es ${num}`);
-        if(notation[0]==_EUROPE) {
-            if(notation[1]==_SHARP){
-                return _NOTES_EUROPE_SHARP[num];
-            } else if (notation[1]==_FLAT){
-                return _NOTES_EUROPE_FLAT[num];
-            } else {
-                return _NOTES_EUROPE_STANDARD[num]
-            }
-        } else {
-            if(notation[1]==_SHARP){
-                return _NOTES_AMERICAN_SHARP[num];
-            } else if (notation[1]==_FLAT){
-                return _NOTES_AMERICAN_FLAT[num];
-            } else {
-                return _NOTES_AMERICAN_STANDARD[num];
-            }
-        }
+    const getBaseKey = () => {
+        const toneEl = document.getElementById('original-tone');
+        const raw = toneEl ? (toneEl.getAttribute('acorde') || toneEl.textContent || '').trim() : '';
+        if (!raw) return { tonic: 0, isMinor: false };
+        const parts = raw.split(/\s+/);
+        const idx = Index(parts[0]);
+        if (idx === undefined) return { tonic: 0, isMinor: false };
+        return { tonic: idx, isMinor: isMinorVariation(parts[1] || '') };
     };
 
 
@@ -266,105 +288,200 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     
     };
 
+    const buildPopoverContent = (chordKey, displayLabel) => {
+        const entry = _chordsDbCache && _chordsDbCache.chords ? _chordsDbCache.chords[chordKey] : null;
+        if (entry && Array.isArray(entry.diagrams) && entry.diagrams.length > 0) {
+            const preferredId = _chordVariants[chordKey];
+            const diag = (preferredId && entry.diagrams.find((d) => d.id === preferredId))
+                || entry.diagrams.find((d) => d.primary)
+                || entry.diagrams[0];
+            return renderChordSvg(diag, { title: displayLabel, ariaLabel: `Acorde de ${displayLabel}` });
+        }
+        return `<img src="${_IMG_BASE}/images/svg_chords/${chordKey}.svg" alt="Acorde de ${displayLabel}">`;
+    };
+
+    let _popoverEl = null;
+    let _popoverPinnedEl = null;
+    let _popoverBound = false;
+
+    const ensurePopover = () => {
+        if (!_popoverEl) {
+            _popoverEl = document.getElementById('chord-popover');
+            if (!_popoverEl) {
+                _popoverEl = document.createElement('div');
+                _popoverEl.id = 'chord-popover';
+                _popoverEl.className = 'hidden';
+                document.body.appendChild(_popoverEl);
+            }
+        }
+        return _popoverEl;
+    };
+
+    const hidePopover = () => {
+        _popoverPinnedEl = null;
+        if (!_popoverEl) return;
+        _popoverEl.classList.remove('visible');
+        _popoverEl.classList.add('hidden');
+    };
+
+    const showPopoverFor = (targetEl) => {
+        const key = targetEl.dataset.chordKey;
+        const label = targetEl.dataset.chordLabel;
+        if (!key) return;
+        const pop = ensurePopover();
+        pop.innerHTML = buildPopoverContent(key, label);
+        pop.classList.remove('hidden');
+
+        const rect = targetEl.getBoundingClientRect();
+        const popW = pop.offsetWidth || 172;
+        const popH = pop.offsetHeight || 205;
+        const margin = 10;
+        const gap = 8;
+
+        // Horizontal: centrado sobre el acorde, pero sin salirse nunca de la pantalla
+        const idealLeft = rect.left + rect.width / 2 - popW / 2;
+        const left = Math.max(margin, Math.min(window.innerWidth - popW - margin, idealLeft));
+
+        // Vertical: preferiblemente encima del acorde; si no cabe, debajo (y siempre dentro de la pantalla)
+        let top;
+        let originY;
+        if (rect.top - popH - gap >= margin) {
+            top = rect.top - popH - gap;
+            originY = 'bottom';
+        } else if (rect.bottom + gap + popH <= window.innerHeight - margin) {
+            top = rect.bottom + gap;
+            originY = 'top';
+        } else {
+            top = Math.max(margin, Math.min(window.innerHeight - popH - margin, rect.top - popH - gap));
+            originY = 'center';
+        }
+
+        const originX = Math.max(12, Math.min(popW - 12, (rect.left + rect.width / 2) - left));
+        pop.style.left = `${Math.round(left)}px`;
+        pop.style.top = `${Math.round(top)}px`;
+        pop.style.transformOrigin = `${Math.round(originX)}px ${originY}`;
+
+        requestAnimationFrame(() => pop.classList.add('visible'));
+    };
+
+    const bindChordPopover = () => {
+        if (_popoverBound) return;
+        _popoverBound = true;
+
+        const matchChord = (node) => node && node.closest
+            ? node.closest('#song-body b[data-chord-key], #original-tone[data-chord-key]')
+            : null;
+
+        document.addEventListener('mouseover', (ev) => {
+            if (_popoverPinnedEl) return;
+            const target = matchChord(ev.target);
+            if (target) showPopoverFor(target);
+        });
+
+        document.addEventListener('mouseout', (ev) => {
+            if (_popoverPinnedEl) return;
+            const target = matchChord(ev.target);
+            if (target && !target.contains(ev.relatedTarget)) hidePopover();
+        });
+
+        document.addEventListener('click', (ev) => {
+            const target = matchChord(ev.target);
+            if (target) {
+                ev.stopPropagation();
+                if (_popoverPinnedEl === target) {
+                    hidePopover();
+                } else {
+                    _popoverPinnedEl = target;
+                    showPopoverFor(target);
+                }
+                return;
+            }
+            if (_popoverPinnedEl) hidePopover();
+        });
+
+        window.addEventListener('scroll', hidePopover, { passive: true });
+        document.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Escape') hidePopover();
+        });
+    };
+
     const Reload = () => {
+        bindChordPopover();
+        const { tonic: baseTonic, isMinor: baseIsMinor } = getBaseKey();
+        const transposeShift = +getTone() - +getCapo() + +_original_capo;
 
-        let chords = document.querySelectorAll("#song-body b, #original-tone");
-        let tmp;
-        let w_note;
-        let variation;
-        let chord;
-    
-        // Ajustar los acordes del cuerpo
-        for(let i=0; i<chords.length; i++){
+        const formatChordEl = (el, nextEl, activeKeyTonic) => {
+            const rawAttr = el.getAttribute('acorde');
+            if (!rawAttr) return false;
+            const tmp = rawAttr.split(' ');
+            const w_note = tmp[0];
+            let variation = tmp.length > 1 ? tmp[1] : '';
 
-            if(chords[i].getAttribute("id")!="reserved"){
-                tmp = chords[i].getAttribute("acorde").split(" ");
-                w_note = tmp[0];            // Contiene la nota (palabra)
-    
-                if(tmp.length>1){               // Si la nota tiene variación
-                    variation = tmp[1];         // Contiene la variación (inmutable)
-                } else {
-                    variation = "";
+            let chord = Chord(w_note, activeKeyTonic, baseIsMinor);
+            if (isMinorVariation(variation) && notation[0] === _EUROPE) {
+                chord = chord.toLowerCase();
+            }
+
+            const american_chord = _NOTES_AMERICAN_FLAT[Grade(Index(w_note) + transposeShift)];
+
+            // Si es una nota del tipo nota(variación)/nota
+            if (variation.length > 0 && variation[variation.length - 1] === '/' && nextEl && nextEl.hasAttribute('acorde')) {
+                variation = variation.slice(0, -1);
+                const tmp2 = nextEl.getAttribute('acorde').split(' ');
+                const w_note2 = tmp2[0];
+                const variation2 = tmp2.length > 1 ? tmp2[1] : '';
+
+                let chord2 = Chord(w_note2, activeKeyTonic, baseIsMinor);
+                if (isMinorVariation(variation2) && notation[0] === _EUROPE) {
+                    chord2 = chord2.toLowerCase();
                 }
-                
-                chord = Chord(w_note);      // Contiene el acorde ya transformado
-    
-                // lo pongo en minúscula si es menor 
-                if(variation.length>0 && variation[0]=="m" && notation[0]==_EUROPE){
-                    if(!(variation.length>1 && variation[1]=="a")){
-                        chord = chord.toLowerCase();
-                    }
-                }
-    
-                // Lo pongo temporalmente en Americano para no tener que guardar todas las imágenes 4 veces
-                let save_notation = notation;
-                notation = [_AMERICAN, _FLAT];
-                let american_chord = Chord(w_note);
-    
-                // Devuelvo la notación
-                notation = save_notation;
-    
-                
-                // Si es una nota del tipo nota(variación)/nota
-                if(variation.length>0 && variation[variation.length-1]=='/') {
-    
-                    // Le quito el caracter '/' a la variación anterior
-                    variation=variation.slice(0,-1);
-    
-                    let j=i+1;
-                    tmp = chords[j].getAttribute("acorde").split(" ");
-                    w_note = tmp[0];            // Contiene la nota (palabra)
-    
-    
-                    let variation2;
-                    let chord2;
-    
-                    if(tmp.length>1){               // Si la nota tiene variación
-                        variation2 = tmp[1];         // Contiene la variación (inmutable)
-                    } else {
-                        variation2 = "";
-                    }
-                    
-                    chord2 = Chord(w_note);      // Contiene el acorde ya transformado
-    
-                    // lo pongo en minúscula si es menor 
-                    if(variation2.length>0 && variation2[0]=="m" && notation[0]==_EUROPE){
-                        if(!(variation2.length>1 && variation2[1]=="a")){
-                            chord2 = chord2.toLowerCase();
-                        }
-                    }
-    
-                    // Lo pongo temporalmente en Americano para no tener que guardar todas las imágenes 4 veces
-                    let save_notation = notation;
-                    notation = [_AMERICAN, _FLAT];
-                    let american_chord2 = Chord(w_note);
-                    
-                    // Devuelvo la notación
-                    notation = save_notation;
-    
-                    chords[i].innerHTML = `${chord}${variation}/${chord2}${variation2}<img src="${_IMG_BASE}/images/svg_chords/${american_chord}${variation}_${american_chord2}${variation2}.svg" alt="Acorde de ${chord}${variation}/${chord2}${variation2}" class="hover-image">`;
-                    chords[j].innerHTML = `<img src="${_IMG_BASE}/images/svg_chords/${american_chord}${variation}_${american_chord2}${variation2}.svg" alt="Acorde de ${chord}${variation}/${chord2}${variation2}" class="hover-image">`;
-    
-                    i++;
-    
-                } else {
-                    // Lo pongo temporalmente en Americano para no tener que guardar todas las imágenes 4 veces
-                    let save_notation = notation;
-                    notation = [_AMERICAN, _FLAT];
-                    let american_chord = Chord(w_note);
-    
-                    // chords[i].innerHTML = `<a title="${chord}${variation}">${chord}${variation}<\a>`
-                    chords[i].innerHTML = `${chord}${variation}<img src="${_IMG_BASE}/images/svg_chords/${american_chord}${variation}.svg" alt="Acorde de ${chord}${variation}" class="hover-image">`;
-                    
-                    // Devuelvo la notación
-                    notation = save_notation;
-                }
-            }  
-        }  
+
+                const american_chord2 = _NOTES_AMERICAN_FLAT[Grade(Index(w_note2) + transposeShift)];
+                const display = `${chord}${variation}/${chord2}${variation2}`;
+                const key = `${american_chord}${variation}_${american_chord2}${variation2}`;
+                el.textContent = display;
+                el.dataset.chordKey = key;
+                el.dataset.chordLabel = display;
+                nextEl.textContent = '';
+                delete nextEl.dataset.chordKey;
+                return true;
+            }
+
+            const display = `${chord}${variation}`;
+            const key = `${american_chord}${variation}`;
+            el.textContent = display;
+            el.dataset.chordKey = key;
+            el.dataset.chordLabel = display;
+            return false;
+        };
+
+        // 1. Tono original en la cabecera
+        const toneEl = document.getElementById('original-tone');
+        if (toneEl && toneEl.hasAttribute('acorde')) {
+            formatChordEl(toneEl, null, mod12(baseTonic + transposeShift));
+        }
+
+        // 2. Acordes del cuerpo siguiendo en orden las marcas [CambioTono{N}]
+        const nodes = Array.from(document.querySelectorAll('#song-body b, #song-body .cambio-tono'));
+        let activeKeyDelta = 0;
+
+        for (let i = 0; i < nodes.length; i++) {
+            const node = nodes[i];
+            if (node.classList.contains('cambio-tono')) {
+                activeKeyDelta += parseInt(node.dataset.delta || '0', 10) || 0;
+                continue;
+            }
+            if (node.getAttribute('id') === 'reserved') continue;
+
+            const activeKeyTonic = mod12(baseTonic + transposeShift + activeKeyDelta);
+            const nextNode = (i + 1 < nodes.length && nodes[i + 1].tagName === 'B') ? nodes[i + 1] : null;
+            const consumedNext = formatChordEl(node, nextNode, activeKeyTonic);
+            if (consumedNext) i++;
+        }
     };
 
 
-    return {    initialize, reset,
+    return {    initialize, reset, setChordVariants,
                 incTone, incCapo, incSpeed, 
                 getTone, getCapo, getSpeed, 
                 setTone, setCapo, setSpeed,};

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Acordes — SF_songs</title>
+    <link rel="icon" href="/images/logo_sf.png">
+    <link rel="stylesheet" href="/editor.css">
+    <style>
+        .chords-admin-layout {
+            display: grid;
+            grid-template-columns: 270px 1fr 340px;
+            gap: 14px;
+            padding: 14px;
+            height: calc(100vh - 64px);
+            box-sizing: border-box;
+        }
+        @media (max-width: 1100px) {
+            .chords-admin-layout {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+        }
+        .chords-admin-layout .panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .chords-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 14px;
+        }
+        .diag-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 10px 0 12px 0;
+        }
+        .diag-tab {
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .diag-tab.active {
+            background: var(--peach);
+            color: var(--peach-ink);
+            border-color: var(--peach);
+        }
+        .diag-tab .star {
+            color: #f59e0b;
+        }
+        .diag-tab.active .star {
+            color: #1b1b1b;
+        }
+        .six-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .six-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+        .six-cell small {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+        .six-cell input {
+            width: 100%;
+            text-align: center;
+            padding: 6px 4px;
+            font-weight: 700;
+            font-family: monospace;
+        }
+        .barre-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .barre-row input {
+            width: 100%;
+            padding: 6px 8px;
+            text-align: center;
+        }
+        .chord-preview-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+        .chord-preview-card .chord-svg {
+            width: 210px;
+            max-width: 100%;
+            height: auto;
+        }
+        .chord-thumbs-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .chord-thumb {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 8px 6px 6px 6px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .chord-thumb.active {
+            border-color: var(--peach);
+        }
+        .chord-thumb .chord-svg {
+            width: 96px;
+            max-width: 100%;
+            height: auto;
+            margin: 0 auto;
+            display: block;
+        }
+        .chord-thumb-lbl {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #1e2d3d;
+            margin-top: 4px;
+        }
+        .validation-box {
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 0.78rem;
+            margin-top: 10px;
+            line-height: 1.45;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">
+            <a href="/" class="btn btn-ghost btn-sm topbar-back" title="Volver al Panel de Administración">← Admin</a>
+            <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
+            <div>
+                <h1>Gestor de Acordes</h1>
+                <span class="brand-subtitle">Diagramas SVG nativos · data/chords.json</span>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <a href="/acordes.html" target="_blank" class="btn btn-ghost btn-sm">Ver en web ↗</a>
+        </div>
+    </header>
+
+    <main class="chords-admin-layout">
+        <!-- COLUMNA 1: BIBLIOTECA DE ACORDES -->
+        <aside class="panel">
+            <div class="panel-header">
+                <h2>Acordes</h2>
+                <button type="button" id="btn-new-chord" class="btn btn-primary btn-sm">+ Nuevo</button>
+            </div>
+            <div class="sidebar-filters">
+                <input type="search" id="chord-search" placeholder="Buscar acorde (Fa, Am7, Sol/Si)..." autocomplete="off">
+                <select id="chord-root-filter">
+                    <option value="">Todas las notas</option>
+                    <option value="C">Do (C)</option>
+                    <option value="Db">Do# / Reb (Db)</option>
+                    <option value="D">Re (D)</option>
+                    <option value="Eb">Re# / Mib (Eb)</option>
+                    <option value="E">Mi (E)</option>
+                    <option value="F">Fa (F)</option>
+                    <option value="Gb">Fa# / Solb (Gb)</option>
+                    <option value="G">Sol (G)</option>
+                    <option value="Ab">Sol# / Lab (Ab)</option>
+                    <option value="A">La (A)</option>
+                    <option value="Bb">La# / Sib (Bb)</option>
+                    <option value="B">Si (B)</option>
+                </select>
+                <div class="song-count" id="chords-count">Cargando...</div>
+            </div>
+            <ul class="song-list" id="chords-list"></ul>
+        </aside>
+
+        <!-- COLUMNA 2: EDITOR DEL ACORDE Y SUS VARIANTES -->
+        <section class="panel">
+            <div class="panel-header">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span id="chord-mode-pill" class="pill pill-new">Nuevo acorde</span>
+                    <span id="chord-key-label" style="font-size:0.82rem; color:var(--text-muted); font-family:monospace;"></span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <button type="button" id="btn-delete-chord" class="btn btn-danger btn-sm hidden">Eliminar</button>
+                    <button type="button" id="btn-save-chord" class="btn btn-success btn-sm">Guardar acorde</button>
+                </div>
+            </div>
+
+            <div class="chords-scroll">
+                <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                    <div class="field">
+                        <label for="in-base">Base (Nota) *</label>
+                        <select id="in-base">
+                            <option value="C">Do (C)</option>
+                            <option value="Db">Reb / Do# (Db)</option>
+                            <option value="D">Re (D)</option>
+                            <option value="Eb">Mib / Re# (Eb)</option>
+                            <option value="E">Mi (E)</option>
+                            <option value="F" selected>Fa (F)</option>
+                            <option value="Gb">Solb / Fa# (Gb)</option>
+                            <option value="G">Sol (G)</option>
+                            <option value="Ab">Lab / Sol# (Ab)</option>
+                            <option value="A">La (A)</option>
+                            <option value="Bb">Sib / La# (Bb)</option>
+                            <option value="B">Si (B)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="in-variation">Variación (M = mayor)</label>
+                        <input type="text" id="in-variation" placeholder="M, m, 7, m7, maj7, sus4..." value="M">
+                    </div>
+                    <div class="field">
+                        <label for="in-bass">Bajo opcional (/)</label>
+                        <select id="in-bass">
+                            <option value="">Sin bajo</option>
+                            <option value="C">Do (C)</option>
+                            <option value="Db">Reb / Do# (Db)</option>
+                            <option value="D">Re (D)</option>
+                            <option value="Eb">Mib / Re# (Eb)</option>
+                            <option value="E">Mi (E)</option>
+                            <option value="F">Fa (F)</option>
+                            <option value="Gb">Solb / Fa# (Gb)</option>
+                            <option value="G">Sol (G)</option>
+                            <option value="Ab">Lab / Sol# (Ab)</option>
+                            <option value="A">La (A)</option>
+                            <option value="Bb">Sib / La# (Bb)</option>
+                            <option value="B">Si (B)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                    <strong style="font-size:0.9rem;">Posiciones / Diagramas</strong>
+                    <button type="button" id="btn-add-diag" class="btn-tool">+ Añadir posición</button>
+                </div>
+
+                <div id="diag-tabs" class="diag-tabs"></div>
+
+                <div id="diag-editor-box">
+                    <div style="display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:end; margin-bottom:12px;">
+                        <div class="field" style="margin:0;">
+                            <label for="in-diag-label">Etiqueta de esta posición</label>
+                            <input type="text" id="in-diag-label" placeholder="Ej. Abierto, Cejilla traste 1...">
+                        </div>
+                        <button type="button" id="btn-set-primary" class="btn-tool" title="Usar esta posición por defecto en las canciones">★ Principal</button>
+                        <button type="button" id="btn-del-diag" class="btn-tool btn-tool-danger" title="Eliminar esta posición">Eliminar</button>
+                    </div>
+
+                    <div class="field">
+                        <label>Notes (cuerda 6 grave → cuerda 1 aguda · <code>X</code> o <code>0..24</code>)</label>
+                        <div class="six-grid" id="notes-grid"></div>
+                    </div>
+
+                    <div class="field" style="margin-top:12px;">
+                        <label>Fingers (dedo por cuerda · <code>X</code> o <code>1..5</code>)</label>
+                        <div class="six-grid" id="fingers-grid"></div>
+                    </div>
+
+                    <div class="field" style="margin-top:14px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                            <label style="margin:0;">Cejillas <code>{traste, cuerda inicial, cuerda final}</code></label>
+                            <button type="button" id="btn-add-barre" class="btn-tool">+ Añadir cejilla</button>
+                        </div>
+                        <div id="barres-list"></div>
+                    </div>
+
+                    <div id="diag-validation" class="validation-box hidden"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA 3: VISTA PREVIA SVG EN VIVO -->
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Vista previa SVG</h2>
+                <span id="preview-chord-name" class="pill pill-edit">—</span>
+            </div>
+            <div class="chords-scroll">
+                <div class="chord-preview-card" id="preview-svg-box"></div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:8px; font-weight:600;">Todas las posiciones de este acorde:</div>
+                <div id="preview-thumbs" class="chord-thumbs-grid"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast-container" class="toast-container"></div>
+    <script type="module" src="/acordes-admin.js"></script>
+</body>
+</html>

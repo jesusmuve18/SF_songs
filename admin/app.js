@@ -8,6 +8,12 @@ const state = {
     selectedTags: new Set(),
     songs: [],
     editing: null, // { section, filename, base } or null for new song
+    activeVersion: 'full', // 'full' | 'reduced'
+    fullContent: '',
+    reducedContent: '',
+    chordsDb: {},          // key -> { base, variation, bass?, diagrams: [...] }
+    chordVariants: {},     // key -> diagramId
+    savedSnapshot: '',     // snapshot JSON del último estado guardado/cargado
     lastActionSummary: '',
     previewTimer: null,
     limitToastTimer: null,
@@ -33,6 +39,13 @@ const el = {
     inputCustomTag: document.getElementById('input-custom-tag'),
     btnAddTag: document.getElementById('btn-add-tag'),
     inputContent: document.getElementById('input-content'),
+    btnVerFull: document.getElementById('btn-ver-full'),
+    btnVerReduced: document.getElementById('btn-ver-reduced'),
+    reducedBadge: document.getElementById('reduced-badge'),
+    btnCopyToReduced: document.getElementById('btn-copy-to-reduced'),
+    btnClearReduced: document.getElementById('btn-clear-reduced'),
+    chordVariantsSection: document.getElementById('chord-variants-section'),
+    chordVariantsList: document.getElementById('chord-variants-list'),
     lineNumbers: document.getElementById('line-numbers'),
     lineCounter: document.getElementById('line-counter'),
     limitWarning: document.getElementById('limit-warning'),
@@ -88,6 +101,12 @@ const LINE_DIRECTIVES = new Set(['Acordes', 'NoAcordes']);
 const CLOSE_TO_OPEN = Object.fromEntries(Object.entries(BLOCK_TAGS).map(([k, v]) => [v.close, k]));
 
 function parseMarkupTagLine(line) {
+    if (/^\s*\[CambioTono\{[+-]?\d+\}\]\s*$/.test(line)) {
+        return { kind: 'toneChange', name: 'CambioTono' };
+    }
+    if (/^\s*\[CambioTono(?:\{[^}]*\})?\]\s*$/.test(line)) {
+        return { kind: 'invalid', name: 'CambioTono', message: 'formato inválido en [CambioTono{N}] (usa semitonos enteros, ej. [CambioTono{+2}]).' };
+    }
     const m = line.match(/^\s*\[([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_-]+)\]\s*$/);
     if (!m) return null;
     const name = m[1];
@@ -105,6 +124,11 @@ function validateMarkupClient(text) {
         const tag = parseMarkupTagLine(line);
         if (!tag) return;
         const ln = i + 1;
+        if (tag.kind === 'invalid') {
+            errors.push(`L${ln}: ${tag.message}`);
+            return;
+        }
+        if (tag.kind === 'toneChange') return;
         if (tag.kind === 'open') {
             if (stack.length > 0) {
                 const parent = stack[stack.length - 1];
@@ -325,6 +349,53 @@ document.querySelectorAll('.btn-line-tag').forEach((btn) => {
     });
 });
 
+const btnCambioTono = document.getElementById('btn-cambio-tono');
+if (btnCambioTono) {
+    btnCambioTono.addEventListener('click', () => {
+        const raw = prompt('¿Cuántos semitonos cambia el tono a partir de esta línea? (ej. +2, +1, -2):', '+2');
+        if (raw === null) return;
+        const trimmed = raw.trim();
+        if (!/^[+-]?\d+$/.test(trimmed)) {
+            showToast('Introduce un número entero de semitonos (ej. +2 o -1).', 'warn');
+            return;
+        }
+        insertLineDirective(`CambioTono{${trimmed}}`);
+    });
+}
+
+// --- ATAJOS DE TECLADO DEL EDITOR ---
+document.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const key = e.key.toLowerCase();
+
+    // Ctrl+S: Guardar y actualizar BD
+    if (key === 's' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        if (!el.btnSave.disabled) el.btnSave.click();
+        return;
+    }
+
+    // Atajos de marcas sobre el editor de letra
+    const inOtherInput = document.activeElement
+        && document.activeElement !== el.inputContent
+        && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+    if (inOtherInput) return;
+
+    if (key === 'b' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        wrapSelectionWithBlock('Estribillo', 'FinEstribillo');
+    } else if (key === 'i' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        wrapSelectionWithBlock('Puente', 'FinPuente');
+    } else if (key === 'p' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        wrapSelectionWithBlock('Fijo', 'FinFijo');
+    } else if (e.shiftKey && !e.altKey && (e.code === 'Digit7' || e.key === '7' || e.key === '/')) {
+        e.preventDefault();
+        wrapSelectionWithBlock('Comentario', 'FinComentario');
+    }
+});
+
 // --- TRANSPOSICIÓN DEFINITIVA DE ACORDES ---
 
 const NOTES_EU_STD = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'Sib', 'Si'];
@@ -505,7 +576,13 @@ function setModeNew() {
     el.inputOrder.value = '';
     state.selectedTags.clear();
     renderTagChips();
+    state.fullContent = '';
+    state.reducedContent = '';
+    state.chordVariants = {};
+    state.activeVersion = 'full';
     el.inputContent.value = '';
+    syncVersionUI();
+    renderChordVariantsSelector();
     if (state.sections.length > 0 && !el.inputSection.value) {
         el.inputSection.value = state.sections[0].id;
     }
@@ -513,10 +590,15 @@ function setModeNew() {
     renderSongList();
     updateEditorMetrics();
     updatePreview();
+    markClean();
     el.inputTitle.focus();
 }
 
 async function loadSongForEdit(section, filename) {
+    if (state.editing && state.editing.section === section && state.editing.filename === filename) {
+        return;
+    }
+    if (!confirmDiscardIfDirty()) return;
     try {
         const song = await api(`/api/song?section=${encodeURIComponent(section)}&filename=${encodeURIComponent(filename)}`);
         state.editing = { section: song.section, filename: song.filename, base: song.base };
@@ -538,11 +620,18 @@ async function loadSongForEdit(section, filename) {
         el.inputOrder.value = song.order || '';
         state.selectedTags = new Set(song.tags || []);
         renderTagChips();
-        el.inputContent.value = song.content;
+        state.fullContent = song.content || '';
+        state.reducedContent = song.reducedContent || '';
+        state.chordVariants = (song.chordVariants && typeof song.chordVariants === 'object') ? { ...song.chordVariants } : {};
+        state.activeVersion = 'full';
+        el.inputContent.value = state.fullContent;
+        syncVersionUI();
+        renderChordVariantsSelector();
 
         renderSongList();
         updateEditorMetrics();
         updatePreview();
+        markClean();
     } catch (err) {
         showToast(err.message, 'error');
     }
@@ -586,17 +675,226 @@ function renderSongList() {
 
 el.songSearch.addEventListener('input', renderSongList);
 el.sectionFilter.addEventListener('change', renderSongList);
-el.btnNewSong.addEventListener('click', setModeNew);
-el.btnClear.addEventListener('click', () => {
-    if (el.inputContent.value.trim() && !confirm('¿Seguro que quieres vaciar todos los campos?')) {
-        return;
-    }
+el.btnNewSong.addEventListener('click', () => {
+    if (!confirmDiscardIfDirty()) return;
     setModeNew();
 });
+el.btnClear.addEventListener('click', () => {
+    if (!confirmDiscardIfDirty()) return;
+    setModeNew();
+});
+
+// --- DETECCIÓN DE CAMBIOS SIN GUARDAR ---
+function getFormSnapshot() {
+    syncActiveContentToState();
+    const sortedVariants = Object.keys(state.chordVariants || {})
+        .sort()
+        .reduce((acc, k) => { acc[k] = state.chordVariants[k]; return acc; }, {});
+    return JSON.stringify({
+        title: el.inputTitle.value,
+        author: el.inputAuthor.value,
+        tone: el.inputTone.value,
+        section: el.inputSection.value,
+        capo: el.inputCapo.value,
+        baseTranspose: el.inputBaseTranspose.value,
+        order: el.inputOrder.value,
+        tags: Array.from(state.selectedTags).sort(),
+        fullContent: state.fullContent,
+        reducedContent: state.reducedContent,
+        chordVariants: sortedVariants,
+    });
+}
+
+function markClean() {
+    state.savedSnapshot = getFormSnapshot();
+}
+
+function hasUnsavedChanges() {
+    if (!state.savedSnapshot) return false;
+    return getFormSnapshot() !== state.savedSnapshot;
+}
+
+function confirmDiscardIfDirty() {
+    if (!hasUnsavedChanges()) return true;
+    return confirm('Tienes cambios sin guardar en esta canción. ¿Seguro que quieres salir sin guardar?');
+}
+
+window.addEventListener('beforeunload', (e) => {
+    if (!hasUnsavedChanges()) return;
+    e.preventDefault();
+    e.returnValue = '';
+});
+
+// --- VERSIONES COMPLETA / REDUCIDA ---
+function syncActiveContentToState() {
+    if (state.activeVersion === 'reduced') {
+        state.reducedContent = el.inputContent.value;
+    } else {
+        state.fullContent = el.inputContent.value;
+    }
+}
+
+function syncVersionUI() {
+    const isReduced = state.activeVersion === 'reduced';
+    const hasReduced = Boolean((isReduced ? el.inputContent.value : state.reducedContent).trim());
+    if (el.btnVerFull) el.btnVerFull.classList.toggle('active', !isReduced);
+    if (el.btnVerReduced) el.btnVerReduced.classList.toggle('active', isReduced);
+    if (el.reducedBadge) el.reducedBadge.classList.toggle('hidden', !hasReduced);
+    if (el.btnCopyToReduced) el.btnCopyToReduced.classList.toggle('hidden', !isReduced);
+    if (el.btnClearReduced) el.btnClearReduced.classList.toggle('hidden', !(isReduced && hasReduced));
+}
+
+function switchLyricsVersion(target) {
+    if (target === state.activeVersion) return;
+    syncActiveContentToState();
+    state.activeVersion = target === 'reduced' ? 'reduced' : 'full';
+    el.inputContent.value = state.activeVersion === 'reduced' ? state.reducedContent : state.fullContent;
+    syncVersionUI();
+    updateEditorMetrics();
+    updatePreview();
+}
+
+if (el.btnVerFull) el.btnVerFull.addEventListener('click', () => switchLyricsVersion('full'));
+if (el.btnVerReduced) el.btnVerReduced.addEventListener('click', () => switchLyricsVersion('reduced'));
+if (el.btnCopyToReduced) {
+    el.btnCopyToReduced.addEventListener('click', () => {
+        if (state.activeVersion !== 'reduced') return;
+        if (el.inputContent.value.trim() && !confirm('¿Sobrescribir la versión reducida actual con la letra completa?')) return;
+        el.inputContent.value = state.fullContent;
+        state.reducedContent = state.fullContent;
+        syncVersionUI();
+        updateEditorMetrics();
+        updatePreview();
+    });
+}
+if (el.btnClearReduced) {
+    el.btnClearReduced.addEventListener('click', () => {
+        if (state.activeVersion !== 'reduced') return;
+        el.inputContent.value = '';
+        state.reducedContent = '';
+        syncVersionUI();
+        updateEditorMetrics();
+        updatePreview();
+    });
+}
+el.inputContent.addEventListener('input', () => {
+    syncActiveContentToState();
+    syncVersionUI();
+    renderChordVariantsSelector();
+});
+
+const CHORD_FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const CHORD_NOTE_TO_PC = {
+    do: 0, 'do#': 1, reb: 1, re: 2, 're#': 3, mib: 3, mi: 4, fa: 5, 'fa#': 6,
+    solb: 6, sol: 7, 'sol#': 8, lab: 8, la: 9, 'la#': 10, sib: 10, si: 11,
+    c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6,
+    gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11,
+};
+const CHORD_TOKEN_RE = /^([dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(#|b)?((?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+\-])*)?$/;
+
+function extractCanonicalChordKeys(text, baseTranspose = 0) {
+    const found = new Set();
+    const shift = Number(baseTranspose) || 0;
+    const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    for (const line of lines) {
+        if (!isChordLineText(line)) continue;
+        for (const rawTok of line.trim().split(/\s+/)) {
+            const tok = rawTok.replace(/^[(\[]+|[)\],]+$/g, '');
+            if (!tok) continue;
+            if (tok.includes('/')) {
+                const [p1, p2] = tok.split('/');
+                const m1 = p1.match(CHORD_TOKEN_RE);
+                const m2 = p2 && p2.match(CHORD_TOKEN_RE);
+                if (m1 && m2) {
+                    const pc1 = CHORD_NOTE_TO_PC[(m1[1] + (m1[2] || '')).toLowerCase()];
+                    const pc2 = CHORD_NOTE_TO_PC[(m2[1] + (m2[2] || '')).toLowerCase()];
+                    if (pc1 !== undefined && pc2 !== undefined) {
+                        const r1 = CHORD_FLAT_NAMES[(pc1 + shift + 120) % 12];
+                        const r2 = CHORD_FLAT_NAMES[(pc2 + shift + 120) % 12];
+                        const v1 = (m1[3] || '') === 'M' ? '' : (m1[3] || '');
+                        found.add(`${r1}${v1}_${r2}`);
+                    }
+                }
+            } else {
+                const m = tok.match(CHORD_TOKEN_RE);
+                if (m) {
+                    const pc = CHORD_NOTE_TO_PC[(m[1] + (m[2] || '')).toLowerCase()];
+                    if (pc !== undefined) {
+                        const r = CHORD_FLAT_NAMES[(pc + shift + 120) % 12];
+                        const v = (m[3] || '') === 'M' ? '' : (m[3] || '');
+                        found.add(`${r}${v}`);
+                    }
+                }
+            }
+        }
+    }
+    return Array.from(found);
+}
+
+function renderChordVariantsSelector() {
+    if (!el.chordVariantsSection || !el.chordVariantsList) return;
+    const baseTranspose = Number(el.inputBaseTranspose.value) || 0;
+    const keys = extractCanonicalChordKeys(state.fullContent + '\n' + state.reducedContent, baseTranspose);
+    const multiKeys = keys.filter((k) => {
+        const entry = state.chordsDb[k];
+        return entry && Array.isArray(entry.diagrams) && entry.diagrams.length > 1;
+    });
+
+    if (multiKeys.length === 0) {
+        el.chordVariantsSection.classList.add('hidden');
+        el.chordVariantsList.innerHTML = '';
+        return;
+    }
+
+    el.chordVariantsSection.classList.remove('hidden');
+    el.chordVariantsList.innerHTML = '';
+    for (const k of multiKeys) {
+        const entry = state.chordsDb[k];
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;';
+        const lbl = document.createElement('span');
+        lbl.style.cssText = 'font-size:0.8rem; font-weight:700; min-width:52px;';
+        const v = entry.variation === 'M' ? '' : (entry.variation || '');
+        lbl.textContent = `${entry.base || k}${v}${entry.bass ? '/' + entry.bass : ''}`;
+
+        const sel = document.createElement('select');
+        sel.style.cssText = 'flex:1; padding:4px 6px; font-size:0.78rem;';
+        const prim = entry.diagrams.find((d) => d.primary) || entry.diagrams[0];
+        const optDef = document.createElement('option');
+        optDef.value = '';
+        optDef.textContent = `Por defecto (${prim.label || 'Principal'})`;
+        sel.appendChild(optDef);
+
+        for (const d of entry.diagrams) {
+            const opt = document.createElement('option');
+            opt.value = d.id;
+            opt.textContent = `${d.label || d.id}${d.primary ? ' ★' : ''}`;
+            sel.appendChild(opt);
+        }
+        sel.value = state.chordVariants[k] || '';
+        sel.addEventListener('change', () => {
+            if (sel.value) state.chordVariants[k] = sel.value;
+            else delete state.chordVariants[k];
+        });
+
+        row.appendChild(lbl);
+        row.appendChild(sel);
+        el.chordVariantsList.appendChild(row);
+    }
+}
+
+async function loadChordsDbForEditor() {
+    try {
+        const data = await api('/api/chords');
+        state.chordsDb = data.chords || {};
+        renderChordVariantsSelector();
+    } catch { /* silencioso */ }
+}
 
 // --- SAVE, DELETE, REGENERATE ---
 
 el.btnSave.addEventListener('click', async () => {
+    syncActiveContentToState();
     const title = el.inputTitle.value.trim();
     const author = el.inputAuthor.value.trim();
     const tone = el.inputTone.value.trim();
@@ -605,7 +903,8 @@ el.btnSave.addEventListener('click', async () => {
     const baseTranspose = Number(el.inputBaseTranspose.value) || 0;
     const order = el.inputOrder.value.trim();
     const tags = Array.from(state.selectedTags);
-    const content = el.inputContent.value;
+    const content = state.fullContent;
+    const reducedContent = state.reducedContent.trim() ? state.reducedContent : null;
 
     if (!title) {
         showToast('Escribe un título para la canción.', 'warn');
@@ -613,7 +912,8 @@ el.btnSave.addEventListener('click', async () => {
         return;
     }
     if (!content.trim()) {
-        showToast('La letra de la canción está vacía.', 'warn');
+        showToast('La letra completa de la canción está vacía.', 'warn');
+        switchLyricsVersion('full');
         el.inputContent.focus();
         return;
     }
@@ -635,6 +935,8 @@ el.btnSave.addEventListener('click', async () => {
                 order,
                 tags,
                 content,
+                reducedContent,
+                chordVariants: state.chordVariants,
                 originalSection: state.editing ? state.editing.section : null,
                 originalFilename: state.editing ? state.editing.filename : null,
             }),
@@ -656,7 +958,8 @@ el.btnSave.addEventListener('click', async () => {
         }
 
         showToast(res.message, 'success');
-        await Promise.all([loadSongs(), refreshGitBadge()]);
+        markClean();
+        await Promise.all([loadSongs(), loadChordsDbForEditor(), refreshGitBadge()]);
         updatePreview();
     } catch (err) {
         showToast(err.message, 'error', 5000);
@@ -681,7 +984,7 @@ el.btnDelete.addEventListener('click', async () => {
         });
         state.lastActionSummary = `Eliminar canción: ${deletedTitle}`;
         showToast(res.message, 'success');
-        await Promise.all([loadSongs(), refreshGitBadge()]);
+        await Promise.all([loadSongs(), loadChordsDbForEditor(), refreshGitBadge()]);
         setModeNew();
     } catch (err) {
         showToast(err.message, 'error', 5000);
@@ -942,9 +1245,10 @@ async function init() {
     initResizableLayout();
     try {
         await loadSections();
-        await Promise.all([loadSongs(), refreshGitBadge()]);
+        await Promise.all([loadSongs(), loadChordsDbForEditor(), refreshGitBadge()]);
         updateEditorMetrics();
         updatePreview();
+        markClean();
     } catch (err) {
         showToast(`Error al iniciar el panel: ${err.message}`, 'error', 6000);
     }

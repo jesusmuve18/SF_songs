@@ -224,15 +224,50 @@
 }
 
 .acorde-modal-img-wrap {
-    background: #ffffff;
+    background: var(--bg);
+    border: 1px solid var(--border);
     border-radius: 12px;
     padding: 10px;
     display: inline-block;
+    width: 220px;
+    max-width: 100%;
 }
 
-.acorde-modal img {
+.acorde-modal img,
+.acorde-modal .chord-svg {
     width: 100%;
-    max-width: 220px;
+    max-width: 200px;
     height: auto;
     display: block;
+    margin: 0 auto;
+}
+
+.acorde-svg-wrap {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 6px 4px 4px 4px;
+    width: 100%;
+}
+
+.acorde-svg-wrap .chord-svg {
+    width: 100%;
+    max-width: 118px;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}
+
+.acorde-var-badge {
+    margin-top: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--peach-outline-text);
+}
+
+.acorde-modal-variants {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 12px;
 }

@@ -1,0 +1,44 @@
+Mejoras futuras:
+- Añadir comandos al editor:
+	- Ctrl+S - Guardar y actualizar BD
+	- Ctrl+B - Estribillo
+	- Ctrl+P - Fijar
+	- Ctrl+I - Puente
+	- Ctrl+Shift+7 - Comentario
+- Versiones reducidas de las letras (para reducir el cantoral en la media de lo posible) con selector en la pantalla de la canción
+- Poner en negrita los acordes en la pantalla de la canción
+- Mejorar diseño de la página de configuración y unificarlo
+	- Quitar "notación" (más adelante diré cómo se seleccionará la notación)
+	- Permitir cambiar el color de display de los acordes
+- Añadir marca [CambioTono{}] donde en {} se le especificará cuántos tonos se cambia (no se cierra)
+	- Esto no modifica realmente el tono de la canción sino que indica que hay un cambio de tono
+	- Esto se usará para elegir la notación (ya que la idea de estandar, sostenidos y bemoles no es correcta musicalmente hablando)
+	- Por ello habrá una biblioteca de tonalidades (es decir, si en determinado tono una nota se escribe como bemol o como sostenido. Esto dependerá también de si la canción está en un tono mayor o menor. Puedes leer más documentación de esto en internet)
+- Software de renderizado de acordes 
+	- Pasar a una versión que genere directamente SVG sin pasar por latex
+	- En principio será una función a la que le pasen 2 cadenas de longitud 6:
+		- Notes: Los elementos podrán ser 'X' o un número del 0 al 24
+		- Fingers: Los elementos serán 'X' o un número del 1 al 5
+	- Se le podrán pasar adicionalmente ciertos parámetros como:
+		- Cejilla: Será una n-upla que indicará: {traste, cuerda inicial, cuerda final}. Tendrá que coincidir con notas que se hayan pulsado y con el mismo dedo. Podrá haber más de una
+	- Por ejemplo el acorde de Fa sería:
+		- Base: Fa (es un acorde de Fa)
+		- Variation: M (mayor)
+		- Notes:   {1 3 3 2 1 1}
+		- Fingers: {1 3 4 2 1 1}
+		- Cejilla: {1 1 6} (hay una cejilla en el traste 1 que va desde la cuerda 1 hasta la cuerda 6)
+	- Necesito además poder tener distintos diagramas para el mismo acorde (hay veces que se toca ligeramente distinto y sigue siendo la misma nota). Por defecto en las canciones cuando se pulse un acorde se verá el principal pero se podrán añadir variaciones que se podrán seleccionar en el panel de edición de la canción.
+	- Añadir un panel en el menú de administrador para poder ver, editar y añadir acordes, similar al panel de canción.
+	- Cambiar el nombre de la carpeta desde la que accedo a este menú (ya no es solo un editor)
+
+Tareas pendientes:
+- Añadir salmos (enseñar antes a Pablo)
+- Añadir versiones reducidas
+
+
+Cuestiones con el grupo de música:
+- Enseñar formato y recibir feedback sobre:
+	- Colores
+	- Tamaño de Letra
+	- Formato
+	- Organización de secciones

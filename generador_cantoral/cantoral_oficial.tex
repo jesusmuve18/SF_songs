@@ -68,23 +68,22 @@
 \newcommand{\songtitlefont}{\fontseries{eb}\selectfont\fontsize{10.2}{12}\selectfont\color{navy}}
 \newcommand{\songnumfont}{\fontseries{eb}\selectfont\fontsize{10.2}{12}\selectfont\color{navy}}
 \newcommand{\cancion}[5]{%
-  \par\needspace{7\baselineskip}\vspace{1.55em}%
+  \par\penalty-100\vspace{1.55em}%
   \phantomsection\label{c#1}%
   \pdfbookmark[2]{#2. #3}{bm#1}%
   \settowidth{\songnumw}{\songnumfont #2.\hspace{1.2mm}}%
-  {\noindent\hangindent=\songnumw\hangafter=1{\songnumfont #2.\hspace{1.2mm}}{\songtitlefont #3}\par}%
-  \if\relax\detokenize{#4#5}\relax
-    \vspace{0.58em}%
-  \else
-    \nointerlineskip\vspace{1.8pt}%
-    {\noindent\hspace*{\songnumw}%
-      \parbox[t]{\dimexpr\linewidth-\songnumw\relax}{%
-        \footnotesize%
-        \if\relax\detokenize{#4}\relax\else{\color{gris}\textit{#4}}\fi
-        \if\relax\detokenize{#5}\relax\else\hfill\mbox{\normalfont\footnotesize\color{ink}#5}\fi
-      }\par}%
-    \vspace{0.58em}%
-  \fi}
+  \vbox{%
+    {\noindent\hangindent=\songnumw\hangafter=1{\songnumfont #2.\hspace{1.2mm}}{\songtitlefont #3}\par}%
+    \if\relax\detokenize{#4#5}\relax\else
+      \nointerlineskip\vspace{1.8pt}%
+      {\noindent\hspace*{\songnumw}%
+        \parbox[t]{\dimexpr\linewidth-\songnumw\relax}{%
+          \footnotesize%
+          \if\relax\detokenize{#4}\relax\else{\color{gris}\textit{#4}}\fi
+          \if\relax\detokenize{#5}\relax\else\hfill\mbox{\normalfont\footnotesize\color{ink}#5}\fi
+        }\par}%
+    \fi}%
+  \nobreak\vskip 0.58em\nobreak}
 \newcommand{\fincancion}{\par\vspace{0.75em}}
 
 % ---------- secciones (Índice y Discos)
@@ -475,7 +474,7 @@
 \entrada{115}{115}{En los pobres yo te ví}
 \entrada{116}{116}{En mi debilidad}
 \entrada{117}{117}{En nuestra oscuridad (dans nos obscurités)}
-\entrada{451}{D.1}{En Ti brillamos, Señor}
+\entrada{459}{D.9}{En Ti brillamos, Señor}
 \entrada{118}{118}{En Ti confío (notre âme)}
 \entrada{119}{119}{En Ti creer}
 \entrada{120}{120}{En Ti, Señor reposa (mon âme se repose)}
@@ -493,7 +492,7 @@
 \entrada{129}{129}{Es Jesús la esperanza}
 \entrada{130}{130}{Es tu amigo es}
 \entrada{131}{131}{Escucha tú}
-\entrada{452}{D.2}{Espejos de Resurrección}
+\entrada{458}{D.8}{Espejos de Resurrección}
 \entrada{132}{132}{Espíritu de Dios}
 \entrada{133}{133}{Espíritu Santo ven}
 \entrada{134}{134}{Está naciendo un nuevo día}
@@ -592,7 +591,7 @@
 \entrada{218}{218}{Los mansos}
 \entrada{219}{219}{Los misericordiosos}
 \entrada{220}{220}{Los pacíficos}
-\entrada{453}{D.3}{Los pastores nos enseñan}
+\entrada{455}{D.5}{Los Pastores Nos Enseñan}
 \entrada{221}{221}{Los perseguidos}
 \entrada{222}{222}{Los pobres (Anawín)}
 \entrada{223}{223}{Los que lloran}
@@ -627,13 +626,13 @@
 \entrada{434}{D.10}{Muéveme siempre hacia Ti}
 \letra{N}
 \entrada{249}{249}{Nacer de Nuevo}
-\entrada{454}{D.4}{Nacerá el Señor}
+\entrada{452}{D.2}{Nacerá el Señor}
 \entrada{250}{250}{Nada nos separará}
 \entrada{251}{251}{Nada nuevo tras de Ti}
 \entrada{252}{252}{Nada te turbe}
 \entrada{253}{253}{Nana}
 \entrada{448}{D.7}{Navidad en familia}
-\entrada{455}{D.5}{Niño Dios}
+\entrada{451}{D.1}{Niño Dios}
 \entrada{254}{254}{No adoréis a nadie}
 \entrada{255}{255}{No amarrar, si pudrir}
 \entrada{256}{256}{No hables de Dios}
@@ -681,7 +680,7 @@
 \entrada{294}{294}{Pídeme cuanto quieras}
 \entrada{295}{295}{Piensas en mí}
 \entrada{296}{296}{Pon tu mano}
-\entrada{456}{D.6}{Poner el Belén}
+\entrada{454}{D.4}{Poner el Belén}
 \entrada{297}{297}{Pongo mi vida en tus manos}
 \entrada{298}{298}{Por este pan}
 \entrada{299}{299}{Preferencias}
@@ -703,19 +702,19 @@
 \entrada{437}{D.13}{Quiero ser samaritano}
 \letra{R}
 \entrada{313}{313}{Regalada}
-\entrada{457}{D.7}{Renace la esperanza}
+\entrada{460}{D.10}{Renace la esperanza}
 \entrada{314}{314}{Renacer en libertad}
 \entrada{438}{D.14}{Renaceré (6)}
 \entrada{315}{315}{Resta con noi}
 \entrada{316}{316}{Resucitar}
-\entrada{458}{D.8}{Resucitó, Hazlo posible por amor}
+\entrada{462}{D.12}{Resucitó, Hazlo posible por amor}
 \entrada{317}{317}{Resurrección}
 \entrada{318}{318}{Rey de los cielos y Tierras}
 \letra{S}
 \entrada{319}{319}{Saber que vendrás}
 \entrada{320}{320}{Sal de tu tierra}
 \entrada{321}{321}{Sal y Luz}
-\entrada{459}{D.9}{Salmo 97 Aleluya}
+\entrada{461}{D.11}{Salmo 97 Aleluya}
 \entrada{322}{322}{Santa María del Camino}
 \entrada{323}{323}{Santo}
 \entrada{324}{324}{Santo}
@@ -725,7 +724,7 @@
 \entrada{328}{328}{Santo}
 \entrada{329}{329}{Santo}
 \entrada{330}{330}{Santo, Bendito el que viene}
-\entrada{460}{D.10}{Santos de lo cotidiano}
+\entrada{457}{D.7}{Santos de lo Cotidiano}
 \entrada{331}{331}{Saulo}
 \entrada{332}{332}{Sé fiel a la verdad}
 \entrada{333}{333}{Sé que voy contigo}
@@ -747,7 +746,7 @@
 \entrada{348}{348}{Sí, estás aquí}
 \entrada{349}{349}{Siempre es Navidad}
 \entrada{350}{350}{Sigue habiendo}
-\entrada{461}{D.11}{Sin Jesús no hay Navidad}
+\entrada{453}{D.3}{Sin Jesús no hay Navidad}
 \entrada{351}{351}{Sin tu misericordia}
 \entrada{352}{352}{Sois la sal}
 \entrada{353}{353}{Solo con tu amor}
@@ -785,7 +784,7 @@
 \entrada{383}{383}{Tú me has llamado}
 \entrada{384}{384}{Tú nos amaste (Toi, tu nous aimes)}
 \entrada{385}{385}{Tu ternura}
-\entrada{462}{D.12}{Tu ternura es Navidad}
+\entrada{456}{D.6}{Tu Ternura es Navidad}
 \entrada{386}{386}{Tú, mi pilar}
 \entrada{387}{387}{Tú, mi raíz}
 \letra{U}
@@ -839,7 +838,7 @@
 \clearpage\renewcommand{\seccionactual}{}
 \pdfbookmark[1]{Canciones}{secCanciones}
 \setthumb{A}{16.00}\thumbactivetrue
-\begin{multicols}{2}\fontsize{8.7}{9.9}\selectfont
+\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont
 \cancion{1}{1}{A la paz por el perdón}{Brotes de Olivo}{}
 \lc{\ch{{\chordfont Do}}{A la paz por}\ch{{\chordfont Sol7}}{ el pe}\ch{{\chordfont Do}}{rdó}\ch{{\chordfont Do7}}{n,}}
 \lc{\chpre{al }\ch{{\chordfont Fa}}{perdón }\ch{{\chordfont Sol}}{por el}\ch{{\chordfont Do}}{ am}\ch{{\chordfont Do7}}{or,}}
@@ -891,10 +890,10 @@
 \lc{\ch{{\chordfont fa\#m}}{Ad te Jesu C}\ch{{\chordfont do\#m}}{hriste le}\ch{{\chordfont fa\#m}}{vavi animam }\ch{{\chordfont do\#m}}{meam.}}
 \lc{\ch{{\chordfont fa\#m}}{Salvator m}\ch{{\chordfont do\#m}}{undi, in }\ch{{\chordfont fa\#m}}{te sper}\ch{{\chordfont do\#m}}{avi.}}
 \estrofa
-\lt{(Hacia ti, Jesucristo,}
-\lt{levanto mi alma.}
-\lt{Salvador del mundo,}
-\lt{en Ti he puesto mi esperanza.)}
+\comentario{"Hacia ti, Jesucristo,}
+\comentario{levanto mi alma.}
+\comentario{Salvador del mundo,}
+\comentario{en Ti he puesto mi esperanza."}
 \fincancion
 \cancion{5}{5}{Adoramus te}{Taizé}{}
 \lc{\ch{{\chordfont Re}}{Uh\_}\ch{{\chordfont La}}{\_\_\_}\ch{{\chordfont sim}}{\_uh  }\ch{{\chordfont Sol}}{adoramus }\ch{{\chordfont La}}{te Domi}\ch{{\chordfont Re}}{ne.}\ch{{\parenfont (}{\chordfont Fa\#}{\parenfont )}}{}}
@@ -1624,10 +1623,10 @@
 \lc{\ch{{\chordfont sim}}{Bless the }\ch{{\chordfont Mi}}{Lord my }\ch{{\chordfont sim}}{soul}}
 \lc{\chpre{who }\ch{{\chordfont Sol}}{leads me }\ch{{\chordfont La}}{into }\ch{{\chordfont sim}}{life.}}
 \estrofa
-\lt{(Mi alma bendice al Señor}
-\lt{y bendice a su Santo nombre.}
-\lt{Mi alma bendice al Señor,}
-\lt{Él me lleva a la vida)}
+\comentario{Mi alma bendice al Señor}
+\comentario{y bendice a su Santo nombre.}
+\comentario{Mi alma bendice al Señor,}
+\comentario{Él me lleva a la vida}
 \estrofa
 \lc{\ch{{\chordfont sim}}{Tengo }\ch{{\chordfont Mi}}{sed de }\ch{{\chordfont sim}}{ti, oh }\ch{{\chordfont Sol}}{fuente }\ch{{\chordfont La}}{del a}\ch{{\chordfont Re}}{mor}\ch{{\chordfont Fa\#}}{.}}
 \lc{\ch{{\chordfont sim}}{Tengo }\ch{{\chordfont Mi}}{sed de }\ch{{\chordfont sim}}{ti, tu a}\ch{{\chordfont Sol}}{mor es }\ch{{\chordfont La}}{liber}\ch{{\chordfont sim}}{tad.}}
@@ -1636,8 +1635,8 @@
 \lc{\ch{{\chordfont sim}}{Bonum est c}\ch{{\chordfont Fa\#}}{onfidere in }\ch{{\chordfont sim}}{Domi}\ch{{\chordfont La}}{no,}\ch{{\chordfont Re}}{}}
 \lc{\ch{{\chordfont mim}}{bonu}\ch{{\chordfont La}}{m s}\ch{{\chordfont Re}}{per}\ch{{\chordfont sim}}{are }\ch{{\chordfont mim}}{in D}\ch{{\chordfont fa\#m}}{omino}\ch{{\chordfont sim}}{.}}
 \estrofa
-\lt{(Bueno es confiar en el Señor,}
-\lt{bueno es esperar en el Señor)}
+\comentario{Bueno es confiar en el Señor,}
+\comentario{bueno es esperar en el Señor}
 \fincancion
 \cancion{35}{35}{Buenas noches, Señor}{}{}
 \lc{\textbf{\ch{{\chordfont Do}}{Buenas }\ch{{\chordfont Fa}}{noches, Se}\ch{{\chordfont Do}}{ñor}\ch{{\chordfont Fa}}{ (**)}}}
@@ -1697,19 +1696,19 @@
 \lc{\chpre{Nele en}\ch{{\chordfont sim}}{contro a minha al}\ch{{\chordfont La}}{egria.}}
 \lc{\chpre{Nele en}\ch{{\chordfont Sol}}{contro a }\ch{{\chordfont mim}}{minha aleg}\ch{{\chordfont Fa\#}}{ria.}}
 \estrofa
-\lt{(Cantaré al Señor mientras viva,}
-\lt{tañeré para mi Dios mientras exista.}
-\lt{Me alegro con el Señor}
-\lt{Me alegro con el Señor)}
+\comentario{Cantaré al Señor mientras viva,}
+\comentario{tañeré para mi Dios mientras exista.}
+\comentario{Me alegro con el Señor}
+\comentario{Me alegro con el Señor}
 \fincancion
 \cancion{40}{40}{Cantate Domino}{Taizé}{}
 \lc{\ch{{\chordfont sim}}{Cantate }\ch{{\chordfont Sol}}{Domi}\ch{{\chordfont Fa\#}}{no.}}
 \lc{\ch{{\chordfont sim}}{¡Alleluia, alle}\ch{{\chordfont Sol}}{luia}\ch{{\chordfont Fa\#}}{!}}
 \lc{\ch{{\chordfont sim}}{Jubilate }\ch{{\chordfont Sol}}{Deo.}\ch{{\chordfont Fa\#}}{}}
 \estrofa
-\lt{(Cantad al Señor.}
-\lt{¡Aleluya, aleluya!}
-\lt{Alegraos en Dios)}
+\comentario{Cantad al Señor.}
+\comentario{¡Aleluya, aleluya!}
+\comentario{Alegraos en Dios}
 \fincancion
 \cancion{41}{41}{Cantemos al Señor}{Taizé}{}
 \lc{\ch{{\chordfont lam}}{Cantemos al Se}\ch{{\chordfont rem}}{ñor, can}\ch{{\chordfont lam}}{temos al Se}\ch{{\chordfont rem}}{ñor.}}
@@ -2098,9 +2097,9 @@
 \lc{\ch{{\chordfont rem}}{Wait }\ch{{\chordfont Do}}{for the }\ch{{\chordfont Fa}}{Lord:}}
 \lc{\chpre{keep }\ch{{\chordfont solm}}{watch, }\ch{{\chordfont La}}{take }\ch{{\chordfont rem}}{heart!}}
 \estrofa
-\lt{(Esperad en el Señor,}
-\lt{su venida está cerca.}
-\lt{Esperad en el Señor, tened coraje)}
+\comentario{Esperad en el Señor,}
+\comentario{su venida está cerca.}
+\comentario{Esperad en el Señor, tened coraje)}
 \fincancion
 \cancion{58}{58}{Contigo me la juego}{Álvaro Fraile}{}
 \lc{\ch{{\chordfont Do}}{Suma tu carga a mi es}\ch{{\chordfont Fa}}{palda}}
@@ -2861,8 +2860,8 @@
 \lc{\ch{{\chordfont lam}}{Domine D}\ch{{\chordfont Fa}}{eus, }\ch{{\chordfont Sol}}{Filius }\ch{{\chordfont mim}}{Patris,}}
 \lc{\ch{{\chordfont lam}}{mise}\ch{{\chordfont Fa}}{rere }\ch{{\chordfont Sol}}{nobi}\ch{{\chordfont mim}}{s.}}
 \estrofa
-\lt{(Señor Dios, Hijo del Padre,}
-\lt{ten piedad de nosotros)}
+\comentario{Señor Dios, Hijo del Padre,}
+\comentario{ten piedad de nosotros)}
 \fincancion
 \cancion{92}{92}{Dona la pace Signore}{Taizé}{}
 \lc{\ch{{\chordfont lam}}{Dona la pace Si}\ch{{\chordfont Fa}}{gno}\ch{{\chordfont Mi}}{re}}
@@ -2870,12 +2869,12 @@
 \lc{\chpre{Dona, }\ch{{\chordfont lam}}{dona la pace Si}\ch{{\chordfont Fa}}{gno}\ch{{\chordfont Mi}}{re,}}
 \lc{\ch{{\chordfont Do}}{don}\ch{{\chordfont rem}}{a la}\ch{{\chordfont Mi}}{ pa}\ch{{\chordfont lam}}{ce.}}
 \estrofa
-\lt{(Señor, danos la paz)}
+\comentario{Señor, danos la paz}
 \fincancion
 \cancion{93}{93}{Dona nobis pace, Domine}{Taizé}{}
 \lc{\ch{{\chordfont lam}}{Dona nobis }\ch{{\chordfont Do}}{pac}\ch{{\chordfont Fa}}{em, }\ch{{\chordfont lam}}{Domine.}}
 \estrofa
-\lt{(Danos la paz, Señor)}
+\comentario{Danos la paz, Señor}
 \fincancion
 \cancion{94}{94}{Donde el corazón}{Álvaro Fraile}{}
 \lc{\ch{{\chordfont Sol}}{Déjame entrar dónde estén tus }\ch{{\chordfont sim}}{sueños,}}
@@ -3541,8 +3540,8 @@
 \lc{\ch{{\chordfont do\#m}}{Notre âme at}\ch{{\chordfont Si}}{tend le Seig}\ch{{\chordfont Mi}}{neur.}}
 \lc{\chpre{En }\ch{{\chordfont La}}{Lui la j}\ch{{\chordfont do\#m}}{oie de }\ch{{\chordfont Sol\#}}{notre}\ch{{\chordfont do\#m}}{ cœur.}}
 \estrofa
-\lt{(Nuestra alma mira al Señor,}
-\lt{En Él la alegría de nuestro corazón)}
+\comentario{Nuestra alma mira al Señor,}
+\comentario{En Él la alegría de nuestro corazón}
 \fincancion
 \cancion{119}{119}{En Ti creer}{}{}
 \lc{\ch{{\chordfont La}}{¿Po}\ch{{\chordfont Re}}{r qué creer}\ch{{\chordfont La}}{?}\ch{{\chordfont Re}}{}}
@@ -3597,8 +3596,8 @@
 \lt{Oui, sur Dieu seul mon âme se repose,}
 \lt{se repose en paix.}
 \estrofa
-\lt{(Solo en Dios descansa en paz mi alma;}
-\lt{de Él viene mi salvación)}
+\comentario{Solo en Dios descansa en paz mi alma;}
+\comentario{de Él viene mi salvación}
 \fincancion
 \cancion{121}{121}{En tus manos}{Jesús Cabello}{}
 \lc{\ch{{\chordfont La}}{Te aferraste a mi existencia}}
@@ -5057,8 +5056,8 @@
 \lc{\chpre{in }\ch{{\chordfont fa\#m}}{manus }\ch{{\chordfont Do\#}}{tuas}\ch{{\chordfont fa\#m}}{, Pat}\ch{{\chordfont La/Sol\#}}{er,}\ch{{\chordfont La}}{}}
 \lc{\chpre{co}\ch{{\chordfont Re}}{mmendo sp}\ch{{\chordfont Mi}}{iritum }\ch{{\chordfont La}}{meum.}}
 \estrofa
-\lt{(A tus manos, Padre,}
-\lt{encomiendo mi espíritu)}
+\comentario{A tus manos, Padre,}
+\comentario{encomiendo mi espíritu}
 \fincancion
 \cancion{178}{178}{In resurrectione tua}{Taizé}{}
 \lc{\ch{{\chordfont La}}{In resurrecti}\ch{{\chordfont Re}}{one t}\ch{{\chordfont Mi}}{ua, Chris}\ch{{\chordfont La}}{te,}}
@@ -5102,8 +5101,8 @@
 \lc{\ch{{\chordfont lam}}{Jesus, remember }\ch{{\chordfont rem}}{me}}
 \lc{\ch{{\chordfont Sol}}{when you come into your }\ch{{\chordfont Do}}{Kingdom.}}
 \estrofa
-\lt{(Jesús, recuérdame cuando}
-\lt{llegues a tu Reino)}
+\comentario{Jesús, recuérdame cuando}
+\comentario{llegues a tu Reino}
 \fincancion
 \cancion{183}{183}{Jesús Tú eres}{Brotes de Olivo}{}
 \lc{\chpre{Jes}\ch{{\chordfont La}}{ús, quién }\ch{{\chordfont Mi}}{eres }\ch{{\chordfont fa\#m}}{Tú}}
@@ -5183,13 +5182,13 @@
 \estrofa
 \lt{Christus Jesus surrexit vere.}
 \estrofa
-\lt{(Alegraos cielos, alégrate mundo,}
-\lt{Jesucristo ha resucitado de verdad)}
+\comentario{Alegraos cielos, alégrate mundo,}
+\comentario{Jesucristo ha resucitado de verdad}
 \fincancion
 \cancion{186}{186}{Jubilate Deo}{Taizé}{}
 \lc{\ch{{\chordfont Sol}}{Jubi}\ch{{\chordfont Re}}{late Deo, jubilate Deo, alleluia.}}
 \estrofa
-\lt{(Alegraos en Dios, aleluya)}
+\comentario{Alegraos en Dios, aleluya}
 \fincancion
 \cancion{187}{187}{Jubilate, Alleluia}{Taizé}{}
 \lc{\ch{{\chordfont Do}}{O -}\ch{{\chordfont lam}}{ o - }\ch{{\chordfont Fa}}{o - }\ch{{\chordfont Do}}{oh Jubilate }\ch{{\chordfont lam}}{Deo}}
@@ -5203,8 +5202,8 @@
 \estrofa
 \lc{\ch{{\chordfont Re}}{Alle}\ch{{\chordfont Sol}}{luia, }\ch{{\chordfont Re}}{alle}\ch{{\chordfont Sol}}{luia }\ch{{\chordfont Re}}{in la}\ch{{\chordfont La}}{etit}\ch{{\chordfont Re}}{ia (**)}}
 \estrofa
-\lt{(Aclamad al Señor, tierra entera.}
-\lt{Servid al Señor con alegría)}
+\comentario{Aclamad al Señor, tierra entera.}
+\comentario{Servid al Señor con alegría}
 \fincancion
 \cancion{189}{189}{Juntos cambiaremos el mundo}{Brotes de Olivo}{}
 \lc{\ch{{\parenfont (}{\chordfont Fa}{\parenfont )}}{Cuánt}\ch{{\chordfont Sib}}{as palabras, cuántos de}\ch{{\chordfont Fa}}{seos,}}
@@ -5290,7 +5289,7 @@
 \lc{\ch{{\chordfont lam}}{Kyrie, kyr}\ch{{\chordfont Do}}{ie e}\ch{{\chordfont Mi}}{lei}\ch{{\chordfont lam}}{son}}
 \lc{\chpre{ky}\ch{{\chordfont lam}}{rie, kyr}\ch{{\chordfont Do}}{ie e}\ch{{\chordfont Mi}}{lei}\ch{{\chordfont lam}}{son.}}
 \estrofa
-\lt{(Señor ten piedad)}
+\comentario{Señor ten piedad}
 \fincancion
 \cancion{193}{193}{Kyrie eleison 13}{Taizé}{}
 \lc{\ch{{\chordfont Re}}{Kyr}\ch{{\chordfont La}}{ie }\ch{{\chordfont Fa\#}}{elei}\ch{{\chordfont sim}}{son,}\ch{{\chordfont Re}}{ el}\ch{{\chordfont Fa\#}}{eiso}\ch{{\chordfont sim}}{n.}}
@@ -5359,29 +5358,27 @@
 \lc{\chpre{a los pueblos, ¡}\ch{{\chordfont Si7}}{aleluya!}}
 \fincancion
 \cancion{196}{196}{La luz y las tinieblas (El verbo, la luz)}{Brotes de Olivo}{}
-\lt{En el principio,}
-\lt{el Verbo estaba en Dios,}
-\lt{porque el Verbo era Dios.}
-\lt{Todo fue hecho por el Verbo,}
-\lt{y nada existe sin El.}
-\lt{El Verbo es Vida,}
-\lt{la Vida es la Luz,}
-\lt{la Luz brilla en la tiniebla,}
-\lt{ésta nunca la ha detenido.}
-\lt{Mientras tanto, en el mundo}
-\lt{surge un hombre llamado Juan.}
-\estrofa
-\lt{Viene a ser testigo de la Luz,}
-\lt{pero no es la Luz.}
-\lt{El Verbo es la Luz verdadera}
-\lt{que viene al mundo}
-\lt{que viene al mundo para iluminar}
-\lt{a los hombres.}
-\estrofa
-\lt{La Luz vino a su pueblo}
-\lt{pero éste no lo conoció.}
-\lt{El Verbo se hizo carne}
-\lt{y habitó entre su pueblo.}
+\comentario{En el principio,}
+\comentario{el Verbo estaba en Dios,}
+\comentario{porque el Verbo era Dios.}
+\comentario{Todo fue hecho por el Verbo,}
+\comentario{y nada existe sin El.}
+\comentario{El Verbo es Vida,}
+\comentario{la Vida es la Luz,}
+\comentario{la Luz brilla en la tiniebla,}
+\comentario{ésta nunca la ha detenido.}
+\comentario{Mientras tanto, en el mundo}
+\comentario{surge un hombre llamado Juan.}
+\comentario{Viene a ser testigo de la Luz,}
+\comentario{pero no es la Luz.}
+\comentario{El Verbo es la Luz verdadera}
+\comentario{que viene al mundo}
+\comentario{que viene al mundo para iluminar}
+\comentario{a los hombres.}
+\comentario{La Luz vino a su pueblo}
+\comentario{pero éste no lo conoció.}
+\comentario{El Verbo se hizo carne}
+\comentario{y habitó entre su pueblo.}
 \estrofa
 \lc{\textbf{\ch{{\chordfont rem}}{El Verbo, la Luz, la }\ch{{\chordfont Do}}{Vida, }\ch{{\chordfont rem}}{Dios.}}}
 \lc{\textbf{\chpre{El mundo sin }\ch{{\chordfont Do}}{Vida }\ch{{\chordfont La}}{muerto es}\ch{{\chordfont rem}}{tá.}}}
@@ -5422,14 +5419,14 @@
 \lc{\ch{{\chordfont rem}}{Laudate }\ch{{\chordfont La}}{Dominum, }\ch{{\chordfont rem}}{laudate }\ch{{\chordfont Do}}{Dominum}}
 \lc{\ch{{\chordfont Fa}}{omnes }\ch{{\chordfont Do}}{gentes, }\ch{{\chordfont rem}}{allel}\ch{{\chordfont La}}{uia.}}
 \estrofa
-\lt{(Alabad al Señor, alabad al Señor}
-\lt{todas las gentes, aleluya)}
+\comentario{Alabad al Señor, alabad al Señor}
+\comentario{todas las gentes, aleluya)}
 \fincancion
 \cancion{203}{203}{Laudate, omnes gentes}{Taizé}{}
 \lc{\ch{{\chordfont Do}}{Laudate }\ch{{\chordfont Sol7}}{omnes }\ch{{\chordfont lam}}{gentes, l}\ch{{\chordfont Do}}{audate Domi}\ch{{\chordfont Sol}}{num.}}
 \lc{\ch{{\chordfont Do}}{Laudate }\ch{{\chordfont Sol7}}{omnes }\ch{{\chordfont lam}}{gentes, lau}\ch{{\chordfont rem}}{date }\ch{{\chordfont Sol}}{Domi}\ch{{\chordfont Do}}{num.}}
 \estrofa
-\lt{(Alabe todo el mundo, alabe al Señor)}
+\comentario{Alabe todo el mundo, alabe al Señor}
 \fincancion
 \cancion{204}{204}{Laudato}{}{}
 \lc{\textbf{\ch{{\chordfont Do}}{Laudato si, Oh mi signore}}}
@@ -7092,8 +7089,8 @@
 \lc{\chpre{a}\ch{{\chordfont sim}}{mén,}\ch{{\chordfont Sol}}{ amé}\ch{{\chordfont Fa\#}}{n,}}
 \lc{\chpre{Marana}\ch{{\chordfont sim}}{tha, }\ch{{\chordfont Sol}}{marana}\ch{{\chordfont Fa\#}}{tha}}
 \estrofa
-\lt{(Muéstranos, Señor, tu misericordia.}
-\lt{Amén, ven pronto)}
+\comentario{Muéstranos, Señor, tu misericordia.}
+\comentario{Amén, ven pronto}
 \fincancion
 \setthumb{P}{133.27}
 \cancion{277}{277}{Padre}{Sonido Joven}{}
@@ -7410,10 +7407,10 @@
 \lc{\chpre{liberanos }\ch{{\chordfont mim}}{Domine, }\ch{{\chordfont La7}}{liberanos }\ch{{\chordfont Re}}{Domine}}
 \lc{\ch{{\chordfont Sol}}{liberanos }\ch{{\chordfont mim}}{Domine, }\ch{{\chordfont Fa\#}}{Domi}\ch{{\chordfont sim}}{ne.}}
 \estrofa
-\lt{(Por tu cruz y tu pasión}
-\lt{libéranos Señor, libéranos Señor}
-\lt{por tu santa resurrección,}
-\lt{libéranos Señor, libéranos Señor)}
+\comentario{Por tu cruz y tu pasión}
+\comentario{libéranos Señor, libéranos Señor}
+\comentario{por tu santa resurrección,}
+\comentario{libéranos Señor, libéranos Señor}
 \fincancion
 \cancion{292}{292}{Perfecta Alegría}{Brotes de Olivo}{}
 \soloacordes{{\reservedfont Intro:}\quad {\chordfont Re}\quad {\chordfont Re9}\quad {\parenfont (}{\reservedfont **}{\parenfont )}}
@@ -8884,9 +8881,9 @@
 \lc{\chpre{She}\ch{{\chordfont Fa}}{ma Israel, ado}\ch{{\chordfont Do}}{nai elohenu,}}
 \lc{\chpre{a}\ch{{\chordfont Sib}}{dona}\ch{{\chordfont La}}{i eh}\ch{{\chordfont rem}}{ad.}}
 \estrofa
-\lt{(Escucha Israel,}
-\lt{el Señor es nuestro Dios,}
-\lt{el Señor es uno)}
+\comentario{Escucha Israel,}
+\comentario{el Señor es nuestro Dios,}
+\comentario{el Señor es uno}
 \fincancion
 \cancion{346}{346}{Si no muero por Ti}{Almudena}{}
 \lc{\ch{{\chordfont fa\#m}}{Si no muero por }\ch{{\chordfont Re}}{Ti}\ch{{\chordfont Mi}}{}}
@@ -9316,8 +9313,8 @@
 \lc{\ch{{\chordfont La}}{Oh }\ch{{\chordfont do\#m}}{oh oh}\ch{{\chordfont Re}}{ oh}\ch{{\chordfont La}}{ Ca}\ch{{\chordfont Re}}{ntate }\ch{{\chordfont La}}{Domino,}}
 \lc{\chpre{¡}\ch{{\chordfont Re}}{all}\ch{{\chordfont Mi}}{elu}\ch{{\chordfont La}}{ia!}}
 \estrofa
-\lt{(¡Ha resucitado Cristo,}
-\lt{Cantad al Señor, aleluya!)}
+\comentario{¡Ha resucitado Cristo,}
+\comentario{Cantad al Señor, aleluya!}
 \fincancion
 \cancion{365}{365}{Surrexit Dominus vere}{Taizé}{}
 \lc{\ch{{\chordfont Do}}{Surrexit }\ch{{\chordfont Sol}}{Dominus }\ch{{\chordfont lam}}{vere}\ch{{\chordfont Sol}}{.}}
@@ -9325,9 +9322,9 @@
 \lc{\ch{{\chordfont Do}}{Surrexit }\ch{{\chordfont Sol}}{Christus }\ch{{\chordfont lam}}{hodi}\ch{{\chordfont Sol}}{e.}}
 \lc{\ch{{\chordfont Do}}{Allel}\ch{{\chordfont Sol}}{uia, }\ch{{\chordfont Fa}}{allel}\ch{{\chordfont Sol}}{uia.}}
 \estrofa
-\lt{(Ha resucitado el Señor de verdad,}
-\lt{aleluya.}
-\lt{ha resucitado Cristo hoy, aleluya)}
+\comentario{Ha resucitado el Señor de verdad,}
+\comentario{aleluya.}
+\comentario{ha resucitado Cristo hoy, aleluya}
 \fincancion
 \setthumb{T}{164.55}
 \cancion{366}{366}{Tan cerca de mí}{}{}
@@ -10244,20 +10241,20 @@
 \cancion{410}{410}{Veni Creator Spiritus}{Taizé}{}
 \lc{\ch{{\chordfont sim}}{Veni Crea}\ch{{\chordfont Mi}}{tor Spiri}\ch{{\chordfont sim}}{tus}\ch{{\chordfont Mi}}{}}
 \estrofa
-\lt{(Ven Espíritu Creador)}
+\comentario{Ven Espíritu Creador}
 \fincancion
 \cancion{411}{411}{Veni lumen}{Taizé}{}
 \lc{\ch{{\chordfont Re}}{O -}\ch{{\chordfont Sol}}{ o -}\ch{{\chordfont La}}{ o. }\ch{{\chordfont Re}}{Veni C}\ch{{\chordfont Mi}}{rea}\ch{{\chordfont La}}{tor S}\ch{{\chordfont Mi}}{pir}\ch{{\chordfont La}}{itus.}}
 \lc{\ch{{\chordfont Sol}}{O - }\ch{{\chordfont Re}}{o -}\ch{{\chordfont mim}}{ o. }\ch{{\chordfont La}}{Veni }\ch{{\chordfont La}}{lum}\ch{{\chordfont Re}}{en c}\ch{{\chordfont Sol}}{ordi}\ch{{\chordfont Fa\#}}{um,}}
 \lc{\ch{{\chordfont sim}}{veni}\ch{{\chordfont La}}{ lu}\ch{{\chordfont Re}}{men }\ch{{\chordfont Sol}}{cord}\ch{{\chordfont La}}{ium}\ch{{\chordfont Re}}{.}}
 \estrofa
-\lt{(Ven, Espíritu Creador,}
-\lt{ven, luz del corazón.)}
+\comentario{Ven, Espíritu Creador,}
+\comentario{ven, luz del corazón.}
 \fincancion
 \cancion{412}{412}{Veni Sancte Spiritus}{Taizé}{}
 \lc{\ch{{\chordfont Sol}}{Veni Sancte Spi}\ch{{\chordfont lam}}{ritus}}
 \estrofa
-\lt{(Ven Santo Espíritu)}
+\comentario{Ven Santo Espíritu}
 \fincancion
 \cancion{413}{413}{Venid conmigo}{Ain Karem}{}
 \lc{\ch{{\chordfont Re}}{Venid, venid con}\ch{{\chordfont fa\#m}}{migo}}
@@ -10558,10 +10555,10 @@
 \lc{\ch{{\chordfont Do}}{Es por}\ch{{\chordfont Sol}}{que yo }\ch{{\chordfont lam}}{habito en }\ch{{\chordfont Fa}}{Ti,}}
 \lc{\ch{{\chordfont Do}}{yo habito en }\ch{{\chordfont Sol}}{Ti y Tú }\ch{{\chordfont mim}}{en mí.}\ch{{\chordfont Fa}}{}}
 \fincancion
-\end{multicols}
+\end{multicols*}
 \clearpage\thumbactivefalse
 \cabeceradiscoimg{Dios Mío y Todas mis Cosas}{/home/jesusmuve/Documentos/VSCode/Web/sanfran/generador_cantoral/portadas/dios-mio-y-todas-mis-cosas.png}
-\begin{multicols}{2}\fontsize{8.7}{9.9}\selectfont
+\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont
 \cancion{425}{1}{A mi encuentro}{Grupo San Francisco}{}
 \lc{\ch{{\chordfont rem}}{Tú sales s}\ch{{\chordfont Do}}{iempre, sales s}\ch{{\chordfont rem}}{iempre}\ch{{\chordfont Do}}{}}
 \lc{\ch{{\chordfont rem}}{Tú, a mi en}\ch{{\chordfont Do}}{cuentro, sales }\ch{{\chordfont rem}}{siempre.}\ch{{\chordfont Do}}{ (**)}}
@@ -11077,9 +11074,9 @@
 \lc{\chpre{para que }\ch{{\chordfont Do}}{todos puedan verte, }\ch{{\chordfont Re}}{Señor,}}
 \lc{\chpre{para que }\ch{{\chordfont Do}}{todos }\ch{{\chordfont Re}}{puedan verte, Se}\ch{{\chordfont Sol}}{ñor.}}
 \fincancion
-\end{multicols}
+\end{multicols*}
 \cabeceradiscoimg{¡Qué Noche tan Grande!}{/home/jesusmuve/Documentos/VSCode/Web/sanfran/generador_cantoral/portadas/que-noche-tan-grande.png}
-\begin{multicols}{2}\fontsize{8.7}{9.9}\selectfont
+\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont
 \cancion{442}{1}{Bienaventuranzas navideñas}{Grupo San Francisco}{}
 \lc{\ch{{\chordfont Sol}}{Los pobres de Es}\ch{{\chordfont Do}}{píritu ve}\ch{{\chordfont Sol}}{n al Se}\ch{{\chordfont Do}}{ñor}}
 \lc{\chpre{que }\ch{{\chordfont Sol}}{nace en pe}\ch{{\chordfont Do}}{sebre,}}
@@ -11525,109 +11522,27 @@
 \lc{\chpre{si es Navi}\ch{{\chordfont La9}}{dad,}\ch{{\chordfont do\#m7}}{}\ch{{\chordfont Re9}}{}\ch{{\chordfont Mi}}{}}
 \lc{\chpre{si es Navi}\ch{{\chordfont La9}}{dad.}}
 \fincancion
-\end{multicols}
+\end{multicols*}
 \cabeceradiscoimg{Te Llena de Vida}{/home/jesusmuve/Documentos/VSCode/Web/sanfran/generador_cantoral/portadas/te-llena-de-vida.jpg}
-\begin{multicols}{2}\fontsize{8.7}{9.9}\selectfont
-\cancion{451}{1}{En Ti brillamos, Señor}{Grupo San Francisco}{(Cejilla t.2)}
-\lc{\ch{{\chordfont Mi}}{Sin tu luz }\ch{{\chordfont La}}{estamos mus}\ch{{\chordfont Mi}}{tios,}}
-\lc{\chpre{a}\ch{{\chordfont La}}{pagados, tristes, }\ch{{\chordfont Mi}}{grises,}}
-\lc{\chpre{encon}\ch{{\chordfont Si}}{tramos mil }\ch{{\chordfont La}}{caminos}}
-\lc{\chpre{que nos dejan }\ch{{\chordfont Mi}}{infelices.}}
-\lc{\ch{{\chordfont Si}}{Pero el encuentro }\ch{{\chordfont La}}{contigo,}}
-\lc{\chpre{a la Luz de tu Pa}\ch{{\chordfont Mi}}{labra,}}
-\lc{\chpre{me ilumina si te}\ch{{\chordfont Si}}{ sigo}}
-\lc{\chpre{y resplandece mi }\ch{{\chordfont La}}{alma.}}
+\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont
+\cancion{451}{1}{Niño Dios}{Grupo San Francisco}{}
+\lc{\ch{{\chordfont Re}}{Niño }\ch{{\chordfont La}}{Dios, }\ch{{\chordfont Sol}}{tráenos tu }\ch{{\chordfont Re}}{luz,}}
+\lc{\chpre{tráenos tu }\ch{{\chordfont La}}{paz, tu per}\ch{{\chordfont Sol}}{dón.}}
 \estrofa
-\lc{\textbf{\ch{{\chordfont Mi}}{Es que }\ch{{\chordfont La}}{Tú me haces }\ch{{\chordfont Mi}}{brillar}}}
-\lc{\textbf{\chpre{con una luz que no e}\ch{{\chordfont Si}}{s mía}}}
-\lc{\textbf{\chpre{y la }\ch{{\chordfont La}}{puedo refle}\ch{{\chordfont Mi}}{jar}}}
-\lc{\textbf{\chpre{cual si fuera luz del }\ch{{\chordfont Si}}{día.}}}
-\lc{\textbf{\ch{{\chordfont Mi}}{Y des}\ch{{\chordfont La}}{cubro que otros }\ch{{\chordfont Mi}}{brillan}}}
-\lc{\textbf{\chpre{muestran su mejor }\ch{{\chordfont Si}}{color,}}}
-\lc{\textbf{\chpre{bri}\ch{{\chordfont La}}{llamos como fa}\ch{{\chordfont Mi}}{milia}}}
-\lc{\textbf{\chpre{sostenida en el a}\ch{{\chordfont Si}}{mor.}}}
-\lc{\textbf{\chpre{Descu}\ch{{\chordfont La}}{brimos tantos do}\ch{{\chordfont Mi}}{nes,}}}
-\soloacordes{{\chordfont Si}}
-\lc{\textbf{\ch{{\parenfont (}{\reservedfont 2ª}}{en t}\ch{{\chordfont La}}{i brillamos, Se}\ch{{\chordfont Mi}{\parenfont )}}{ñor (**)}}}
+\lc{\textbf{\ch{{\chordfont Re}}{Niño }\ch{{\chordfont La}}{Dios, que }\ch{{\chordfont Sol}}{naces en }\ch{{\chordfont Re}}{mí}}}
+\lc{\textbf{\chpre{haz que esta aleg}\ch{{\chordfont La}}{ría}}}
+\lc{\textbf{\chpre{(2ª: }\ch{{\chordfont Sol}}{Sol         }\ch{{\chordfont Re}}{   )}}}
+\lt{\textbf{la sepamos compartir.(**)}}
 \estrofa
-\lc{\ch{{\chordfont Mi}}{Tu luz me}\ch{{\chordfont La}}{ hace perci}\ch{{\chordfont Mi}}{bir}}
-\lc{\ch{{\chordfont La}}{la bondad de los her}\ch{{\chordfont Mi}}{manos,}}
-\lc{\chpre{l}\ch{{\chordfont Si}}{a ternura del qu}\ch{{\chordfont La}}{e ayuda}}
-\lc{\chpre{cuando te tiende una }\ch{{\chordfont Mi}}{mano,}}
-\lc{\ch{{\chordfont Si}}{la ilusión, la paz }\ch{{\chordfont La}}{la entrega}}
-\lc{\chpre{y la generosi}\ch{{\chordfont Mi}}{dad}}
-\lc{\chpre{del que carga con }\ch{{\chordfont Si}}{mis penas}}
-\lc{\chpre{desde la frater}\ch{{\chordfont La}}{nidad.}\ch{{\chordfont Mi}}{}}
+\lc{\ch{{\chordfont Re}}{Niño }\ch{{\chordfont La}}{Dios, au}\ch{{\chordfont Sol}}{menta mi }\ch{{\chordfont Re}}{fe}}
+\lc{\chpre{dame espe}\ch{{\chordfont La}}{ranza y a}\ch{{\chordfont Sol}}{mor.}}
 \estrofa
-\lc{\textbf{\ch{{\chordfont Mi}}{Es que }\ch{{\chordfont La}}{Tú me haces }\ch{{\chordfont Mi}}{brillar}}}
-\lc{\textbf{\chpre{con una luz que no e}\ch{{\chordfont Si}}{s mía}}}
-\lc{\textbf{\chpre{y la }\ch{{\chordfont La}}{puedo refle}\ch{{\chordfont Mi}}{jar}}}
-\lc{\textbf{\chpre{cual si fuera luz del }\ch{{\chordfont Si}}{día.}}}
-\lc{\textbf{\ch{{\chordfont Mi}}{Y des}\ch{{\chordfont La}}{cubro que otros }\ch{{\chordfont Mi}}{brillan}}}
-\lc{\textbf{\chpre{muestran su mejor }\ch{{\chordfont Si}}{color,}}}
-\lc{\textbf{\chpre{bri}\ch{{\chordfont La}}{llamos como fa}\ch{{\chordfont Mi}}{milia}}}
-\lc{\textbf{\chpre{sostenida en el a}\ch{{\chordfont Si}}{mor.}}}
-\lc{\textbf{\chpre{Descu}\ch{{\chordfont La}}{brimos tantos do}\ch{{\chordfont Mi}}{nes,}}}
-\soloacordes{{\chordfont Si}}
-\lc{\textbf{\ch{{\parenfont (}{\reservedfont 2ª}}{en t}\ch{{\chordfont La}}{i brillamos, Se}\ch{{\chordfont Mi}{\parenfont )}}{ñor (**)}}}
+\lc{\textbf{\ch{{\chordfont Re}}{Niño }\ch{{\chordfont La}}{Dios, que }\ch{{\chordfont Sol}}{naces en }\ch{{\chordfont Re}}{mí}}}
+\lc{\textbf{\chpre{haz que esta aleg}\ch{{\chordfont La}}{ría}}}
+\lc{\textbf{\chpre{(2ª: }\ch{{\chordfont Sol}}{Sol         }\ch{{\chordfont Re}}{   )}}}
+\lt{\textbf{la sepamos compartir. (**)}}
 \fincancion
-\cancion{452}{2}{Espejos de Resurrección}{Grupo San Francisco}{(Cejilla t.1)}
-\lc{\ch{{\chordfont Mi}}{Si yo creo en un dios }\ch{{\chordfont Si}}{triste o enojado,}}
-\lc{\chpre{y pre}\ch{{\chordfont La}}{tendo reflejarlo como un es}\ch{{\chordfont Mi}}{pejo,}}
-\lc{\chpre{el des}\ch{{\chordfont Si}}{tello será nulo y apaga}\ch{{\chordfont La}}{do.}}
-\lc{\chpre{Los }\ch{{\chordfont do\#m}}{demás solo ve}\ch{{\chordfont Si}}{rán }\ch{{\chordfont La}}{a Dios muy }\ch{{\chordfont Mi}}{lejos}}
-\lc{\chpre{M}\ch{{\chordfont Si}}{i tarea es ser reflejo ca}\ch{{\chordfont La}}{da día}}
-\lc{\chpre{de esa Luz que todo deja ilu}\ch{{\chordfont Mi}}{minado}}
-\lc{\chpre{y anunciar a Dios, cargado de ale}\ch{{\chordfont Si}}{gría}}
-\lc{\chpre{porque }\ch{{\chordfont La}}{Cristo vive, ha resuci}\ch{{\chordfont Si}}{tado.}}
-\estrofa
-\lc{\textbf{\ch{{\chordfont Mi}}{Toma mis }\ch{{\chordfont Si}}{manos para }\ch{{\chordfont La}}{ser tu a}\ch{{\chordfont Mi}}{brazo.}}}
-\lc{\textbf{\chpre{Toma mis }\ch{{\chordfont Si}}{ojos para hacer tus }\ch{{\chordfont La}}{guiños.}}}
-\lc{\textbf{\chpre{Toma mis o}\ch{{\chordfont Si}}{ídos para e}\ch{{\chordfont do\#m}}{star }\ch{{\chordfont Si}}{al }\ch{{\chordfont La}}{tanto}}}
-\lc{\textbf{\chpre{y mi }\ch{{\chordfont fa\#m}}{corazón para dar tu ca}\ch{{\chordfont Si}}{riño.}}}
-\lc{\textbf{\chpre{O}\ch{{\chordfont La}}{ír los }\ch{{\chordfont Si}}{gritos del que }\ch{{\chordfont do\#m}}{no tiene voz}}}
-\lc{\textbf{\chpre{acari}\ch{{\chordfont La}}{ciando a }\ch{{\chordfont fa\#m}}{los abando}\ch{{\chordfont Si}}{nados.}}}
-\lc{\textbf{\ch{{\chordfont Mi}}{Ser mensa}\ch{{\chordfont Si}}{jera de tu a}\ch{{\chordfont do\#m}}{mor, }\ch{{\chordfont Si}}{Señ}\ch{{\chordfont La}}{or.}}}
-\lc{\textbf{\chpre{Qué sepan }\ch{{\chordfont fa\#m}}{todos }\ch{{\chordfont Si}}{que has resu}\ch{{\chordfont La}}{cit}\ch{{\parenfont (}{\reservedfont 2ª:}}{ado (}\ch{{\chordfont Mi}{\parenfont )}}{**)}}}
-\fincancion
-\cancion{453}{3}{Los pastores nos enseñan}{Grupo San Francisco}{}
-\lc{\ch{{\chordfont La}}{Hemos ido hoy al por}\ch{{\chordfont Si}}{tal}}
-\lc{\ch{{\chordfont Do}}{para }\ch{{\chordfont Si}}{conocer al }\ch{{\chordfont La}}{Niño.}}
-\lc{\ch{{\chordfont La}}{La sorpresa fue geni}\ch{{\chordfont Si}}{al:}}
-\lc{\ch{{\chordfont Do}}{me ha dicho }\ch{{\chordfont Si}}{que es mi herma}\ch{{\chordfont La}}{nito}}
-\lc{\ch{{\chordfont rem}}{y me ha querido anun}\ch{{\chordfont Do}}{ciar}}
-\lc{\chpre{que Pa}\ch{{\chordfont Si}}{pá es el Dios ben}\ch{{\chordfont La}}{dito,}}
-\lc{\ch{{\chordfont rem}}{que tengo muchos her}\ch{{\chordfont Do}}{manos}}
-\lc{\chpre{y Él es}\ch{{\chordfont Si}}{cucha nuestros }\ch{{\chordfont La}}{gritos.}}
-\estrofa
-\lc{\textbf{\ch{{\chordfont Si}}{Por eso quiero}\ch{{\chordfont La}}{ rezar}}}
-\lc{\textbf{\chpre{con }\ch{{\chordfont Si}}{todos el Padre }\ch{{\chordfont La}}{Nuestro}}}
-\lc{\textbf{\chpre{porque el }\ch{{\chordfont rem}}{Padre celes}\ch{{\chordfont Do}}{tial}}}
-\lc{\textbf{\chpre{manda al }\ch{{\chordfont Si}}{Hijo a nuestro en}\ch{{\chordfont La}}{cuentro.}}}
-\lc{\textbf{\ch{{\chordfont Si}}{Los pastores nos en}\ch{{\chordfont La}}{señan}}}
-\lc{\textbf{\ch{{\chordfont Si}}{desde su simplici}\ch{{\chordfont La}}{dad}}}
-\lc{\textbf{\chpre{a can}\ch{{\chordfont rem}}{tar el ale}\ch{{\chordfont Do}}{luya,}}}
-\lc{\textbf{\chpre{a vi}\ch{{\chordfont Si}}{vir la Navi}\ch{{\chordfont La}}{dad.}}}
-\estrofa
-\lc{\ch{{\chordfont La}}{En el portal de Be}\ch{{\chordfont Si}}{lén}}
-\lc{\ch{{\chordfont Do}}{todos }\ch{{\chordfont Si}}{son bien }\ch{{\chordfont La}}{recibidos,}}
-\lc{\ch{{\chordfont La}}{a todos nos miran }\ch{{\chordfont Si}}{bien,}}
-\lc{\ch{{\chordfont Do}}{todos somos }\ch{{\chordfont Si}}{acogidos.}\ch{{\chordfont La}}{}}
-\lc{\ch{{\chordfont rem}}{María y José nos reci}\ch{{\chordfont Do}}{ben}}
-\lc{\chpre{con las }\ch{{\chordfont Si}}{puertas bien a}\ch{{\chordfont La}}{biertas,}}
-\lc{\ch{{\chordfont rem}}{el Niño nos mira y dice:}\ch{{\chordfont Do}}{}}
-\lc{\chpre{"yo car}\ch{{\chordfont Si}}{go con vuestras }\ch{{\chordfont La}}{penas".}}
-\estrofa
-\lc{\textbf{\ch{{\chordfont Si}}{Por eso quiero}\ch{{\chordfont La}}{ rezar}}}
-\lc{\textbf{\chpre{con }\ch{{\chordfont Si}}{todos el Padre }\ch{{\chordfont La}}{Nuestro}}}
-\lc{\textbf{\chpre{porque el }\ch{{\chordfont rem}}{Padre celes}\ch{{\chordfont Do}}{tial}}}
-\lc{\textbf{\chpre{manda al }\ch{{\chordfont Si}}{Hijo a nuestro en}\ch{{\chordfont La}}{cuentro.}}}
-\lc{\textbf{\ch{{\chordfont Si}}{Los pastores nos en}\ch{{\chordfont La}}{señan}}}
-\lc{\textbf{\ch{{\chordfont Si}}{desde su simplici}\ch{{\chordfont La}}{dad}}}
-\lc{\textbf{\chpre{a can}\ch{{\chordfont rem}}{tar el ale}\ch{{\chordfont Do}}{luya,}}}
-\lc{\textbf{\chpre{a vi}\ch{{\chordfont Si}}{vir la Navi}\ch{{\chordfont La}}{dad.}}}
-\fincancion
-\cancion{454}{4}{Nacerá el Señor}{Grupo San Francisco}{(Cejilla t.2)}
+\cancion{452}{2}{Nacerá el Señor}{Grupo San Francisco}{(Cejilla t.2)}
 \lc{\ch{{\chordfont Sol}}{El día y la }\ch{{\chordfont Do}}{hora que menos te }\ch{{\chordfont Sol}}{esperes,}}
 \lc{\chpre{llega}\ch{{\chordfont Do}}{rá el Se}\ch{{\chordfont Re}}{ñor.}}
 \lc{\chpre{Si tu }\ch{{\chordfont Do}}{lámpara se a}\ch{{\chordfont Re}}{paga}}
@@ -11689,24 +11604,42 @@
 \lc{\textbf{\chpre{No se}\ch{{\chordfont Do}}{ré de hielo,}}}
 \lc{\textbf{\chpre{nacerá el Se}\ch{{\chordfont Sol}}{ñor.}}}
 \fincancion
-\cancion{455}{5}{Niño Dios}{Grupo San Francisco}{}
-\lc{\ch{{\chordfont Re}}{Niño }\ch{{\chordfont La}}{Dios, }\ch{{\chordfont Sol}}{tráenos tu }\ch{{\chordfont Re}}{luz,}}
-\lc{\chpre{tráenos tu }\ch{{\chordfont La}}{paz, tu per}\ch{{\chordfont Sol}}{dón.}}
+\cancion{453}{3}{Sin Jesús no hay Navidad}{Grupo San Francisco}{(Cejilla t.1)}
+\soloacordes{{\reservedfont Intro:}\quad {\chordfont Mi}\quad {\chordfont Sisus2}\quad {\chordfont Lasus2}}
+\soloacordes{{\chordfont Mi}\quad {\chordfont Sisus2}}
 \estrofa
-\lc{\textbf{\ch{{\chordfont Re}}{Niño }\ch{{\chordfont La}}{Dios, que }\ch{{\chordfont Sol}}{naces en }\ch{{\chordfont Re}}{mí}}}
-\lc{\textbf{\chpre{haz que esta aleg}\ch{{\chordfont La}}{ría}}}
-\lc{\textbf{\chpre{(2ª: }\ch{{\chordfont Sol}}{Sol         }\ch{{\chordfont Re}}{   )}}}
-\lt{\textbf{la sepamos compartir.(**)}}
+\lc{\ch{{\chordfont Mi}}{Cada año en }\ch{{\chordfont Sisus2}}{estas fechas}}
+\lc{\ch{{\chordfont Lasus2}}{nos anuncian una }\ch{{\chordfont Sisus2}}{fiesta,}}
+\lc{\ch{{\chordfont Mi}}{muchas luces }\ch{{\chordfont Sisus2}}{y paquetes,}}
+\lc{\ch{{\chordfont Lasus2}}{personajes de ilu}\ch{{\chordfont Sisus2}}{sión.}}
+\lc{\ch{{\chordfont Mi}}{Santa Claus, los }\ch{{\chordfont Sisus2}}{Reyes Magos,}}
+\lc{\chpre{va}\ch{{\chordfont Lasus2}}{n cargados de regalos}}
 \estrofa
-\lc{\ch{{\chordfont Re}}{Niño }\ch{{\chordfont La}}{Dios, au}\ch{{\chordfont Sol}}{menta mi }\ch{{\chordfont Re}}{fe}}
-\lc{\chpre{dame espe}\ch{{\chordfont La}}{ranza y a}\ch{{\chordfont Sol}}{mor.}}
+\lc{\ch{{\chordfont Mi}}{y me sur}\ch{{\chordfont Sisus2}}{ge una cu}\ch{{\chordfont Lasus2}}{estión:}}
+\lc{\chpre{¿Dónde queda el Niño }\ch{{\chordfont Mi}}{Dios?}}
 \estrofa
-\lc{\textbf{\ch{{\chordfont Re}}{Niño }\ch{{\chordfont La}}{Dios, que }\ch{{\chordfont Sol}}{naces en }\ch{{\chordfont Re}}{mí}}}
-\lc{\textbf{\chpre{haz que esta aleg}\ch{{\chordfont La}}{ría}}}
-\lc{\textbf{\chpre{(2ª: }\ch{{\chordfont Sol}}{Sol         }\ch{{\chordfont Re}}{   )}}}
-\lt{\textbf{la sepamos compartir. (**)}}
+\lc{\textbf{\chpre{Y es la au}\ch{{\chordfont Sisus2}}{téntica ver}\ch{{\chordfont Lasus2}}{dad:}}}
+\lc{\textbf{\ch{{\chordfont Sisus2}}{¡Sin Jesús no }\ch{{\chordfont do\#m}}{hay Nav}\ch{{\chordfont Sisus2}}{idad,}}}
+\lc{\textbf{\chpre{no hay }\ch{{\chordfont Lasus2}}{Navidad! }\ch{{\parenfont (}{\chordfont do\#m}{\parenfont )}}{(**)}}}
+\estrofa
+\soloacordes{{\chordfont do\#m}\quad {\chordfont Sisus2}\quad {\chordfont Lasus2}\quad {\parenfont (}{\reservedfont ***}{\parenfont )}}
+\estrofa
+\lc{\ch{{\chordfont Mi}}{Los pastores, }\ch{{\chordfont Sisus2}}{los humildes,}}
+\lc{\ch{{\chordfont Lasus2}}{los que no tienen di}\ch{{\chordfont Sisus2}}{nero,}}
+\lc{\ch{{\chordfont Mim}}{los que lo han per}\ch{{\chordfont Sisus2}}{dido todo}}
+\lc{\ch{{\chordfont Lasus2}}{son los que lo ven primero.}}
+\lc{\ch{{\chordfont Mi}}{Hay mucha gent}\ch{{\chordfont Sisus2}}{e que busca}}
+\lc{\ch{{\chordfont Lasus2}}{el sentido de estos días}}
+\lc{\ch{{\chordfont Mi}}{y pregun}\ch{{\chordfont Sisus2}}{tan con r}\ch{{\chordfont Lasus2}}{azón:}}
+\lc{\chpre{¿Dónde pongo al Niño }\ch{{\chordfont Mi}}{Dios?.}}
+\estrofa
+\lc{\textbf{\chpre{Y es la au}\ch{{\chordfont Sisus2}}{téntica ver}\ch{{\chordfont Lasus2}}{dad:}}}
+\lc{\textbf{\ch{{\chordfont Sisus2}}{¡Sin Jesús no }\ch{{\chordfont do\#m}}{hay Nav}\ch{{\chordfont Sisus2}}{idad,}}}
+\lc{\textbf{\chpre{no hay }\ch{{\chordfont Lasus2}}{Navidad! }\ch{{\parenfont (}{\chordfont do\#m}{\parenfont )}}{(**)}}}
+\estrofa
+\lc{\ch{{\chordfont do\#m}}{No ha}\ch{{\chordfont Sisus2}}{y Navid}\ch{{\chordfont Lasus2}}{ad (**)}}
 \fincancion
-\cancion{456}{6}{Poner el Belén}{Grupo San Francisco}{}
+\cancion{454}{4}{Poner el Belén}{Grupo San Francisco}{}
 \lc{\ch{{\chordfont La}}{Miran atrás con nostalgia,}}
 \lc{\chpre{dejan }\ch{{\chordfont Re}}{toda una vida y caminan.}}
 \lc{\ch{{\chordfont sim}}{Huyen de la guerra, }\ch{{\parenfont (}{\chordfont sim/La}{\parenfont )}}{buscan una casa,}}
@@ -11766,7 +11699,212 @@
 \lc{\textbf{\ch{{\chordfont La}}{Poner el belén, }\ch{{\chordfont sim}}{poner el be}\ch{{\chordfont do\#m}}{lén,}}}
 \lc{\textbf{\ch{{\chordfont Re}}{poner el be}\ch{{\chordfont Mi}}{lén}\ch{{\chordfont Re}}{.}\ch{{\chordfont do\#m}}{}\ch{{\chordfont sim}}{}\ch{{\chordfont La}}{}}}
 \fincancion
-\cancion{457}{7}{Renace la esperanza}{Grupo San Francisco}{(Cejilla t.1)}
+\cancion{455}{5}{Los Pastores Nos Enseñan}{Grupo San Francisco}{}
+\lc{\ch{{\chordfont La}}{Hemos ido hoy al por}\ch{{\chordfont Si}}{tal}}
+\lc{\ch{{\chordfont Do}}{para }\ch{{\chordfont Si}}{conocer al }\ch{{\chordfont La}}{Niño.}}
+\lc{\ch{{\chordfont La}}{La sorpresa fue geni}\ch{{\chordfont Si}}{al:}}
+\lc{\ch{{\chordfont Do}}{me ha dicho }\ch{{\chordfont Si}}{que es mi herma}\ch{{\chordfont La}}{nito}}
+\lc{\ch{{\chordfont rem}}{y me ha querido anun}\ch{{\chordfont Do}}{ciar}}
+\lc{\chpre{que Pa}\ch{{\chordfont Si}}{pá es el Dios ben}\ch{{\chordfont La}}{dito,}}
+\lc{\ch{{\chordfont rem}}{que tengo muchos her}\ch{{\chordfont Do}}{manos}}
+\lc{\chpre{y Él es}\ch{{\chordfont Si}}{cucha nuestros }\ch{{\chordfont La}}{gritos.}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont Si}}{Por eso quiero}\ch{{\chordfont La}}{ rezar}}}
+\lc{\textbf{\chpre{con }\ch{{\chordfont Si}}{todos el Padre }\ch{{\chordfont La}}{Nuestro}}}
+\lc{\textbf{\chpre{porque el }\ch{{\chordfont rem}}{Padre celes}\ch{{\chordfont Do}}{tial}}}
+\lc{\textbf{\chpre{manda al }\ch{{\chordfont Si}}{Hijo a nuestro en}\ch{{\chordfont La}}{cuentro.}}}
+\lc{\textbf{\ch{{\chordfont Si}}{Los pastores nos en}\ch{{\chordfont La}}{señan}}}
+\lc{\textbf{\ch{{\chordfont Si}}{desde su simplici}\ch{{\chordfont La}}{dad}}}
+\lc{\textbf{\chpre{a can}\ch{{\chordfont rem}}{tar el ale}\ch{{\chordfont Do}}{luya,}}}
+\lc{\textbf{\chpre{a vi}\ch{{\chordfont Si}}{vir la Navi}\ch{{\chordfont La}}{dad.}}}
+\estrofa
+\lc{\ch{{\chordfont La}}{En el portal de Be}\ch{{\chordfont Si}}{lén}}
+\lc{\ch{{\chordfont Do}}{todos }\ch{{\chordfont Si}}{son bien }\ch{{\chordfont La}}{recibidos,}}
+\lc{\ch{{\chordfont La}}{a todos nos miran }\ch{{\chordfont Si}}{bien,}}
+\lc{\ch{{\chordfont Do}}{todos somos }\ch{{\chordfont Si}}{acogidos.}\ch{{\chordfont La}}{}}
+\lc{\ch{{\chordfont rem}}{María y José nos reci}\ch{{\chordfont Do}}{ben}}
+\lc{\chpre{con las }\ch{{\chordfont Si}}{puertas bien a}\ch{{\chordfont La}}{biertas,}}
+\lc{\ch{{\chordfont rem}}{el Niño nos mira y dice:}\ch{{\chordfont Do}}{}}
+\lc{\chpre{"yo car}\ch{{\chordfont Si}}{go con vuestras }\ch{{\chordfont La}}{penas".}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont Si}}{Por eso quiero}\ch{{\chordfont La}}{ rezar}}}
+\lc{\textbf{\chpre{con }\ch{{\chordfont Si}}{todos el Padre }\ch{{\chordfont La}}{Nuestro}}}
+\lc{\textbf{\chpre{porque el }\ch{{\chordfont rem}}{Padre celes}\ch{{\chordfont Do}}{tial}}}
+\lc{\textbf{\chpre{manda al }\ch{{\chordfont Si}}{Hijo a nuestro en}\ch{{\chordfont La}}{cuentro.}}}
+\lc{\textbf{\ch{{\chordfont Si}}{Los pastores nos en}\ch{{\chordfont La}}{señan}}}
+\lc{\textbf{\ch{{\chordfont Si}}{desde su simplici}\ch{{\chordfont La}}{dad}}}
+\lc{\textbf{\chpre{a can}\ch{{\chordfont rem}}{tar el ale}\ch{{\chordfont Do}}{luya,}}}
+\lc{\textbf{\chpre{a vi}\ch{{\chordfont Si}}{vir la Navi}\ch{{\chordfont La}}{dad.}}}
+\fincancion
+\cancion{456}{6}{Tu Ternura es Navidad}{Grupo San Francisco}{}
+\lc{\ch{{\chordfont Sol6}}{Los profe}\ch{{\chordfont lam7}}{tas anunc}\ch{{\chordfont sim7}}{iaban}}
+\lc{\chpre{que }\ch{{\chordfont Domaj7}}{Dios iba }\ch{{\chordfont lam7}}{a interve}\ch{{\chordfont Sol6}}{nir,}}
+\lc{\ch{{\chordfont dom}}{que mandaría a su }\ch{{\chordfont Sol6}}{Hijo}\ch{{\chordfont mim}}{}}
+\lc{\ch{{\chordfont Domaj7}}{para podernos d}\ch{{\chordfont lam7}}{ecir}}
+\lc{\ch{{\chordfont Sol}}{que somos }\ch{{\chordfont lam7}}{todos her}\ch{{\chordfont sim7}}{manos}}
+\lc{\ch{{\chordfont Domaj7}}{porque es }\ch{{\chordfont lam7}}{Él nuestro }\ch{{\chordfont Sol6}}{ABBA,}}
+\lc{\ch{{\chordfont dom}}{que ha elegido hacerse h}\ch{{\chordfont Sol}}{uman}\ch{{\chordfont mim}}{o}}
+\lc{\ch{{\chordfont Domaj7}}{y que a su }\ch{{\chordfont lam}}{Hijo}\ch{{\chordfont Do/Re}}{      }\ch{{\chordfont Fa7/Re}}{mandaba}\ch{{\chordfont Sol6}}{.}}
+\estrofa
+\lc{\ch{{\chordfont Sol6}}{Pudiste te}\ch{{\chordfont lam7}}{nerlo to}\ch{{\chordfont sim7}}{do}\ch{{\chordfont Do/Re}}{}}
+\lc{\ch{{\chordfont Sol6}}{pero ele}\ch{{\chordfont lam7}}{giste ser }\ch{{\chordfont sim7}}{pobre}}
+\lc{\ch{{\chordfont dom}}{porque no quieres }\ch{{\chordfont Sol6}}{diner}\ch{{\chordfont mim}}{o}}
+\lc{\ch{{\chordfont Domaj7}}{sino nuestros cora}\ch{{\chordfont Re}}{zones.}}
+\lc{\ch{{\chordfont Sol6}}{En el f}\ch{{\chordfont lam7}}{río de la }\ch{{\chordfont sim7}}{noche}\ch{{\chordfont Do/Re}}{}}
+\lc{\ch{{\chordfont Sol6}}{te bastaba }\ch{{\chordfont lam7}}{disfru}\ch{{\reservedfont dim7}}{tar}\ch{{\chordfont Do/Re}}{}}
+\lc{\ch{{\chordfont dom}}{del calor de una f}\ch{{\chordfont Sol6}}{amili}\ch{{\chordfont mim}}{a}}
+\lc{\ch{{\chordfont Domaj7}}{en una }\ch{{\chordfont lam7}}{cuadra}\ch{{\chordfont Do/Re}}{}\ch{{\chordfont Fa7/Re}}{}}
+\lc{\ch{{\chordfont Sol}}{hecha hogar}\ch{{\chordfont lam7}}{}\ch{{\chordfont sim7}}{}\ch{{\chordfont Do/Re}}{}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont dom}}{Te hiciste niño en Be}\ch{{\chordfont Sol}}{lén.}}}
+\lc{\textbf{\ch{{\chordfont lam7}}{Tú te quisiste enc}\ch{{\chordfont Re9}}{arnar}}}
+\lc{\textbf{\ch{{\chordfont dom}}{para que }\ch{{\chordfont Re}}{todos los }\ch{{\chordfont Sol}}{hombre}\ch{{\chordfont mim}}{s}}}
+\soloacordes{{\chordfont Domaj7}\quad {\chordfont lam7}}
+\lc{\textbf{\ch{{\parenfont (}{\reservedfont 2ª:}}{te pud}\ch{{\chordfont lam}}{iera}\ch{{\chordfont Do/Re}}{n     }\ch{{\chordfont Fa7/Re}}{       }\ch{{\chordfont Sol}}{ abra}\ch{{\chordfont lam7}{\parenfont )}}{zar. (**)}}}
+\estrofa
+\soloacordes{{\chordfont sim7}\quad {\chordfont Do/Re}\quad {\chordfont Fa7/Re}}
+\estrofa
+\lc{\ch{{\chordfont Sol6}}{Viniste pa}\ch{{\chordfont lam7}}{ra ven}\ch{{\chordfont sim7}}{dar}\ch{{\chordfont Do/Re}}{}}
+\lc{\ch{{\chordfont Sol6}}{el corazón }\ch{{\chordfont lam7}}{desgar}\ch{{\chordfont sim7}}{rado}}
+\lc{\ch{{\chordfont dom}}{de quien sufre la vio}\ch{{\chordfont Sol}}{lencia,}}
+\lc{\ch{{\chordfont lam7}}{la soledad, el desam}\ch{{\chordfont Re}}{paro.}\ch{{\chordfont Do/Re}}{}}
+\lc{\ch{{\chordfont Sol}}{Naciendo hici}\ch{{\chordfont lam7}}{ste bro}\ch{{\chordfont sim7}}{tar}\ch{{\chordfont Do/Re}}{}}
+\lc{\ch{{\chordfont Sol}}{la justicia }\ch{{\chordfont lam7}}{y el a}\ch{{\chordfont sim7}}{mor.}\ch{{\chordfont Do/Re}}{}}
+\lc{\ch{{\chordfont dom}}{Por eso todos can}\ch{{\chordfont Sol}}{tamo}\ch{{\chordfont mim}}{s}}
+\lc{\ch{{\chordfont Domaj7}}{"Ha nacido}\ch{{\chordfont lam7}}{}\ch{{\chordfont Do/Re}}{}\ch{{\chordfont Fa7/Re}}{}}
+\lc{\chpre{El }\ch{{\chordfont Sol6}}{Salvador"}\ch{{\chordfont lam7}}{}\ch{{\chordfont sim7}}{}\ch{{\chordfont Do/Re}}{}\ch{{\chordfont Fa7/Re}}{}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont dom}}{Te hiciste niño en Be}\ch{{\chordfont Sol}}{lén.}}}
+\lc{\textbf{\ch{{\chordfont lam7}}{Tú te quisiste enc}\ch{{\chordfont Re9}}{arnar}}}
+\lc{\textbf{\ch{{\chordfont dom}}{para que }\ch{{\chordfont Re}}{todos los }\ch{{\chordfont Sol}}{hombre}\ch{{\chordfont mim}}{s}}}
+\soloacordes{{\chordfont Domaj7}\quad {\chordfont lam7}}
+\lc{\textbf{\ch{{\parenfont (}{\reservedfont 2ª:}}{te pud}\ch{{\chordfont lam}}{iera}\ch{{\chordfont Do/Re}}{n     }\ch{{\chordfont Fa7/Re}}{       }\ch{{\chordfont Sol}}{ abra}\ch{{\chordfont lam7}{\parenfont )}}{zar. (**)}}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont dom}}{Y nos diste tu ter}\ch{{\chordfont Sol}}{nura,}}}
+\lc{\textbf{\ch{{\chordfont lam7}}{desde la fragili}\ch{{\chordfont Re}}{dad,}}}
+\lc{\textbf{\ch{{\chordfont dom}}{de un niño }\ch{{\chordfont Re}}{recién n}\ch{{\chordfont Sol}}{acid}\ch{{\chordfont mim}}{o}}}
+\lc{\textbf{\ch{{\chordfont Domaj7}}{que se }\ch{{\chordfont lam7}}{deja }\ch{{\chordfont Do/Re}}{      }\ch{{\chordfont Fa7/Re}}{       }\ch{{\chordfont Sol}}{acurru}\ch{{\chordfont lam7}}{car.}}}
+\estrofa
+\soloacordes{{\reservedfont Final:}\quad {\chordfont sim7}\quad {\chordfont Domaj7}\quad {\chordfont lam7}\quad {\chordfont Sol6}}
+\fincancion
+\cancion{457}{7}{Santos de lo Cotidiano}{Grupo San Francisco}{}
+\lc{\ch{{\chordfont Do}}{Cuanta gente }\ch{{\chordfont Sol}}{cada día}}
+\lc{\ch{{\chordfont lam}}{Te hace la vida más fá}\ch{{\chordfont Mi}}{cil,}}
+\lc{\ch{{\chordfont Fa}}{Y te saca una }\ch{{\chordfont Do}}{sonrisa}}
+\lc{\ch{{\chordfont rem}}{Cuando te sientes más }\ch{{\chordfont Sol}}{frágil.}}
+\lc{\ch{{\chordfont Do}}{Cuanta gente genero}\ch{{\chordfont Sol}}{sa}}
+\lc{\ch{{\chordfont Fa}}{Que comparte lo que }\ch{{\chordfont Mi}}{tiene,}}
+\lc{\ch{{\chordfont Fa}}{Te da su tiempo}\ch{{\chordfont Do}}{, sus cosas,}}
+\lc{\ch{{\chordfont rem}}{Y notas que te sostie}\ch{{\chordfont Sol}}{nen.}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont Fa}}{Y siempre son }\ch{{\chordfont Do}}{tan sencillos,}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Comparten ri}\ch{{\chordfont Do}}{sas y llantos,}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Generosos, }\ch{{\chordfont Do}}{desprendidos,}}}
+\lc{\textbf{\ch{{\chordfont rem}}{Nunca piden nada a }\ch{{\chordfont Sol}}{cambio}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Su ternura y su }\ch{{\chordfont Sol}}{mirada,}}}
+\lc{\textbf{\ch{{\chordfont Mi}}{Siempre cercana al he}\ch{{\chordfont lam}}{rmano,}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Pasan desaper}\ch{{\chordfont Do}}{cibidos}}}
+\lc{\textbf{\ch{{\chordfont rem}}{Santos }\ch{{\chordfont Sol}}{de lo cotidian}\ch{{\chordfont Do}}{o.}}}
+\estrofa
+\lc{\ch{{\chordfont Do}}{Son gente }\ch{{\chordfont Sol}}{siempre dispuesta,}}
+\lc{\ch{{\chordfont lam}}{disponible, que se en}\ch{{\chordfont Mi}}{trega,}}
+\lc{\ch{{\chordfont Fa}}{personas que se}\ch{{\chordfont Do}}{ desviven}}
+\lc{\ch{{\chordfont rem}}{por aliviarte las penas.}\ch{{\chordfont Sol}}{}}
+\lc{\ch{{\chordfont Do}}{Es gente que ha descu}\ch{{\chordfont Sol}}{bierto}}
+\lc{\ch{{\chordfont Fa}}{que hay que amar sin }\ch{{\chordfont Mi}}{condiciones}}
+\lc{\ch{{\chordfont Fa}}{Porque Cristo }\ch{{\chordfont Do}}{no está muerto,}}
+\lc{\ch{{\chordfont rem}}{Y vive en sus corazo}\ch{{\chordfont Sol}}{nes.}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont Fa}}{Y siempre son }\ch{{\chordfont Do}}{tan sencillos,}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Comparten ri}\ch{{\chordfont Do}}{sas y llantos,}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Generosos, }\ch{{\chordfont Do}}{desprendidos,}}}
+\lc{\textbf{\ch{{\chordfont rem}}{Nunca piden nada a }\ch{{\chordfont Sol}}{cambio}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Su ternura y su }\ch{{\chordfont Sol}}{mirada,}}}
+\lc{\textbf{\ch{{\chordfont Mi}}{Siempre cercana al he}\ch{{\chordfont lam}}{rmano,}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Pasan desaper}\ch{{\chordfont Do}}{cibidos}}}
+\lc{\textbf{\ch{{\chordfont rem}}{Santos }\ch{{\chordfont Sol}}{de lo cotidian}\ch{{\chordfont Do}}{o.}}}
+\estrofa
+\lc{\ch{{\chordfont Do}}{Encima de s}\ch{{\chordfont Sol}}{u cabeza}}
+\lc{\ch{{\chordfont lam}}{brilla fuerte su }\ch{{\chordfont Mi}}{bondad,}}
+\lc{\ch{{\chordfont Fa}}{y debajo de sus}\ch{{\chordfont Do}}{ pies}}
+\lc{\ch{{\chordfont rem}}{la fe es su pedes}\ch{{\chordfont Sol}}{tal}}
+\lc{\ch{{\chordfont Do}}{Se alimentan }\ch{{\chordfont Sol}}{de Jesús,}}
+\lc{\ch{{\chordfont Fa}}{no necesitan mas na}\ch{{\chordfont Mi}}{da.}}
+\lc{\ch{{\chordfont Fa}}{La Eucaristía y }\ch{{\chordfont Do}}{la Palabra}}
+\lc{\ch{{\chordfont rem}}{Dan sentido a su jorna}\ch{{\chordfont Sol}}{da.}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont Fa}}{Y siempre son }\ch{{\chordfont Do}}{tan sencillos,}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Comparten ri}\ch{{\chordfont Do}}{sas y llantos,}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Generosos, }\ch{{\chordfont Do}}{desprendidos,}}}
+\lc{\textbf{\ch{{\chordfont rem}}{Nunca piden nada a }\ch{{\chordfont Sol}}{cambio}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Su ternura y su }\ch{{\chordfont Sol}}{mirada,}}}
+\lc{\textbf{\ch{{\chordfont Mi}}{Siempre cercana al he}\ch{{\chordfont lam}}{rmano,}}}
+\lc{\textbf{\ch{{\chordfont Fa}}{Pasan desaper}\ch{{\chordfont Do}}{cibidos}}}
+\lc{\textbf{\ch{{\chordfont rem}}{Santos }\ch{{\chordfont Sol}}{de lo cotidian}\ch{{\chordfont Do}}{o.}}}
+\fincancion
+\cancion{458}{8}{Espejos de Resurrección}{Grupo San Francisco}{(Cejilla t.1)}
+\lc{\ch{{\chordfont Mi}}{Si yo creo en un dios }\ch{{\chordfont Si}}{triste o enojado,}}
+\lc{\chpre{y pre}\ch{{\chordfont La}}{tendo reflejarlo como un es}\ch{{\chordfont Mi}}{pejo,}}
+\lc{\chpre{el des}\ch{{\chordfont Si}}{tello será nulo y apaga}\ch{{\chordfont La}}{do.}}
+\lc{\chpre{Los }\ch{{\chordfont do\#m}}{demás solo ve}\ch{{\chordfont Si}}{rán }\ch{{\chordfont La}}{a Dios muy }\ch{{\chordfont Mi}}{lejos}}
+\lc{\chpre{M}\ch{{\chordfont Si}}{i tarea es ser reflejo ca}\ch{{\chordfont La}}{da día}}
+\lc{\chpre{de esa Luz que todo deja ilu}\ch{{\chordfont Mi}}{minado}}
+\lc{\chpre{y anunciar a Dios, cargado de ale}\ch{{\chordfont Si}}{gría}}
+\lc{\chpre{porque }\ch{{\chordfont La}}{Cristo vive, ha resuci}\ch{{\chordfont Si}}{tado.}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont Mi}}{Toma mis }\ch{{\chordfont Si}}{manos para }\ch{{\chordfont La}}{ser tu a}\ch{{\chordfont Mi}}{brazo.}}}
+\lc{\textbf{\chpre{Toma mis }\ch{{\chordfont Si}}{ojos para hacer tus }\ch{{\chordfont La}}{guiños.}}}
+\lc{\textbf{\chpre{Toma mis o}\ch{{\chordfont Si}}{ídos para e}\ch{{\chordfont do\#m}}{star }\ch{{\chordfont Si}}{al }\ch{{\chordfont La}}{tanto}}}
+\lc{\textbf{\chpre{y mi }\ch{{\chordfont fa\#m}}{corazón para dar tu ca}\ch{{\chordfont Si}}{riño.}}}
+\lc{\textbf{\chpre{O}\ch{{\chordfont La}}{ír los }\ch{{\chordfont Si}}{gritos del que }\ch{{\chordfont do\#m}}{no tiene voz}}}
+\lc{\textbf{\chpre{acari}\ch{{\chordfont La}}{ciando a }\ch{{\chordfont fa\#m}}{los abando}\ch{{\chordfont Si}}{nados.}}}
+\lc{\textbf{\ch{{\chordfont Mi}}{Ser mensa}\ch{{\chordfont Si}}{jera de tu a}\ch{{\chordfont do\#m}}{mor, }\ch{{\chordfont Si}}{Señ}\ch{{\chordfont La}}{or.}}}
+\lc{\textbf{\chpre{Qué sepan }\ch{{\chordfont fa\#m}}{todos }\ch{{\chordfont Si}}{que has resu}\ch{{\chordfont La}}{cit}\ch{{\parenfont (}{\reservedfont 2ª:}}{ado (}\ch{{\chordfont Mi}{\parenfont )}}{**)}}}
+\fincancion
+\cancion{459}{9}{En Ti brillamos, Señor}{Grupo San Francisco}{(Cejilla t.2)}
+\lc{\ch{{\chordfont Mi}}{Sin tu luz }\ch{{\chordfont La}}{estamos mus}\ch{{\chordfont Mi}}{tios,}}
+\lc{\chpre{a}\ch{{\chordfont La}}{pagados, tristes, }\ch{{\chordfont Mi}}{grises,}}
+\lc{\chpre{encon}\ch{{\chordfont Si}}{tramos mil }\ch{{\chordfont La}}{caminos}}
+\lc{\chpre{que nos dejan }\ch{{\chordfont Mi}}{infelices.}}
+\lc{\ch{{\chordfont Si}}{Pero el encuentro }\ch{{\chordfont La}}{contigo,}}
+\lc{\chpre{a la Luz de tu Pa}\ch{{\chordfont Mi}}{labra,}}
+\lc{\chpre{me ilumina si te}\ch{{\chordfont Si}}{ sigo}}
+\lc{\chpre{y resplandece mi }\ch{{\chordfont La}}{alma.}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont Mi}}{Es que }\ch{{\chordfont La}}{Tú me haces }\ch{{\chordfont Mi}}{brillar}}}
+\lc{\textbf{\chpre{con una luz que no e}\ch{{\chordfont Si}}{s mía}}}
+\lc{\textbf{\chpre{y la }\ch{{\chordfont La}}{puedo refle}\ch{{\chordfont Mi}}{jar}}}
+\lc{\textbf{\chpre{cual si fuera luz del }\ch{{\chordfont Si}}{día.}}}
+\lc{\textbf{\ch{{\chordfont Mi}}{Y des}\ch{{\chordfont La}}{cubro que otros }\ch{{\chordfont Mi}}{brillan}}}
+\lc{\textbf{\chpre{muestran su mejor }\ch{{\chordfont Si}}{color,}}}
+\lc{\textbf{\chpre{bri}\ch{{\chordfont La}}{llamos como fa}\ch{{\chordfont Mi}}{milia}}}
+\lc{\textbf{\chpre{sostenida en el a}\ch{{\chordfont Si}}{mor.}}}
+\lc{\textbf{\chpre{Descu}\ch{{\chordfont La}}{brimos tantos do}\ch{{\chordfont Mi}}{nes,}}}
+\soloacordes{{\chordfont Si}}
+\lc{\textbf{\ch{{\parenfont (}{\reservedfont 2ª}}{en t}\ch{{\chordfont La}}{i brillamos, Se}\ch{{\chordfont Mi}{\parenfont )}}{ñor (**)}}}
+\estrofa
+\lc{\ch{{\chordfont Mi}}{Tu luz me}\ch{{\chordfont La}}{ hace perci}\ch{{\chordfont Mi}}{bir}}
+\lc{\ch{{\chordfont La}}{la bondad de los her}\ch{{\chordfont Mi}}{manos,}}
+\lc{\chpre{l}\ch{{\chordfont Si}}{a ternura del qu}\ch{{\chordfont La}}{e ayuda}}
+\lc{\chpre{cuando te tiende una }\ch{{\chordfont Mi}}{mano,}}
+\lc{\ch{{\chordfont Si}}{la ilusión, la paz }\ch{{\chordfont La}}{la entrega}}
+\lc{\chpre{y la generosi}\ch{{\chordfont Mi}}{dad}}
+\lc{\chpre{del que carga con }\ch{{\chordfont Si}}{mis penas}}
+\lc{\chpre{desde la frater}\ch{{\chordfont La}}{nidad.}\ch{{\chordfont Mi}}{}}
+\estrofa
+\lc{\textbf{\ch{{\chordfont Mi}}{Es que }\ch{{\chordfont La}}{Tú me haces }\ch{{\chordfont Mi}}{brillar}}}
+\lc{\textbf{\chpre{con una luz que no e}\ch{{\chordfont Si}}{s mía}}}
+\lc{\textbf{\chpre{y la }\ch{{\chordfont La}}{puedo refle}\ch{{\chordfont Mi}}{jar}}}
+\lc{\textbf{\chpre{cual si fuera luz del }\ch{{\chordfont Si}}{día.}}}
+\lc{\textbf{\ch{{\chordfont Mi}}{Y des}\ch{{\chordfont La}}{cubro que otros }\ch{{\chordfont Mi}}{brillan}}}
+\lc{\textbf{\chpre{muestran su mejor }\ch{{\chordfont Si}}{color,}}}
+\lc{\textbf{\chpre{bri}\ch{{\chordfont La}}{llamos como fa}\ch{{\chordfont Mi}}{milia}}}
+\lc{\textbf{\chpre{sostenida en el a}\ch{{\chordfont Si}}{mor.}}}
+\lc{\textbf{\chpre{Descu}\ch{{\chordfont La}}{brimos tantos do}\ch{{\chordfont Mi}}{nes,}}}
+\soloacordes{{\chordfont Si}}
+\lc{\textbf{\ch{{\parenfont (}{\reservedfont 2ª}}{en t}\ch{{\chordfont La}}{i brillamos, Se}\ch{{\chordfont Mi}{\parenfont )}}{ñor (**)}}}
+\fincancion
+\cancion{460}{10}{Renace la esperanza}{Grupo San Francisco}{(Cejilla t.1)}
 \lc{\ch{{\chordfont La}}{Cuando todo está pe}\ch{{\chordfont La/Sol\#}}{rdido}}
 \estrofa
 \lt{y el dolor ya te desgarra,}
@@ -11800,51 +11938,7 @@
 \lc{\chpre{Tú me }\ch{{\chordfont La}}{insuflas fortaleza}}
 \lc{\chpre{y re}\ch{{\chordfont Mi}}{nace la espe}\ch{{\chordfont La}}{ranza.}}
 \fincancion
-\cancion{458}{8}{Resucitó, Hazlo posible por amor}{Grupo San Francisco}{}
-\lc{\ch{{\chordfont Sol}}{Cuando vas sin rumbo por la }\ch{{\chordfont Re}}{vida,}}
-\lc{\chpre{cuando }\ch{{\chordfont lam}}{solo piensas en ven}\ch{{\chordfont mim}}{cer,}}
-\lc{\ch{{\chordfont Do}}{cuando no encuentras una }\ch{{\chordfont Sol}}{salida}}
-\lc{\chpre{porque solo te importa te}\ch{{\chordfont Re}}{ner.}}
-\lc{\ch{{\chordfont Sol}}{Cuando los que te rodean }\ch{{\chordfont Re}}{sufren}}
-\lc{\chpre{tu }\ch{{\chordfont lam}}{egoísmo no te deja }\ch{{\chordfont mim}}{ver,}}
-\lc{\ch{{\chordfont Do}}{piensas en ganar y otros se }\ch{{\chordfont Sol}}{pudren}}
-\lc{\chpre{y tu mundo no los }\ch{{\chordfont Re}}{deja ser.}}
-\estrofa
-\lc{\textbf{\ch{{\chordfont Do}}{Resucitó, viene a cambiarlo }\ch{{\chordfont Sol}}{todo.}}}
-\lc{\textbf{\chpre{Descubri}\ch{{\chordfont Re}}{rás que se ha metido}}}
-\lc{\textbf{\chpre{dentro de }\ch{{\chordfont mim}}{tu corazón.}}}
-\lc{\textbf{\chpre{Percibi}\ch{{\chordfont Do}}{rás que la persona}}}
-\lc{\textbf{\chpre{es lo im}\ch{{\chordfont Sol}}{portante,}}}
-\lc{\textbf{\chpre{que la apa}\ch{{\chordfont Re}}{riencia es pasajera,}}}
-\lc{\textbf{\chpre{“Hazlo posible}\ch{{\chordfont mim}}{ por amor”.}}}
-\lc{\textbf{\chpre{Resuci}\ch{{\chordfont Do}}{tó, y te llena de }\ch{{\chordfont Sol}}{vida.}}}
-\lc{\textbf{\chpre{Descubri}\ch{{\chordfont Re}}{rás que cada hermano}}}
-\lc{\textbf{\chpre{es también }\ch{{\chordfont mim}}{hijo de Dios}}}
-\lc{\textbf{\chpre{Disfrutare}\ch{{\chordfont Do}}{mos todos juntos de }\ch{{\chordfont Sol}}{la vida}}}
-\lc{\textbf{\chpre{Resuci}\ch{{\chordfont Si}}{tó, resuci}\ch{{\chordfont mim}}{tó.}}}
-\estrofa
-\lc{\ch{{\chordfont Sol}}{Cuando se te rompen los es}\ch{{\chordfont Re}}{quemas}}
-\lc{\chpre{pierdes es}\ch{{\chordfont lam}}{tatus, tu s}\ch{{\chordfont mim}}{eguridad.}}
-\lc{\chpre{Cuan}\ch{{\chordfont Do}}{do todo se vuelve un }\ch{{\chordfont Sol}}{problema}}
-\lc{\chpre{y no hay elección, no hay li}\ch{{\chordfont Re}}{bertad.}}
-\lc{\ch{{\chordfont Sol}}{Cuando con tus fuerzas ya no }\ch{{\chordfont Re}}{basta}}
-\lc{\chpre{y no}\ch{{\chordfont lam}}{ encuentras una soluc}\ch{{\chordfont mim}}{ión,}}
-\lc{\chpre{cuan}\ch{{\chordfont Do}}{do la catástrofe de}\ch{{\chordfont Sol}}{vasta}}
-\lc{\chpre{y la Tierra sufre una }\ch{{\chordfont Re}}{explosión.}}
-\estrofa
-\lc{\textbf{\chpre{Resu}\ch{{\chordfont Do}}{citó, viene a arreglarlo }\ch{{\chordfont Sol}}{todo.}}}
-\lc{\textbf{\chpre{Descubri}\ch{{\chordfont Re}}{rás que se ha metido}}}
-\lc{\textbf{\chpre{dentro }\ch{{\chordfont mim}}{de tu corazón.}}}
-\lc{\textbf{\chpre{Te guia}\ch{{\chordfont Do}}{rá con una fuerza desbor}\ch{{\chordfont Sol}}{dante}}}
-\lc{\textbf{\chpre{y todo es nue}\ch{{\chordfont Re}}{vo en un instante,}}}
-\lc{\textbf{\chpre{“Hazlo po}\ch{{\chordfont mim}}{sible por amor”.}}}
-\lc{\textbf{\chpre{Resuci}\ch{{\chordfont Do}}{tó y te llena de }\ch{{\chordfont Sol}}{vida}}}
-\lc{\textbf{\chpre{Disfruta}\ch{{\chordfont Re}}{rás de la armonía}}}
-\lc{\textbf{\chpre{de esa }\ch{{\chordfont mim}}{nueva creación.}}}
-\lc{\textbf{\chpre{Disfrutare}\ch{{\chordfont Do}}{mos todos juntos de }\ch{{\chordfont Sol}}{la vida}}}
-\lc{\textbf{\chpre{Resuci}\ch{{\chordfont Si}}{tó, resuci}\ch{{\chordfont mim}}{tó.}}}
-\fincancion
-\cancion{459}{9}{Salmo 97 Aleluya}{Grupo San Francisco}{}
+\cancion{461}{11}{Salmo 97 Aleluya}{Grupo San Francisco}{}
 \lc{\ch{{\chordfont lam}}{Alégrese la tierra}}
 \estrofa
 \lt{que ya viene, que ya reina}
@@ -11939,146 +12033,49 @@
 \estrofa
 \lc{\textbf{\ch{{\chordfont lam}}{A-a-leluy}\ch{{\chordfont Do}}{a-a ale}\ch{{\chordfont Re}}{luya-}\ch{{\chordfont rem}}{alel}\ch{{\chordfont lam}}{uya-}\ch{{\chordfont Mi7}}{a (****)}}}
 \fincancion
-\cancion{460}{10}{Santos de lo cotidiano}{Grupo San Francisco}{}
-\lc{\ch{{\chordfont Do}}{Cuanta gente }\ch{{\chordfont Sol}}{cada día}}
-\lc{\ch{{\chordfont lam}}{Te hace la vida más fá}\ch{{\chordfont Mi}}{cil,}}
-\lc{\ch{{\chordfont Fa}}{Y te saca una }\ch{{\chordfont Do}}{sonrisa}}
-\lc{\ch{{\chordfont rem}}{Cuando te sientes más }\ch{{\chordfont Sol}}{frágil.}}
-\lc{\ch{{\chordfont Do}}{Cuanta gente genero}\ch{{\chordfont Sol}}{sa}}
-\lc{\ch{{\chordfont Fa}}{Que comparte lo que }\ch{{\chordfont Mi}}{tiene,}}
-\lc{\ch{{\chordfont Fa}}{Te da su tiempo}\ch{{\chordfont Do}}{, sus cosas,}}
-\lc{\ch{{\chordfont rem}}{Y notas que te sostie}\ch{{\chordfont Sol}}{nen.}}
+\cancion{462}{12}{Resucitó, Hazlo posible por amor}{Grupo San Francisco}{}
+\lc{\ch{{\chordfont Sol}}{Cuando vas sin rumbo por la }\ch{{\chordfont Re}}{vida,}}
+\lc{\chpre{cuando }\ch{{\chordfont lam}}{solo piensas en ven}\ch{{\chordfont mim}}{cer,}}
+\lc{\ch{{\chordfont Do}}{cuando no encuentras una }\ch{{\chordfont Sol}}{salida}}
+\lc{\chpre{porque solo te importa te}\ch{{\chordfont Re}}{ner.}}
+\lc{\ch{{\chordfont Sol}}{Cuando los que te rodean }\ch{{\chordfont Re}}{sufren}}
+\lc{\chpre{tu }\ch{{\chordfont lam}}{egoísmo no te deja }\ch{{\chordfont mim}}{ver,}}
+\lc{\ch{{\chordfont Do}}{piensas en ganar y otros se }\ch{{\chordfont Sol}}{pudren}}
+\lc{\chpre{y tu mundo no los }\ch{{\chordfont Re}}{deja ser.}}
 \estrofa
-\lc{\textbf{\ch{{\chordfont Fa}}{Y siempre son }\ch{{\chordfont Do}}{tan sencillos,}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Comparten ri}\ch{{\chordfont Do}}{sas y llantos,}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Generosos, }\ch{{\chordfont Do}}{desprendidos,}}}
-\lc{\textbf{\ch{{\chordfont rem}}{Nunca piden nada a }\ch{{\chordfont Sol}}{cambio}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Su ternura y su }\ch{{\chordfont Sol}}{mirada,}}}
-\lc{\textbf{\ch{{\chordfont Mi}}{Siempre cercana al he}\ch{{\chordfont lam}}{rmano,}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Pasan desaper}\ch{{\chordfont Do}}{cibidos}}}
-\lc{\textbf{\ch{{\chordfont rem}}{Santos }\ch{{\chordfont Sol}}{de lo cotidian}\ch{{\chordfont Do}}{o.}}}
+\lc{\textbf{\ch{{\chordfont Do}}{Resucitó, viene a cambiarlo }\ch{{\chordfont Sol}}{todo.}}}
+\lc{\textbf{\chpre{Descubri}\ch{{\chordfont Re}}{rás que se ha metido}}}
+\lc{\textbf{\chpre{dentro de }\ch{{\chordfont mim}}{tu corazón.}}}
+\lc{\textbf{\chpre{Percibi}\ch{{\chordfont Do}}{rás que la persona}}}
+\lc{\textbf{\chpre{es lo im}\ch{{\chordfont Sol}}{portante,}}}
+\lc{\textbf{\chpre{que la apa}\ch{{\chordfont Re}}{riencia es pasajera,}}}
+\lc{\textbf{\chpre{“Hazlo posible}\ch{{\chordfont mim}}{ por amor”.}}}
+\lc{\textbf{\chpre{Resuci}\ch{{\chordfont Do}}{tó, y te llena de }\ch{{\chordfont Sol}}{vida.}}}
+\lc{\textbf{\chpre{Descubri}\ch{{\chordfont Re}}{rás que cada hermano}}}
+\lc{\textbf{\chpre{es también }\ch{{\chordfont mim}}{hijo de Dios}}}
+\lc{\textbf{\chpre{Disfrutare}\ch{{\chordfont Do}}{mos todos juntos de }\ch{{\chordfont Sol}}{la vida}}}
+\lc{\textbf{\chpre{Resuci}\ch{{\chordfont Si}}{tó, resuci}\ch{{\chordfont mim}}{tó.}}}
 \estrofa
-\lc{\ch{{\chordfont Do}}{Son gente }\ch{{\chordfont Sol}}{siempre dispuesta,}}
-\lc{\ch{{\chordfont lam}}{disponible, que se en}\ch{{\chordfont Mi}}{trega,}}
-\lc{\ch{{\chordfont Fa}}{personas que se}\ch{{\chordfont Do}}{ desviven}}
-\lc{\ch{{\chordfont rem}}{por aliviarte las penas.}\ch{{\chordfont Sol}}{}}
-\lc{\ch{{\chordfont Do}}{Es gente que ha descu}\ch{{\chordfont Sol}}{bierto}}
-\lc{\ch{{\chordfont Fa}}{que hay que amar sin }\ch{{\chordfont Mi}}{condiciones}}
-\lc{\ch{{\chordfont Fa}}{Porque Cristo }\ch{{\chordfont Do}}{no está muerto,}}
-\lc{\ch{{\chordfont rem}}{Y vive en sus corazo}\ch{{\chordfont Sol}}{nes.}}
+\lc{\ch{{\chordfont Sol}}{Cuando se te rompen los es}\ch{{\chordfont Re}}{quemas}}
+\lc{\chpre{pierdes es}\ch{{\chordfont lam}}{tatus, tu s}\ch{{\chordfont mim}}{eguridad.}}
+\lc{\chpre{Cuan}\ch{{\chordfont Do}}{do todo se vuelve un }\ch{{\chordfont Sol}}{problema}}
+\lc{\chpre{y no hay elección, no hay li}\ch{{\chordfont Re}}{bertad.}}
+\lc{\ch{{\chordfont Sol}}{Cuando con tus fuerzas ya no }\ch{{\chordfont Re}}{basta}}
+\lc{\chpre{y no}\ch{{\chordfont lam}}{ encuentras una soluc}\ch{{\chordfont mim}}{ión,}}
+\lc{\chpre{cuan}\ch{{\chordfont Do}}{do la catástrofe de}\ch{{\chordfont Sol}}{vasta}}
+\lc{\chpre{y la Tierra sufre una }\ch{{\chordfont Re}}{explosión.}}
 \estrofa
-\lc{\textbf{\ch{{\chordfont Fa}}{Y siempre son }\ch{{\chordfont Do}}{tan sencillos,}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Comparten ri}\ch{{\chordfont Do}}{sas y llantos,}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Generosos, }\ch{{\chordfont Do}}{desprendidos,}}}
-\lc{\textbf{\ch{{\chordfont rem}}{Nunca piden nada a }\ch{{\chordfont Sol}}{cambio}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Su ternura y su }\ch{{\chordfont Sol}}{mirada,}}}
-\lc{\textbf{\ch{{\chordfont Mi}}{Siempre cercana al he}\ch{{\chordfont lam}}{rmano,}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Pasan desaper}\ch{{\chordfont Do}}{cibidos}}}
-\lc{\textbf{\ch{{\chordfont rem}}{Santos }\ch{{\chordfont Sol}}{de lo cotidian}\ch{{\chordfont Do}}{o.}}}
-\estrofa
-\lc{\ch{{\chordfont Do}}{Encima de s}\ch{{\chordfont Sol}}{u cabeza}}
-\lc{\ch{{\chordfont lam}}{brilla fuerte su }\ch{{\chordfont Mi}}{bondad,}}
-\lc{\ch{{\chordfont Fa}}{y debajo de sus}\ch{{\chordfont Do}}{ pies}}
-\lc{\ch{{\chordfont rem}}{la fe es su pedes}\ch{{\chordfont Sol}}{tal}}
-\lc{\ch{{\chordfont Do}}{Se alimentan }\ch{{\chordfont Sol}}{de Jesús,}}
-\lc{\ch{{\chordfont Fa}}{no necesitan mas na}\ch{{\chordfont Mi}}{da.}}
-\lc{\ch{{\chordfont Fa}}{La Eucaristía y }\ch{{\chordfont Do}}{la Palabra}}
-\lc{\ch{{\chordfont rem}}{Dan sentido a su jorna}\ch{{\chordfont Sol}}{da.}}
-\estrofa
-\lc{\textbf{\ch{{\chordfont Fa}}{Y siempre son }\ch{{\chordfont Do}}{tan sencillos,}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Comparten ri}\ch{{\chordfont Do}}{sas y llantos,}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Generosos, }\ch{{\chordfont Do}}{desprendidos,}}}
-\lc{\textbf{\ch{{\chordfont rem}}{Nunca piden nada a }\ch{{\chordfont Sol}}{cambio}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Su ternura y su }\ch{{\chordfont Sol}}{mirada,}}}
-\lc{\textbf{\ch{{\chordfont Mi}}{Siempre cercana al he}\ch{{\chordfont lam}}{rmano,}}}
-\lc{\textbf{\ch{{\chordfont Fa}}{Pasan desaper}\ch{{\chordfont Do}}{cibidos}}}
-\lc{\textbf{\ch{{\chordfont rem}}{Santos }\ch{{\chordfont Sol}}{de lo cotidian}\ch{{\chordfont Do}}{o.}}}
+\lc{\textbf{\chpre{Resu}\ch{{\chordfont Do}}{citó, viene a arreglarlo }\ch{{\chordfont Sol}}{todo.}}}
+\lc{\textbf{\chpre{Descubri}\ch{{\chordfont Re}}{rás que se ha metido}}}
+\lc{\textbf{\chpre{dentro }\ch{{\chordfont mim}}{de tu corazón.}}}
+\lc{\textbf{\chpre{Te guia}\ch{{\chordfont Do}}{rá con una fuerza desbor}\ch{{\chordfont Sol}}{dante}}}
+\lc{\textbf{\chpre{y todo es nue}\ch{{\chordfont Re}}{vo en un instante,}}}
+\lc{\textbf{\chpre{“Hazlo po}\ch{{\chordfont mim}}{sible por amor”.}}}
+\lc{\textbf{\chpre{Resuci}\ch{{\chordfont Do}}{tó y te llena de }\ch{{\chordfont Sol}}{vida}}}
+\lc{\textbf{\chpre{Disfruta}\ch{{\chordfont Re}}{rás de la armonía}}}
+\lc{\textbf{\chpre{de esa }\ch{{\chordfont mim}}{nueva creación.}}}
+\lc{\textbf{\chpre{Disfrutare}\ch{{\chordfont Do}}{mos todos juntos de }\ch{{\chordfont Sol}}{la vida}}}
+\lc{\textbf{\chpre{Resuci}\ch{{\chordfont Si}}{tó, resuci}\ch{{\chordfont mim}}{tó.}}}
 \fincancion
-\cancion{461}{11}{Sin Jesús no hay Navidad}{Grupo San Francisco}{(Cejilla t.1)}
-\soloacordes{{\reservedfont Intro:}\quad {\chordfont Mi}\quad {\chordfont Sisus2}\quad {\chordfont Lasus2}}
-\soloacordes{{\chordfont Mi}\quad {\chordfont Sisus2}}
-\estrofa
-\lc{\ch{{\chordfont Mi}}{Cada año en }\ch{{\chordfont Sisus2}}{estas fechas}}
-\lc{\ch{{\chordfont Lasus2}}{nos anuncian una }\ch{{\chordfont Sisus2}}{fiesta,}}
-\lc{\ch{{\chordfont Mi}}{muchas luces }\ch{{\chordfont Sisus2}}{y paquetes,}}
-\lc{\ch{{\chordfont Lasus2}}{personajes de ilu}\ch{{\chordfont Sisus2}}{sión.}}
-\lc{\ch{{\chordfont Mi}}{Santa Claus, los }\ch{{\chordfont Sisus2}}{Reyes Magos,}}
-\lc{\chpre{va}\ch{{\chordfont Lasus2}}{n cargados de regalos}}
-\estrofa
-\lc{\ch{{\chordfont Mi}}{y me sur}\ch{{\chordfont Sisus2}}{ge una cu}\ch{{\chordfont Lasus2}}{estión:}}
-\lc{\chpre{¿Dónde queda el Niño }\ch{{\chordfont Mi}}{Dios?}}
-\estrofa
-\lc{\textbf{\chpre{Y es la au}\ch{{\chordfont Sisus2}}{téntica ver}\ch{{\chordfont Lasus2}}{dad:}}}
-\lc{\textbf{\ch{{\chordfont Sisus2}}{¡Sin Jesús no }\ch{{\chordfont do\#m}}{hay Nav}\ch{{\chordfont Sisus2}}{idad,}}}
-\lc{\textbf{\chpre{no hay }\ch{{\chordfont Lasus2}}{Navidad! }\ch{{\parenfont (}{\chordfont do\#m}{\parenfont )}}{(**)}}}
-\estrofa
-\soloacordes{{\chordfont do\#m}\quad {\chordfont Sisus2}\quad {\chordfont Lasus2}\quad {\parenfont (}{\reservedfont ***}{\parenfont )}}
-\estrofa
-\lc{\ch{{\chordfont Mi}}{Los pastores, }\ch{{\chordfont Sisus2}}{los humildes,}}
-\lc{\ch{{\chordfont Lasus2}}{los que no tienen di}\ch{{\chordfont Sisus2}}{nero,}}
-\lc{\ch{{\chordfont Mim}}{los que lo han per}\ch{{\chordfont Sisus2}}{dido todo}}
-\lc{\ch{{\chordfont Lasus2}}{son los que lo ven primero.}}
-\lc{\ch{{\chordfont Mi}}{Hay mucha gent}\ch{{\chordfont Sisus2}}{e que busca}}
-\lc{\ch{{\chordfont Lasus2}}{el sentido de estos días}}
-\lc{\ch{{\chordfont Mi}}{y pregun}\ch{{\chordfont Sisus2}}{tan con r}\ch{{\chordfont Lasus2}}{azón:}}
-\lc{\chpre{¿Dónde pongo al Niño }\ch{{\chordfont Mi}}{Dios?.}}
-\estrofa
-\lc{\textbf{\chpre{Y es la au}\ch{{\chordfont Sisus2}}{téntica ver}\ch{{\chordfont Lasus2}}{dad:}}}
-\lc{\textbf{\ch{{\chordfont Sisus2}}{¡Sin Jesús no }\ch{{\chordfont do\#m}}{hay Nav}\ch{{\chordfont Sisus2}}{idad,}}}
-\lc{\textbf{\chpre{no hay }\ch{{\chordfont Lasus2}}{Navidad! }\ch{{\parenfont (}{\chordfont do\#m}{\parenfont )}}{(**)}}}
-\estrofa
-\lc{\ch{{\chordfont do\#m}}{No ha}\ch{{\chordfont Sisus2}}{y Navid}\ch{{\chordfont Lasus2}}{ad (**)}}
-\fincancion
-\cancion{462}{12}{Tu ternura es Navidad}{Grupo San Francisco}{}
-\lc{\ch{{\chordfont Sol6}}{Los profe}\ch{{\chordfont lam7}}{tas anunc}\ch{{\chordfont sim7}}{iaban}}
-\lc{\chpre{que }\ch{{\chordfont Domaj7}}{Dios iba }\ch{{\chordfont lam7}}{a interve}\ch{{\chordfont Sol6}}{nir,}}
-\lc{\ch{{\chordfont dom}}{que mandaría a su }\ch{{\chordfont Sol6}}{Hijo}\ch{{\chordfont mim}}{}}
-\lc{\ch{{\chordfont Domaj7}}{para podernos d}\ch{{\chordfont lam7}}{ecir}}
-\lc{\ch{{\chordfont Sol}}{que somos }\ch{{\chordfont lam7}}{todos her}\ch{{\chordfont sim7}}{manos}}
-\lc{\ch{{\chordfont Domaj7}}{porque es }\ch{{\chordfont lam7}}{Él nuestro }\ch{{\chordfont Sol6}}{ABBA,}}
-\lc{\ch{{\chordfont dom}}{que ha elegido hacerse h}\ch{{\chordfont Sol}}{uman}\ch{{\chordfont mim}}{o}}
-\lc{\ch{{\chordfont Domaj7}}{y que a su }\ch{{\chordfont lam}}{Hijo}\ch{{\chordfont Do/Re}}{      }\ch{{\chordfont Fa7/Re}}{mandaba}\ch{{\chordfont Sol6}}{.}}
-\estrofa
-\lc{\ch{{\chordfont Sol6}}{Pudiste te}\ch{{\chordfont lam7}}{nerlo to}\ch{{\chordfont sim7}}{do}\ch{{\chordfont Do/Re}}{}}
-\lc{\ch{{\chordfont Sol6}}{pero ele}\ch{{\chordfont lam7}}{giste ser }\ch{{\chordfont sim7}}{pobre}}
-\lc{\ch{{\chordfont dom}}{porque no quieres }\ch{{\chordfont Sol6}}{diner}\ch{{\chordfont mim}}{o}}
-\lc{\ch{{\chordfont Domaj7}}{sino nuestros cora}\ch{{\chordfont Re}}{zones.}}
-\lc{\ch{{\chordfont Sol6}}{En el f}\ch{{\chordfont lam7}}{río de la }\ch{{\chordfont sim7}}{noche}\ch{{\chordfont Do/Re}}{}}
-\lc{\ch{{\chordfont Sol6}}{te bastaba }\ch{{\chordfont lam7}}{disfru}\ch{{\reservedfont dim7}}{tar}\ch{{\chordfont Do/Re}}{}}
-\lc{\ch{{\chordfont dom}}{del calor de una f}\ch{{\chordfont Sol6}}{amili}\ch{{\chordfont mim}}{a}}
-\lc{\ch{{\chordfont Domaj7}}{en una }\ch{{\chordfont lam7}}{cuadra}\ch{{\chordfont Do/Re}}{}\ch{{\chordfont Fa7/Re}}{}}
-\lc{\ch{{\chordfont Sol}}{hecha hogar}\ch{{\chordfont lam7}}{}\ch{{\chordfont sim7}}{}\ch{{\chordfont Do/Re}}{}}
-\estrofa
-\lc{\textbf{\ch{{\chordfont dom}}{Te hiciste niño en Be}\ch{{\chordfont Sol}}{lén.}}}
-\lc{\textbf{\ch{{\chordfont lam7}}{Tú te quisiste enc}\ch{{\chordfont Re9}}{arnar}}}
-\lc{\textbf{\ch{{\chordfont dom}}{para que }\ch{{\chordfont Re}}{todos los }\ch{{\chordfont Sol}}{hombre}\ch{{\chordfont mim}}{s}}}
-\soloacordes{{\chordfont Domaj7}\quad {\chordfont lam7}}
-\lc{\textbf{\ch{{\parenfont (}{\reservedfont 2ª:}}{te pud}\ch{{\chordfont lam}}{iera}\ch{{\chordfont Do/Re}}{n     }\ch{{\chordfont Fa7/Re}}{       }\ch{{\chordfont Sol}}{ abra}\ch{{\chordfont lam7}{\parenfont )}}{zar. (**)}}}
-\estrofa
-\soloacordes{{\chordfont sim7}\quad {\chordfont Do/Re}\quad {\chordfont Fa7/Re}}
-\estrofa
-\lc{\ch{{\chordfont Sol6}}{Viniste pa}\ch{{\chordfont lam7}}{ra ven}\ch{{\chordfont sim7}}{dar}\ch{{\chordfont Do/Re}}{}}
-\lc{\ch{{\chordfont Sol6}}{el corazón }\ch{{\chordfont lam7}}{desgar}\ch{{\chordfont sim7}}{rado}}
-\lc{\ch{{\chordfont dom}}{de quien sufre la vio}\ch{{\chordfont Sol}}{lencia,}}
-\lc{\ch{{\chordfont lam7}}{la soledad, el desam}\ch{{\chordfont Re}}{paro.}\ch{{\chordfont Do/Re}}{}}
-\lc{\ch{{\chordfont Sol}}{Naciendo hici}\ch{{\chordfont lam7}}{ste bro}\ch{{\chordfont sim7}}{tar}\ch{{\chordfont Do/Re}}{}}
-\lc{\ch{{\chordfont Sol}}{la justicia }\ch{{\chordfont lam7}}{y el a}\ch{{\chordfont sim7}}{mor.}\ch{{\chordfont Do/Re}}{}}
-\lc{\ch{{\chordfont dom}}{Por eso todos can}\ch{{\chordfont Sol}}{tamo}\ch{{\chordfont mim}}{s}}
-\lc{\ch{{\chordfont Domaj7}}{"Ha nacido}\ch{{\chordfont lam7}}{}\ch{{\chordfont Do/Re}}{}\ch{{\chordfont Fa7/Re}}{}}
-\lc{\chpre{El }\ch{{\chordfont Sol6}}{Salvador"}\ch{{\chordfont lam7}}{}\ch{{\chordfont sim7}}{}\ch{{\chordfont Do/Re}}{}\ch{{\chordfont Fa7/Re}}{}}
-\estrofa
-\lc{\textbf{\ch{{\chordfont dom}}{Te hiciste niño en Be}\ch{{\chordfont Sol}}{lén.}}}
-\lc{\textbf{\ch{{\chordfont lam7}}{Tú te quisiste enc}\ch{{\chordfont Re9}}{arnar}}}
-\lc{\textbf{\ch{{\chordfont dom}}{para que }\ch{{\chordfont Re}}{todos los }\ch{{\chordfont Sol}}{hombre}\ch{{\chordfont mim}}{s}}}
-\soloacordes{{\chordfont Domaj7}\quad {\chordfont lam7}}
-\lc{\textbf{\ch{{\parenfont (}{\reservedfont 2ª:}}{te pud}\ch{{\chordfont lam}}{iera}\ch{{\chordfont Do/Re}}{n     }\ch{{\chordfont Fa7/Re}}{       }\ch{{\chordfont Sol}}{ abra}\ch{{\chordfont lam7}{\parenfont )}}{zar. (**)}}}
-\estrofa
-\lc{\textbf{\ch{{\chordfont dom}}{Y nos diste tu ter}\ch{{\chordfont Sol}}{nura,}}}
-\lc{\textbf{\ch{{\chordfont lam7}}{desde la fragili}\ch{{\chordfont Re}}{dad,}}}
-\lc{\textbf{\ch{{\chordfont dom}}{de un niño }\ch{{\chordfont Re}}{recién n}\ch{{\chordfont Sol}}{acid}\ch{{\chordfont mim}}{o}}}
-\lc{\textbf{\ch{{\chordfont Domaj7}}{que se }\ch{{\chordfont lam7}}{deja }\ch{{\chordfont Do/Re}}{      }\ch{{\chordfont Fa7/Re}}{       }\ch{{\chordfont Sol}}{acurru}\ch{{\chordfont lam7}}{car.}}}
-\estrofa
-\soloacordes{{\reservedfont Final:}\quad {\chordfont sim7}\quad {\chordfont Domaj7}\quad {\chordfont lam7}\quad {\chordfont Sol6}}
-\fincancion
-\end{multicols}
+\end{multicols*}
 \end{document}

@@ -1,3 +1,5 @@
+import { renderChordSvg } from './modules/chord_svg.mjs';
+
 const NOTES_AMERICAN_SHARP    = ['C',  'C#',  'D',  'D#',  'E',  'F',  'F#',  'G',  'G#',  'A',  'A#',  'B'];
 const NOTES_AMERICAN_FLAT     = ['C',  'Db',  'D',  'Eb',  'E',  'F',  'Gb',  'G',  'Ab',  'A',  'Bb',  'B'];
 const NOTES_AMERICAN_STANDARD = ['C',  'C#',  'D',  'D#',  'E',  'F',  'F#',  'G',  'G#',  'A',  'Bb',  'B'];
@@ -131,6 +133,8 @@ const el = {
     modalClose: document.getElementById('acorde-modal-close'),
     modalTitle: document.getElementById('acorde-modal-title'),
     modalAlt: document.getElementById('acorde-modal-alt'),
+    modalVariants: document.getElementById('acorde-modal-variants'),
+    modalImgWrap: document.getElementById('acorde-modal-img-wrap'),
     modalImg: document.getElementById('acorde-modal-img'),
 };
 
@@ -207,8 +211,43 @@ function openModal(chord) {
 
     el.modalTitle.textContent = primaryName;
     el.modalAlt.textContent = `${altSys === 'american' ? 'Americano' : 'Europeo'}: ${altName}`;
-    el.modalImg.src = `./images/svg_chords/${encodeURIComponent(chord.file)}.svg`;
-    el.modalImg.alt = `Diagrama de ${primaryName}`;
+
+    const diags = Array.isArray(chord.diagrams) ? chord.diagrams : [];
+    const defaultIdx = Math.max(0, diags.findIndex((d) => d.primary));
+
+    function showVariant(idx) {
+        const d = diags[idx] || diags[0];
+        if (d) {
+            el.modalImgWrap.innerHTML = renderChordSvg(d, { ariaLabel: `Diagrama de ${primaryName}` });
+        } else {
+            el.modalImgWrap.innerHTML = `<img src="./images/svg_chords/${encodeURIComponent(chord.file)}.svg" alt="Diagrama de ${primaryName}">`;
+        }
+        if (el.modalVariants) {
+            el.modalVariants.querySelectorAll('button').forEach((b, i) => {
+                b.classList.toggle('selected', i === idx);
+            });
+        }
+    }
+
+    if (el.modalVariants) {
+        if (diags.length > 1) {
+            el.modalVariants.classList.remove('hidden');
+            el.modalVariants.innerHTML = '';
+            diags.forEach((d, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'filtro-pill secundaria';
+                btn.textContent = d.label || `Posición ${idx + 1}`;
+                btn.addEventListener('click', () => showVariant(idx));
+                el.modalVariants.appendChild(btn);
+            });
+        } else {
+            el.modalVariants.classList.add('hidden');
+            el.modalVariants.innerHTML = '';
+        }
+    }
+
+    showVariant(defaultIdx);
     el.modal.classList.remove('hidden');
 }
 
@@ -241,17 +280,22 @@ function renderGrid() {
     for (const chord of filtered) {
         const primaryName = formatChord(chord, primarySys, acc);
         const altName = formatChord(chord, altSys, acc);
+        const diags = Array.isArray(chord.diagrams) ? chord.diagrams : [];
+        const primaryDiag = diags.find((d) => d.primary) || diags[0];
 
         const card = document.createElement('div');
         card.className = 'acorde-card';
         card.innerHTML = `
             <div class="acorde-nombre"></div>
             <div class="acorde-alt"></div>
-            <img loading="lazy" src="./images/svg_chords/${encodeURIComponent(chord.file)}.svg" alt="">
+            <div class="acorde-svg-wrap"></div>
+            ${diags.length > 1 ? `<div class="acorde-var-badge">${diags.length} pos.</div>` : ''}
         `;
         card.querySelector('.acorde-nombre').textContent = primaryName;
         card.querySelector('.acorde-alt').textContent = altName;
-        card.querySelector('img').alt = `Acorde ${primaryName}`;
+        card.querySelector('.acorde-svg-wrap').innerHTML = primaryDiag
+            ? renderChordSvg(primaryDiag, { ariaLabel: `Acorde ${primaryName}` })
+            : `<img loading="lazy" src="./images/svg_chords/${encodeURIComponent(chord.file)}.svg" alt="Acorde ${primaryName}">`;
         card.addEventListener('click', () => openModal(chord));
         frag.appendChild(card);
     }
@@ -291,12 +335,21 @@ async function init() {
     renderVarFilters();
 
     try {
-        const res = await fetch(`./images/svg_chords/chords.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('No se pudo cargar el índice de acordes');
-        const names = await res.json();
+        const res = await fetch(`./data/chords.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('No se pudo cargar la base de datos de acordes');
+        const db = await res.json();
+        const entries = Object.entries(db.chords || {});
 
-        state.chords = names
-            .map(parseChordFilename)
+        state.chords = entries
+            .map(([key, entry]) => {
+                const parsed = parseChordFilename(key);
+                if (!parsed) return null;
+                return {
+                    ...parsed,
+                    key,
+                    diagrams: Array.isArray(entry.diagrams) ? entry.diagrams : [],
+                };
+            })
             .filter(Boolean)
             .sort((a, b) => {
                 if (a.rootIdx !== b.rootIdx) return a.rootIdx - b.rootIdx;

@@ -1,0 +1,7265 @@
+{
+  "version": 1,
+  "chords": {
+    "C": {
+      "base": "Do",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "C_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            2,
+            0,
+            1,
+            0
+          ],
+          "fingers": [
+            "X",
+            3,
+            2,
+            "X",
+            1,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "C_2",
+          "label": "Con bajo Sol",
+          "primary": false,
+          "notes": [
+            3,
+            3,
+            2,
+            0,
+            1,
+            0
+          ],
+          "fingers": [
+            3,
+            4,
+            2,
+            "X",
+            1,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "C_3",
+          "label": "Cejilla traste 8",
+          "primary": false,
+          "notes": [
+            8,
+            10,
+            10,
+            9,
+            8,
+            8
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "C_4",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            3,
+            5,
+            5,
+            5,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Cm": {
+      "base": "Do",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Cm_1",
+          "label": "Cejilla traste 8",
+          "primary": true,
+          "notes": [
+            8,
+            10,
+            10,
+            8,
+            8,
+            8
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Cm_2",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            3,
+            5,
+            5,
+            4,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "C7": {
+      "base": "Do",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "C7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            2,
+            3,
+            1,
+            0
+          ],
+          "fingers": [
+            "X",
+            3,
+            2,
+            4,
+            1,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "C7_2",
+          "label": "Cejilla traste 8",
+          "primary": false,
+          "notes": [
+            8,
+            10,
+            8,
+            9,
+            8,
+            8
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "C7_3",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            3,
+            5,
+            3,
+            5,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Cm7": {
+      "base": "Do",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Cm7_1",
+          "label": "Cejilla traste 8",
+          "primary": true,
+          "notes": [
+            8,
+            10,
+            8,
+            8,
+            8,
+            8
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Cm7_2",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            3,
+            5,
+            3,
+            4,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Cmaj7": {
+      "base": "Do",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Cmaj7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            2,
+            0,
+            0,
+            0
+          ],
+          "fingers": [
+            "X",
+            3,
+            2,
+            "X",
+            "X",
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Cmaj7_2",
+          "label": "Cejilla traste 8",
+          "primary": false,
+          "notes": [
+            8,
+            10,
+            9,
+            9,
+            8,
+            8
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Cmaj7_3",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            3,
+            5,
+            4,
+            5,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Csus2": {
+      "base": "Do",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Csus2_1",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            5,
+            5,
+            3,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Csus4": {
+      "base": "Do",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Csus4_1",
+          "label": "Cejilla traste 8",
+          "primary": true,
+          "notes": [
+            8,
+            10,
+            10,
+            10,
+            8,
+            8
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Csus4_2",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            3,
+            5,
+            5,
+            6,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "C6": {
+      "base": "Do",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "C6_1",
+          "label": "Cejilla traste 8",
+          "primary": true,
+          "notes": [
+            8,
+            10,
+            10,
+            9,
+            10,
+            8
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "C9": {
+      "base": "Do",
+      "variation": "9",
+      "diagrams": [
+        {
+          "id": "C9_1",
+          "label": "Abierto (add9)",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            2,
+            0,
+            3,
+            3
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            "X",
+            3,
+            4
+          ],
+          "barres": []
+        },
+        {
+          "id": "C9_2",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            5,
+            4,
+            5,
+            5,
+            5
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            3,
+            3
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        }
+      ]
+    },
+    "Cadd9": {
+      "base": "Do",
+      "variation": "add9",
+      "diagrams": [
+        {
+          "id": "Cadd9_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            2,
+            0,
+            3,
+            3
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            "X",
+            3,
+            4
+          ],
+          "barres": []
+        },
+        {
+          "id": "Cadd9_2",
+          "label": "Abierto (1ª al aire)",
+          "primary": false,
+          "notes": [
+            "X",
+            3,
+            2,
+            0,
+            3,
+            0
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            "X",
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Cdim": {
+      "base": "Do",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Cdim_1",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            4,
+            5,
+            4,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Cdim7": {
+      "base": "Do",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Cdim7_1",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            4,
+            5,
+            4,
+            5
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Caug": {
+      "base": "Do",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Caug_1",
+          "label": "Cejilla traste 3 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            6,
+            5,
+            5,
+            4
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Db": {
+      "base": "Reb",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "Db_1",
+          "label": "Cejilla traste 9",
+          "primary": true,
+          "notes": [
+            9,
+            11,
+            11,
+            10,
+            9,
+            9
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Db_2",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            4,
+            6,
+            6,
+            6,
+            4
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dbm": {
+      "base": "Reb",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Dbm_1",
+          "label": "Cejilla traste 9",
+          "primary": true,
+          "notes": [
+            9,
+            11,
+            11,
+            9,
+            9,
+            9
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Dbm_2",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            4,
+            6,
+            6,
+            5,
+            4
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Db7": {
+      "base": "Reb",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "Db7_1",
+          "label": "Cejilla traste 9",
+          "primary": true,
+          "notes": [
+            9,
+            11,
+            9,
+            10,
+            9,
+            9
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Db7_2",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            4,
+            6,
+            4,
+            6,
+            4
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dbm7": {
+      "base": "Reb",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Dbm7_1",
+          "label": "Cejilla traste 9",
+          "primary": true,
+          "notes": [
+            9,
+            11,
+            9,
+            9,
+            9,
+            9
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Dbm7_2",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            4,
+            6,
+            4,
+            5,
+            4
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dbmaj7": {
+      "base": "Reb",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Dbmaj7_1",
+          "label": "Cejilla traste 9",
+          "primary": true,
+          "notes": [
+            9,
+            11,
+            10,
+            10,
+            9,
+            9
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Dbmaj7_2",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            4,
+            6,
+            5,
+            6,
+            4
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dbsus2": {
+      "base": "Reb",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Dbsus2_1",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            4,
+            6,
+            6,
+            4,
+            4
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dbsus4": {
+      "base": "Reb",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Dbsus4_1",
+          "label": "Cejilla traste 9",
+          "primary": true,
+          "notes": [
+            9,
+            11,
+            11,
+            11,
+            9,
+            9
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Dbsus4_2",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            4,
+            6,
+            6,
+            7,
+            4
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Db6": {
+      "base": "Reb",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "Db6_1",
+          "label": "Cejilla traste 9",
+          "primary": true,
+          "notes": [
+            9,
+            11,
+            11,
+            10,
+            11,
+            9
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Db9": {
+      "base": "Reb",
+      "variation": "9",
+      "diagrams": [
+        {
+          "id": "Db9_1",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            6,
+            5,
+            6,
+            6,
+            6
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            3,
+            3
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        }
+      ]
+    },
+    "Dbdim": {
+      "base": "Reb",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Dbdim_1",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            4,
+            5,
+            6,
+            5,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Dbdim7": {
+      "base": "Reb",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Dbdim7_1",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            4,
+            5,
+            6,
+            5,
+            6
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Dbaug": {
+      "base": "Reb",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Dbaug_1",
+          "label": "Cejilla traste 4 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            4,
+            7,
+            6,
+            6,
+            5
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "D": {
+      "base": "Re",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "D_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            "X",
+            0,
+            2,
+            3,
+            2
+          ],
+          "fingers": [
+            "X",
+            "X",
+            "X",
+            1,
+            3,
+            2
+          ],
+          "barres": []
+        },
+        {
+          "id": "D_2",
+          "label": "Cejilla traste 10",
+          "primary": false,
+          "notes": [
+            10,
+            12,
+            12,
+            11,
+            10,
+            10
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "D_3",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            5,
+            7,
+            7,
+            7,
+            5
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dm": {
+      "base": "Re",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Dm_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            "X",
+            0,
+            2,
+            3,
+            1
+          ],
+          "fingers": [
+            "X",
+            "X",
+            "X",
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        },
+        {
+          "id": "Dm_2",
+          "label": "Cejilla traste 10",
+          "primary": false,
+          "notes": [
+            10,
+            12,
+            12,
+            10,
+            10,
+            10
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Dm_3",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            5,
+            7,
+            7,
+            6,
+            5
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "D7": {
+      "base": "Re",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "D7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            "X",
+            0,
+            2,
+            1,
+            2
+          ],
+          "fingers": [
+            "X",
+            "X",
+            "X",
+            2,
+            1,
+            3
+          ],
+          "barres": []
+        },
+        {
+          "id": "D7_2",
+          "label": "Cejilla traste 10",
+          "primary": false,
+          "notes": [
+            10,
+            12,
+            10,
+            11,
+            10,
+            10
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "D7_3",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            5,
+            7,
+            5,
+            7,
+            5
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dm7": {
+      "base": "Re",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Dm7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            "X",
+            0,
+            2,
+            1,
+            1
+          ],
+          "fingers": [
+            "X",
+            "X",
+            "X",
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 2
+            }
+          ]
+        },
+        {
+          "id": "Dm7_2",
+          "label": "Cejilla traste 10",
+          "primary": false,
+          "notes": [
+            10,
+            12,
+            10,
+            10,
+            10,
+            10
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Dm7_3",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            5,
+            7,
+            5,
+            6,
+            5
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dmaj7": {
+      "base": "Re",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Dmaj7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            "X",
+            0,
+            2,
+            2,
+            2
+          ],
+          "fingers": [
+            "X",
+            "X",
+            "X",
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        },
+        {
+          "id": "Dmaj7_2",
+          "label": "Cejilla traste 10",
+          "primary": false,
+          "notes": [
+            10,
+            12,
+            11,
+            11,
+            10,
+            10
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Dmaj7_3",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            5,
+            7,
+            6,
+            7,
+            5
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dsus2": {
+      "base": "Re",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Dsus2_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            "X",
+            0,
+            2,
+            3,
+            0
+          ],
+          "fingers": [
+            "X",
+            "X",
+            "X",
+            1,
+            3,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Dsus2_2",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            5,
+            7,
+            7,
+            5,
+            5
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Dsus4": {
+      "base": "Re",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Dsus4_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            "X",
+            0,
+            2,
+            3,
+            3
+          ],
+          "fingers": [
+            "X",
+            "X",
+            "X",
+            1,
+            3,
+            4
+          ],
+          "barres": []
+        },
+        {
+          "id": "Dsus4_2",
+          "label": "Cejilla traste 10",
+          "primary": false,
+          "notes": [
+            10,
+            12,
+            12,
+            12,
+            10,
+            10
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Dsus4_3",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            5,
+            7,
+            7,
+            8,
+            5
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "D6": {
+      "base": "Re",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "D6_1",
+          "label": "Cejilla traste 10",
+          "primary": true,
+          "notes": [
+            10,
+            12,
+            12,
+            11,
+            12,
+            10
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "D9": {
+      "base": "Re",
+      "variation": "9",
+      "diagrams": [
+        {
+          "id": "D9_1",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            7,
+            6,
+            7,
+            7,
+            7
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            3,
+            3
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        }
+      ]
+    },
+    "Ddim": {
+      "base": "Re",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Ddim_1",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            5,
+            6,
+            7,
+            6,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Ddim7": {
+      "base": "Re",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Ddim7_1",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            5,
+            6,
+            7,
+            6,
+            7
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Daug": {
+      "base": "Re",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Daug_1",
+          "label": "Cejilla traste 5 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            5,
+            8,
+            7,
+            7,
+            6
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Eb": {
+      "base": "Mib",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "Eb_1",
+          "label": "Cejilla traste 11",
+          "primary": true,
+          "notes": [
+            11,
+            13,
+            13,
+            12,
+            11,
+            11
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Eb_2",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            6,
+            8,
+            8,
+            8,
+            6
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Ebm": {
+      "base": "Mib",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Ebm_1",
+          "label": "Cejilla traste 11",
+          "primary": true,
+          "notes": [
+            11,
+            13,
+            13,
+            11,
+            11,
+            11
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Ebm_2",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            6,
+            8,
+            8,
+            7,
+            6
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Eb7": {
+      "base": "Mib",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "Eb7_1",
+          "label": "Cejilla traste 11",
+          "primary": true,
+          "notes": [
+            11,
+            13,
+            11,
+            12,
+            11,
+            11
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Eb7_2",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            6,
+            8,
+            6,
+            8,
+            6
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Ebm7": {
+      "base": "Mib",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Ebm7_1",
+          "label": "Cejilla traste 11",
+          "primary": true,
+          "notes": [
+            11,
+            13,
+            11,
+            11,
+            11,
+            11
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Ebm7_2",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            6,
+            8,
+            6,
+            7,
+            6
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Ebmaj7": {
+      "base": "Mib",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Ebmaj7_1",
+          "label": "Cejilla traste 11",
+          "primary": true,
+          "notes": [
+            11,
+            13,
+            12,
+            12,
+            11,
+            11
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Ebmaj7_2",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            6,
+            8,
+            7,
+            8,
+            6
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Ebsus2": {
+      "base": "Mib",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Ebsus2_1",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            6,
+            8,
+            8,
+            6,
+            6
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Ebsus4": {
+      "base": "Mib",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Ebsus4_1",
+          "label": "Cejilla traste 11",
+          "primary": true,
+          "notes": [
+            11,
+            13,
+            13,
+            13,
+            11,
+            11
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Ebsus4_2",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            6,
+            8,
+            8,
+            9,
+            6
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Eb6": {
+      "base": "Mib",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "Eb6_1",
+          "label": "Cejilla traste 11",
+          "primary": true,
+          "notes": [
+            11,
+            13,
+            13,
+            12,
+            13,
+            11
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Eb9": {
+      "base": "Mib",
+      "variation": "9",
+      "diagrams": [
+        {
+          "id": "Eb9_1",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            8,
+            7,
+            8,
+            8,
+            8
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            3,
+            3
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        }
+      ]
+    },
+    "Ebdim": {
+      "base": "Mib",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Ebdim_1",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            6,
+            7,
+            8,
+            7,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Ebdim7": {
+      "base": "Mib",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Ebdim7_1",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            6,
+            7,
+            8,
+            7,
+            8
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Ebaug": {
+      "base": "Mib",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Ebaug_1",
+          "label": "Cejilla traste 6 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            6,
+            9,
+            8,
+            8,
+            7
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "E": {
+      "base": "Mi",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "E_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            0,
+            2,
+            2,
+            1,
+            0,
+            0
+          ],
+          "fingers": [
+            "X",
+            2,
+            3,
+            1,
+            "X",
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "E_2",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            7,
+            9,
+            9,
+            9,
+            7
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Em": {
+      "base": "Mi",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Em_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            0,
+            2,
+            2,
+            0,
+            0,
+            0
+          ],
+          "fingers": [
+            "X",
+            2,
+            3,
+            "X",
+            "X",
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Em_2",
+          "label": "Em7",
+          "primary": false,
+          "notes": [
+            0,
+            2,
+            2,
+            0,
+            3,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            "X",
+            3,
+            4
+          ],
+          "barres": []
+        },
+        {
+          "id": "Em_3",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            7,
+            9,
+            9,
+            8,
+            7
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "E7": {
+      "base": "Mi",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "E7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            0,
+            2,
+            0,
+            1,
+            0,
+            0
+          ],
+          "fingers": [
+            "X",
+            2,
+            "X",
+            1,
+            "X",
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "E7_2",
+          "label": "4 dedos",
+          "primary": false,
+          "notes": [
+            0,
+            2,
+            2,
+            1,
+            3,
+            0
+          ],
+          "fingers": [
+            "X",
+            2,
+            3,
+            1,
+            4,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "E7_3",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            7,
+            9,
+            7,
+            9,
+            7
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Em7": {
+      "base": "Mi",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Em7_1",
+          "label": "Abierto (2 dedos)",
+          "primary": true,
+          "notes": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "fingers": [
+            "X",
+            2,
+            "X",
+            "X",
+            "X",
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Em7_2",
+          "label": "Abierto (4 dedos)",
+          "primary": false,
+          "notes": [
+            0,
+            2,
+            2,
+            0,
+            3,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            "X",
+            3,
+            4
+          ],
+          "barres": []
+        },
+        {
+          "id": "Em7_3",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            7,
+            9,
+            7,
+            8,
+            7
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Emaj7": {
+      "base": "Mi",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Emaj7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            0,
+            2,
+            1,
+            1,
+            0,
+            0
+          ],
+          "fingers": [
+            "X",
+            3,
+            1,
+            2,
+            "X",
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Emaj7_2",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            7,
+            9,
+            8,
+            9,
+            7
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Esus2": {
+      "base": "Mi",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Esus2_1",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            7,
+            9,
+            9,
+            7,
+            7
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Esus4": {
+      "base": "Mi",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Esus4_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            0,
+            2,
+            2,
+            2,
+            0,
+            0
+          ],
+          "fingers": [
+            "X",
+            2,
+            3,
+            4,
+            "X",
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Esus4_2",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            7,
+            9,
+            9,
+            10,
+            7
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "E9": {
+      "base": "Mi",
+      "variation": "9",
+      "diagrams": [
+        {
+          "id": "E9_1",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            9,
+            8,
+            9,
+            9,
+            9
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            3,
+            3
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        }
+      ]
+    },
+    "Edim": {
+      "base": "Mi",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Edim_1",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            7,
+            8,
+            9,
+            8,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Edim7": {
+      "base": "Mi",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Edim7_1",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            7,
+            8,
+            9,
+            8,
+            9
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Eaug": {
+      "base": "Mi",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Eaug_1",
+          "label": "Cejilla traste 7 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            7,
+            10,
+            9,
+            9,
+            8
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "F": {
+      "base": "Fa",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "F_1",
+          "label": "Cejilla completa",
+          "primary": true,
+          "notes": [
+            1,
+            3,
+            3,
+            2,
+            1,
+            1
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "F_2",
+          "label": "Media cejilla",
+          "primary": false,
+          "notes": [
+            "X",
+            "X",
+            3,
+            2,
+            1,
+            1
+          ],
+          "fingers": [
+            "X",
+            "X",
+            3,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 2
+            }
+          ]
+        },
+        {
+          "id": "F_3",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            8,
+            10,
+            10,
+            10,
+            8
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Fm": {
+      "base": "Fa",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Fm_1",
+          "label": "Cejilla traste 1",
+          "primary": true,
+          "notes": [
+            1,
+            3,
+            3,
+            1,
+            1,
+            1
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Fm_2",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            8,
+            10,
+            10,
+            9,
+            8
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "F7": {
+      "base": "Fa",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "F7_1",
+          "label": "Cejilla traste 1",
+          "primary": true,
+          "notes": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "F7_2",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            8,
+            10,
+            8,
+            10,
+            8
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Fm7": {
+      "base": "Fa",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Fm7_1",
+          "label": "Cejilla traste 1",
+          "primary": true,
+          "notes": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Fm7_2",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            8,
+            10,
+            8,
+            9,
+            8
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Fmaj7": {
+      "base": "Fa",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Fmaj7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            "X",
+            3,
+            2,
+            1,
+            0
+          ],
+          "fingers": [
+            "X",
+            "X",
+            3,
+            2,
+            1,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Fmaj7_2",
+          "label": "Con bajo Do",
+          "primary": false,
+          "notes": [
+            "X",
+            3,
+            3,
+            2,
+            1,
+            0
+          ],
+          "fingers": [
+            "X",
+            3,
+            4,
+            2,
+            1,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Fmaj7_3",
+          "label": "Cejilla traste 1",
+          "primary": false,
+          "notes": [
+            1,
+            3,
+            2,
+            2,
+            1,
+            1
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Fmaj7_4",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            8,
+            10,
+            9,
+            10,
+            8
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Fsus2": {
+      "base": "Fa",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Fsus2_1",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            8,
+            10,
+            10,
+            8,
+            8
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Fsus4": {
+      "base": "Fa",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Fsus4_1",
+          "label": "Cejilla traste 1",
+          "primary": true,
+          "notes": [
+            1,
+            3,
+            3,
+            3,
+            1,
+            1
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Fsus4_2",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            8,
+            10,
+            10,
+            11,
+            8
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "F6": {
+      "base": "Fa",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "F6_1",
+          "label": "Cejilla traste 1",
+          "primary": true,
+          "notes": [
+            1,
+            3,
+            3,
+            2,
+            3,
+            1
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "F9": {
+      "base": "Fa",
+      "variation": "9",
+      "diagrams": [
+        {
+          "id": "F9_1",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            10,
+            9,
+            10,
+            10,
+            10
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            3,
+            3
+          ],
+          "barres": [
+            {
+              "fret": 8,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        }
+      ]
+    },
+    "Fdim": {
+      "base": "Fa",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Fdim_1",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            8,
+            9,
+            10,
+            9,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Fdim7": {
+      "base": "Fa",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Fdim7_1",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            8,
+            9,
+            10,
+            9,
+            10
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Faug": {
+      "base": "Fa",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Faug_1",
+          "label": "Cejilla traste 8 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            8,
+            11,
+            10,
+            10,
+            9
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Gb": {
+      "base": "Solb",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "Gb_1",
+          "label": "Cejilla traste 2",
+          "primary": true,
+          "notes": [
+            2,
+            4,
+            4,
+            3,
+            2,
+            2
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gb_2",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            9,
+            11,
+            11,
+            11,
+            9
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gbm": {
+      "base": "Solb",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Gbm_1",
+          "label": "Cejilla traste 2",
+          "primary": true,
+          "notes": [
+            2,
+            4,
+            4,
+            2,
+            2,
+            2
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gbm_2",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            9,
+            11,
+            11,
+            10,
+            9
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gb7": {
+      "base": "Solb",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "Gb7_1",
+          "label": "Cejilla traste 2",
+          "primary": true,
+          "notes": [
+            2,
+            4,
+            2,
+            3,
+            2,
+            2
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gb7_2",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            9,
+            11,
+            9,
+            11,
+            9
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gbm7": {
+      "base": "Solb",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Gbm7_1",
+          "label": "Cejilla traste 2",
+          "primary": true,
+          "notes": [
+            2,
+            4,
+            2,
+            2,
+            2,
+            2
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gbm7_2",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            9,
+            11,
+            9,
+            10,
+            9
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gbmaj7": {
+      "base": "Solb",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Gbmaj7_1",
+          "label": "Cejilla traste 2",
+          "primary": true,
+          "notes": [
+            2,
+            4,
+            3,
+            3,
+            2,
+            2
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gbmaj7_2",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            9,
+            11,
+            10,
+            11,
+            9
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gbsus2": {
+      "base": "Solb",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Gbsus2_1",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            9,
+            11,
+            11,
+            9,
+            9
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gbsus4": {
+      "base": "Solb",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Gbsus4_1",
+          "label": "Cejilla traste 2",
+          "primary": true,
+          "notes": [
+            2,
+            4,
+            4,
+            4,
+            2,
+            2
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gbsus4_2",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            9,
+            11,
+            11,
+            12,
+            9
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gb6": {
+      "base": "Solb",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "Gb6_1",
+          "label": "Cejilla traste 2",
+          "primary": true,
+          "notes": [
+            2,
+            4,
+            4,
+            3,
+            4,
+            2
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Gb9": {
+      "base": "Solb",
+      "variation": "9",
+      "diagrams": [
+        {
+          "id": "Gb9_1",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            11,
+            10,
+            11,
+            11,
+            11
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            3,
+            3
+          ],
+          "barres": [
+            {
+              "fret": 9,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        }
+      ]
+    },
+    "Gbdim": {
+      "base": "Solb",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Gbdim_1",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            9,
+            10,
+            11,
+            10,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Gbdim7": {
+      "base": "Solb",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Gbdim7_1",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            9,
+            10,
+            11,
+            10,
+            11
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Gbaug": {
+      "base": "Solb",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Gbaug_1",
+          "label": "Cejilla traste 9 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            9,
+            12,
+            11,
+            11,
+            10
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "G": {
+      "base": "Sol",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "G_1",
+          "label": "Abierto (3 dedos)",
+          "primary": true,
+          "notes": [
+            3,
+            2,
+            0,
+            0,
+            0,
+            3
+          ],
+          "fingers": [
+            2,
+            1,
+            "X",
+            "X",
+            "X",
+            3
+          ],
+          "barres": []
+        },
+        {
+          "id": "G_2",
+          "label": "Abierto (4 dedos)",
+          "primary": false,
+          "notes": [
+            3,
+            2,
+            0,
+            0,
+            3,
+            3
+          ],
+          "fingers": [
+            2,
+            1,
+            "X",
+            "X",
+            3,
+            4
+          ],
+          "barres": []
+        },
+        {
+          "id": "G_3",
+          "label": "Cejilla traste 3",
+          "primary": false,
+          "notes": [
+            3,
+            5,
+            5,
+            4,
+            3,
+            3
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "G_4",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            10,
+            12,
+            12,
+            12,
+            10
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gm": {
+      "base": "Sol",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Gm_1",
+          "label": "Cejilla traste 3",
+          "primary": true,
+          "notes": [
+            3,
+            5,
+            5,
+            3,
+            3,
+            3
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gm_2",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            10,
+            12,
+            12,
+            11,
+            10
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "G7": {
+      "base": "Sol",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "G7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            3,
+            2,
+            0,
+            0,
+            0,
+            1
+          ],
+          "fingers": [
+            3,
+            2,
+            "X",
+            "X",
+            "X",
+            1
+          ],
+          "barres": []
+        },
+        {
+          "id": "G7_2",
+          "label": "Cejilla traste 3",
+          "primary": false,
+          "notes": [
+            3,
+            5,
+            3,
+            4,
+            3,
+            3
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "G7_3",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            10,
+            12,
+            10,
+            12,
+            10
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gm7": {
+      "base": "Sol",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Gm7_1",
+          "label": "Cejilla traste 3",
+          "primary": true,
+          "notes": [
+            3,
+            5,
+            3,
+            3,
+            3,
+            3
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gm7_2",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            10,
+            12,
+            10,
+            11,
+            10
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gmaj7": {
+      "base": "Sol",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Gmaj7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            3,
+            2,
+            0,
+            0,
+            0,
+            2
+          ],
+          "fingers": [
+            3,
+            1,
+            "X",
+            "X",
+            "X",
+            2
+          ],
+          "barres": []
+        },
+        {
+          "id": "Gmaj7_2",
+          "label": "Cejilla traste 3",
+          "primary": false,
+          "notes": [
+            3,
+            5,
+            4,
+            4,
+            3,
+            3
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gmaj7_3",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            10,
+            12,
+            11,
+            12,
+            10
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gsus2": {
+      "base": "Sol",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Gsus2_1",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            10,
+            12,
+            12,
+            10,
+            10
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Gsus4": {
+      "base": "Sol",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Gsus4_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            3,
+            3,
+            0,
+            0,
+            1,
+            3
+          ],
+          "fingers": [
+            2,
+            3,
+            "X",
+            "X",
+            1,
+            4
+          ],
+          "barres": []
+        },
+        {
+          "id": "Gsus4_2",
+          "label": "Cejilla traste 3",
+          "primary": false,
+          "notes": [
+            3,
+            5,
+            5,
+            5,
+            3,
+            3
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Gsus4_3",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            10,
+            12,
+            12,
+            13,
+            10
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "G6": {
+      "base": "Sol",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "G6_1",
+          "label": "Cejilla traste 3",
+          "primary": true,
+          "notes": [
+            3,
+            5,
+            5,
+            4,
+            5,
+            3
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 3,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "G9": {
+      "base": "Sol",
+      "variation": "9",
+      "diagrams": [
+        {
+          "id": "G9_1",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            12,
+            11,
+            12,
+            12,
+            12
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            3,
+            3
+          ],
+          "barres": [
+            {
+              "fret": 10,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        }
+      ]
+    },
+    "Gdim": {
+      "base": "Sol",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Gdim_1",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            10,
+            11,
+            12,
+            11,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Gdim7": {
+      "base": "Sol",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Gdim7_1",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            10,
+            11,
+            12,
+            11,
+            12
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Gaug": {
+      "base": "Sol",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Gaug_1",
+          "label": "Cejilla traste 10 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            10,
+            13,
+            12,
+            12,
+            11
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Ab": {
+      "base": "Lab",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "Ab_1",
+          "label": "Cejilla traste 4",
+          "primary": true,
+          "notes": [
+            4,
+            6,
+            6,
+            5,
+            4,
+            4
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Ab_2",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            11,
+            13,
+            13,
+            13,
+            11
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Abm": {
+      "base": "Lab",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Abm_1",
+          "label": "Cejilla traste 4",
+          "primary": true,
+          "notes": [
+            4,
+            6,
+            6,
+            4,
+            4,
+            4
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Abm_2",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            11,
+            13,
+            13,
+            12,
+            11
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Ab7": {
+      "base": "Lab",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "Ab7_1",
+          "label": "Cejilla traste 4",
+          "primary": true,
+          "notes": [
+            4,
+            6,
+            4,
+            5,
+            4,
+            4
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Ab7_2",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            11,
+            13,
+            11,
+            13,
+            11
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Abm7": {
+      "base": "Lab",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Abm7_1",
+          "label": "Cejilla traste 4",
+          "primary": true,
+          "notes": [
+            4,
+            6,
+            4,
+            4,
+            4,
+            4
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Abm7_2",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            11,
+            13,
+            11,
+            12,
+            11
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Abmaj7": {
+      "base": "Lab",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Abmaj7_1",
+          "label": "Cejilla traste 4",
+          "primary": true,
+          "notes": [
+            4,
+            6,
+            5,
+            5,
+            4,
+            4
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Abmaj7_2",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            11,
+            13,
+            12,
+            13,
+            11
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Absus2": {
+      "base": "Lab",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Absus2_1",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            11,
+            13,
+            13,
+            11,
+            11
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Absus4": {
+      "base": "Lab",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Absus4_1",
+          "label": "Cejilla traste 4",
+          "primary": true,
+          "notes": [
+            4,
+            6,
+            6,
+            6,
+            4,
+            4
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Absus4_2",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            11,
+            13,
+            13,
+            14,
+            11
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Ab6": {
+      "base": "Lab",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "Ab6_1",
+          "label": "Cejilla traste 4",
+          "primary": true,
+          "notes": [
+            4,
+            6,
+            6,
+            5,
+            6,
+            4
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 4,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Ab9": {
+      "base": "Lab",
+      "variation": "9",
+      "diagrams": [
+        {
+          "id": "Ab9_1",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            13,
+            12,
+            13,
+            13,
+            13
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            3,
+            3
+          ],
+          "barres": [
+            {
+              "fret": 11,
+              "from": 1,
+              "to": 3
+            }
+          ]
+        }
+      ]
+    },
+    "Abdim": {
+      "base": "Lab",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Abdim_1",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            11,
+            12,
+            13,
+            12,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Abdim7": {
+      "base": "Lab",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Abdim7_1",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            11,
+            12,
+            13,
+            12,
+            13
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Abaug": {
+      "base": "Lab",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Abaug_1",
+          "label": "Cejilla traste 11 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            11,
+            14,
+            13,
+            13,
+            12
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "A": {
+      "base": "La",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "A_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            0,
+            2,
+            2,
+            2,
+            0
+          ],
+          "fingers": [
+            "X",
+            "X",
+            1,
+            2,
+            3,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "A_2",
+          "label": "Cejilla traste 5",
+          "primary": false,
+          "notes": [
+            5,
+            7,
+            7,
+            6,
+            5,
+            5
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Am": {
+      "base": "La",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Am_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            0,
+            2,
+            2,
+            1,
+            0
+          ],
+          "fingers": [
+            "X",
+            "X",
+            2,
+            3,
+            1,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Am_2",
+          "label": "Cejilla traste 5",
+          "primary": false,
+          "notes": [
+            5,
+            7,
+            7,
+            5,
+            5,
+            5
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "A7": {
+      "base": "La",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "A7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            0,
+            2,
+            0,
+            2,
+            0
+          ],
+          "fingers": [
+            "X",
+            "X",
+            2,
+            "X",
+            3,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "A7_2",
+          "label": "Cejilla traste 5",
+          "primary": false,
+          "notes": [
+            5,
+            7,
+            5,
+            6,
+            5,
+            5
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Am7": {
+      "base": "La",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Am7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            0,
+            2,
+            0,
+            1,
+            0
+          ],
+          "fingers": [
+            "X",
+            "X",
+            2,
+            "X",
+            1,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Am7_2",
+          "label": "Cejilla traste 5",
+          "primary": false,
+          "notes": [
+            5,
+            7,
+            5,
+            5,
+            5,
+            5
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Amaj7": {
+      "base": "La",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Amaj7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            0,
+            2,
+            1,
+            2,
+            0
+          ],
+          "fingers": [
+            "X",
+            "X",
+            2,
+            1,
+            3,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Amaj7_2",
+          "label": "Cejilla traste 5",
+          "primary": false,
+          "notes": [
+            5,
+            7,
+            6,
+            6,
+            5,
+            5
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Asus2": {
+      "base": "La",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Asus2_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            0,
+            2,
+            2,
+            0,
+            0
+          ],
+          "fingers": [
+            "X",
+            "X",
+            2,
+            3,
+            "X",
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Asus4": {
+      "base": "La",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Asus4_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            0,
+            2,
+            2,
+            3,
+            0
+          ],
+          "fingers": [
+            "X",
+            "X",
+            1,
+            2,
+            3,
+            "X"
+          ],
+          "barres": []
+        },
+        {
+          "id": "Asus4_2",
+          "label": "Cejilla traste 5",
+          "primary": false,
+          "notes": [
+            5,
+            7,
+            7,
+            7,
+            5,
+            5
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "A6": {
+      "base": "La",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "A6_1",
+          "label": "Cejilla traste 5",
+          "primary": true,
+          "notes": [
+            5,
+            7,
+            7,
+            6,
+            7,
+            5
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 5,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Bb": {
+      "base": "Sib",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "Bb_1",
+          "label": "Cejilla traste 6",
+          "primary": true,
+          "notes": [
+            6,
+            8,
+            8,
+            7,
+            6,
+            6
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bb_2",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            1,
+            3,
+            3,
+            3,
+            1
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bbm": {
+      "base": "Sib",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Bbm_1",
+          "label": "Cejilla traste 6",
+          "primary": true,
+          "notes": [
+            6,
+            8,
+            8,
+            6,
+            6,
+            6
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bbm_2",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            1,
+            3,
+            3,
+            2,
+            1
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bb7": {
+      "base": "Sib",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "Bb7_1",
+          "label": "Cejilla traste 6",
+          "primary": true,
+          "notes": [
+            6,
+            8,
+            6,
+            7,
+            6,
+            6
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bb7_2",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            1,
+            3,
+            1,
+            3,
+            1
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bbm7": {
+      "base": "Sib",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Bbm7_1",
+          "label": "Cejilla traste 6",
+          "primary": true,
+          "notes": [
+            6,
+            8,
+            6,
+            6,
+            6,
+            6
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bbm7_2",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bbmaj7": {
+      "base": "Sib",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Bbmaj7_1",
+          "label": "Cejilla traste 6",
+          "primary": true,
+          "notes": [
+            6,
+            8,
+            7,
+            7,
+            6,
+            6
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bbmaj7_2",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            1,
+            3,
+            2,
+            3,
+            1
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bbsus2": {
+      "base": "Sib",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Bbsus2_1",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            1,
+            3,
+            3,
+            1,
+            1
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bbsus4": {
+      "base": "Sib",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Bbsus4_1",
+          "label": "Cejilla traste 6",
+          "primary": true,
+          "notes": [
+            6,
+            8,
+            8,
+            8,
+            6,
+            6
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bbsus4_2",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            1,
+            3,
+            3,
+            4,
+            1
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bb6": {
+      "base": "Sib",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "Bb6_1",
+          "label": "Cejilla traste 6",
+          "primary": true,
+          "notes": [
+            6,
+            8,
+            8,
+            7,
+            8,
+            6
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 6,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Bbdim": {
+      "base": "Sib",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Bbdim_1",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            1,
+            2,
+            3,
+            2,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Bbdim7": {
+      "base": "Sib",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Bbdim7_1",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            1,
+            2,
+            3,
+            2,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Bbaug": {
+      "base": "Sib",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Bbaug_1",
+          "label": "Cejilla traste 1 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            1,
+            4,
+            3,
+            3,
+            2
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "B": {
+      "base": "Si",
+      "variation": "M",
+      "diagrams": [
+        {
+          "id": "B_1",
+          "label": "Cejilla traste 7",
+          "primary": true,
+          "notes": [
+            7,
+            9,
+            9,
+            8,
+            7,
+            7
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "B_2",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            2,
+            4,
+            4,
+            4,
+            2
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bm": {
+      "base": "Si",
+      "variation": "m",
+      "diagrams": [
+        {
+          "id": "Bm_1",
+          "label": "Cejilla traste 7",
+          "primary": true,
+          "notes": [
+            7,
+            9,
+            9,
+            7,
+            7,
+            7
+          ],
+          "fingers": [
+            1,
+            3,
+            4,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bm_2",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            2,
+            4,
+            4,
+            3,
+            2
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "B7": {
+      "base": "Si",
+      "variation": "7",
+      "diagrams": [
+        {
+          "id": "B7_1",
+          "label": "Abierto",
+          "primary": true,
+          "notes": [
+            "X",
+            2,
+            1,
+            2,
+            0,
+            2
+          ],
+          "fingers": [
+            "X",
+            2,
+            1,
+            3,
+            "X",
+            4
+          ],
+          "barres": []
+        },
+        {
+          "id": "B7_2",
+          "label": "Cejilla traste 7",
+          "primary": false,
+          "notes": [
+            7,
+            9,
+            7,
+            8,
+            7,
+            7
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "B7_3",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            2,
+            4,
+            2,
+            4,
+            2
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bm7": {
+      "base": "Si",
+      "variation": "m7",
+      "diagrams": [
+        {
+          "id": "Bm7_1",
+          "label": "Cejilla traste 7",
+          "primary": true,
+          "notes": [
+            7,
+            9,
+            7,
+            7,
+            7,
+            7
+          ],
+          "fingers": [
+            1,
+            3,
+            1,
+            1,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bm7_2",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            2,
+            4,
+            2,
+            3,
+            2
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            1,
+            2,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bmaj7": {
+      "base": "Si",
+      "variation": "maj7",
+      "diagrams": [
+        {
+          "id": "Bmaj7_1",
+          "label": "Cejilla traste 7",
+          "primary": true,
+          "notes": [
+            7,
+            9,
+            8,
+            8,
+            7,
+            7
+          ],
+          "fingers": [
+            1,
+            4,
+            2,
+            3,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bmaj7_2",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            2,
+            4,
+            3,
+            4,
+            2
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            2,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bsus2": {
+      "base": "Si",
+      "variation": "sus2",
+      "diagrams": [
+        {
+          "id": "Bsus2_1",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            2,
+            4,
+            4,
+            2,
+            2
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "Bsus4": {
+      "base": "Si",
+      "variation": "sus4",
+      "diagrams": [
+        {
+          "id": "Bsus4_1",
+          "label": "Cejilla traste 7",
+          "primary": true,
+          "notes": [
+            7,
+            9,
+            9,
+            9,
+            7,
+            7
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            4,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        },
+        {
+          "id": "Bsus4_2",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": false,
+          "notes": [
+            "X",
+            2,
+            4,
+            4,
+            5,
+            2
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            3,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 1,
+              "to": 5
+            }
+          ]
+        }
+      ]
+    },
+    "B6": {
+      "base": "Si",
+      "variation": "6",
+      "diagrams": [
+        {
+          "id": "B6_1",
+          "label": "Cejilla traste 7",
+          "primary": true,
+          "notes": [
+            7,
+            9,
+            9,
+            8,
+            9,
+            7
+          ],
+          "fingers": [
+            1,
+            2,
+            3,
+            1,
+            4,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 7,
+              "from": 1,
+              "to": 6
+            }
+          ]
+        }
+      ]
+    },
+    "Bdim": {
+      "base": "Si",
+      "variation": "dim",
+      "diagrams": [
+        {
+          "id": "Bdim_1",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            2,
+            3,
+            4,
+            3,
+            "X"
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Bdim7": {
+      "base": "Si",
+      "variation": "dim7",
+      "diagrams": [
+        {
+          "id": "Bdim7_1",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            2,
+            3,
+            4,
+            3,
+            4
+          ],
+          "fingers": [
+            "X",
+            1,
+            2,
+            4,
+            3,
+            4
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Baug": {
+      "base": "Si",
+      "variation": "aug",
+      "diagrams": [
+        {
+          "id": "Baug_1",
+          "label": "Cejilla traste 2 (5ª)",
+          "primary": true,
+          "notes": [
+            "X",
+            2,
+            5,
+            4,
+            4,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            4,
+            2,
+            3,
+            1
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "G_B": {
+      "base": "Sol",
+      "variation": "M",
+      "bass": "Si",
+      "diagrams": [
+        {
+          "id": "G_B_1",
+          "label": "Sol/Si",
+          "primary": true,
+          "notes": [
+            "X",
+            2,
+            0,
+            0,
+            3,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            "X",
+            "X",
+            3,
+            4
+          ],
+          "barres": []
+        },
+        {
+          "id": "G_B_2",
+          "label": "Sol/Si (simple)",
+          "primary": false,
+          "notes": [
+            "X",
+            2,
+            0,
+            0,
+            0,
+            3
+          ],
+          "fingers": [
+            "X",
+            1,
+            "X",
+            "X",
+            "X",
+            3
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "D_Gb": {
+      "base": "Re",
+      "variation": "M",
+      "bass": "Solb",
+      "diagrams": [
+        {
+          "id": "D_Gb_1",
+          "label": "Re/Fa#",
+          "primary": true,
+          "notes": [
+            2,
+            0,
+            0,
+            2,
+            3,
+            2
+          ],
+          "fingers": [
+            1,
+            "X",
+            "X",
+            2,
+            4,
+            3
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "C_G": {
+      "base": "Do",
+      "variation": "M",
+      "bass": "Sol",
+      "diagrams": [
+        {
+          "id": "C_G_1",
+          "label": "Do/Sol",
+          "primary": true,
+          "notes": [
+            3,
+            3,
+            2,
+            0,
+            1,
+            0
+          ],
+          "fingers": [
+            3,
+            4,
+            2,
+            "X",
+            1,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "C_E": {
+      "base": "Do",
+      "variation": "M",
+      "bass": "Mi",
+      "diagrams": [
+        {
+          "id": "C_E_1",
+          "label": "Do/Mi",
+          "primary": true,
+          "notes": [
+            0,
+            3,
+            2,
+            0,
+            1,
+            0
+          ],
+          "fingers": [
+            "X",
+            3,
+            2,
+            "X",
+            1,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "Am_G": {
+      "base": "La",
+      "variation": "m",
+      "bass": "Sol",
+      "diagrams": [
+        {
+          "id": "Am_G_1",
+          "label": "lam/Sol",
+          "primary": true,
+          "notes": [
+            3,
+            0,
+            2,
+            2,
+            1,
+            0
+          ],
+          "fingers": [
+            3,
+            "X",
+            2,
+            4,
+            1,
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    },
+    "F_C": {
+      "base": "Fa",
+      "variation": "M",
+      "bass": "Do",
+      "diagrams": [
+        {
+          "id": "F_C_1",
+          "label": "Fa/Do",
+          "primary": true,
+          "notes": [
+            "X",
+            3,
+            3,
+            2,
+            1,
+            1
+          ],
+          "fingers": [
+            "X",
+            3,
+            4,
+            2,
+            1,
+            1
+          ],
+          "barres": [
+            {
+              "fret": 1,
+              "from": 1,
+              "to": 2
+            }
+          ]
+        }
+      ]
+    },
+    "A_Db": {
+      "base": "La",
+      "variation": "M",
+      "bass": "Reb",
+      "diagrams": [
+        {
+          "id": "A_Db_1",
+          "label": "La/Do#",
+          "primary": true,
+          "notes": [
+            "X",
+            4,
+            2,
+            2,
+            2,
+            0
+          ],
+          "fingers": [
+            "X",
+            4,
+            1,
+            1,
+            1,
+            "X"
+          ],
+          "barres": [
+            {
+              "fret": 2,
+              "from": 2,
+              "to": 4
+            }
+          ]
+        }
+      ]
+    },
+    "E_Ab": {
+      "base": "Mi",
+      "variation": "M",
+      "bass": "Lab",
+      "diagrams": [
+        {
+          "id": "E_Ab_1",
+          "label": "Mi/Sol#",
+          "primary": true,
+          "notes": [
+            4,
+            2,
+            2,
+            1,
+            0,
+            0
+          ],
+          "fingers": [
+            4,
+            2,
+            3,
+            1,
+            "X",
+            "X"
+          ],
+          "barres": []
+        }
+      ]
+    }
+  }
+}

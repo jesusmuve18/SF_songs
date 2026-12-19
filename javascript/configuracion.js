@@ -1,184 +1,110 @@
-const NOTES_AMERICAN_SHARP = [ "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const NOTES_AMERICAN_FLAT = [ "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-const NOTES_AMERICAN_STANDARD = [ "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
-const NOTES_EUROPE_SHARP = [ "Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
-const NOTES_EUROPE_FLAT = [ "Do", "Reb", "Re", "Mib", "Mi", "Fa", "Solb", "Sol", "Lab", "La", "Sib", "Si"];
-const NOTES_EUROPE_STANDARD = [ "Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "Sib", "Si"];
+const EUROPE = 'europe';
+const AMERICAN = 'american';
 
-const EUROPE = "europe";
-const AMERICAN = "american";
-
-const SHARP = "sharp";
-const FLAT = "flat";
-const STANDARD = "standard";
-
-const CIFRADO = "#cifrado";
-const NOTACION = "#notacion";
-
-const INICIAL = JSON.stringify([EUROPE, STANDARD]);
-
-localStorage.setItem('notation', localStorage.getItem('notation') || INICIAL);
-
-// localStorage.setItem('notation', INICIAL);
-
-let notation = JSON.parse(localStorage.getItem('notation'));
-
-function guardarNotacion(){
-    localStorage.setItem('notation', JSON.stringify(notation));
-}
-
-function activar(checkbox) {
-
-    let opcion=checkbox.closest('span');
-    let configuracion=checkbox.closest('div');
-
-    if(configuracion.matches(CIFRADO)) {
-
-        if(opcion.matches('#cifrado-europeo')) {
-            notation[0]=EUROPE;
-        } else if(opcion.matches('#cifrado-americano')) {
-            notation[0]=AMERICAN;
+function loadNotation() {
+    try {
+        const raw = JSON.parse(localStorage.getItem('notation') || 'null');
+        if (Array.isArray(raw) && (raw[0] === EUROPE || raw[0] === AMERICAN)) {
+            return [raw[0], 'auto'];
         }
-    } else if(configuracion.matches(NOTACION)) {
-        if(opcion.matches('#notacion-estandar')) {
-            notation[1]=STANDARD;
-        } else if(opcion.matches('#notacion-sostenidos')) {
-            notation[1]=SHARP;
-        } else if(opcion.matches('#notacion-bemoles')) {
-            notation[1]=FLAT;
-        }
-    }
-
-    console.log(notation);
-
+    } catch { /* ignore */ }
+    return [EUROPE, 'auto'];
 }
 
-function inicializar() {
+let notation = loadNotation();
+localStorage.setItem('notation', JSON.stringify(notation));
 
-    if(notation[0]==EUROPE){
-        document.querySelector('#cifrado-europeo input').checked = true;
-    } else if (notation[0]==AMERICAN) {
-        document.querySelector('#cifrado-americano input').checked = true;
-    }
-
-    if(notation[1]==STANDARD) {
-        document.querySelector('#notacion-estandar input').checked = true;
-    } else if(notation[1]==SHARP) {
-        document.querySelector('#notacion-sostenidos input').checked = true;
-    } else if(notation[1]==FLAT) {
-        document.querySelector('#notacion-bemoles input').checked = true;
-    }
+function getDefaultThemeChordHex() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
+        || (!document.documentElement.hasAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    return isDark ? '#ff3b30' : '#d92626';
 }
 
-function preView(){
-
-    let selected_notation;
-
-    if(notation[0]==EUROPE) {
-        if(notation[1]==STANDARD) {
-            selected_notation = NOTES_EUROPE_STANDARD;
-        } else if(notation[1]==SHARP) {
-            selected_notation = NOTES_EUROPE_SHARP;
-        } else if(notation[1]==FLAT) {
-            selected_notation = NOTES_EUROPE_FLAT;
-        }
-    } else if(notation[0]==AMERICAN) {
-        if(notation[1]==STANDARD) {
-            selected_notation = NOTES_AMERICAN_STANDARD;
-        } else if(notation[1]==SHARP) {
-            selected_notation = NOTES_AMERICAN_SHARP;
-        } else if(notation[1]==FLAT) {
-            selected_notation = NOTES_AMERICAN_FLAT;
-        }
-    }
-
-    let res="";
-
-    selected_notation.forEach(note =>{
-        res+=`<span id="note">${note}</span>`
-    })
-
-    document.getElementById('vista-previa').innerHTML=res;
-
-
-}
-
-function clickSpanContr(item){
-
-    let checkbox=item.querySelector('input');
-
-    if(!checkbox.checked){ // Si estaba desactivado (postclick)
-
-        activar(checkbox);
-
-        let container=checkbox.closest('div');
-
-        container.querySelectorAll('input').forEach(i=>i.checked=false);
-
-        checkbox.checked=true;
-        guardarNotacion();
-        preView();
-    };
-}
-
-function clickCheckboxContr(item) {
-    let checkbox=item;
-
-    if(checkbox.checked){ // Si estaba desactivado (preclick)
-
-        activar(checkbox);
-
-        let container=checkbox.closest('div');
-
-        container.querySelectorAll('input').forEach(i=>i.checked=false);
-
-        checkbox.checked=true;
-        guardarNotacion();
-        preView();
+function renderPreview() {
+    const preview = document.getElementById('vista-previa');
+    if (!preview) return;
+    if (notation[0] === AMERICAN) {
+        preview.innerHTML =
+            `<b>C</b>            <b>G7</b>   <b>C</b>  <b>C7</b>\n` +
+            `A la paz por el perdón,\n` +
+            `   <b>F</b>      <b>G</b>   <b>C</b>   <b>C7</b>\n` +
+            `al perdón por el amor,`;
     } else {
-        checkbox.checked=true;
+        preview.innerHTML =
+            `<b>Do</b>           <b>Sol7</b> <b>Do</b> <b>Do7</b>\n` +
+            `A la paz por el perdón,\n` +
+            `   <b>Fa</b>     <b>Sol</b> <b>Do</b>  <b>Do7</b>\n` +
+            `al perdón por el amor,`;
     }
 }
 
-
-document.addEventListener('click', ev=>{
-    if (ev.target.matches('#configuraciones span')){
-        clickSpanContr(ev.target);
-    } else if (ev.target.matches('#configuraciones span input')){
-        clickCheckboxContr(ev.target);
-    }
-})
-
-document.addEventListener('DOMContentLoaded', ev=>{
-
-    console.log(notation);
-
-    inicializar();
-
-    preView();
-})
-
-// Selector de tema (Automático / Claro / Oscuro)
 document.addEventListener('DOMContentLoaded', () => {
-    const buttons = document.querySelectorAll('#tema button[data-theme-choice]');
-    if (!buttons.length) return;
-
-    function applyChoice(choice) {
+    // 1. TEMA (Automático / Claro / Oscuro)
+    const themeBtns = document.querySelectorAll('#tema button[data-theme-choice]');
+    function applyTheme(choice) {
         localStorage.setItem('theme', choice);
         if (choice === 'dark' || choice === 'light') {
             document.documentElement.setAttribute('data-theme', choice);
         } else {
             document.documentElement.removeAttribute('data-theme');
         }
-        buttons.forEach((b) => {
-            b.classList.toggle('selected', b.dataset.themeChoice === choice);
+        themeBtns.forEach((b) => b.classList.toggle('selected', b.dataset.themeChoice === choice));
+        if (!localStorage.getItem('chordColor')) {
+            syncColorUI('default');
+        }
+    }
+    themeBtns.forEach((b) => b.addEventListener('click', () => applyTheme(b.dataset.themeChoice)));
+
+    // 2. CIFRADO (Europeo / Americano)
+    const cifradoBtns = document.querySelectorAll('#cifrado button[data-cifrado]');
+    function applyCifrado(choice) {
+        notation[0] = choice === AMERICAN ? AMERICAN : EUROPE;
+        localStorage.setItem('notation', JSON.stringify(notation));
+        cifradoBtns.forEach((b) => b.classList.toggle('selected', b.dataset.cifrado === notation[0]));
+        renderPreview();
+    }
+    cifradoBtns.forEach((b) => b.addEventListener('click', () => applyCifrado(b.dataset.cifrado)));
+
+    // 3. COLOR DE ACORDES
+    const swatches = document.querySelectorAll('#chord-swatches .color-swatch');
+    const picker = document.getElementById('chord-color-picker');
+    const hexLabel = document.getElementById('chord-color-hex');
+    const btnReset = document.getElementById('btn-reset-color');
+
+    function syncColorUI(savedVal) {
+        const isDefault = !savedVal || savedVal === 'default';
+        const effectiveHex = isDefault ? getDefaultThemeChordHex() : savedVal;
+        if (picker) picker.value = effectiveHex.toLowerCase();
+        if (hexLabel) hexLabel.textContent = isDefault ? 'Por defecto' : effectiveHex.toUpperCase();
+        swatches.forEach((s) => {
+            const c = s.dataset.color;
+            const active = isDefault ? c === 'default' : c.toLowerCase() === effectiveHex.toLowerCase();
+            s.classList.toggle('selected', active);
         });
     }
 
-    const current = localStorage.getItem('theme') || 'auto';
-    applyChoice(current);
+    function applyChordColor(val) {
+        if (!val || val === 'default') {
+            localStorage.removeItem('chordColor');
+            document.documentElement.style.removeProperty('--chord');
+            syncColorUI('default');
+        } else if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+            localStorage.setItem('chordColor', val);
+            document.documentElement.style.setProperty('--chord', val);
+            syncColorUI(val);
+        }
+    }
 
-    buttons.forEach((b) => {
-        b.addEventListener('click', () => applyChoice(b.dataset.themeChoice));
-    });
+    swatches.forEach((s) => s.addEventListener('click', () => applyChordColor(s.dataset.color)));
+    if (picker) {
+        picker.addEventListener('input', () => applyChordColor(picker.value));
+    }
+    if (btnReset) {
+        btnReset.addEventListener('click', () => applyChordColor('default'));
+    }
+
+    // Inicializar estado
+    applyTheme(localStorage.getItem('theme') || 'auto');
+    applyCifrado(notation[0]);
+    applyChordColor(localStorage.getItem('chordColor') || 'default');
 });

@@ -5,78 +5,169 @@
     color: var(--text);
 }
 
-#configuraciones h3 {
-    margin: 20px 0 10px 0;
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--text-secondary);
-}
-
-.tema-selector {
-    display: inline-flex;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.tema-selector button {
-    padding: 7px 16px;
-    border-radius: 999px;
-    border: 2px solid var(--peach);
-    background: transparent;
-    color: var(--peach-outline-text);
-    font-family: inherit;
-    font-size: 0.92rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.tema-selector button.selected {
-    background-color: var(--peach);
-    color: var(--peach-ink);
+.config-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .config-card {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    overflow: hidden;
+    border-radius: 16px;
+    padding: 16px 18px;
 }
 
-#configuraciones span {
+.config-card-head {
+    margin-bottom: 12px;
+}
+
+.config-card-head h2 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.config-card-head p {
+    margin: 4px 0 0 0;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
+.pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pill-group button {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1.8px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pill-group button:hover {
+    border-color: var(--peach);
+}
+
+.pill-group button.selected {
+    background-color: var(--peach);
+    border-color: var(--peach);
+    color: var(--peach-ink);
+}
+
+.chord-color-row {
     display: flex;
     align-items: center;
-    padding: 13px 16px;
-    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.chord-swatches {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.color-swatch {
+    width: 34px;
+    height: 34px;
+    padding: 3px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: var(--bg);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.color-swatch:hover {
+    transform: scale(1.08);
+}
+
+.color-swatch.selected {
+    border-color: var(--text);
+}
+
+.swatch-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: block;
+}
+
+.swatch-default {
+    background: linear-gradient(135deg, #d92626 50%, #ff3b30 50%);
+}
+
+.color-picker-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px 5px 7px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--text);
 }
 
-#configuraciones span:last-child {
-    border-bottom: none;
-}
-
-#configuraciones span input {
-    margin-left: auto;
-    width: 18px;
-    height: 18px;
-    accent-color: var(--blue);
+.color-picker-wrap input[type="color"] {
+    width: 24px;
+    height: 24px;
+    border: none;
+    padding: 0;
+    background: transparent;
     cursor: pointer;
+    border-radius: 50%;
 }
 
-#vista-previa {
-    margin-top: 24px;
-    padding: 14px 12px;
-    background: var(--surface);
+.btn-reset-link {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+
+.btn-reset-link:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+}
+
+.config-preview-song {
+    background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-around;
-    gap: 8px;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    white-space: pre;
+    overflow-x: auto;
+    color: var(--text);
 }
 
-#vista-previa #note {
-    font-weight: 700;
+.config-preview-song b {
     color: var(--chord);
-    font-size: 0.95rem;
+    font-weight: 700;
 }

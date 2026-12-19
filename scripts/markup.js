@@ -46,8 +46,18 @@ const CLOSE_TO_OPEN = Object.fromEntries(
 );
 
 const TAG_LINE_RE = /^\s*\[([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_-]+)\]\s*$/;
+const CAMBIO_TONO_RE = /^\s*\[CambioTono\{([+-]?\d+)\}\]\s*$/;
+const CAMBIO_TONO_ANY_RE = /^\s*\[CambioTono(?:\{([^}]*)\})?\]\s*$/;
 
 function parseMarkupLine(line) {
+    const mTone = line.match(CAMBIO_TONO_RE);
+    if (mTone) {
+        return { kind: 'toneChange', name: 'CambioTono', delta: parseInt(mTone[1], 10) };
+    }
+    const mToneBad = line.match(CAMBIO_TONO_ANY_RE);
+    if (mToneBad) {
+        return { kind: 'invalid', name: 'CambioTono', message: 'Formato inválido en [CambioTono{N}]: indica un número entero de semitonos (ej. [CambioTono{+2}] o [CambioTono{-1}]).' };
+    }
     const m = line.match(TAG_LINE_RE);
     if (!m) return null;
     const name = m[1];
@@ -78,6 +88,13 @@ function validateMarkup(content) {
         if (!tag) continue;
         const lineNum = i + 1;
 
+        if (tag.kind === 'invalid') {
+            errors.push({ line: lineNum, message: tag.message });
+            continue;
+        }
+        if (tag.kind === 'toneChange') {
+            continue;
+        }
         if (tag.kind === 'open') {
             if (stack.length > 0) {
                 const parent = stack[stack.length - 1];
@@ -142,11 +159,25 @@ function renderSongMarkup(body, { baseTranspose = 0, isChordLine, formatChordLin
         const tag = parseMarkupLine(line);
 
         if (tag) {
+            if (tag.kind === 'invalid') {
+                continue;
+            }
+            if (tag.kind === 'toneChange') {
+                stack[stack.length - 1].children.push({ type: 'toneChange', delta: tag.delta });
+                continue;
+            }
             if (tag.kind === 'directive') {
                 nextLineMode = tag.cfg.mode;
                 continue;
             }
-            if (tag.kind === 'open') {
+            if (tag.kind === 'invalid') {
+            errors.push({ line: lineNum, message: tag.message });
+            continue;
+        }
+        if (tag.kind === 'toneChange') {
+            continue;
+        }
+        if (tag.kind === 'open') {
                 const parent = stack[stack.length - 1];
                 const allowed =
                     parent.type === 'root' ||
@@ -207,9 +238,15 @@ function renderSongMarkup(body, { baseTranspose = 0, isChordLine, formatChordLin
             const prev = i > 0 ? children[i - 1] : null;
             const next = i + 1 < children.length ? children[i + 1] : null;
 
-            if (child.type === 'line') {
+            if (child.type === 'toneChange') {
+                out += `<span class="cambio-tono" data-delta="${child.delta}"></span>`;
+            } else if (child.type === 'line') {
                 // Solo añadimos \n si venimos de otra línea (un <div> anterior ya rompe línea solo)
-                if (prev && prev.type === 'line') {
+                let prevSig = null;
+                for (let k = i - 1; k >= 0; k--) {
+                    if (children[k].type !== 'toneChange') { prevSig = children[k]; break; }
+                }
+                if (prevSig && prevSig.type === 'line') {
                     out += '\n';
                 }
                 out += child.html;

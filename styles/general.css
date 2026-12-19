@@ -16,6 +16,12 @@
     --gold: #ecd189;
     --chord: #d92626;
 
+    --chord-svg-grid: #263038;
+    --chord-svg-dot: #1e2d3d;
+    --chord-svg-dot-text: #ffffff;
+    --chord-svg-muted: #7a8694;
+    --chord-popover-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+
     --nav-bg: rgba(255, 255, 255, 0.96);
     --nav-border: #e5e7eb;
     --icon-filter: none;
@@ -33,6 +39,12 @@
         --peach-outline-text: #f2b476;
         --chord: #ff3b30;
 
+        --chord-svg-grid: #e5e7eb;
+        --chord-svg-dot: #ffffff;
+        --chord-svg-dot-text: #1b1b1b;
+        --chord-svg-muted: #98989d;
+        --chord-popover-shadow: 0 8px 26px rgba(174, 196, 219, 0.22), 0 0 14px rgba(255, 255, 255, 0.12);
+
         --nav-bg: rgba(23, 23, 23, 0.96);
         --nav-border: #2a2a2a;
         --icon-filter: invert(1);
@@ -49,6 +61,12 @@
 
     --peach-outline-text: #f2b476;
     --chord: #ff3b30;
+
+    --chord-svg-grid: #e5e7eb;
+    --chord-svg-dot: #ffffff;
+    --chord-svg-dot-text: #1b1b1b;
+    --chord-svg-muted: #98989d;
+    --chord-popover-shadow: 0 8px 26px rgba(174, 196, 219, 0.22), 0 0 14px rgba(255, 255, 255, 0.12);
 
     --nav-bg: rgba(23, 23, 23, 0.96);
     --nav-border: #2a2a2a;

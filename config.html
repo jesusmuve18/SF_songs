@@ -31,29 +31,86 @@
 
     <div id="cuerpo">
         <h1>Configuración</h1>
-        <div id="configuraciones">
-            <h3>Tema</h3>
-            <div id="tema" class="tema-selector">
-                <button type="button" data-theme-choice="auto">Automático</button>
-                <button type="button" data-theme-choice="light">Claro</button>
-                <button type="button" data-theme-choice="dark">Oscuro</button>
-            </div>
 
-            <h3>Cifrado</h3>
-            <div id="cifrado" class="config-card">
-                <span id="cifrado-europeo">Europeo <input type="checkbox"></span>
-                <span id="cifrado-americano">Americano <input type="checkbox"></span>
-            </div>
+        <div id="configuraciones" class="config-sections">
+            <!-- APARIENCIA -->
+            <section class="config-card">
+                <div class="config-card-head">
+                    <h2>Apariencia</h2>
+                    <p>Elige el tema visual de la aplicación.</p>
+                </div>
+                <div class="config-card-body">
+                    <div id="tema" class="pill-group" role="group" aria-label="Tema visual">
+                        <button type="button" data-theme-choice="auto">Automático</button>
+                        <button type="button" data-theme-choice="light">Claro</button>
+                        <button type="button" data-theme-choice="dark">Oscuro</button>
+                    </div>
+                </div>
+            </section>
 
-            <h3>Notación</h3>
-            <div id="notacion" class="config-card">
-                <span id="notacion-estandar">Estándar <input type="checkbox"></span>
-                <span id="notacion-sostenidos">Sostenidos <input type="checkbox"></span>
-                <span id="notacion-bemoles">Bemoles <input type="checkbox"></span>
-            </div>
+            <!-- CIFRADO -->
+            <section class="config-card">
+                <div class="config-card-head">
+                    <h2>Cifrado</h2>
+                    <p>Sistema de nombres de los acordes (sostenidos y bemoles se ajustan automáticamente a la tonalidad).</p>
+                </div>
+                <div class="config-card-body">
+                    <div id="cifrado" class="pill-group" role="group" aria-label="Sistema de cifrado">
+                        <button type="button" data-cifrado="europe">Europeo (Do, Re, Mi…)</button>
+                        <button type="button" data-cifrado="american">Americano (C, D, E…)</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- COLOR DE ACORDES -->
+            <section class="config-card">
+                <div class="config-card-head">
+                    <h2>Color de los acordes</h2>
+                    <p>Personaliza el color con el que se resaltan los acordes sobre la letra.</p>
+                </div>
+                <div class="config-card-body">
+                    <div class="chord-color-row">
+                        <div id="chord-swatches" class="chord-swatches" role="group" aria-label="Colores predefinidos">
+                            <button type="button" class="color-swatch" data-color="default" title="Por defecto (según tema)">
+                                <span class="swatch-dot swatch-default"></span>
+                            </button>
+                            <button type="button" class="color-swatch" data-color="#C0392B" title="Rojo cantoral">
+                                <span class="swatch-dot" style="background:#C0392B"></span>
+                            </button>
+                            <button type="button" class="color-swatch" data-color="#e99469" title="Coral SF">
+                                <span class="swatch-dot" style="background:#e99469"></span>
+                            </button>
+                            <button type="button" class="color-swatch" data-color="#2563eb" title="Azul">
+                                <span class="swatch-dot" style="background:#2563eb"></span>
+                            </button>
+                            <button type="button" class="color-swatch" data-color="#0d9488" title="Verde agua">
+                                <span class="swatch-dot" style="background:#0d9488"></span>
+                            </button>
+                            <button type="button" class="color-swatch" data-color="#9333ea" title="Morado">
+                                <span class="swatch-dot" style="background:#9333ea"></span>
+                            </button>
+                        </div>
+
+                        <label class="color-picker-wrap" title="Elegir color personalizado">
+                            <input type="color" id="chord-color-picker" value="#d92626">
+                            <span id="chord-color-hex">#d92626</span>
+                        </label>
+
+                        <button type="button" id="btn-reset-color" class="btn-reset-link">Restablecer</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA PREVIA -->
+            <section class="config-card">
+                <div class="config-card-head">
+                    <h2>Vista previa</h2>
+                </div>
+                <div class="config-card-body">
+                    <div id="vista-previa" class="config-preview-song"></div>
+                </div>
+            </section>
         </div>
-
-        <div id="vista-previa"></div>
     </div>
 </body>
 </html>

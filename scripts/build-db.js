@@ -260,6 +260,12 @@ function buildDb() {
             const data = JSON.parse(fs.readFileSync(path.join(secDir, filename), 'utf8'));
             const baseTranspose = Number(data.baseTranspose) || 0;
             const { html, lyrics, tone } = processSongBody(data.content || '', baseTranspose, data.tone || '');
+            const reducedRaw = typeof data.reducedContent === 'string' && data.reducedContent.trim()
+                ? data.reducedContent
+                : null;
+            const reducedHtml = reducedRaw
+                ? processSongBody(reducedRaw, baseTranspose, data.tone || '').html
+                : null;
 
             const tags = Array.isArray(data.tags) ? data.tags : [];
             if (!sec.hidden) {
@@ -280,6 +286,8 @@ function buildDb() {
                 tone,
                 lyrics,
                 html,
+                reducedHtml,
+                chordVariants: (data.chordVariants && typeof data.chordVariants === 'object') ? data.chordVariants : {},
             };
         });
 

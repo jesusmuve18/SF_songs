@@ -142,7 +142,7 @@ def transpose_chord_line(line, shift):
 TAG_RE = re.compile(r'<[^>]+>')
 
 
-def parse_song(path, incluir_comentarios=False):
+def parse_song(path, incluir_comentarios=False, usar_reducida=True):
     """Devuelve dict con cejilla y lista de bloques.
     Cada línea: ('pair', chordline, lyric, bold, italic) | ('chords', text, bold, italic)
                 | ('text', lyric, bold, italic) | ('comment', text) | ('blank',)"""
@@ -151,7 +151,11 @@ def parse_song(path, incluir_comentarios=False):
     if path.endswith('.json'):
         with open(path, encoding='utf-8') as f:
             data = json.load(f)
-        raw = str(data.get('content', '')).replace('\t', '    ')
+        reduced = data.get('reducedContent')
+        if usar_reducida and isinstance(reduced, str) and reduced.strip():
+            raw = reduced.replace('\t', '    ')
+        else:
+            raw = str(data.get('content', '')).replace('\t', '    ')
         capo = data.get('capo') or None
         base_transpose = int(data.get('baseTranspose') or 0)
     else:
@@ -204,6 +208,9 @@ def parse_song(path, incluir_comentarios=False):
             continue
         if stripped == '[NoAcordes]':
             next_mode = 'lyrics'
+            continue
+        if re.match(r'^\[CambioTono\{[+-]?\d+\}\]$', stripped):
+            next_mode = None
             continue
 
         mode = next_mode

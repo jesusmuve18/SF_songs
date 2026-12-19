@@ -1,33 +1,70 @@
 import { getDb, getCachedDbSync } from './db_client.js';
 import { cancion } from './modules/cancion.mjs';
 
+let currentSongData = null;
+let currentVersion = 'full';
+
+function applySongVersion(version) {
+    if (!currentSongData) return;
+    const useReduced = version === 'reduced' && Boolean(currentSongData.reducedHtml);
+    currentVersion = useReduced ? 'reduced' : 'full';
+
+    const toneEl = document.getElementById('original-tone');
+    const bodyEl = document.getElementById('song-body');
+    const toggleEl = document.getElementById('version-toggle');
+
+    if (toneEl) {
+        toneEl.removeAttribute('acorde');
+        toneEl.innerHTML = currentSongData.tone || '';
+    }
+
+    if (bodyEl) {
+        let html = useReduced ? currentSongData.reducedHtml : (currentSongData.html || '');
+        if (currentSongData.capo && currentSongData.capo > 0) {
+            html += `<span id="cejilla-original">${currentSongData.capo}</span>`;
+        }
+        bodyEl.innerHTML = html;
+    }
+
+    const rowEl = document.getElementById('ajuste-version');
+    if (rowEl) {
+        rowEl.classList.toggle('hidden', !currentSongData.reducedHtml);
+    }
+    if (toggleEl) {
+        toggleEl.querySelectorAll('button[data-version]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.version === currentVersion);
+        });
+    }
+
+    cancion.initialize();
+}
+
 function renderSong(song) {
+    currentSongData = song;
     document.title = `${song.title} — Grupo San Francisco`;
 
     const titleEl = document.getElementById('title');
     const artistEl = document.getElementById('artist');
     const tagsEl = document.getElementById('song-tags');
-    const toneEl = document.getElementById('original-tone');
-    const bodyEl = document.getElementById('song-body');
 
     if (titleEl) titleEl.textContent = song.title;
     if (artistEl) artistEl.textContent = song.author || '';
     if (tagsEl) tagsEl.classList.add('hidden');
 
-    if (toneEl) {
-        toneEl.removeAttribute('acorde');
-        toneEl.innerHTML = song.tone || '';
+    const toggleEl = document.getElementById('version-toggle');
+    if (toggleEl && !toggleEl.dataset.bound) {
+        toggleEl.dataset.bound = '1';
+        toggleEl.querySelectorAll('button[data-version]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (btn.dataset.version !== currentVersion) {
+                    applySongVersion(btn.dataset.version);
+                }
+            });
+        });
     }
 
-    if (bodyEl) {
-        let html = song.html || '';
-        if (song.capo && song.capo > 0) {
-            html += `<span id="cejilla-original">${song.capo}</span>`;
-        }
-        bodyEl.innerHTML = html;
-    }
-
-    cancion.initialize();
+    cancion.setChordVariants(song.chordVariants || {});
+    applySongVersion('full');
 
     // Guardar en Recientes
     try {

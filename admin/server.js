@@ -461,6 +461,9 @@ const server = http.createServer(async (req, res) => {
             const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
             const base = filename.replace(/\.json$/i, '');
             const content = String(data.content || '').replace(/\r\n/g, '\n');
+            const reducedContent = typeof data.reducedContent === 'string' && data.reducedContent.trim()
+                ? data.reducedContent.replace(/\r\n/g, '\n')
+                : null;
             return sendJson(res, 200, {
                 section,
                 filename,
@@ -473,6 +476,8 @@ const server = http.createServer(async (req, res) => {
                 order: data.order !== null && data.order !== undefined ? String(data.order) : '',
                 tags: Array.isArray(data.tags) ? data.tags : [],
                 content,
+                reducedContent,
+                chordVariants: (data.chordVariants && typeof data.chordVariants === 'object') ? data.chordVariants : {},
                 violations: checkLineLengths(content),
             });
         }
@@ -491,7 +496,7 @@ const server = http.createServer(async (req, res) => {
 
         if (pathname === '/api/save' && req.method === 'POST') {
             const body = await readJsonBody(req);
-            const { title, author, tone, section, capo, baseTranspose, order, tags, content, originalSection, originalFilename } = body;
+            const { title, author, tone, section, capo, baseTranspose, order, tags, content, reducedContent, chordVariants, originalSection, originalFilename } = body;
 
             if (!title || !title.trim()) {
                 return sendJson(res, 400, { error: 'El título es obligatorio.' });
@@ -540,6 +545,36 @@ const server = http.createServer(async (req, res) => {
                 });
             }
 
+            const cleanReduced = typeof reducedContent === 'string' && reducedContent.trim()
+                ? reducedContent.replace(/\r\n/g, '\n').replace(/\s+$/, '')
+                : null;
+
+            if (cleanReduced) {
+                const redViolations = checkLineLengths(cleanReduced);
+                if (redViolations.length > 0) {
+                    const linesStr = redViolations.map((v) => `L${v.line} (${v.length})`).join(', ');
+                    return sendJson(res, 400, {
+                        error: `Versión reducida: hay líneas que superan los ${MAX_LINE_LENGTH} caracteres: ${linesStr}`,
+                        violations: redViolations,
+                    });
+                }
+                const redMarkupErrors = validateMarkup(cleanReduced);
+                if (redMarkupErrors.length > 0) {
+                    const errStr = redMarkupErrors.map((e) => `L${e.line}: ${e.message}`).join(' | ');
+                    return sendJson(res, 400, {
+                        error: `Versión reducida (marcas): ${errStr}`,
+                        markupErrors: redMarkupErrors,
+                    });
+                }
+            }
+
+            const cleanVariants = {};
+            if (chordVariants && typeof chordVariants === 'object') {
+                for (const [k, v] of Object.entries(chordVariants)) {
+                    if (k && typeof v === 'string' && v.trim()) cleanVariants[k.trim()] = v.trim();
+                }
+            }
+
             const songObj = {
                 title: title.trim(),
                 author: (author || '').trim(),
@@ -549,6 +584,8 @@ const server = http.createServer(async (req, res) => {
                 order: order !== '' && order !== null && order !== undefined && !Number.isNaN(Number(order)) ? Number(order) : null,
                 tags: Array.isArray(tags) ? tags.map((t) => String(t).trim()).filter(Boolean) : [],
                 content: content.replace(/\r\n/g, '\n').replace(/\s+$/, ''),
+                reducedContent: cleanReduced,
+                ...(Object.keys(cleanVariants).length > 0 ? { chordVariants: cleanVariants } : {}),
             };
 
             fs.writeFileSync(targetPath, JSON.stringify(songObj, null, 2) + '\n', 'utf8');
@@ -903,6 +940,80 @@ const server = http.createServer(async (req, res) => {
             }
         }
 
+        // --- API GESTOR DE ACORDES (data/chords.json) ---
+        if (pathname === '/api/chords' && req.method === 'GET') {
+            const chordsPath = path.join(ROOT_DIR, 'data', 'chords.json');
+            if (!fs.existsSync(chordsPath)) {
+                return sendJson(res, 200, { version: 1, chords: {} });
+            }
+            const db = JSON.parse(fs.readFileSync(chordsPath, 'utf8'));
+            return sendJson(res, 200, db);
+        }
+
+        if (pathname === '/api/chords/save' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const { key, originalKey, base, variation, bass, diagrams } = body;
+            const cleanKey = String(key || '').trim();
+            if (!cleanKey || !/^[A-G]b?[A-Za-z0-9+\-_]*$/.test(cleanKey)) {
+                return sendJson(res, 400, { error: 'Clave de acorde inválida (ej. F, Am7, G_B).' });
+            }
+            if (!Array.isArray(diagrams) || diagrams.length === 0) {
+                return sendJson(res, 400, { error: 'El acorde debe tener al menos un diagrama.' });
+            }
+
+            const chordsPath = path.join(ROOT_DIR, 'data', 'chords.json');
+            const db = fs.existsSync(chordsPath)
+                ? JSON.parse(fs.readFileSync(chordsPath, 'utf8'))
+                : { version: 1, chords: {} };
+            if (!db.chords) db.chords = {};
+
+            // Garantizar exactamente un diagrama principal
+            let hasPrimary = false;
+            const normDiagrams = diagrams.map((d, idx) => {
+                const isPrim = Boolean(d.primary) && !hasPrimary;
+                if (isPrim) hasPrimary = true;
+                return {
+                    id: String(d.id || `${cleanKey}_${idx + 1}`).trim(),
+                    label: String(d.label || `Posición ${idx + 1}`).trim(),
+                    primary: isPrim,
+                    notes: Array.isArray(d.notes) ? d.notes.slice(0, 6) : ['X', 'X', 'X', 'X', 'X', 'X'],
+                    fingers: Array.isArray(d.fingers) ? d.fingers.slice(0, 6) : ['X', 'X', 'X', 'X', 'X', 'X'],
+                    barres: Array.isArray(d.barres) ? d.barres : [],
+                };
+            });
+            if (!hasPrimary && normDiagrams.length > 0) normDiagrams[0].primary = true;
+
+            if (originalKey && originalKey !== cleanKey && db.chords[originalKey]) {
+                delete db.chords[originalKey];
+            }
+
+            db.chords[cleanKey] = {
+                base: String(base || '').trim(),
+                variation: String(variation || 'M').trim(),
+                ...(bass && String(bass).trim() ? { bass: String(bass).trim() } : {}),
+                diagrams: normDiagrams,
+            };
+            db.version = Math.floor(Date.now() / 1000);
+
+            fs.writeFileSync(chordsPath, JSON.stringify(db, null, 2) + '\n', 'utf8');
+            return sendJson(res, 200, { ok: true, key: cleanKey, entry: db.chords[cleanKey], message: `Acorde "${cleanKey}" guardado correctamente.` });
+        }
+
+        if (pathname === '/api/chords' && req.method === 'DELETE') {
+            const body = await readJsonBody(req);
+            const cleanKey = String(body.key || '').trim();
+            const chordsPath = path.join(ROOT_DIR, 'data', 'chords.json');
+            if (!fs.existsSync(chordsPath)) return sendJson(res, 404, { error: 'No existe data/chords.json' });
+            const db = JSON.parse(fs.readFileSync(chordsPath, 'utf8'));
+            if (!db.chords || !db.chords[cleanKey]) {
+                return sendJson(res, 404, { error: `Acorde "${cleanKey}" no encontrado.` });
+            }
+            delete db.chords[cleanKey];
+            db.version = Math.floor(Date.now() / 1000);
+            fs.writeFileSync(chordsPath, JSON.stringify(db, null, 2) + '\n', 'utf8');
+            return sendJson(res, 200, { ok: true, message: `Acorde "${cleanKey}" eliminado.` });
+        }
+
         if (pathname === '/' || pathname === '/admin') {
             return serveStaticFile(res, path.join(__dirname, 'admin.html'));
         }
@@ -918,6 +1029,9 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/cantoral-editor') {
             return serveStaticFile(res, path.join(__dirname, 'cantoral-editor.html'));
         }
+        if (pathname === '/acordes-admin') {
+            return serveStaticFile(res, path.join(__dirname, 'acordes-admin.html'));
+        }
         if (pathname === '/editor.css') {
             return serveStaticFile(res, path.join(__dirname, 'style.css'));
         }
@@ -932,6 +1046,9 @@ const server = http.createServer(async (req, res) => {
         }
         if (pathname === '/cantoral-editor.js') {
             return serveStaticFile(res, path.join(__dirname, 'cantoral-editor.js'));
+        }
+        if (pathname === '/acordes-admin.js') {
+            return serveStaticFile(res, path.join(__dirname, 'acordes-admin.js'));
         }
 
         const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/'];

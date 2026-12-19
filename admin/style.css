@@ -644,6 +644,9 @@ body.resizing-panels iframe {
 }
 
 .btn-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     padding: 4px 10px;
     border: 1px solid var(--border-strong);
     background: var(--surface);
@@ -652,6 +655,45 @@ body.resizing-panels iframe {
     font-family: inherit;
     cursor: pointer;
     color: var(--text);
+}
+
+.btn-tool-ico {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+}
+
+.version-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 0 8px 0;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+}
+
+.version-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.reduced-badge {
+    display: inline-block;
+    margin-left: 4px;
+    color: var(--success, #22c55e);
+    font-weight: 800;
+}
+
+.btn-tool-danger {
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+.btn-tool-danger:hover {
+    background: rgba(248, 113, 113, 0.14);
 }
 .btn-tool:hover {
     background: var(--surface-hover);
