@@ -1,5 +1,13 @@
-.me-body {
-    padding-bottom: 130px !important;
+@import url('https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&display=swap');
+
+#cuerpo.me-body {
+    padding: 14px 8px 130px 8px;
+}
+
+@media (min-width: 768px) {
+    #cuerpo.me-body {
+        padding: 24px 20px 110px 20px;
+    }
 }
 
 .me-topbar {
@@ -283,15 +291,15 @@
 
 .me-textarea {
     width: 100%;
-    min-height: 52vh;
-    padding: 12px;
+    min-height: 56vh;
+    padding: 10px 8px;
     border-radius: 12px;
     border: 1.5px solid var(--border);
     background: var(--bg);
     color: var(--text);
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 14px;
-    line-height: 1.5;
+    font-family: "Fragment Mono", 'Courier New', Courier, monospace;
+    font-size: clamp(11.5px, 3.4vw, 15px);
+    line-height: 1.55;
     resize: vertical;
     outline: none;
     white-space: pre;
@@ -315,6 +323,7 @@
 
 .me-preview-card {
     background: var(--bg);
+    padding: 14px 10px;
 }
 
 .me-prev-title {
@@ -331,8 +340,8 @@
 
 .me-prev-body {
     margin: 0;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 0.92rem;
+    font-family: "Fragment Mono", 'Courier New', Courier, monospace;
+    font-size: clamp(11.5px, 3.4vw, 15px);
     line-height: 1.55;
     white-space: pre;
     overflow-x: auto;
