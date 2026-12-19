@@ -189,23 +189,22 @@ FONTSETUP
 \newcommand{\songtitlefont}{\fontseries{eb}\selectfont\fontsize{10.2}{12}\selectfont\color{navy}}
 \newcommand{\songnumfont}{\fontseries{eb}\selectfont\fontsize{10.2}{12}\selectfont\color{navy}}
 \newcommand{\cancion}[5]{%
-  \par\needspace{7\baselineskip}\vspace{1.55em}%
+  \par\penalty-100\vspace{1.55em}%
   \phantomsection\label{c#1}%
   \pdfbookmark[2]{#2. #3}{bm#1}%
   \settowidth{\songnumw}{\songnumfont #2.\hspace{1.2mm}}%
-  {\noindent\hangindent=\songnumw\hangafter=1{\songnumfont #2.\hspace{1.2mm}}{\songtitlefont #3}\par}%
-  \if\relax\detokenize{#4#5}\relax
-    \vspace{0.58em}%
-  \else
-    \nointerlineskip\vspace{1.8pt}%
-    {\noindent\hspace*{\songnumw}%
-      \parbox[t]{\dimexpr\linewidth-\songnumw\relax}{%
-        \footnotesize%
-        \if\relax\detokenize{#4}\relax\else{\color{gris}\textit{#4}}\fi
-        \if\relax\detokenize{#5}\relax\else\hfill\mbox{\normalfont\footnotesize\color{ink}#5}\fi
-      }\par}%
-    \vspace{0.58em}%
-  \fi}
+  \vbox{%
+    {\noindent\hangindent=\songnumw\hangafter=1{\songnumfont #2.\hspace{1.2mm}}{\songtitlefont #3}\par}%
+    \if\relax\detokenize{#4#5}\relax\else
+      \nointerlineskip\vspace{1.8pt}%
+      {\noindent\hspace*{\songnumw}%
+        \parbox[t]{\dimexpr\linewidth-\songnumw\relax}{%
+          \footnotesize%
+          \if\relax\detokenize{#4}\relax\else{\color{gris}\textit{#4}}\fi
+          \if\relax\detokenize{#5}\relax\else\hfill\mbox{\normalfont\footnotesize\color{ink}#5}\fi
+        }\par}%
+    \fi}%
+  \nobreak\vskip 0.58em\nobreak}
 \newcommand{\fincancion}{\par\vspace{0.75em}}
 
 % ---------- secciones (Índice y Discos)
@@ -667,7 +666,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
     o.append(r'\clearpage\renewcommand{\seccionactual}{}')
     o.append(r'\pdfbookmark[1]{Canciones}{secCanciones}')
     o.append(r'\setthumb{%s}{%.2f}\thumbactivetrue' % (esc(first_L), letter_y.get(first_L, top_y)))
-    o.append(r'\begin{multicols}{2}\fontsize{8.7}{9.9}\selectfont')
+    o.append(r'\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont')
     cur_L = first_L
     for u, n, _, t, a, p in pool_entries:
         L = sort_key(t)[:1].upper() or '#'
@@ -675,7 +674,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
             cur_L = L
             o.append(r'\setthumb{%s}{%.2f}' % (esc(L), letter_y.get(L, top_y)))
         o.append(render_song_official(u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
-    o.append(r'\end{multicols}')
+    o.append(r'\end{multicols*}')
     o.append(r'\clearpage\thumbactivefalse')
 
     # ---------------- DISCOS EN SECCIONES SEPARADAS (SIN UÑERO) ----------------
@@ -691,10 +690,10 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
             o.append(r'\cabeceradiscoimg{%s}{%s}' % (esc(alb_name), cover_path))
         else:
             o.append(r'\cabeceraseccion{%s}' % esc(alb_name))
-        o.append(r'\begin{multicols}{2}\fontsize{8.7}{9.9}\selectfont')
+        o.append(r'\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont')
         for u, n, _, t, a, p in alb_list:
             o.append(render_song_official(u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
-        o.append(r'\end{multicols}')
+        o.append(r'\end{multicols*}')
 
     o.append(r'\end{document}')
 

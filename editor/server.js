@@ -34,6 +34,7 @@ const MIME_TYPES = {
     '.txt': 'text/plain; charset=utf-8',
     '.tex': 'text/plain; charset=utf-8',
     '.pdf': 'application/pdf',
+    '.ttf': 'font/ttf',
     '.ico': 'image/x-icon',
 };
 
@@ -282,6 +283,110 @@ async function getCantoralStatus() {
 
     const hasLualatex = await checkHasLualatex();
     return { sections, pdf, tex, hasLualatex };
+}
+
+const pdfMapCache = new Map();
+
+async function extractPdfMap(pdfPath) {
+    if (!fs.existsSync(pdfPath)) return null;
+    const st = fs.statSync(pdfPath);
+    const cached = pdfMapCache.get(pdfPath);
+    if (cached && cached.mtimeMs === st.mtimeMs) return cached.map;
+
+    try {
+        const { stdout: xml } = await runExec('pdftotext', ['-bbox', pdfPath, '-'], CANTORAL_DIR, 20000);
+        const pagesRaw = xml.split('<page ');
+        const totalPages = Math.max(0, pagesRaw.length - 1);
+        const songAnchors = {};
+        const indexAnchors = {};
+        const wordRe = /<word xMin="([0-9.]+)" yMin="([0-9.]+)"[^>]*>([^<]+)<\/word>/g;
+
+        function decodeXml(s) {
+            return s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+        }
+
+        for (let p = 1; p <= totalPages; p++) {
+            const chunk = pagesRaw[p];
+            const byCol = [[], []];
+            let m;
+            wordRe.lastIndex = 0;
+            while ((m = wordRe.exec(chunk)) !== null) {
+                const x = parseFloat(m[1]);
+                const y = parseFloat(m[2]);
+                if (y < 30 || y > 560) continue;
+                const w = decodeXml(m[3]);
+                const c = x < 210 ? 0 : 1;
+                const rows = byCol[c];
+                if (!rows.length || Math.abs(y - rows[rows.length - 1].y) > 2.5) {
+                    rows.push({ y, words: [w] });
+                } else {
+                    rows[rows.length - 1].words.push(w);
+                }
+            }
+
+            const isIndexPage = p >= 3 && p <= 12 && chunk.includes('Índice') || (p >= 4 && p <= 10);
+            for (let c = 0; c < 2; c++) {
+                for (const row of byCol[c]) {
+                    const line = row.words.join(' ').trim();
+                    const mIdx = line.match(/^(D\.\d+|\d+)\.\s+(.+)$/);
+                    if (mIdx) {
+                        const lbl = mIdx[1];
+                        const rest = mIdx[2].replace(/\s+\d+$/, '').trim();
+                        const key = `${lbl}|${rest.slice(0, 14).toLowerCase()}`;
+                        if (isIndexPage && p <= 10) {
+                            if (!indexAnchors[key]) indexAnchors[key] = { page: p, col: c };
+                        } else if (p >= 11) {
+                            if (!songAnchors[key]) songAnchors[key] = { page: p, col: c };
+                        }
+                    }
+                }
+            }
+        }
+
+        const map = { totalPages, songAnchors, indexAnchors };
+        pdfMapCache.set(pdfPath, { mtimeMs: st.mtimeMs, map });
+        return map;
+    } catch {
+        return null;
+    }
+}
+
+function resolveCantoralTexFile(name) {
+    const base = path.basename(String(name || ''));
+    if (!base || !base.endsWith('.tex') || base.includes('..')) {
+        throw new Error('Nombre de archivo .tex no válido');
+    }
+    const full = path.join(CANTORAL_DIR, base);
+    if (!full.startsWith(CANTORAL_DIR + path.sep)) {
+        throw new Error('Ruta no permitida');
+    }
+    return { base, full, pdfPath: full.slice(0, -4) + '.pdf' };
+}
+
+function listCantoralTexFiles() {
+    if (!fs.existsSync(CANTORAL_DIR)) return [];
+    return fs.readdirSync(CANTORAL_DIR)
+        .filter((f) => f.endsWith('.tex'))
+        .sort((a, b) => {
+            if (a === 'cantoral_oficial.tex') return -1;
+            if (b === 'cantoral_oficial.tex') return 1;
+            return a.localeCompare(b, 'es');
+        })
+        .map((name) => {
+            const full = path.join(CANTORAL_DIR, name);
+            const st = fs.statSync(full);
+            const pdfPath = full.slice(0, -4) + '.pdf';
+            const hasPdf = fs.existsSync(pdfPath);
+            const pdfSt = hasPdf ? fs.statSync(pdfPath) : null;
+            return {
+                name,
+                sizeKb: (st.size / 1024).toFixed(1),
+                mtime: st.mtimeMs,
+                pdf: hasPdf
+                    ? { exists: true, sizeMb: (pdfSt.size / (1024 * 1024)).toFixed(2), mtime: pdfSt.mtimeMs }
+                    : { exists: false },
+            };
+        });
 }
 
 async function getOfficialCantoralStatus() {
@@ -706,6 +811,98 @@ const server = http.createServer(async (req, res) => {
             return serveStaticFile(res, CANTORAL_OFICIAL_TEX);
         }
 
+        if (pathname === '/api/cantoral-editor/files' && req.method === 'GET') {
+            const hasLualatex = await checkHasLualatex();
+            return sendJson(res, 200, { files: listCantoralTexFiles(), hasLualatex });
+        }
+
+        if (pathname === '/api/cantoral-editor/file' && req.method === 'GET') {
+            const name = urlObj.searchParams.get('name') || '';
+            const { base, full, pdfPath } = resolveCantoralTexFile(name);
+            if (!fs.existsSync(full)) {
+                return sendJson(res, 404, { error: `No existe el archivo ${base}` });
+            }
+            const content = fs.readFileSync(full, 'utf8');
+            const hasPdf = fs.existsSync(pdfPath);
+            const pdfSt = hasPdf ? fs.statSync(pdfPath) : null;
+            const pdfMap = hasPdf ? await extractPdfMap(pdfPath) : null;
+            return sendJson(res, 200, {
+                name: base,
+                content,
+                pdfMap,
+                pdf: hasPdf
+                    ? { exists: true, sizeMb: (pdfSt.size / (1024 * 1024)).toFixed(2), mtime: pdfSt.mtimeMs }
+                    : { exists: false },
+            });
+        }
+
+        if (pathname === '/api/cantoral-editor/save' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const { base, full, pdfPath } = resolveCantoralTexFile(body.name || '');
+            if (typeof body.content !== 'string') {
+                return sendJson(res, 400, { error: 'Contenido LaTeX no válido.' });
+            }
+            const compilePdf = !!body.compilePdf;
+            fs.writeFileSync(full, body.content, 'utf8');
+
+            const logs = [];
+            const t0 = Date.now();
+            if (compilePdf) {
+                for (let pass = 1; pass <= 2; pass++) {
+                    const texRes = await runExec(
+                        'lualatex',
+                        ['-interaction=nonstopmode', '-halt-on-error', base],
+                        CANTORAL_DIR,
+                        180000
+                    );
+                    const tail = (texRes.stdout || '').split('\n').slice(-18).join('\n');
+                    logs.push(`--- LuaLaTeX (pasada ${pass}/2) ---\n${tail}`);
+                }
+                const stem = base.slice(0, -4);
+                for (const ext of ['.aux', '.log', '.out', '.toc']) {
+                    const auxFile = path.join(CANTORAL_DIR, stem + ext);
+                    if (fs.existsSync(auxFile)) {
+                        try { fs.unlinkSync(auxFile); } catch { /* noop */ }
+                    }
+                }
+            }
+
+            const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
+            const hasPdf = fs.existsSync(pdfPath);
+            const pdfSt = hasPdf ? fs.statSync(pdfPath) : null;
+            const pdfMap = (hasPdf && compilePdf) ? await extractPdfMap(pdfPath) : null;
+            return sendJson(res, 200, {
+                ok: true,
+                name: base,
+                message: compilePdf
+                    ? `${base} guardado y PDF compilado en ${elapsedSec} s.`
+                    : `${base} guardado correctamente.`,
+                log: logs.join('\n\n'),
+                pdfMap,
+                pdf: hasPdf
+                    ? { exists: true, sizeMb: (pdfSt.size / (1024 * 1024)).toFixed(2), mtime: pdfSt.mtimeMs }
+                    : { exists: false },
+            });
+        }
+
+        if (pathname === '/api/cantoral-editor/pdf' && req.method === 'GET') {
+            const name = urlObj.searchParams.get('name') || '';
+            const { pdfPath } = resolveCantoralTexFile(name);
+            if (!fs.existsSync(pdfPath)) {
+                res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+                return res.end('El PDF todavía no ha sido compilado.');
+            }
+            return serveStaticFile(res, pdfPath);
+        }
+
+        if (pathname.startsWith('/api/cantoral-editor/assets/') && req.method === 'GET') {
+            const rel = decodeURIComponent(pathname.slice('/api/cantoral-editor/assets/'.length));
+            const resolved = path.resolve(CANTORAL_DIR, rel);
+            if (resolved.startsWith(CANTORAL_DIR + path.sep)) {
+                return serveStaticFile(res, resolved);
+            }
+        }
+
         if (pathname === '/' || pathname === '/admin') {
             return serveStaticFile(res, path.join(__dirname, 'admin.html'));
         }
@@ -718,6 +915,9 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/cantoral-oficial') {
             return serveStaticFile(res, path.join(__dirname, 'cantoral-oficial.html'));
         }
+        if (pathname === '/cantoral-editor') {
+            return serveStaticFile(res, path.join(__dirname, 'cantoral-editor.html'));
+        }
         if (pathname === '/editor.css') {
             return serveStaticFile(res, path.join(__dirname, 'style.css'));
         }
@@ -729,6 +929,9 @@ const server = http.createServer(async (req, res) => {
         }
         if (pathname === '/cantoral-oficial.js') {
             return serveStaticFile(res, path.join(__dirname, 'cantoral-oficial.js'));
+        }
+        if (pathname === '/cantoral-editor.js') {
+            return serveStaticFile(res, path.join(__dirname, 'cantoral-editor.js'));
         }
 
         const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/'];

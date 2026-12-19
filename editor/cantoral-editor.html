@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor de Cantorales — SF_songs</title>
+    <link rel="icon" href="/images/logo_sf.png">
+    <link rel="stylesheet" href="/editor.css">
+</head>
+<body class="wysiwyg-body">
+    <!-- BARRA SUPERIOR -->
+    <header class="topbar">
+        <div class="topbar-brand">
+            <a href="/" class="btn btn-ghost btn-sm topbar-back" title="Volver al Panel de Administración">← Admin</a>
+            <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
+            <div>
+                <h1>Editor de Cantorales</h1>
+                <span class="brand-subtitle">Vista interactiva A5 (2 páginas) · Guardado en LaTeX</span>
+            </div>
+        </div>
+
+        <div class="topbar-actions">
+            <select id="tex-file-select" class="topbar-select" aria-label="Seleccionar cantoral .tex"></select>
+            <span id="ce-edits-pill" class="pill pill-edit">0 ajustes</span>
+            <span id="dirty-pill" class="pill pill-new hidden">Sin guardar</span>
+            <button type="button" id="btn-jump-song" class="btn btn-ghost btn-sm" title="Buscar e ir a una canción (Ctrl+K)">
+                Buscar canción
+            </button>
+            <button type="button" id="btn-undo" class="btn btn-ghost btn-sm" disabled title="Deshacer (Ctrl+Z)">
+                ↶ Deshacer
+            </button>
+            <button type="button" id="btn-save-tex" class="btn btn-ghost btn-sm" title="Guardar cambios en .tex sin compilar PDF (Ctrl+S)">
+                Guardar .tex
+            </button>
+            <button type="button" id="btn-save-as" class="btn btn-ghost btn-sm" title="Guardar una copia con otro nombre para no modificar el original">
+                Guardar como…
+            </button>
+            <button type="button" id="btn-save-compile" class="btn btn-primary btn-sm" title="Guardar .tex y compilar el PDF final con LuaLaTeX">
+                Compilar PDF
+            </button>
+            <a id="btn-open-pdf" href="#" target="_blank" class="btn btn-ghost btn-sm hidden" title="Abrir el último PDF compilado en una pestaña nueva">
+                PDF ↗
+            </a>
+        </div>
+    </header>
+
+    <!-- BARRA DE HERRAMIENTAS DE MAQUETACIÓN -->
+    <div class="wy-toolbar">
+        <div class="wy-toolbar-left">
+            <div class="segmented" role="group" aria-label="Posición de inserción respecto a la línea seleccionada">
+                <button type="button" id="btn-pos-after" class="seg-btn active" title="Insertar justo después de la línea seleccionada">Después</button>
+                <button type="button" id="btn-pos-before" class="seg-btn" title="Insertar justo antes de la línea seleccionada">Antes</button>
+            </div>
+
+            <button type="button" id="btn-ins-blank" class="btn-tool ce-tool-blank" disabled title="Insertar línea en blanco (tecla B)">
+                + Línea en blanco
+            </button>
+            <button type="button" id="btn-ins-colbreak" class="btn-tool ce-tool-col" disabled title="Insertar salto de columna (tecla C)">
+                + Salto de columna
+            </button>
+            <button type="button" id="btn-ins-pagebreak" class="btn-tool ce-tool-page" disabled title="Insertar salto de página (tecla P)">
+                + Salto de página
+            </button>
+            <button type="button" id="btn-del-marker" class="btn-tool wy-tool-del hidden" title="Eliminar el salto o línea en blanco seleccionado (Supr)">
+                × Quitar elemento
+            </button>
+
+            <span id="wy-selection-hint" class="wy-selection-hint">
+                Haz clic en cualquier línea de la página para seleccionarla
+            </span>
+        </div>
+
+        <div class="wy-toolbar-right">
+            <label class="wy-check">
+                <input type="checkbox" id="chk-show-markers" checked>
+                <span>Ver marcas</span>
+            </label>
+            <div class="wy-zoom">
+                <button type="button" id="btn-zoom-out" class="btn-tool" title="Alejar">−</button>
+                <button type="button" id="btn-zoom-fit" class="btn-tool" title="Ajustar a la pantalla">Ajustar</button>
+                <button type="button" id="btn-zoom-in" class="btn-tool" title="Acercar">+</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VISOR A PANTALLA COMPLETA DE 2 PÁGINAS A5 (PAR IZQUIERDA · IMPAR DERECHA) -->
+    <main class="wy-stage" id="wy-stage">
+        <button type="button" id="btn-prev-spread" class="wy-nav-arrow wy-nav-prev" title="Páginas anteriores (←)" aria-label="Páginas anteriores">‹</button>
+
+        <div class="wy-spread-viewport" id="wy-spread-viewport">
+            <div class="wy-spread" id="wy-spread">
+                <div class="a5-page a5-even" id="page-left"></div>
+                <div class="a5-page a5-odd" id="page-right"></div>
+            </div>
+        </div>
+
+        <button type="button" id="btn-next-spread" class="wy-nav-arrow wy-nav-next" title="Páginas siguientes (→)" aria-label="Páginas siguientes">›</button>
+
+        <!-- OVERLAY DE COMPILACIÓN LUALATEX -->
+        <div id="pdf-overlay" class="pdf-overlay hidden">
+            <div class="spinner"></div>
+            <div id="pdf-overlay-text">Compilando cantoral con LuaLaTeX...</div>
+            <small>2 pasadas para actualizar todos los números de página del índice.</small>
+        </div>
+    </main>
+
+    <!-- BARRA INFERIOR DE PAGINACIÓN Y ACCESOS RÁPIDOS -->
+    <footer class="wy-footer">
+        <div class="wy-quick-jumps" id="wy-quick-jumps">
+            <button type="button" class="wy-jump-pill" data-jump="cover">Portada</button>
+            <button type="button" class="wy-jump-pill" data-jump="index">Índice</button>
+            <button type="button" class="wy-jump-pill" data-jump="songs">Canciones</button>
+            <button type="button" class="wy-jump-pill" data-jump="albums">Discos</button>
+        </div>
+
+        <div class="wy-pager">
+            <button type="button" id="btn-prev-spread-foot" class="btn btn-ghost btn-sm">‹ Anterior</button>
+            <span class="wy-page-indicator">
+                Pág.
+                <input type="number" id="input-page-jump" min="1" value="1" aria-label="Ir a página">
+                <span id="wy-spread-label">de 1</span>
+            </span>
+            <button type="button" id="btn-next-spread-foot" class="btn btn-ghost btn-sm">Siguiente ›</button>
+        </div>
+
+        <div class="wy-footer-right">
+            <button type="button" id="btn-show-log" class="btn btn-ghost btn-sm hidden">Ver log LuaLaTeX</button>
+        </div>
+    </footer>
+
+    <!-- MODAL BUSCAR CANCIÓN (Ctrl+K) -->
+    <div id="jump-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Ir a canción">
+        <div class="modal wy-jump-modal">
+            <div class="modal-header">
+                <h3>Ir a canción</h3>
+                <button type="button" id="btn-close-jump" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="search" id="jump-search" class="wy-jump-input" placeholder="Escribe número o título de canción..." autocomplete="off">
+                <ul id="jump-results" class="song-list wy-jump-results"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GUARDAR COMO -->
+    <div id="save-as-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Guardar cantoral con otro nombre">
+        <div class="modal" style="max-width:440px;">
+            <div class="modal-header">
+                <h3>Guardar como…</h3>
+                <button type="button" id="btn-close-save-as" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+                <label for="save-as-name" style="font-size:13px; color:var(--text-muted);">
+                    Nombre del nuevo archivo (se guardará en <code>generador_cantoral/</code>):
+                </label>
+                <input type="text" id="save-as-name" class="wy-jump-input" placeholder="cantoral_oficial_editado.tex" autocomplete="off">
+                <small id="save-as-hint" style="font-size:12px; color:var(--text-muted); min-height:16px;"></small>
+                <label class="wy-check" style="margin-top:2px;">
+                    <input type="checkbox" id="save-as-compile">
+                    <span>Compilar también el PDF con LuaLaTeX al guardar</span>
+                </label>
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+                    <button type="button" id="btn-cancel-save-as" class="btn btn-ghost btn-sm">Cancelar</button>
+                    <button type="button" id="btn-confirm-save-as" class="btn btn-primary btn-sm">Guardar copia</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL LOG COMPILACIÓN -->
+    <div id="log-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Registro de compilación">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Registro de LuaLaTeX</h3>
+                <button type="button" id="btn-close-log" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <pre id="cantoral-log" class="cantoral-log" style="max-height:360px;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="/cantoral-editor.js"></script>
+</body>
+</html>

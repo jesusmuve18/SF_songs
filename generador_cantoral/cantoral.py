@@ -440,13 +440,14 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
 % ---------- canciones
 \newcommand{\capo}[1]{\hfill{\scriptsize\color{gris}Cejilla #1}}
 \newcommand{\cancion}[4]{%
-  \par\needspace{7\baselineskip}\vspace{0.9em}%
+  \par\penalty-100\vspace{0.9em}%
   \phantomsection\label{c#1}%
   \pdfbookmark[2]{#1. #2}{bm#1}%
-  {\noindent\color{titulo}\fontseries{b}\selectfont\small #1.~#2\par}%
-  \ifx&#3&\else{\noindent\footnotesize\itshape\color{gris}(#3)\par}\fi
-  \ifx&#4&\else{\noindent #4\par}\fi
-  \vspace{0.15em}}
+  \vbox{%
+    {\noindent\color{titulo}\fontseries{b}\selectfont\small #1.~#2\par}%
+    \ifx&#3&\else{\noindent\footnotesize\itshape\color{gris}(#3)\par}\fi
+    \ifx&#4&\else{\noindent #4\par}\fi}%
+  \nobreak\vskip 0.15em\nobreak}
 \newcommand{\fincancion}{\par\vspace{0.4em}{\centering\color{gris!50}\rule{2.2em}{0.4pt}\par}}
 
 % ---------- secciones
@@ -597,12 +598,12 @@ def build(root, outfile, demo, sin_otras, titulo, edicion, fontdir,
     for sname, n, t, a, p in entries:
         if sname != cur:
             if cur is not None:
-                o.append(r'\end{multicols}')
+                o.append(r'\end{multicols*}')
             cur = sname
             o.append(r'\seccion{%s}' % esc(sname))
-            o.append(r'\begin{multicols}{2}\small')
+            o.append(r'\begin{multicols*}{2}\small')
         o.append(render_song(n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo))
-    o.append(r'\end{multicols}')
+    o.append(r'\end{multicols*}')
     o.append(r'\end{document}')
 
     with open(outfile, 'w', encoding='utf-8') as f:
