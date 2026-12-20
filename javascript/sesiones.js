@@ -71,13 +71,25 @@ function validarYNormalizarSesion(cruda) {
             if (!cancion) return null;
             resultado.push(cancion);
         } else if (item && typeof item === 'object' && typeof item.titulo === 'string' && typeof item.href === 'string') {
-            const base = extraerBaseCancion(item.href);
-            if (!base) return null;
-            resultado.push({
-                titulo: escaparHtml(item.titulo.trim()),
-                autor: escaparHtml(typeof item.autor === 'string' ? item.autor.trim() : ''),
-                href: `./cancion.html?id=${encodeURIComponent(base)}`,
-            });
+            const salmoMatch = item.href.match(/salmo\.html\?id=([^&#]+)/i);
+            if (salmoMatch) {
+                let sid = salmoMatch[1];
+                try { sid = decodeURIComponent(sid); } catch { /* noop */ }
+                if (!sid || sid.includes('..') || sid.includes('/') || sid.includes('\\')) return null;
+                resultado.push({
+                    titulo: escaparHtml(item.titulo.trim()),
+                    autor: escaparHtml(typeof item.autor === 'string' ? item.autor.trim() : ''),
+                    href: `./salmo.html?id=${encodeURIComponent(sid)}`,
+                });
+            } else {
+                const base = extraerBaseCancion(item.href);
+                if (!base) return null;
+                resultado.push({
+                    titulo: escaparHtml(item.titulo.trim()),
+                    autor: escaparHtml(typeof item.autor === 'string' ? item.autor.trim() : ''),
+                    href: `./cancion.html?id=${encodeURIComponent(base)}`,
+                });
+            }
         } else {
             return null;
         }

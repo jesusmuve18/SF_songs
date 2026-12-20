@@ -1,0 +1,15 @@
+{
+  "id": "salmo-145-adviento-domingo-3-a",
+  "legacyId": 3,
+  "ciclo": "A",
+  "tiempo": "Adviento",
+  "dia": "Domingo 3",
+  "numero": "145",
+  "titulo": "Ven, Señor, ven a salvarnos",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "id3.mp3",
+  "salmodia": "sim     Re  Sol      Fa# sim\nVen, Señor, ven a salvarnos",
+  "salmo": "sim                        La          sim\nEl Señor mantiene su fidelidad perpetuamente,\nSol      La              Re\nhace justicia a los oprimidos,\nmim  Sol           La\nda pan a los hambrientos.\n    Sol     mim         Fa#\nEl Señor liberta a los cautivos. R\n\n   sim           La       sim\nEl Señor abre los ojos al ciego,\nSol                         La       Re\nel Señor endereza a los que ya se doblan,\nmim     Sol       La\nel Señor ama a los justos\nSol     mim               Fa#\nel Señor guarda a los peregrinos. R\n\nsim            La            sim\nSustenta al huérfano y a la viuda,\nSol               La             Re\ny trastorna el camino de los malvados.\nmim     Sol         La\nEl Señor reina eternamente,\nSol            mim        Fa#\nTu Dios, Sión, de edad en edad. R"
+}

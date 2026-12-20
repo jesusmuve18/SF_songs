@@ -1,0 +1,15 @@
+{
+  "id": "salmo-122-tiempo-ordinario-domingo-14-b",
+  "legacyId": 92,
+  "ciclo": "B",
+  "tiempo": "Tiempo Ordinario",
+  "dia": "Domingo 14",
+  "numero": "122",
+  "titulo": "Misericordia, Señor, misericordia",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "id92.mp3",
+  "salmodia": "rem             La7       rem La7 rem\nMisericordia, Señor, misericordia",
+  "salmo": "rem                 La7\nA ti levanto mis ojos,\n                           Fa\na ti que habitas en los cielos.\n                                La7\nComo están los ojos de los esclavos\nSib                          La7\nfijos en las manos de sus señores. R\n\nrem                           La7\nComo están los ojos de las esclavas\n                             Fa\nfijos en las manos de su señora,\n                                            La7\nasí están nuestros ojos en el Señor, Dios nuestro,\nSib                  La7\nesperando su misericordia. R\n\nrem                          La7\nMisericordia, Señor, misericordia,\n                               Fa\nque estamos saciados de desprecios,\n                                                      La7\nnuestra alma está saciada del sarcasmo de los satisfechos,\n Sib                       La7\ndel desprecio de los orgullosos. R"
+}

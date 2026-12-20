@@ -1,0 +1,360 @@
+/* TARJETA DESTACADA DEL SALMO DEL DÍA (cohesiva con el estilo de Índice y tarjetas SF) */
+.salmo-hoy-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+
+.salmo-hoy-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.salmo-hoy-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: var(--peach);
+    color: var(--peach-ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+/* SELECTOR DE FECHA PERSONALIZADO */
+.salmo-date-ctrl {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.salmo-date-today {
+    border: 1.5px solid var(--peach);
+    background: transparent;
+    color: var(--peach-outline-text);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-right: 2px;
+}
+
+.salmo-date-today:hover {
+    background: var(--peach);
+    color: var(--peach-ink);
+}
+
+.salmo-date-nav {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1.15rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: border-color 0.14s, background-color 0.14s;
+}
+
+.salmo-date-nav:hover {
+    border-color: var(--blue);
+    background: var(--surface-hover);
+}
+
+.salmo-date-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color 0.14s, background-color 0.14s;
+}
+
+.salmo-date-pill:hover {
+    border-color: var(--blue);
+    background: var(--surface-hover);
+}
+
+.salmo-date-pill svg {
+    width: 14px;
+    height: 14px;
+    color: var(--blue);
+    flex-shrink: 0;
+}
+
+.salmo-date-pill input[type="date"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+
+/* CUERPO DE LA TARJETA DEL SALMO DEL DÍA (mismo diseño de cuadrado azul + texto) */
+.salmo-hoy-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: inherit;
+    padding: 6px;
+    margin: -6px;
+    border-radius: 12px;
+    transition: background-color 0.12s;
+}
+
+.salmo-hoy-main:hover {
+    background: var(--surface-hover);
+}
+
+.salmo-num-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background-color: var(--blue);
+    color: var(--blue-ink);
+    font-size: 0.94rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-align: center;
+    line-height: 1.1;
+    padding: 2px;
+}
+
+.salmo-hoy-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.salmo-hoy-meta {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--peach-outline-text);
+    margin-bottom: 2px;
+}
+
+.salmo-hoy-titulo {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.28;
+}
+
+.salmo-hoy-sub {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.salmo-hoy-alts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+.salmo-alt-link {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--text);
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    transition: border-color 0.14s;
+}
+
+.salmo-alt-link:hover {
+    border-color: var(--blue);
+}
+
+/* ADAPTACIÓN MENOR PARA NÚMEROS DE SALMO LARGOS (ej. "Dn 3") EN LAS TARJETAS DEL ÍNDICE */
+#cuerpo #indice ol li #list-number {
+    font-size: 0.92rem;
+    text-align: center;
+    line-height: 1.1;
+}
+
+.salmo-inline-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    vertical-align: middle;
+}
+
+/* CALENDARIO PERSONALIZADO SF_SONGS */
+.salmo-cal-modal {
+    max-width: 356px;
+}
+
+.cal-nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.cal-month-year {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.cal-year-select {
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 3px 6px;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    outline: none;
+}
+
+.cal-year-select:focus {
+    border-color: var(--blue);
+}
+
+.cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+}
+
+.cal-weekdays .cal-sun-hdr {
+    color: var(--peach-outline-text);
+}
+
+.cal-days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.cal-day {
+    position: relative;
+    height: 38px;
+    border: 1.5px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.12s, border-color 0.12s;
+}
+
+.cal-day:hover {
+    background: var(--surface-hover);
+}
+
+.cal-day.other-month {
+    color: var(--text-secondary);
+    opacity: 0.42;
+}
+
+.cal-day.is-today {
+    border-color: var(--blue);
+}
+
+.cal-day.is-selected {
+    background: var(--peach);
+    border-color: var(--peach);
+    color: var(--peach-ink);
+    font-weight: 700;
+}
+
+.cal-day .cal-dot {
+    position: absolute;
+    bottom: 4px;
+    width: 4.5px;
+    height: 4.5px;
+    border-radius: 50%;
+}
+
+.cal-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+
+.cal-dot.sun {
+    background: var(--blue);
+}
+
+.cal-dot.feast {
+    background: var(--coral);
+}
+
+.cal-day.is-selected .cal-dot {
+    background: var(--peach-ink);
+    opacity: 0.7;
+}
+
+.cal-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+}
+
+.cal-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}

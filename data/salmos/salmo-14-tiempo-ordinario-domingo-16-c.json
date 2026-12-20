@@ -1,0 +1,15 @@
+{
+  "id": "salmo-14-tiempo-ordinario-domingo-16-c",
+  "legacyId": 145,
+  "ciclo": "C",
+  "tiempo": "Tiempo Ordinario",
+  "dia": "Domingo 16",
+  "numero": "14",
+  "titulo": "Señor, ¿quién puede hospedarse en tu tienda?",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "1L_JdXCc04aFvfHF7ypOa6YPltg5mY43E|D16 TO C.m4a",
+  "salmodia": "rem             Do     Sib                La\nSeñor, ¿quién puede hospedarse en tu tienda?",
+  "salmo": "rem                             Do           rem\nEl que procede honradamente y practica la justicia,\nSib                                    Do               rem\nel que tiene intenciones leales y no calumnia con su lengua. R\n\nrem                                  Do         rem\nEl que no hace mal a su prójimo ni difama al vecino,\nSib                                        Do                        rem\nel que considera despreciable al impío y honra a los que temen al Señor. R\n\nrem                                                 Do         rem\nEl que no presta dinero a usura ni acepta soborno contra el inocente.\nSib               Do     rem\nEl que así obra nunca fallará. R"
+}

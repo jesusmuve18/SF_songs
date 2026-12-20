@@ -98,6 +98,202 @@
     padding: 16px 18px 14px 18px;
 }
 
+#contenedor-tools .tools-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 12px 0;
+    padding: 0 0 10px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+#contenedor-tools .tools-header h2 {
+    margin: 0;
+    padding: 0;
+    border-bottom: none;
+}
+
+.tools-more-wrap {
+    position: relative;
+}
+
+.tools-more-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.12s, color 0.12s;
+}
+
+.tools-more-btn:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+.tools-more-btn svg {
+    width: 19px;
+    height: 19px;
+}
+
+.tools-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 185px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    padding: 5px;
+    z-index: 990;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tools-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 11px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s;
+}
+
+.tools-dropdown-item:hover {
+    background: var(--surface-hover);
+}
+
+.tools-dropdown-item svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+
+/* Modal Añadir a sesión */
+.add-session-search {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.93rem;
+    outline: none;
+    margin-bottom: 10px;
+}
+
+.add-session-search:focus {
+    border-color: var(--blue);
+}
+
+.add-session-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 290px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.add-session-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: border-color 0.12s, background-color 0.12s;
+}
+
+.add-session-row:hover {
+    border-color: var(--blue);
+    background: var(--surface-hover);
+}
+
+.add-session-dove {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.add-session-dove img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+
+.add-session-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.add-session-name {
+    font-size: 0.93rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.add-session-count {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.add-session-empty {
+    text-align: center;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    padding: 18px 8px;
+}
+
+.sf-song-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1200;
+    padding: 10px 18px;
+    border-radius: 12px;
+    background: #1e2d3d;
+    color: #ffffff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+    max-width: 90vw;
+    text-align: center;
+}
+
 #contenedor-tools h2 {
     margin: 0 0 12px 0;
     padding: 0 0 10px 0;

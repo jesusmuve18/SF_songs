@@ -115,4 +115,239 @@ document.addEventListener('DOMContentLoaded', () => {
         topbar.appendChild(heading);
         topbar.appendChild(toolsBtn);
     }
+
+    // Menú de 3 puntitos junto a "Herramientas" (Compartir + Añadir a sesión) — canciones y salmos
+    if (menu_tools && !menu_tools.querySelector('.tools-header')) {
+        const h2 = menu_tools.querySelector('h2');
+        if (h2) {
+            const header = document.createElement('div');
+            header.className = 'tools-header';
+
+            const wrap = document.createElement('div');
+            wrap.className = 'tools-more-wrap';
+            wrap.innerHTML = `
+                <button type="button" class="tools-more-btn" aria-label="Más opciones" title="Más opciones">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/>
+                    </svg>
+                </button>
+                <div class="tools-dropdown hidden" role="menu">
+                    <button type="button" class="tools-dropdown-item" data-action="share" role="menuitem">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+                        </svg>
+                        <span>Compartir</span>
+                    </button>
+                    <button type="button" class="tools-dropdown-item" data-action="add-session" role="menuitem">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="14" y2="18"/>
+                            <line x1="19" y1="15" x2="19" y2="21"/><line x1="16" y1="18" x2="22" y2="18"/>
+                            <circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/>
+                        </svg>
+                        <span>Añadir a sesión</span>
+                    </button>
+                </div>
+            `;
+
+            h2.parentNode.insertBefore(header, h2);
+            header.appendChild(h2);
+            header.appendChild(wrap);
+
+            const moreBtn = wrap.querySelector('.tools-more-btn');
+            const dropdown = wrap.querySelector('.tools-dropdown');
+
+            const showToast = (msg) => {
+                let toast = document.getElementById('sf-song-toast');
+                if (!toast) {
+                    toast = document.createElement('div');
+                    toast.id = 'sf-song-toast';
+                    toast.className = 'sf-song-toast';
+                    toast.setAttribute('role', 'status');
+                    document.body.appendChild(toast);
+                }
+                toast.textContent = msg;
+                toast.classList.remove('hidden');
+                clearTimeout(toast._timer);
+                toast._timer = setTimeout(() => toast.classList.add('hidden'), 3200);
+            };
+
+            const getCurrentItemPayload = () => {
+                const titulo = (document.getElementById('title')?.textContent || document.title || '').trim();
+                const autor = (document.getElementById('artist')?.textContent || '').trim();
+                const isSalmo = location.pathname.toLowerCase().includes('salmo.html');
+                const id = new URLSearchParams(location.search).get('id') || '';
+                const href = isSalmo
+                    ? `./salmo.html?id=${encodeURIComponent(id)}`
+                    : (id ? `./cancion.html?id=${encodeURIComponent(id)}` : location.pathname + location.search);
+                return { titulo, autor, href };
+            };
+
+            const DOVE_PALETTE = {
+                default: { bg: '#aec4db', icon: `${BASE}/images/design/icons/paloma_default.svg` },
+                coral:   { bg: '#e99469', icon: `${BASE}/images/design/icons/paloma_coral.svg` },
+                gold:    { bg: '#ecd189', icon: `${BASE}/images/design/icons/paloma_gold.svg` },
+                peach:   { bg: '#f2b476', icon: `${BASE}/images/design/icons/paloma_peach.svg` },
+                blue:    { bg: '#aec4db', icon: `${BASE}/images/design/icons/paloma_blue.svg` },
+            };
+
+            const getSessionIcon = (sessionTitle) => {
+                let map = {};
+                try { map = JSON.parse(localStorage.getItem('sesion_iconos') || '{}') || {}; } catch { /* noop */ }
+                if (map[sessionTitle] && DOVE_PALETTE[map[sessionTitle]]) return DOVE_PALETTE[map[sessionTitle]];
+                const n = String(sessionTitle || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+                if (n.startsWith('eucaristia')) return DOVE_PALETTE.coral;
+                if (n.startsWith('oracion')) return DOVE_PALETTE.gold;
+                return DOVE_PALETTE.default;
+            };
+
+            const openAddToSessionModal = () => {
+                let modal = document.getElementById('add-to-session-modal');
+                if (!modal) {
+                    modal = document.createElement('div');
+                    modal.id = 'add-to-session-modal';
+                    modal.className = 'adv-modal-backdrop hidden';
+                    modal.setAttribute('role', 'dialog');
+                    modal.setAttribute('aria-modal', 'true');
+                    modal.setAttribute('aria-label', 'Añadir a sesión');
+                    modal.innerHTML = `
+                        <div class="adv-modal">
+                            <div class="adv-modal-header">
+                                <h3>Añadir a sesión</h3>
+                                <button type="button" class="adv-modal-close" aria-label="Cerrar">&times;</button>
+                            </div>
+                            <div class="adv-modal-body">
+                                <input type="search" class="add-session-search" placeholder="Buscar sesión..." autocomplete="off">
+                                <ul class="add-session-list"></ul>
+                                <div class="add-session-empty hidden"></div>
+                            </div>
+                            <div class="adv-modal-footer">
+                                <button type="button" class="adv-btn-clear" data-action="new-session">+ Nueva sesión</button>
+                                <button type="button" class="adv-btn-apply" data-action="close">Cerrar</button>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+
+                    const close = () => modal.classList.add('hidden');
+                    modal.querySelector('.adv-modal-close').addEventListener('click', close);
+                    modal.querySelector('[data-action="close"]').addEventListener('click', close);
+                    modal.addEventListener('click', (ev) => { if (ev.target === modal) close(); });
+                    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
+
+                    modal.querySelector('[data-action="new-session"]').addEventListener('click', () => {
+                        const name = prompt('Nombre de la nueva sesión:');
+                        if (!name || !name.trim()) return;
+                        let list = [];
+                        try { list = JSON.parse(localStorage.getItem('sesiones') || '[]'); } catch { list = []; }
+                        if (!Array.isArray(list)) list = [];
+                        const item = getCurrentItemPayload();
+                        list.push([name.trim(), item]);
+                        localStorage.setItem('sesiones', JSON.stringify(list));
+                        close();
+                        showToast(`Añadido a «${name.trim()}»`);
+                    });
+
+                    modal.querySelector('.add-session-search').addEventListener('input', () => renderSessionList());
+                }
+
+                const searchInput = modal.querySelector('.add-session-search');
+                const ul = modal.querySelector('.add-session-list');
+                const emptyEl = modal.querySelector('.add-session-empty');
+
+                const renderSessionList = () => {
+                    let list = [];
+                    try { list = JSON.parse(localStorage.getItem('sesiones') || '[]'); } catch { list = []; }
+                    if (!Array.isArray(list)) list = [];
+
+                    const q = (searchInput.value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+                    const matches = list
+                        .map((s, idx) => ({ s, idx }))
+                        .filter(({ s }) => Array.isArray(s) && typeof s[0] === 'string')
+                        .filter(({ s }) => !q || s[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q));
+
+                    ul.innerHTML = '';
+                    if (matches.length === 0) {
+                        emptyEl.classList.remove('hidden');
+                        emptyEl.textContent = list.length === 0
+                            ? 'Todavía no tienes sesiones. Crea una con «+ Nueva sesión».'
+                            : 'No se han encontrado sesiones con ese nombre.';
+                        return;
+                    }
+                    emptyEl.classList.add('hidden');
+
+                    const frag = document.createDocumentFragment();
+                    for (const { s, idx } of matches) {
+                        const li = document.createElement('li');
+                        li.className = 'add-session-row';
+                        const pal = getSessionIcon(s[0]);
+                        const count = Math.max(0, s.length - 1);
+                        li.innerHTML = `
+                            <span class="add-session-dove" style="background-color:${pal.bg};"><img src="${pal.icon}" alt=""></span>
+                            <div class="add-session-info">
+                                <div class="add-session-name"></div>
+                                <div class="add-session-count">${count === 1 ? '1 elemento' : `${count} elementos`}</div>
+                            </div>
+                        `;
+                        li.querySelector('.add-session-name').textContent = s[0];
+                        li.addEventListener('click', () => {
+                            const payload = getCurrentItemPayload();
+                            list[idx].push(payload);
+                            localStorage.setItem('sesiones', JSON.stringify(list));
+                            modal.classList.add('hidden');
+                            showToast(`Añadido a «${s[0]}»`);
+                        });
+                        frag.appendChild(li);
+                    }
+                    ul.appendChild(frag);
+                };
+
+                searchInput.value = '';
+                renderSessionList();
+                modal.classList.remove('hidden');
+                setTimeout(() => searchInput.focus(), 40);
+            };
+
+            moreBtn.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                dropdown.classList.toggle('hidden');
+            });
+
+            dropdown.addEventListener('click', async (ev) => {
+                const btn = ev.target.closest('.tools-dropdown-item');
+                if (!btn) return;
+                ev.stopPropagation();
+                dropdown.classList.add('hidden');
+
+                if (btn.dataset.action === 'share') {
+                    const item = getCurrentItemPayload();
+                    const url = window.location.href;
+                    toggleTools(false);
+                    if (navigator.share) {
+                        try {
+                            await navigator.share({ title: item.titulo || document.title, url });
+                            return;
+                        } catch (err) {
+                            if (err && err.name === 'AbortError') return;
+                        }
+                    }
+                    try {
+                        await navigator.clipboard.writeText(url);
+                        showToast('Enlace copiado al portapapeles');
+                    } catch {
+                        prompt('Copia el enlace:', url);
+                    }
+                } else if (btn.dataset.action === 'add-session') {
+                    toggleTools(false);
+                    openAddToSessionModal();
+                }
+            });
+
+            document.addEventListener('click', (ev) => {
+                if (!ev.target.closest('.tools-more-wrap')) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+        }
+    }
 });

@@ -1,0 +1,15 @@
+{
+  "id": "salmo-94-cuaresma-domingo-3-a",
+  "legacyId": 16,
+  "ciclo": "A",
+  "tiempo": "Cuaresma",
+  "dia": "Domingo 3",
+  "numero": "94",
+  "titulo": "Escucharemos tu voz, Señor",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "id16.mp3",
+  "salmodia": "rem               Do  lam rem\nEscucharemos tu voz, Señor",
+  "salmo": "rem       Do         Fa\nVenido, aclamemos al Señor,\nSib             Do          rem\ndemos vítores a la roca que nos salva;\nsolm                 Sib       Do\nentremos a su presencia dándole gracias,\nSib     Do         rem\naclamándolo con cantos. R\n\nrem       Do           Fa\nEntrad, postrémonos por tierra,\nSib           Do           rem\nbendiciendo al Señor creador nuestro;\nsolm  Sib         Do\nporque Él es nuestro Dios\nSib   solm     Do\ny nosotros su pueblo,\nlam   Do       rem\nel rebaño que él guía. R\n\nrem       Do        Fa\nOjalá escuchéis hoy su voz:\nSib              Do              rem\n<<No endurezcáis el corazón como en Meribá,\nsolm          Sib         Do\ncomo el día de Masá en el desierto,\nSib                      solm       Do\ncuando vuestros padres me pusieron a prueba\nlam                       Do             rem\ny me tentaron, aunque habían visto mis obras.>> R"
+}

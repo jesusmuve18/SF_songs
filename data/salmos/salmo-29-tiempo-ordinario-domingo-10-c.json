@@ -1,0 +1,15 @@
+{
+  "id": "salmo-29-tiempo-ordinario-domingo-10-c",
+  "legacyId": 137,
+  "ciclo": "C",
+  "tiempo": "Tiempo Ordinario",
+  "dia": "Domingo 10",
+  "numero": "29",
+  "titulo": "Te ensalzaré, Señor, porque me has librado",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "id91.mp3",
+  "salmodia": "sim                  mim       Fa#   sim\nTe ensalzaré, Señor, porque me has librado",
+  "salmo": "sim              La                     Re\nTe ensalzaré, Señor, porque me has librado\nRe                                  La     Re\ny no has dejado que mis enemigos se rían de mí.\nmim             sim           La\nSeñor, sacaste mi vida del abismo,\nSol                           La       sim\ny me hiciste revivir cuando bajaba a la fosa. R\n\nsim              La            Re\nTañed para el Señor, fieles suyos,\nRe              La       Re\ndad gracias a su nombre santo.\nmim         sim         La\nsu cólera dura un instante,\nSol                  La\nsu bondad, de por vida.\nRe              Sol           Re\nAl atardecer nos visita el llanto,\nSol    La         sim\npor la mañana el júbilo. R\n\nsim                  La      Re\nEscucha Señor y ten piedad de mí,\nLa       Re\nSeñor, socórreme.\nmim           sim     La\nCambiaste mi luto en danzas\nSol                         La            sim\nSeñor, Dios mío, te daré gracias por siempre. R"
+}

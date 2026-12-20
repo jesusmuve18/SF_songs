@@ -1,0 +1,15 @@
+{
+  "id": "salmo-109-tiempo-ordinario-corpus-christi-c",
+  "legacyId": 128,
+  "ciclo": "C",
+  "tiempo": "Tiempo Ordinario",
+  "dia": "Corpus Christi",
+  "numero": "109",
+  "titulo": "Tú eres sacerdote eterno",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "id128.mp3",
+  "salmodia": "Do      Fa        Do      lam\nTú eres sacerdote eterno,\n         Fa         Sol  Do\nsegún el rito de Melquisedec",
+  "salmo": "Do                     Sol\nOráculo del Señor a mi Señor:\nFa            lam\nSiéntate a mi derecha,\n  rem                  Fa\ny haré de tus enemigos\nSol            Do\nestrado de tus pies. R\n\nDo                      Sol\nDesde Sión extenderá el Señor,\nrem            Fa\nel poder de tu cetro:\nSol                        Do\nsomete en la batalla a tus enemigos. R\n\nDo                               Sol\nEres príncipe desde el día de tu nacimiento,\nFa                   lam\nentre esplendores sagrados;\nrem                        Fa\nyo mismo te engendré, como rocío,\nSol         Do\nantes de la aurora. R\n\nDo                            Sol\nEl Señor lo ha jurado y no se arrepiente:\nrem                   Fa\nTú eres sacerdote eterno,\nSol                      Do\nsegún el rito de Melquisedec. R"
+}

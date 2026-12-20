@@ -5,11 +5,14 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
-const { buildDb, processSongBody, loadSectionsConfig, makeSlug, validateMarkup, isMarkupTagLine } = require('../scripts/build-db.js');
+const { buildDb, processSongBody, loadSectionsConfig, slugify, makeSlug, validateMarkup, isMarkupTagLine } = require('../scripts/build-db.js');
+const { buildSalmosDb } = require('../scripts/build-salmos-db.js');
 
 const PORT = Number(process.env.PORT) || 3456;
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_SONGS_DIR = path.join(ROOT_DIR, 'data', 'songs');
+const DATA_SALMOS_DIR = path.join(ROOT_DIR, 'data', 'salmos');
+const SALMOS_DB_FILE = path.join(ROOT_DIR, 'data', 'salmos-db.json');
 const CANTORAL_DIR = path.join(ROOT_DIR, 'generador_cantoral');
 const CANTORAL_SCRIPT = path.join(CANTORAL_DIR, 'cantoral.py');
 const CANTORAL_TEX = path.join(CANTORAL_DIR, 'cantoral.tex');
@@ -1213,6 +1216,107 @@ const server = http.createServer(async (req, res) => {
             }
         }
 
+        // --- API EDITOR DE SALMOS (data/salmos/*.json + data/salmos-db.json) ---
+        if (pathname === '/api/salmos' && req.method === 'GET') {
+            if (!fs.existsSync(SALMOS_DB_FILE)) {
+                buildSalmosDb();
+            }
+            const db = JSON.parse(fs.readFileSync(SALMOS_DB_FILE, 'utf8'));
+            return sendJson(res, 200, {
+                tiempos: db.tiempos || [],
+                ciclos: db.ciclos || [],
+                salmos: (db.salmos || []).map((s) => ({
+                    id: s.id,
+                    ciclo: s.ciclo,
+                    tiempo: s.tiempo,
+                    dia: s.dia,
+                    numero: s.numero,
+                    titulo: s.titulo,
+                    hasChords: s.hasChords,
+                    capo: s.capo,
+                    tone: s.tone,
+                })),
+            });
+        }
+
+        if (pathname === '/api/salmo' && req.method === 'GET') {
+            const id = path.basename(urlObj.searchParams.get('id') || '').replace(/\.json$/i, '');
+            if (!id) return sendJson(res, 400, { error: 'ID de salmo requerido.' });
+            const filePath = path.join(DATA_SALMOS_DIR, `${id}.json`);
+            if (!fs.existsSync(filePath)) return sendJson(res, 404, { error: 'Salmo no encontrado.' });
+            const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+            return sendJson(res, 200, { ...data, id });
+        }
+
+        if (pathname === '/api/salmo/save' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const {
+                originalId, ciclo, tiempo, dia, numero, titulo, tone, capo, baseTranspose, audio, salmodia, salmo,
+            } = body;
+            if (!String(titulo || '').trim()) {
+                return sendJson(res, 400, { error: 'El título / antífona es obligatorio.' });
+            }
+            if (!String(tiempo || '').trim() || !String(dia || '').trim()) {
+                return sendJson(res, 400, { error: 'El tiempo y el día litúrgico son obligatorios.' });
+            }
+
+            fs.mkdirSync(DATA_SALMOS_DIR, { recursive: true });
+            const cleanCiclo = String(ciclo || 'A').trim().toUpperCase();
+            const cleanTiempo = String(tiempo).trim();
+            const cleanDia = String(dia).trim();
+            const cleanNum = String(numero || '').trim();
+
+            let id = originalId ? path.basename(String(originalId)).replace(/\.json$/i, '') : '';
+            if (!id) {
+                const base = slugify(`salmo-${cleanNum || 's'}-${cleanTiempo}-${cleanDia}-${cleanCiclo}`) || `salmo-${Date.now()}`;
+                id = base;
+                let n = 2;
+                while (fs.existsSync(path.join(DATA_SALMOS_DIR, `${id}.json`))) {
+                    id = `${base}-${n++}`;
+                }
+            }
+
+            const targetPath = path.join(DATA_SALMOS_DIR, `${id}.json`);
+            const existing = fs.existsSync(targetPath) ? JSON.parse(fs.readFileSync(targetPath, 'utf8')) : {};
+            const obj = {
+                id,
+                legacyId: existing.legacyId || null,
+                ciclo: cleanCiclo,
+                tiempo: cleanTiempo,
+                dia: cleanDia,
+                numero: cleanNum,
+                titulo: String(titulo).trim(),
+                tone: String(tone || '').trim(),
+                capo: Number(capo) || 0,
+                baseTranspose: Number(baseTranspose) || 0,
+                audio: String(audio || existing.audio || '').trim(),
+                salmodia: String(salmodia || '').replace(/\r\n/g, '\n').replace(/\s+$/, ''),
+                salmo: String(salmo || '').replace(/\r\n/g, '\n').replace(/\s+$/, ''),
+            };
+
+            fs.writeFileSync(targetPath, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+            const buildInfo = buildSalmosDb();
+            return sendJson(res, 200, {
+                ok: true,
+                id,
+                salmo: obj,
+                url: `/salmo.html?id=${encodeURIComponent(id)}`,
+                message: `Salmo guardado y salmos-db.json actualizado en ${buildInfo.elapsed} ms.`,
+            });
+        }
+
+        if (pathname === '/api/salmo' && req.method === 'DELETE') {
+            const body = await readJsonBody(req);
+            const id = path.basename(String(body.id || '')).replace(/\.json$/i, '');
+            const filePath = path.join(DATA_SALMOS_DIR, `${id}.json`);
+            if (!id || !fs.existsSync(filePath)) {
+                return sendJson(res, 404, { error: 'Salmo no encontrado.' });
+            }
+            fs.unlinkSync(filePath);
+            buildSalmosDb();
+            return sendJson(res, 200, { ok: true, message: `Salmo "${id}" eliminado.` });
+        }
+
         // --- API GESTOR DE ACORDES (data/chords.json) ---
         if (pathname === '/api/chords' && req.method === 'GET') {
             const chordsPath = path.join(ROOT_DIR, 'data', 'chords.json');
@@ -1305,6 +1409,9 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/acordes-admin') {
             return serveStaticFile(res, path.join(__dirname, 'acordes-admin.html'));
         }
+        if (pathname === '/salmos-admin') {
+            return serveStaticFile(res, path.join(__dirname, 'salmos-admin.html'));
+        }
         if (pathname === '/editor.css') {
             return serveStaticFile(res, path.join(__dirname, 'style.css'));
         }
@@ -1323,9 +1430,12 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/acordes-admin.js') {
             return serveStaticFile(res, path.join(__dirname, 'acordes-admin.js'));
         }
+        if (pathname === '/salmos-admin.js') {
+            return serveStaticFile(res, path.join(__dirname, 'salmos-admin.js'));
+        }
 
         const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/'];
-        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html'];
+        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html', '/salmos.html', '/salmo.html'];
         if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);
             if (resolved.startsWith(ROOT_DIR + path.sep)) {
