@@ -1,3 +1,5 @@
+import { showPrompt } from './modal.js';
+
 // Aplicar tema y color de acordes guardados antes de pintar
 (function applySavedTheme() {
     const saved = localStorage.getItem('theme') || 'auto';
@@ -235,8 +237,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     modal.addEventListener('click', (ev) => { if (ev.target === modal) close(); });
                     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') close(); });
 
-                    modal.querySelector('[data-action="new-session"]').addEventListener('click', () => {
-                        const name = prompt('Nombre de la nueva sesión:');
+                    modal.querySelector('[data-action="new-session"]').addEventListener('click', async () => {
+                        close();
+                        const name = await showPrompt({
+                            title: 'Nueva sesión',
+                            placeholder: 'Ej. Eucaristía domingo',
+                            confirmText: 'Crear',
+                            required: true,
+                        });
                         if (!name || !name.trim()) return;
                         let list = [];
                         try { list = JSON.parse(localStorage.getItem('sesiones') || '[]'); } catch { list = []; }
@@ -244,7 +252,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         const item = getCurrentItemPayload();
                         list.push([name.trim(), item]);
                         localStorage.setItem('sesiones', JSON.stringify(list));
-                        close();
                         showToast(`Añadido a «${name.trim()}»`);
                     });
 
@@ -335,7 +342,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         await navigator.clipboard.writeText(url);
                         showToast('Enlace copiado al portapapeles');
                     } catch {
-                        prompt('Copia el enlace:', url);
+                        await showPrompt({
+                            title: 'Compartir',
+                            message: 'Copia este enlace:',
+                            defaultValue: url,
+                            confirmText: 'Cerrar',
+                            readOnly: true,
+                        });
                     }
                 } else if (btn.dataset.action === 'add-session') {
                     toggleTools(false);
