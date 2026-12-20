@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 1797804825,
   "chords": {
     "C": {
       "base": "Do",
@@ -114,7 +114,7 @@
         {
           "id": "Cm_1",
           "label": "Cejilla traste 8",
-          "primary": true,
+          "primary": false,
           "notes": [
             8,
             10,
@@ -142,7 +142,7 @@
         {
           "id": "Cm_2",
           "label": "Cejilla traste 3 (5ª)",
-          "primary": false,
+          "primary": true,
           "notes": [
             "X",
             3,
@@ -260,7 +260,7 @@
         {
           "id": "Cm7_1",
           "label": "Cejilla traste 8",
-          "primary": true,
+          "primary": false,
           "notes": [
             8,
             10,
@@ -288,7 +288,7 @@
         {
           "id": "Cm7_2",
           "label": "Cejilla traste 3 (5ª)",
-          "primary": false,
+          "primary": true,
           "notes": [
             "X",
             3,
@@ -440,7 +440,7 @@
         {
           "id": "Csus4_1",
           "label": "Cejilla traste 8",
-          "primary": true,
+          "primary": false,
           "notes": [
             8,
             10,
@@ -468,7 +468,7 @@
         {
           "id": "Csus4_2",
           "label": "Cejilla traste 3 (5ª)",
-          "primary": false,
+          "primary": true,
           "notes": [
             "X",
             3,
@@ -1909,7 +1909,7 @@
           ],
           "barres": [
             {
-              "fret": 5,
+              "fret": 7,
               "from": 1,
               "to": 3
             }
@@ -3021,7 +3021,7 @@
           ],
           "barres": [
             {
-              "fret": 7,
+              "fret": 9,
               "from": 1,
               "to": 3
             }
@@ -3651,7 +3651,7 @@
           ],
           "barres": [
             {
-              "fret": 8,
+              "fret": 10,
               "from": 1,
               "to": 3
             }
@@ -4877,7 +4877,7 @@
           ],
           "barres": [
             {
-              "fret": 10,
+              "fret": 12,
               "from": 1,
               "to": 3
             }
@@ -6456,7 +6456,7 @@
         {
           "id": "B_1",
           "label": "Cejilla traste 7",
-          "primary": true,
+          "primary": false,
           "notes": [
             7,
             9,
@@ -6484,7 +6484,7 @@
         {
           "id": "B_2",
           "label": "Cejilla traste 2 (5ª)",
-          "primary": false,
+          "primary": true,
           "notes": [
             "X",
             2,
@@ -6518,7 +6518,7 @@
         {
           "id": "Bm_1",
           "label": "Cejilla traste 7",
-          "primary": true,
+          "primary": false,
           "notes": [
             7,
             9,
@@ -6546,7 +6546,7 @@
         {
           "id": "Bm_2",
           "label": "Cejilla traste 2 (5ª)",
-          "primary": false,
+          "primary": true,
           "notes": [
             "X",
             2,
@@ -6664,7 +6664,7 @@
         {
           "id": "Bm7_1",
           "label": "Cejilla traste 7",
-          "primary": true,
+          "primary": false,
           "notes": [
             7,
             9,
@@ -6692,7 +6692,7 @@
         {
           "id": "Bm7_2",
           "label": "Cejilla traste 2 (5ª)",
-          "primary": false,
+          "primary": true,
           "notes": [
             "X",
             2,
@@ -6726,7 +6726,7 @@
         {
           "id": "Bmaj7_1",
           "label": "Cejilla traste 7",
-          "primary": true,
+          "primary": false,
           "notes": [
             7,
             9,
@@ -6754,7 +6754,7 @@
         {
           "id": "Bmaj7_2",
           "label": "Cejilla traste 2 (5ª)",
-          "primary": false,
+          "primary": true,
           "notes": [
             "X",
             2,
@@ -6822,7 +6822,7 @@
         {
           "id": "Bsus4_1",
           "label": "Cejilla traste 7",
-          "primary": true,
+          "primary": false,
           "notes": [
             7,
             9,
@@ -6850,7 +6850,7 @@
         {
           "id": "Bsus4_2",
           "label": "Cejilla traste 2 (5ª)",
-          "primary": false,
+          "primary": true,
           "notes": [
             "X",
             2,
