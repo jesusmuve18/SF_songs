@@ -1,5 +1,5 @@
 import { mountSongBrowser, songHref } from './search_engine.js';
-import { normalizeSongHref, extractSongId } from './db_client.js';
+import { getDb, normalizeSongHref, extractSongId } from './db_client.js';
 import { showAlert, showConfirm, showPrompt } from './modal.js';
 
 // MODELO
@@ -44,30 +44,88 @@ function extraerBaseCancion(href) {
     return id;
 }
 
-function reconstruirCancionDesdeBase(base) {
+async function cargarMapaCanciones() {
+    const map = new Map();
+    try {
+        const db = await getDb('.');
+        if (db && Array.isArray(db.songs)) {
+            for (const s of db.songs) {
+                if (s && s.id) {
+                    map.set(s.id, { title: s.title || '', author: s.author || '' });
+                }
+            }
+        }
+    } catch {
+        // Si no hay conexión, usamos fallback desde el slug
+    }
+    return map;
+}
+
+function capitalizar(texto) {
+    const t = String(texto || '').trim();
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+}
+
+function reconstruirCancionDesdeBase(base, songsById = null) {
     if (typeof base !== 'string') return null;
     const limpia = base.trim().replace(/\.html$/i, '');
     if (!limpia || limpia.includes('..') || limpia.includes('/') || limpia.includes('\\')) return null;
-    const guion = limpia.indexOf('-');
-    const titulo = (guion >= 0 ? limpia.slice(0, guion) : limpia).replace(/_/g, ' ');
-    const autor = (guion >= 0 ? limpia.slice(guion + 1) : '').replace(/_/g, ' ');
+
+    const real = songsById && songsById.get(limpia);
+    if (real) {
+        return {
+            titulo: real.title,
+            autor: real.author || '',
+            href: `./cancion.html?id=${encodeURIComponent(limpia)}`,
+        };
+    }
+
+    // Fallback si no está en db.json: los slugs modernos usan "titulo-en-kebab_autor-en-kebab"
+    const sep = limpia.indexOf('_');
+    const titulo = capitalizar((sep >= 0 ? limpia.slice(0, sep) : limpia).replace(/-/g, ' '));
+    const autor = capitalizar((sep >= 0 ? limpia.slice(sep + 1) : '').replace(/[-_]/g, ' '));
     return {
-        titulo: escaparHtml(titulo),
-        autor: escaparHtml(autor),
+        titulo,
+        autor,
         href: `./cancion.html?id=${encodeURIComponent(limpia)}`,
     };
 }
 
-function validarYNormalizarSesion(cruda) {
+function hidratarSesionesDesdeDb(songsById) {
+    if (!songsById || songsById.size === 0 || !Array.isArray(sesiones)) return false;
+    let changed = false;
+    for (const sesion of sesiones) {
+        if (!Array.isArray(sesion)) continue;
+        for (let i = 1; i < sesion.length; i++) {
+            const item = sesion[i];
+            if (!item || typeof item !== 'object' || !item.href) continue;
+            const id = extraerBaseCancion(item.href);
+            if (!id) continue;
+            const real = songsById.get(id);
+            if (!real) continue;
+            const nextTitle = real.title;
+            const nextAuthor = real.author || '';
+            if (item.titulo !== nextTitle || (item.autor || '') !== nextAuthor) {
+                item.titulo = nextTitle;
+                item.autor = nextAuthor;
+                changed = true;
+            }
+        }
+    }
+    if (changed) guardarSesiones();
+    return changed;
+}
+
+function validarYNormalizarSesion(cruda, songsById = null) {
     if (!Array.isArray(cruda) || typeof cruda[0] !== 'string') return null;
     const tituloSesion = cruda[0].trim();
     if (!tituloSesion) return null;
 
-    const resultado = [escaparHtml(tituloSesion)];
+    const resultado = [tituloSesion];
 
     for (const item of cruda.slice(1)) {
         if (typeof item === 'string') {
-            const cancion = reconstruirCancionDesdeBase(item);
+            const cancion = reconstruirCancionDesdeBase(item, songsById);
             if (!cancion) return null;
             resultado.push(cancion);
         } else if (item && typeof item === 'object' && typeof item.titulo === 'string' && typeof item.href === 'string') {
@@ -77,16 +135,17 @@ function validarYNormalizarSesion(cruda) {
                 try { sid = decodeURIComponent(sid); } catch { /* noop */ }
                 if (!sid || sid.includes('..') || sid.includes('/') || sid.includes('\\')) return null;
                 resultado.push({
-                    titulo: escaparHtml(item.titulo.trim()),
-                    autor: escaparHtml(typeof item.autor === 'string' ? item.autor.trim() : ''),
+                    titulo: item.titulo.trim(),
+                    autor: typeof item.autor === 'string' ? item.autor.trim() : '',
                     href: `./salmo.html?id=${encodeURIComponent(sid)}`,
                 });
             } else {
                 const base = extraerBaseCancion(item.href);
                 if (!base) return null;
+                const real = songsById && songsById.get(base);
                 resultado.push({
-                    titulo: escaparHtml(item.titulo.trim()),
-                    autor: escaparHtml(typeof item.autor === 'string' ? item.autor.trim() : ''),
+                    titulo: real ? real.title : item.titulo.trim(),
+                    autor: real ? (real.author || '') : (typeof item.autor === 'string' ? item.autor.trim() : ''),
                     href: `./cancion.html?id=${encodeURIComponent(base)}`,
                 });
             }
@@ -160,15 +219,16 @@ async function compartirSesionContr(id) {
     });
 }
 
-async function importarSesionDesdeEnlace() {
+async function importarSesionDesdeEnlace(songsById = null) {
     const PREFIJO = '#importar=';
     if (!location.hash.startsWith(PREFIJO)) return;
     const rawHash = location.hash.slice(PREFIJO.length);
     history.replaceState(null, '', location.pathname);
 
     try {
+        const mapa = songsById || await cargarMapaCanciones();
         const datos = JSON.parse(decodeURIComponent(rawHash));
-        const nueva = validarYNormalizarSesion(datos);
+        const nueva = validarYNormalizarSesion(datos, mapa);
         if (!nueva) throw new Error('formato');
 
         const idx = sesiones.findIndex(s => s[0] === nueva[0]);
@@ -272,10 +332,10 @@ function indexView(sesiones) {
         const count = Math.max(0, s.length - 1);
         const countLabel = count === 1 ? '1 canción' : `${count} canciones`;
 
-        res += `<li id="entrada-sesion" data-my-id="${i}" data-title="${String(s[0]).toLowerCase()}">
+        res += `<li id="entrada-sesion" data-my-id="${i}" data-title="${escaparHtml(String(s[0]).toLowerCase())}">
               <span class="sesion-dove-badge" style="background-color: ${pal.bg};" data-my-id="${i}"><img src="${pal.icon}" alt="" data-my-id="${i}"></span>
               <span class="sesion-item-info" data-my-id="${i}">
-                  <span id="entrada-sesion-titulo" data-my-id="${i}">${s[0]}</span>
+                  <span id="entrada-sesion-titulo" data-my-id="${i}">${escaparHtml(s[0])}</span>
                   <span class="sesion-item-count" data-my-id="${i}">${countLabel}</span>
               </span>
               <div class="sesion-menu-wrap">
@@ -324,7 +384,7 @@ function editSesionView(id) {
     res += `<ol id="lista-canciones-edit" data-my-sesion="${id}">`;
 
     for (let i = 1; i < sesiones[id].length; i++) {
-        res += `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span><span id="list-number">${i}</span><span id="info-cancion"><span id="song-title">${sesiones[id][i].titulo}</span><span id="author">${sesiones[id][i].autor}</span></span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
+        res += `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span><span id="list-number">${i}</span><span id="info-cancion"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span><span id="author">${escaparHtml(sesiones[id][i].autor || '')}</span></span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
     }
 
     res += `</ol>`;
@@ -332,7 +392,7 @@ function editSesionView(id) {
 }
 
 function editTitleView(id) {
-    return `<input type="text" id="titulo-sesion-input" value="${sesiones[id][0]}">
+    return `<input type="text" id="titulo-sesion-input" value="${escaparHtml(sesiones[id][0])}">
             <button id="actualizar-titulo-sesion" data-my-id="${id}"><img src="${ACCEPT}" id="${ID_ACCEPT}" data-my-id="${id}"></button>`;
 }
 
@@ -351,7 +411,7 @@ function updateTitleView(id) {
         guardarSesiones();
     }
 
-    return `<h2 id="titulo-sesion">${sesiones[id][0]}</h2>
+    return `<h2 id="titulo-sesion">${escaparHtml(sesiones[id][0])}</h2>
             <button id="editar-titulo-sesion" data-my-id="${id}"><img src="${EDIT}" id="${ID_EDIT_TITLE}" data-my-id="${id}"></button>`;
 }
 
@@ -378,7 +438,7 @@ function loadSesionView(id) {
     if (sesiones[id].length > 1) {
         for (let i = 1; i < sesiones[id].length; i++) {
             const safeHref = normalizeSongHref(sesiones[id][i].href);
-            res += `<li id="lista-canciones"><span id="list-number">${i}</span><a id="info-cancion" href="${safeHref}"><span id="song-title">${sesiones[id][i].titulo}</span> <span id="author">${sesiones[id][i].autor}</span></a></li>`;
+            res += `<li id="lista-canciones"><span id="list-number">${i}</span><a id="info-cancion" href="${safeHref}"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span> <span id="author">${escaparHtml(sesiones[id][i].autor || '')}</span></a></li>`;
         }
     } else {
         res += `<p class="sesiones-vacio">No hay canciones aún. Pulsa Editar para añadir.</p>`;
@@ -543,7 +603,7 @@ async function newSesionContr() {
 
 function editSesionContr(id) {
     titulo_sesion = sesiones[id][0];
-    document.getElementById("titulo").innerHTML = `<h2 id="titulo-sesion">${titulo_sesion}</h2>
+    document.getElementById("titulo").innerHTML = `<h2 id="titulo-sesion">${escaparHtml(titulo_sesion)}</h2>
                                                    <button id="editar-titulo-sesion" data-my-id="${id}"><img src="${EDIT}" id="${ID_EDIT_TITLE}" data-my-id="${id}"></button>`;
     document.getElementById("main").innerHTML = editSesionView(id);
     activarDragAndDrop(id);
@@ -612,7 +672,7 @@ async function removeSongContr(sesion, id) {
 }
 
 function loadSesionContr(id) {
-    document.getElementById("titulo").innerHTML = `<h2>${sesiones[id][0]}</h2>`;
+    document.getElementById("titulo").innerHTML = `<h2>${escaparHtml(sesiones[id][0])}</h2>`;
     document.getElementById("main").innerHTML = loadSesionView(id);
 
     document.querySelectorAll("#lista-canciones").forEach(entrada => {
@@ -698,9 +758,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         history.replaceState(null, '', location.pathname);
         if (sesiones[idx]) {
             loadSesionContr(idx);
+            const mapa = await cargarMapaCanciones();
+            if (hidratarSesionesDesdeDb(mapa)) loadSesionContr(idx);
             return;
         }
     }
     indexContr();
-    await importarSesionDesdeEnlace();
+    const mapa = await cargarMapaCanciones();
+    if (hidratarSesionesDesdeDb(mapa) && !location.hash.startsWith('#importar=')) {
+        indexContr();
+    }
+    await importarSesionDesdeEnlace(mapa);
 });
