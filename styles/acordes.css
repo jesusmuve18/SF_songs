@@ -13,27 +13,9 @@
     color: var(--text);
 }
 
-.notacion-toggle {
-    display: inline-flex;
-    border: 2px solid var(--peach);
-    border-radius: 999px;
-    overflow: hidden;
-}
-
-.notacion-toggle button {
-    border: none;
-    background: transparent;
-    color: var(--peach-outline-text);
-    font-family: inherit;
-    font-size: 0.85rem;
-    font-weight: 600;
+.acordes-header .sf-switch .sf-switch-opt {
     padding: 5px 12px;
-    cursor: pointer;
-}
-
-.notacion-toggle button.active {
-    background-color: var(--peach);
-    color: var(--peach-ink);
+    font-size: 0.84rem;
 }
 
 .search-pill-wrap {

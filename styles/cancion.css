@@ -117,33 +117,116 @@
     line-height: 1.5;
 }
 
-#contenedor-tools #herramientas .version-toggle {
-    display: inline-flex;
-    background: var(--bg);
-    border: 1.5px solid var(--border);
-    border-radius: 999px;
-    padding: 3px;
-    gap: 2px;
-}
-
-#contenedor-tools #herramientas .version-toggle button {
+#contenedor-tools #herramientas button.sf-switch {
     width: auto;
     height: auto;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-family: inherit;
-    font-size: 0.82rem;
-    font-weight: 600;
-    padding: 6px 12px;
+    padding: 3px;
     border-radius: 999px;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
 }
 
-#contenedor-tools #herramientas .version-toggle button.active {
+#contenedor-tools #herramientas button.sf-switch .sf-switch-opt {
+    padding: 5px 12px;
+    font-size: 0.82rem;
+}
+
+/* ANIMACIÓN DE CARGA DE CANCIÓN / SALMO */
+#cuerpo.is-loading > :not(#song-loader) {
+    display: none !important;
+}
+
+.song-loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    min-height: 58vh;
+    padding: 32px 16px;
+}
+
+.song-loader.hidden {
+    display: none;
+}
+
+.song-loader-emblem {
+    position: relative;
+    width: 78px;
+    height: 78px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.song-loader-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 2.5px solid var(--blue);
+    opacity: 0.45;
+    animation: sf-loader-pulse 1.6s ease-in-out infinite;
+}
+
+.song-loader-logo {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    object-fit: contain;
+    animation: sf-loader-float 1.6s ease-in-out infinite;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+}
+
+.song-loader-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 5px;
+    height: 22px;
+}
+
+.song-loader-bars span {
+    width: 4px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--blue);
+    animation: sf-loader-eq 1.05s ease-in-out infinite;
+}
+
+.song-loader-bars span:nth-child(2) {
     background: var(--peach);
-    color: var(--peach-ink);
+    animation-delay: 0.14s;
+}
+
+.song-loader-bars span:nth-child(3) {
+    background: var(--coral);
+    animation-delay: 0.28s;
+}
+
+.song-loader-bars span:nth-child(4) {
+    background: var(--peach);
+    animation-delay: 0.42s;
+}
+
+.song-loader-bars span:nth-child(5) {
+    background: var(--blue);
+    animation-delay: 0.56s;
+}
+
+@keyframes sf-loader-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+
+@keyframes sf-loader-pulse {
+    0%, 100% { transform: scale(0.95); opacity: 0.25; }
+    50% { transform: scale(1.08); opacity: 0.65; }
+}
+
+@keyframes sf-loader-eq {
+    0%, 100% { height: 6px; opacity: 0.55; }
+    50% { height: 22px; opacity: 1; }
 }
 
 #cuerpo #info #capo,

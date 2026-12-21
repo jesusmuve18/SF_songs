@@ -121,8 +121,7 @@ const state = {
 };
 
 const el = {
-    btnEurope: document.getElementById('btn-notacion-europe'),
-    btnAmerican: document.getElementById('btn-notacion-american'),
+    notationSwitch: document.getElementById('notacion-switch'),
     searchInput: document.getElementById('buscador-acordes'),
     rootFilters: document.getElementById('filtros-nota'),
     varFilters: document.getElementById('filtros-variacion'),
@@ -139,8 +138,10 @@ const el = {
 };
 
 function renderNotationButtons() {
-    el.btnEurope.classList.toggle('active', state.notation[0] === 'europe');
-    el.btnAmerican.classList.toggle('active', state.notation[0] === 'american');
+    if (!el.notationSwitch) return;
+    const isRight = state.notation[0] === 'american';
+    el.notationSwitch.classList.toggle('is-right', isRight);
+    el.notationSwitch.setAttribute('aria-checked', String(isRight));
 }
 
 function renderRootFilters() {
@@ -302,19 +303,14 @@ function renderGrid() {
     el.grid.appendChild(frag);
 }
 
-el.btnEurope.addEventListener('click', () => {
-    state.notation[0] = 'europe';
-    renderNotationButtons();
-    renderRootFilters();
-    renderGrid();
-});
-
-el.btnAmerican.addEventListener('click', () => {
-    state.notation[0] = 'american';
-    renderNotationButtons();
-    renderRootFilters();
-    renderGrid();
-});
+if (el.notationSwitch) {
+    el.notationSwitch.addEventListener('click', () => {
+        state.notation[0] = state.notation[0] === 'europe' ? 'american' : 'europe';
+        renderNotationButtons();
+        renderRootFilters();
+        renderGrid();
+    });
+}
 
 el.searchInput.addEventListener('input', (e) => {
     state.search = e.target.value;

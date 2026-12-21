@@ -1435,7 +1435,7 @@ const server = http.createServer(async (req, res) => {
         }
 
         const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/'];
-        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html', '/salmos.html', '/salmo.html'];
+        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html', '/editar-salmos.html', '/salmos.html', '/salmo.html'];
         if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);
             if (resolved.startsWith(ROOT_DIR + path.sep)) {

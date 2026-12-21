@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <meta name="google" content="notranslate">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <title>Editor móvil — Grupo San Francisco</title>
+    <title>Editor de canciones — Grupo San Francisco</title>
 
     <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
-    <link rel="stylesheet" href="./styles/general.css?v=1797611610">
-    <link rel="stylesheet" href="./styles/cabecera.css?v=1797611610">
-    <link rel="stylesheet" href="./styles/editar.css?v=1797611610">
+    <link rel="stylesheet" href="./styles/general.css?v=1797695570">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1797695570">
+    <link rel="stylesheet" href="./styles/editar.css?v=1797695570">
 
-    <script type="module" src="./javascript/cabecera2.js?v=1797611610"></script>
-    <script type="module" src="./javascript/editar_movil.js?v=1797611610"></script>
+    <script type="module" src="./javascript/cabecera2.js?v=1797695570"></script>
+    <script type="module" src="./javascript/editar_movil.js?v=1797695570"></script>
 
     <link rel="icon" href="./images/logo_sf.png">
 </head>
@@ -28,22 +28,18 @@
 
     <div id="cuerpo" class="me-body">
         <div class="me-topbar">
-            <a href="./config.html" class="me-back-btn" aria-label="Volver a Configuración">‹</a>
-            <div class="me-topbar-title">
-                <h1>Editor móvil</h1>
-                <span id="me-subtitle" class="me-subtitle">GitHub · SF_songs</span>
-            </div>
+            <a href="./config.html" class="page-back-btn" aria-label="Volver a Configuración">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </a>
+            <h1>Editor de canciones</h1>
             <button type="button" id="me-btn-new" class="me-btn-new">+ Nueva</button>
         </div>
 
-        <!-- AVISO SI NO HAY TOKEN -->
-        <div id="me-no-token" class="me-card hidden">
+        <div id="me-no-token" class="me-card me-no-token hidden">
             <h3>Modo administrador no activado</h3>
-            <p>Para editar canciones desde el móvil necesitas configurar tu token de GitHub en la página de Configuración.</p>
             <a href="./config.html" class="me-btn-primary">Ir a Configuración</a>
         </div>
 
-        <!-- INTERFAZ PRINCIPAL -->
         <div id="me-app" class="hidden">
             <div class="me-tabs" role="tablist">
                 <button type="button" class="me-tab active" data-tab="list">Canciones</button>
@@ -54,10 +50,11 @@
 
             <!-- TAB 1: LISTA DE CANCIONES -->
             <section id="tab-list" class="me-pane">
-                <div class="me-search-row">
-                    <input type="search" id="me-search" class="me-input" placeholder="Buscar por título o autor..." autocomplete="off">
-                    <select id="me-section-filter" class="me-select"></select>
+                <div class="search-pill-wrap me-search-pill">
+                    <input type="search" id="me-search" placeholder="Buscar canción o autor..." autocomplete="off">
+                    <svg class="search-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
                 </div>
+                <div id="me-section-pills" class="me-filter-pills" aria-label="Filtrar por sección"></div>
                 <div id="me-list-count" class="me-muted">Cargando canciones...</div>
                 <ul id="me-song-list" class="me-song-list"></ul>
             </section>
@@ -72,11 +69,11 @@
 
                     <label class="me-field">
                         <span>Título *</span>
-                        <input type="text" id="me-title" class="me-input" placeholder="Ej. A la paz por el perdón">
+                        <input type="text" id="me-title" class="me-input" placeholder="Título de la canción">
                     </label>
                     <label class="me-field">
-                        <span>Autor / Grupo</span>
-                        <input type="text" id="me-author" class="me-input" placeholder="Ej. Brotes de Olivo">
+                        <span>Autor</span>
+                        <input type="text" id="me-author" class="me-input" placeholder="Autor o grupo">
                     </label>
                     <label class="me-field">
                         <span>Sección *</span>
@@ -86,7 +83,7 @@
                     <div class="me-grid-2">
                         <label class="me-field">
                             <span>Tono</span>
-                            <input type="text" id="me-tone" class="me-input" placeholder="Auto (Do, lam...)">
+                            <input type="text" id="me-tone" class="me-input" placeholder="Auto">
                         </label>
                         <label class="me-field">
                             <span>Cejilla</span>
@@ -119,7 +116,7 @@
                             </select>
                         </label>
                         <label class="me-field">
-                            <span>Orden (discos)</span>
+                            <span>Orden</span>
                             <input type="number" id="me-order" class="me-input" min="1" max="999" placeholder="Auto">
                         </label>
                     </div>
@@ -151,10 +148,11 @@
             <!-- TAB 3: LETRA Y ACORDES -->
             <section id="tab-lyrics" class="me-pane hidden">
                 <div class="me-ver-bar">
-                    <div class="me-seg">
-                        <button type="button" id="me-ver-full" class="active">Completa</button>
-                        <button type="button" id="me-ver-reduced">Reducida <span id="me-reduced-dot" class="hidden">✓</span></button>
-                    </div>
+                    <button type="button" id="me-ver-switch" class="sf-switch" role="switch" aria-checked="false" aria-label="Alternar entre versión Completa y Reducida">
+                        <span class="sf-switch-thumb" aria-hidden="true"></span>
+                        <span class="sf-switch-opt">Completa</span>
+                        <span class="sf-switch-opt">Reducida <span id="me-reduced-dot" class="hidden">✓</span></span>
+                    </button>
                     <button type="button" id="me-copy-reduced" class="me-chip-btn hidden">Copiar completa</button>
                     <button type="button" id="me-clear-reduced" class="me-chip-btn danger hidden">Quitar</button>
                 </div>
@@ -187,7 +185,7 @@
 
             <!-- BARRA INFERIOR GUARDAR -->
             <div id="me-save-bar" class="me-save-bar">
-                <button type="button" id="me-btn-save" class="me-btn-primary">Guardar en GitHub</button>
+                <button type="button" id="me-btn-save" class="me-btn-primary">Guardar</button>
             </div>
         </div>
     </div>
@@ -195,4 +193,3 @@
     <div id="me-toast" class="me-toast hidden" role="status" aria-live="polite"></div>
 </body>
 </html>
-

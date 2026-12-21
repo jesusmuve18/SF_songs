@@ -111,7 +111,15 @@ function renderPairsBlock(pairs, maxCols) {
     return lines.join('\n');
 }
 
+function hideSongLoader() {
+    const cuerpo = document.getElementById('cuerpo');
+    const loader = document.getElementById('song-loader');
+    if (cuerpo) cuerpo.classList.remove('is-loading');
+    if (loader) loader.classList.add('hidden');
+}
+
 function renderSalmo(salmo, preserveAdjustments = false) {
+    hideSongLoader();
     currentSalmo = salmo;
     document.title = `Salmo ${salmo.numero || ''} — ${salmo.titulo} — Grupo San Francisco`;
 
@@ -168,6 +176,7 @@ async function initSalmoPage() {
     const id = params.get('id');
 
     if (!id) {
+        hideSongLoader();
         document.getElementById('title').textContent = 'Salmo no especificado';
         return;
     }
@@ -178,12 +187,14 @@ async function initSalmoPage() {
         const db = await res.json();
         const found = (db.salmos || []).find((s) => s.id === id);
         if (!found) {
+            hideSongLoader();
             document.getElementById('title').textContent = 'Salmo no encontrado';
             document.getElementById('song-body').textContent = `No se ha encontrado ningún salmo con identificador "${id}".`;
             return;
         }
         renderSalmo(found, false);
     } catch (err) {
+        hideSongLoader();
         document.getElementById('title').textContent = 'Error al cargar el salmo';
         document.getElementById('song-body').textContent = err.message;
     }

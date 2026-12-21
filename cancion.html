@@ -11,13 +11,13 @@
 
     <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
 
-    <link rel="stylesheet" href="./styles/general.css?v=1797695570">
-    <link rel="stylesheet" href="./styles/cabecera.css?v=1797695570">
-    <link rel="stylesheet" href="./styles/cancion.css?v=1797695570">
-    <link rel="stylesheet" href="./styles/ajuste_velocidad_tactil.css?v=1797695570">
+    <link rel="stylesheet" href="./styles/general.css?v=1797869306">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1797869306">
+    <link rel="stylesheet" href="./styles/cancion.css?v=1797869306">
+    <link rel="stylesheet" href="./styles/ajuste_velocidad_tactil.css?v=1797869306">
 
-    <script type="module" src="./javascript/cabecera2_canciones.js?v=1797695570"></script>
-    <script type="module" src="./javascript/cancion_page.js?v=1797695570"></script>
+    <script type="module" src="./javascript/cabecera2_canciones.js?v=1797869306"></script>
+    <script type="module" src="./javascript/cancion_page.js?v=1797869306"></script>
     <script type="module" src="./javascript/modules/scroll.mjs"></script>
     <script type="module" src="./javascript/modules/tools.mjs"></script>
     <script type="module" src="./javascript/modules/ajuste_velocidad_tactil.mjs"></script>
@@ -57,10 +57,11 @@
                 </div>
                 <div id="ajuste-version" class="hidden">
                     <b>Versión: </b>
-                    <div id="version-toggle" class="version-toggle" role="group" aria-label="Versión de la letra">
-                        <button type="button" data-version="full" class="active">Normal</button>
-                        <button type="button" data-version="reduced">Reducida</button>
-                    </div>
+                    <button type="button" id="version-toggle" class="sf-switch" role="switch" aria-checked="false" aria-label="Cambiar versión entre Normal y Reducida">
+                        <span class="sf-switch-thumb" aria-hidden="true"></span>
+                        <span class="sf-switch-opt">Normal</span>
+                        <span class="sf-switch-opt">Reducida</span>
+                    </button>
                 </div>
             </div>
             <div id="contenedor-reestablecer">
@@ -68,9 +69,18 @@
             </div>
         </div>
 
-        <div id="cuerpo">
+        <div id="cuerpo" class="is-loading">
+            <div id="song-loader" class="song-loader" role="status" aria-label="Cargando canción">
+                <div class="song-loader-emblem">
+                    <span class="song-loader-ring" aria-hidden="true"></span>
+                    <img src="./images/logo_sf.png" alt="" class="song-loader-logo">
+                </div>
+                <div class="song-loader-bars" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                </div>
+            </div>
             <div id="notation">europe sharp</div>
-            <div id="title">Cargando...</div>
+            <div id="title"></div>
             <div id="artist"></div>
             <div id="song-tags" class="song-tags hidden"></div>
             <div id="info">

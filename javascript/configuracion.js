@@ -23,22 +23,52 @@ function getDefaultThemeChordHex() {
 function renderPreview() {
     const preview = document.getElementById('vista-previa');
     if (!preview) return;
-    if (notation[0] === AMERICAN) {
-        preview.innerHTML =
-            `<b>C</b>            <b>G7</b>   <b>C</b>  <b>C7</b>\n` +
-            `A la paz por el perdón,\n` +
-            `   <b>F</b>      <b>G</b>   <b>C</b>   <b>C7</b>\n` +
-            `al perdón por el amor,`;
-    } else {
-        preview.innerHTML =
-            `<b>Do</b>           <b>Sol7</b> <b>Do</b> <b>Do7</b>\n` +
-            `A la paz por el perdón,\n` +
-            `   <b>Fa</b>     <b>Sol</b> <b>Do</b>  <b>Do7</b>\n` +
-            `al perdón por el amor,`;
-    }
+    const isAm = notation[0] === AMERICAN;
+    const tone = isAm ? 'C' : 'Do';
+
+    const lyricsHtml = isAm
+        ? `<b>C</b>            <b>G7</b>   <b>C</b>  <b>C7</b>\n` +
+          `A la paz por el perdón,\n` +
+          `   <b>F</b>      <b>G</b>   <b>C</b>   <b>C7</b>\n` +
+          `al perdón por el amor,\n\n` +
+          `<span class="preview-estribillo">` +
+          `   <b>F</b>     <b>E</b>     <b>Am</b>    <b>F</b>     <b>C</b>\n` +
+          `al amor amando a Jesús en el hermano\n` +
+          `<b>G7</b>\n` +
+          `todos en paz. <span class="preview-reserved">(Bis)</span></span>`
+        : `<b>Do</b>           <b>Sol7</b> <b>Do</b> <b>Do7</b>\n` +
+          `A la paz por el perdón,\n` +
+          `   <b>Fa</b>     <b>Sol</b> <b>Do</b>  <b>Do7</b>\n` +
+          `al perdón por el amor,\n\n` +
+          `<span class="preview-estribillo">` +
+          `   <b>Fa</b>    <b>Mi</b>    <b>lam</b>   <b>Fa</b>    <b>Do</b>\n` +
+          `al amor amando a Jesús en el hermano\n` +
+          `<b>Sol7</b>\n` +
+          `todos en paz. <span class="preview-reserved">(Bis)</span></span>`;
+
+    preview.innerHTML =
+        `<div class="preview-song-title">A la paz por el perdón</div>` +
+        `<div class="preview-song-artist">Brotes de Olivo</div>` +
+        `<div class="preview-song-info">` +
+            `<div>Tono: <b>${tone}</b></div>` +
+            `<div class="muted">Cejilla: no</div>` +
+            `<div class="muted">Transpuesta: no</div>` +
+        `</div>` +
+        `<div class="preview-song-body">${lyricsHtml}</div>`;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Botón volver atrás
+    const backBtn = document.getElementById('btn-back-config');
+    if (backBtn) {
+        backBtn.addEventListener('click', (e) => {
+            if (window.history.length > 1 && document.referrer && document.referrer.startsWith(window.location.origin)) {
+                e.preventDefault();
+                window.history.back();
+            }
+        });
+    }
+
     // 1. TEMA (Automático / Claro / Oscuro)
     const themeBtns = document.querySelectorAll('#tema button[data-theme-choice]');
     function applyTheme(choice) {
@@ -55,15 +85,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     themeBtns.forEach((b) => b.addEventListener('click', () => applyTheme(b.dataset.themeChoice)));
 
-    // 2. CIFRADO (Europeo / Americano)
-    const cifradoBtns = document.querySelectorAll('#cifrado button[data-cifrado]');
+    // 2. CIFRADO (Toggle deslizante on/off Europeo / Americano)
+    const cifradoSwitch = document.getElementById('cifrado-switch');
     function applyCifrado(choice) {
         notation[0] = choice === AMERICAN ? AMERICAN : EUROPE;
         localStorage.setItem('notation', JSON.stringify(notation));
-        cifradoBtns.forEach((b) => b.classList.toggle('selected', b.dataset.cifrado === notation[0]));
+        const isRight = notation[0] === AMERICAN;
+        if (cifradoSwitch) {
+            cifradoSwitch.classList.toggle('is-right', isRight);
+            cifradoSwitch.setAttribute('aria-checked', String(isRight));
+        }
         renderPreview();
     }
-    cifradoBtns.forEach((b) => b.addEventListener('click', () => applyCifrado(b.dataset.cifrado)));
+    if (cifradoSwitch) {
+        cifradoSwitch.addEventListener('click', () => {
+            applyCifrado(notation[0] === EUROPE ? AMERICAN : EUROPE);
+        });
+    }
 
     // 3. COLOR DE ACORDES
     const swatches = document.querySelectorAll('#chord-swatches .color-swatch');

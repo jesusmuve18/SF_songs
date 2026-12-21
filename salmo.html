@@ -61,9 +61,18 @@
             </div>
         </div>
 
-        <div id="cuerpo">
+        <div id="cuerpo" class="is-loading">
+            <div id="song-loader" class="song-loader" role="status" aria-label="Cargando salmo">
+                <div class="song-loader-emblem">
+                    <span class="song-loader-ring" aria-hidden="true"></span>
+                    <img src="./images/logo_sf.png" alt="" class="song-loader-logo">
+                </div>
+                <div class="song-loader-bars" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                </div>
+            </div>
             <div id="notation">europe sharp</div>
-            <div id="title">Cargando...</div>
+            <div id="title"></div>
             <div id="artist"></div>
             <div id="song-tags" class="song-tags hidden"></div>
             <div id="info">

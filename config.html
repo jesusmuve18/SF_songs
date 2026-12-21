@@ -11,12 +11,12 @@
 
     <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
 
-    <link rel="stylesheet" href="./styles/general.css?v=1797695570">
-    <link rel="stylesheet" href="./styles/cabecera.css?v=1797695570">
-    <link rel="stylesheet" href="./styles/configuracion.css?v=1797695570">
+    <link rel="stylesheet" href="./styles/general.css?v=1797869306">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1797869306">
+    <link rel="stylesheet" href="./styles/configuracion.css?v=1797869306">
 
-    <script type="module" src="javascript/cabecera2.js?v=1797695570"></script>
-    <script type="module" src="javascript/configuracion.js?v=1797695570"></script>
+    <script type="module" src="javascript/cabecera2.js?v=1797869306"></script>
+    <script type="module" src="javascript/configuracion.js?v=1797869306"></script>
 
     <link rel="icon" href="./images/logo_sf.png">
 </head>
@@ -30,14 +30,18 @@
     </div>
 
     <div id="cuerpo">
-        <h1>Configuración</h1>
+        <div class="page-back-bar">
+            <a href="./index.html" id="btn-back-config" class="page-back-btn" aria-label="Volver">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </a>
+            <h1>Configuración</h1>
+        </div>
 
         <div id="configuraciones" class="config-sections">
             <!-- APARIENCIA -->
             <section class="config-card">
                 <div class="config-card-head">
                     <h2>Apariencia</h2>
-                    <p>Elige el tema visual de la aplicación.</p>
                 </div>
                 <div class="config-card-body">
                     <div id="tema" class="pill-group" role="group" aria-label="Tema visual">
@@ -49,16 +53,16 @@
             </section>
 
             <!-- CIFRADO -->
-            <section class="config-card">
+            <section class="config-card config-card-inline">
                 <div class="config-card-head">
                     <h2>Cifrado</h2>
-                    <p>Sistema de nombres de los acordes (sostenidos y bemoles se ajustan automáticamente a la tonalidad).</p>
                 </div>
                 <div class="config-card-body">
-                    <div id="cifrado" class="pill-group" role="group" aria-label="Sistema de cifrado">
-                        <button type="button" data-cifrado="europe">Europeo (Do, Re, Mi…)</button>
-                        <button type="button" data-cifrado="american">Americano (C, D, E…)</button>
-                    </div>
+                    <button type="button" id="cifrado-switch" class="sf-switch" role="switch" aria-checked="false" aria-label="Cambiar sistema de cifrado entre Europeo y Americano">
+                        <span class="sf-switch-thumb" aria-hidden="true"></span>
+                        <span class="sf-switch-opt">Europeo</span>
+                        <span class="sf-switch-opt">Americano</span>
+                    </button>
                 </div>
             </section>
 
@@ -66,7 +70,6 @@
             <section class="config-card">
                 <div class="config-card-head">
                     <h2>Color de los acordes</h2>
-                    <p>Personaliza el color con el que se resaltan los acordes sobre la letra.</p>
                 </div>
                 <div class="config-card-body">
                     <div class="chord-color-row">
@@ -115,7 +118,7 @@
             <section class="config-card">
                 <div class="config-card-head">
                     <h2>Modo administrador</h2>
-                    <p>Introduce un token de GitHub con permiso de escritura en <code>SF_songs</code> para editar canciones directamente desde este dispositivo.</p>
+                    <p>Introduce un token de GitHub con permiso de escritura en <code>SF_songs</code> para editar canciones y salmos directamente desde este dispositivo.</p>
                 </div>
                 <div class="config-card-body">
                     <div class="admin-token-row">
@@ -125,7 +128,8 @@
                     </div>
                     <div id="gh-token-status" class="admin-token-status"></div>
                     <div id="admin-panel-actions" class="admin-panel-actions hidden">
-                        <a href="./editar.html" class="config-btn-open-editor">Abrir editor de canciones →</a>
+                        <a href="./editar.html" class="config-btn-open-editor">Editor de canciones →</a>
+                        <a href="./editar-salmos.html" class="config-btn-open-editor secondary">Editor de salmos →</a>
                     </div>
                 </div>
             </section>

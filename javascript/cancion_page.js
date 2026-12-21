@@ -4,6 +4,13 @@ import { cancion } from './modules/cancion.mjs';
 let currentSongData = null;
 let currentVersion = 'full';
 
+function hideSongLoader() {
+    const cuerpo = document.getElementById('cuerpo');
+    const loader = document.getElementById('song-loader');
+    if (cuerpo) cuerpo.classList.remove('is-loading');
+    if (loader) loader.classList.add('hidden');
+}
+
 function applySongVersion(version) {
     if (!currentSongData) return;
     const useReduced = version === 'reduced' && Boolean(currentSongData.reducedHtml);
@@ -31,15 +38,16 @@ function applySongVersion(version) {
         rowEl.classList.toggle('hidden', !currentSongData.reducedHtml);
     }
     if (toggleEl) {
-        toggleEl.querySelectorAll('button[data-version]').forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.version === currentVersion);
-        });
+        const isRight = currentVersion === 'reduced';
+        toggleEl.classList.toggle('is-right', isRight);
+        toggleEl.setAttribute('aria-checked', String(isRight));
     }
 
     cancion.initialize();
 }
 
 function renderSong(song) {
+    hideSongLoader();
     currentSongData = song;
     document.title = `${song.title} — Grupo San Francisco`;
 
@@ -54,12 +62,8 @@ function renderSong(song) {
     const toggleEl = document.getElementById('version-toggle');
     if (toggleEl && !toggleEl.dataset.bound) {
         toggleEl.dataset.bound = '1';
-        toggleEl.querySelectorAll('button[data-version]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                if (btn.dataset.version !== currentVersion) {
-                    applySongVersion(btn.dataset.version);
-                }
-            });
+        toggleEl.addEventListener('click', () => {
+            applySongVersion(currentVersion === 'full' ? 'reduced' : 'full');
         });
     }
 
@@ -89,6 +93,7 @@ async function initSongPage() {
     const id = params.get('id');
 
     if (!id) {
+        hideSongLoader();
         document.getElementById('title').textContent = 'Canción no especificada';
         return;
     }
@@ -108,6 +113,7 @@ async function initSongPage() {
         const db = await getDb('.');
         const song = db.songs.find((s) => s.id === id);
         if (!song) {
+            hideSongLoader();
             document.getElementById('title').textContent = 'Canción no encontrada';
             document.getElementById('song-body').textContent = `No se ha encontrado ninguna canción con identificador "${id}".`;
             return;
@@ -117,6 +123,7 @@ async function initSongPage() {
         }
     } catch (err) {
         if (!renderedFromCache) {
+            hideSongLoader();
             document.getElementById('title').textContent = 'Error al cargar la canción';
             document.getElementById('song-body').textContent = err.message;
         }

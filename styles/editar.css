@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&display=swap');
 
 #cuerpo.me-body {
-    padding: 14px 8px 130px 8px;
+    padding: 14px 12px 136px 12px;
 }
 
 @media (min-width: 768px) {
@@ -10,42 +10,21 @@
     }
 }
 
+/* Cabecera con flecha SVG centrada */
 .me-topbar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     margin-bottom: 14px;
 }
 
-.me-back-btn {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    font-size: 1.7rem;
-    line-height: 1;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
-}
-
-.me-topbar-title {
+.me-topbar h1 {
     flex: 1;
     min-width: 0;
-}
-
-.me-topbar-title h1 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: 1.4rem;
     font-weight: 700;
-}
-
-.me-subtitle {
-    font-size: 0.78rem;
-    color: var(--text-secondary);
+    color: var(--text);
 }
 
 .me-btn-new {
@@ -58,15 +37,29 @@
     font-size: 0.85rem;
     font-weight: 700;
     cursor: pointer;
+    flex-shrink: 0;
 }
 
+.me-no-token {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.me-no-token h3 {
+    margin: 0;
+    font-size: 1.02rem;
+    color: var(--text);
+}
+
+/* Pestañas */
 .me-tabs {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 4px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 4px;
     margin-bottom: 14px;
 }
@@ -79,8 +72,9 @@
     font-size: 0.84rem;
     font-weight: 700;
     padding: 8px 4px;
-    border-radius: 9px;
+    border-radius: 10px;
     cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
 }
 
 .me-tab.active {
@@ -88,6 +82,7 @@
     color: var(--peach-ink);
 }
 
+/* Tarjetas unificadas */
 .me-card {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -95,9 +90,76 @@
     padding: 16px;
 }
 
-.me-search-row {
+/* Barra de búsqueda azul pastel (idéntica a Índice y Salmos) */
+.me-search-pill {
+    position: relative;
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    background-color: var(--blue);
+    border-radius: 12px;
+    padding: 0 14px;
+    height: 46px;
+    margin-bottom: 12px;
+}
+
+.me-search-pill input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--blue-ink);
+    font-family: inherit;
+    font-size: 0.98rem;
+    outline: none;
+    padding-right: 10px;
+}
+
+.me-search-pill input::placeholder {
+    color: rgba(27, 27, 27, 0.72);
+}
+
+.me-search-pill .search-pill-icon {
+    width: 22px;
+    height: 22px;
+    color: var(--blue-ink);
+    flex-shrink: 0;
+    pointer-events: none;
+}
+
+/* Pastillas horizontales de filtro (idénticas a Índice y Salmos) */
+.me-filter-pills {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 2px;
+}
+
+.me-filter-pills::-webkit-scrollbar {
+    display: none;
+}
+
+.me-filter-pill {
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 2px solid var(--peach);
+    background: transparent;
+    color: var(--peach-outline-text);
+    white-space: nowrap;
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.me-filter-pill.selected {
+    background-color: var(--peach);
+    color: var(--peach-ink);
+}
+
+.me-subfilters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-bottom: 10px;
 }
@@ -121,11 +183,12 @@
 }
 
 .me-muted {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     color: var(--text-secondary);
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 
+/* Lista de tarjetas al estilo del Índice */
 .me-song-list {
     list-style: none;
     padding: 0;
@@ -136,31 +199,78 @@
 }
 
 .me-song-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 11px 14px;
+    border-radius: 14px;
+    padding: 8px 12px 8px 8px;
     cursor: pointer;
+    transition: background-color 0.12s, border-color 0.15s;
+}
+
+.me-song-item:hover {
+    background-color: var(--surface-hover);
 }
 
 .me-song-item.active {
     border-color: var(--peach);
 }
 
-.me-song-item-title {
+.me-item-num {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: var(--blue);
+    color: var(--blue-ink);
+    font-size: 0.92rem;
     font-weight: 700;
-    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.me-item-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.me-song-item-title {
+    font-weight: 600;
+    font-size: 0.96rem;
     color: var(--text);
+    line-height: 1.25;
 }
 
 .me-song-item-meta {
     display: flex;
+    align-items: center;
     justify-content: space-between;
+    gap: 8px;
     font-size: 0.8rem;
     color: var(--text-secondary);
-    margin-top: 2px;
+    margin-top: 3px;
 }
 
+.me-badge-chords {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+}
+
+.me-badge-chords.has {
+    border-color: var(--peach);
+    color: var(--peach-outline-text);
+}
+
+/* Formulario */
 .me-mode-row {
     display: flex;
     align-items: center;
@@ -196,6 +306,10 @@
     margin-bottom: 12px;
 }
 
+.me-field:last-child {
+    margin-bottom: 0;
+}
+
 .me-field span {
     font-size: 0.82rem;
     font-weight: 600;
@@ -215,10 +329,10 @@
 }
 
 .me-tag-chip {
-    padding: 5px 11px;
+    padding: 5px 12px;
     border-radius: 999px;
-    border: 1.5px solid var(--border);
-    background: var(--bg);
+    border: 1.5px solid var(--blue);
+    background: transparent;
     color: var(--text);
     font-family: inherit;
     font-size: 0.8rem;
@@ -227,42 +341,23 @@
 }
 
 .me-tag-chip.selected {
-    background: var(--peach);
-    border-color: var(--peach);
-    color: var(--peach-ink);
+    background: var(--blue);
+    border-color: var(--blue);
+    color: var(--blue-ink);
 }
 
+/* Editor de letra */
 .me-ver-bar {
     display: flex;
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
 }
 
-.me-seg {
-    display: inline-flex;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 3px;
-}
-
-.me-seg button {
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-family: inherit;
-    font-size: 0.8rem;
-    font-weight: 700;
+.me-ver-bar .sf-switch .sf-switch-opt {
     padding: 5px 12px;
-    border-radius: 999px;
-    cursor: pointer;
-}
-
-.me-seg button.active {
-    background: var(--peach);
-    color: var(--peach-ink);
+    font-size: 0.82rem;
 }
 
 .me-toolbar {
@@ -274,7 +369,7 @@
 
 .me-chip-btn {
     padding: 6px 10px;
-    border-radius: 8px;
+    border-radius: 9px;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
@@ -284,14 +379,29 @@
     cursor: pointer;
 }
 
+.me-chip-btn:hover {
+    border-color: var(--blue);
+}
+
 .me-chip-btn.danger {
     color: #ef4444;
     border-color: rgba(239, 68, 68, 0.35);
 }
 
+.me-section-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin: 10px 0 6px 0;
+}
+
+.me-section-label:first-of-type {
+    margin-top: 0;
+}
+
 .me-textarea {
     width: 100%;
-    min-height: 56vh;
+    min-height: 54vh;
     padding: 10px 8px;
     border-radius: 12px;
     border: 1.5px solid var(--border);
@@ -304,6 +414,11 @@
     outline: none;
     white-space: pre;
     overflow-x: auto;
+}
+
+.me-textarea.short {
+    min-height: 120px;
+    margin-bottom: 10px;
 }
 
 .me-textarea:focus {
@@ -321,9 +436,10 @@
     line-height: 1.4;
 }
 
+/* Vista previa */
 .me-preview-card {
     background: var(--bg);
-    padding: 14px 10px;
+    padding: 16px 14px;
 }
 
 .me-prev-title {
@@ -333,7 +449,7 @@
 }
 
 .me-prev-author {
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     color: var(--text-secondary);
     margin: 2px 0 14px 0;
 }
@@ -366,6 +482,14 @@
     font-size: 0.88em;
 }
 
+.me-prev-salmodia {
+    font-weight: 700;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1.5px solid var(--border);
+}
+
+/* Barra guardar */
 .me-save-bar {
     position: fixed;
     left: 0;
@@ -427,4 +551,3 @@
 .me-toast.err {
     background: #b91c1c;
 }
-

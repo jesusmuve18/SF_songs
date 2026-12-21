@@ -1,4 +1,4 @@
-name: Recompilar base de datos de canciones
+name: Recompilar bases de datos (canciones y salmos)
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
     paths:
       - 'data/songs/**'
       - 'data/sections.json'
+      - 'data/salmos/**'
   workflow_dispatch:
 
 permissions:
@@ -27,18 +28,19 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Recompilar data/db.json
-        run: node scripts/build-db.js
-
-      - name: Publicar data/db.json si hay cambios
+      - name: Recompilar data/db.json y data/salmos-db.json
         run: |
-          if git diff --quiet data/db.json; then
-            echo "Sin cambios en data/db.json"
+          node scripts/build-db.js
+          node scripts/build-salmos-db.js
+
+      - name: Publicar bases de datos si hay cambios
+        run: |
+          if git diff --quiet data/db.json data/salmos-db.json; then
+            echo "Sin cambios en data/db.json ni data/salmos-db.json"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/db.json
-          git commit -m "chore: actualizar data/db.json [skip-db]"
+          git add data/db.json data/salmos-db.json
+          git commit -m "chore: actualizar bases de datos [skip-db]"
           git push
-

@@ -1,4 +1,5 @@
 import { getDb } from './db_client.js';
+import { showConfirm, showPrompt } from './modal.js';
 
 const GH_OWNER = 'jesusmuve18';
 const GH_REPO = 'SF_songs';
@@ -28,7 +29,8 @@ const state = {
     sections: [],
     defaultTags: [],
     songs: [],
-    editing: null, // { section, id, path, sha }
+    sectionFilter: '',
+    editing: null,
     selectedTags: new Set(),
     activeVersion: 'full',
     fullContent: '',
@@ -42,7 +44,7 @@ const el = {
     app: document.getElementById('me-app'),
     btnNew: document.getElementById('me-btn-new'),
     search: document.getElementById('me-search'),
-    secFilter: document.getElementById('me-section-filter'),
+    secPills: document.getElementById('me-section-pills'),
     listCount: document.getElementById('me-list-count'),
     songList: document.getElementById('me-song-list'),
     modePill: document.getElementById('me-mode-pill'),
@@ -58,8 +60,7 @@ const el = {
     defWeb: document.getElementById('me-default-web'),
     defCantoral: document.getElementById('me-default-cantoral'),
     tagsChips: document.getElementById('me-tags-chips'),
-    verFull: document.getElementById('me-ver-full'),
-    verReduced: document.getElementById('me-ver-reduced'),
+    verSwitch: document.getElementById('me-ver-switch'),
     reducedDot: document.getElementById('me-reduced-dot'),
     copyReduced: document.getElementById('me-copy-reduced'),
     clearReduced: document.getElementById('me-clear-reduced'),
@@ -80,9 +81,12 @@ function showToast(msg, type = 'ok') {
     toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 4200);
 }
 
+function norm(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
 function slugify(str) {
-    return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return norm(str).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 function makeSlug(title, author) {
@@ -137,8 +141,10 @@ function syncActiveToState() {
 function syncVersionUI() {
     const isRed = state.activeVersion === 'reduced';
     const hasRed = Boolean((isRed ? el.content.value : state.reducedContent).trim());
-    el.verFull.classList.toggle('active', !isRed);
-    el.verReduced.classList.toggle('active', isRed);
+    if (el.verSwitch) {
+        el.verSwitch.classList.toggle('is-right', isRed);
+        el.verSwitch.setAttribute('aria-checked', String(isRed));
+    }
     el.reducedDot.classList.toggle('hidden', !hasRed);
     el.copyReduced.classList.toggle('hidden', !isRed);
     el.clearReduced.classList.toggle('hidden', !(isRed && hasRed));
@@ -277,24 +283,44 @@ function renderTagChips() {
     }
 }
 
+function renderSectionPills() {
+    el.secPills.innerHTML = '';
+    const opts = [{ id: '', name: 'Todas' }, ...state.sections];
+    for (const sec of opts) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `me-filter-pill ${state.sectionFilter === sec.id ? 'selected' : ''}`;
+        btn.textContent = sec.name;
+        btn.addEventListener('click', () => {
+            state.sectionFilter = sec.id;
+            renderSectionPills();
+            renderSongList();
+        });
+        el.secPills.appendChild(btn);
+    }
+}
+
 function renderSongList() {
-    const q = el.search.value.trim().toLowerCase();
-    const sec = el.secFilter.value;
+    const q = norm(el.search.value.trim());
+    const sec = state.sectionFilter;
     const list = state.songs.filter((s) => {
         if (sec && s.section !== sec) return false;
         if (!q) return true;
-        return s.title.toLowerCase().includes(q) || (s.author || '').toLowerCase().includes(q);
+        return norm(s.title).includes(q) || norm(s.author || '').includes(q);
     });
     el.listCount.textContent = `${list.length} de ${state.songs.length} canciones`;
     el.songList.innerHTML = '';
     const frag = document.createDocumentFragment();
-    for (const s of list) {
+    list.forEach((s, idx) => {
         const li = document.createElement('li');
         li.className = `me-song-item ${state.editing && state.editing.id === s.id ? 'active' : ''}`;
         li.innerHTML = `
-            <div class="me-song-item-title"></div>
-            <div class="me-song-item-meta">
-                <span></span><span></span>
+            <span class="me-item-num">${s.order || (idx + 1)}</span>
+            <div class="me-item-body">
+                <div class="me-song-item-title"></div>
+                <div class="me-song-item-meta">
+                    <span></span><span></span>
+                </div>
             </div>
         `;
         li.querySelector('.me-song-item-title').textContent = s.title;
@@ -303,12 +329,20 @@ function renderSongList() {
         spans[1].textContent = s.sectionName || s.section;
         li.addEventListener('click', () => loadSongFromGithub(s));
         frag.appendChild(li);
-    }
+    });
     el.songList.appendChild(frag);
 }
 
-function setModeNew() {
-    if (state.dirty && !confirm('Tienes cambios sin guardar. ¿Crear nueva canción igualmente?')) return;
+async function setModeNew() {
+    if (state.dirty) {
+        const ok = await showConfirm({
+            title: 'Cambios sin guardar',
+            message: '¿Crear una canción nueva y descartar los cambios actuales?',
+            confirmText: 'Descartar',
+            danger: true,
+        });
+        if (!ok) return;
+    }
     state.editing = null;
     state.selectedTags.clear();
     state.activeVersion = 'full';
@@ -334,9 +368,17 @@ function setModeNew() {
 }
 
 async function loadSongFromGithub(songMeta) {
-    if (state.dirty && !confirm('Tienes cambios sin guardar. ¿Abrir otra canción igualmente?')) return;
+    if (state.dirty) {
+        const ok = await showConfirm({
+            title: 'Cambios sin guardar',
+            message: '¿Abrir otra canción y descartar los cambios actuales?',
+            confirmText: 'Descartar',
+            danger: true,
+        });
+        if (!ok) return;
+    }
     const filePath = `data/songs/${songMeta.section}/${songMeta.id}.json`;
-    showToast('Cargando desde GitHub...');
+    showToast('Cargando...');
     try {
         const res = await ghFetch(`/contents/${encodeURIComponent(filePath).replace(/%2F/g, '/')}?ref=${GH_BRANCH}`);
         const json = JSON.parse(fromBase64Utf8(res.content));
@@ -396,7 +438,6 @@ function transposeText(text, delta) {
 // Eventos
 el.btnNew.addEventListener('click', setModeNew);
 el.search.addEventListener('input', renderSongList);
-el.secFilter.addEventListener('change', renderSongList);
 [el.title, el.author, el.section, el.tone, el.capo, el.baseTranspose, el.order, el.defWeb, el.defCantoral].forEach((inp) => {
     inp.addEventListener('input', () => { state.dirty = true; });
 });
@@ -407,22 +448,15 @@ el.content.addEventListener('input', () => {
     updateValidationUI();
 });
 
-el.verFull.addEventListener('click', () => {
-    if (state.activeVersion === 'full') return;
-    syncActiveToState();
-    state.activeVersion = 'full';
-    el.content.value = state.fullContent;
-    syncVersionUI();
-    updateValidationUI();
-});
-el.verReduced.addEventListener('click', () => {
-    if (state.activeVersion === 'reduced') return;
-    syncActiveToState();
-    state.activeVersion = 'reduced';
-    el.content.value = state.reducedContent;
-    syncVersionUI();
-    updateValidationUI();
-});
+if (el.verSwitch) {
+    el.verSwitch.addEventListener('click', () => {
+        syncActiveToState();
+        state.activeVersion = state.activeVersion === 'full' ? 'reduced' : 'full';
+        el.content.value = state.activeVersion === 'reduced' ? state.reducedContent : state.fullContent;
+        syncVersionUI();
+        updateValidationUI();
+    });
+}
 el.copyReduced.addEventListener('click', () => {
     if (state.activeVersion !== 'reduced') return;
     el.content.value = state.fullContent;
@@ -463,8 +497,14 @@ document.querySelectorAll('.me-line-tag').forEach((b) => {
         updateValidationUI();
     });
 });
-document.getElementById('me-btn-cambio-tono').addEventListener('click', () => {
-    const raw = prompt('Semitonos de cambio (ej. +2, -1):', '+2');
+document.getElementById('me-btn-cambio-tono').addEventListener('click', async () => {
+    const raw = await showPrompt({
+        title: 'Cambio de tono',
+        placeholder: 'Ej. +2, -1',
+        defaultValue: '+2',
+        confirmText: 'Insertar',
+        required: true,
+    });
     if (raw === null || !/^[+-]?\d+$/.test(raw.trim())) return;
     const s = el.content.selectionStart;
     const v = el.content.value;
@@ -523,7 +563,7 @@ el.btnSave.addEventListener('click', async () => {
     };
 
     el.btnSave.disabled = true;
-    el.btnSave.textContent = 'Guardando en GitHub...';
+    el.btnSave.textContent = 'Guardando...';
     try {
         const putBody = {
             message: `${state.editing ? 'Editar' : 'Añadir'} canción (móvil): ${title}`,
@@ -551,18 +591,24 @@ el.btnSave.addEventListener('click', async () => {
         state.dirty = false;
         el.modePill.textContent = 'Editando';
         el.btnDelete.classList.remove('hidden');
-        showToast('Guardado en GitHub. En ~1 min se actualizará la web.', 'ok');
+        showToast('Guardado. En ~1 min se actualizará la web.', 'ok');
     } catch (err) {
         showToast(err.message, 'err');
     } finally {
         el.btnSave.disabled = false;
-        el.btnSave.textContent = 'Guardar en GitHub';
+        el.btnSave.textContent = 'Guardar';
     }
 });
 
 el.btnDelete.addEventListener('click', async () => {
     if (!state.editing || !state.editing.sha) return;
-    if (!confirm(`¿Eliminar "${el.title.value || state.editing.id}" de GitHub?`)) return;
+    const ok = await showConfirm({
+        title: 'Eliminar canción',
+        message: `¿Eliminar «${el.title.value || state.editing.id}»?`,
+        confirmText: 'Eliminar',
+        danger: true,
+    });
+    if (!ok) return;
     try {
         await ghFetch(`/contents/${encodeURIComponent(state.editing.path).replace(/%2F/g, '/')}`, {
             method: 'DELETE',
@@ -573,7 +619,7 @@ el.btnDelete.addEventListener('click', async () => {
             }),
         });
         state.dirty = false;
-        showToast('Canción eliminada en GitHub.', 'ok');
+        showToast('Canción eliminada.', 'ok');
         setModeNew();
     } catch (err) {
         showToast(err.message, 'err');
@@ -594,17 +640,15 @@ async function init() {
         state.defaultTags = db.defaultTags || [];
         state.songs = db.songs || [];
 
-        el.secFilter.innerHTML = '<option value="">Todas las secciones</option>';
         el.section.innerHTML = '';
         for (const s of state.sections) {
-            const o1 = document.createElement('option');
-            o1.value = s.id; o1.textContent = s.name;
-            el.secFilter.appendChild(o1);
-            const o2 = document.createElement('option');
-            o2.value = s.id; o2.textContent = s.name;
-            el.section.appendChild(o2);
+            const o = document.createElement('option');
+            o.value = s.id;
+            o.textContent = s.name;
+            el.section.appendChild(o);
         }
 
+        renderSectionPills();
         renderTagChips();
         renderSongList();
     } catch (err) {
@@ -613,4 +657,3 @@ async function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
-

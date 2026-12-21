@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="google" content="notranslate">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Editor de salmos — Grupo San Francisco</title>
+
+    <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
+    <link rel="stylesheet" href="./styles/general.css?v=1797695570">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1797695570">
+    <link rel="stylesheet" href="./styles/editar.css?v=1797695570">
+
+    <script type="module" src="./javascript/cabecera2.js?v=1797695570"></script>
+    <script type="module" src="./javascript/editar_salmos_movil.js?v=1797695570"></script>
+
+    <link rel="icon" href="./images/logo_sf.png">
+</head>
+<body>
+    <div id="cabecera">
+        <header>
+            <img id="logo" src="images/logo_sf.png" alt="Logo Sf">
+            <div id="grupo-sf">Grupo San Francisco</div>
+        </header>
+        <nav></nav>
+    </div>
+
+    <div id="cuerpo" class="me-body">
+        <div class="me-topbar">
+            <a href="./config.html" class="page-back-btn" aria-label="Volver a Configuración">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </a>
+            <h1>Editor de salmos</h1>
+            <button type="button" id="ms-btn-new" class="me-btn-new">+ Nuevo</button>
+        </div>
+
+        <div id="ms-no-token" class="me-card me-no-token hidden">
+            <h3>Modo administrador no activado</h3>
+            <a href="./config.html" class="me-btn-primary">Ir a Configuración</a>
+        </div>
+
+        <div id="ms-app" class="hidden">
+            <div class="me-tabs" role="tablist">
+                <button type="button" class="me-tab active" data-tab="list">Salmos</button>
+                <button type="button" class="me-tab" data-tab="meta">Datos</button>
+                <button type="button" class="me-tab" data-tab="lyrics">Letra</button>
+                <button type="button" class="me-tab" data-tab="preview">Vista</button>
+            </div>
+
+            <!-- TAB 1: LISTA DE SALMOS -->
+            <section id="tab-list" class="me-pane">
+                <div class="search-pill-wrap me-search-pill">
+                    <input type="search" id="ms-search" placeholder="Buscar salmo, día o letra..." autocomplete="off">
+                    <svg class="search-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
+                </div>
+
+                <div id="ms-ciclo-pills" class="me-filter-pills" aria-label="Filtrar por ciclo"></div>
+
+                <div class="me-subfilters">
+                    <select id="ms-filter-tiempo" class="me-select">
+                        <option value="">Todos los tiempos</option>
+                        <option value="Adviento">Adviento</option>
+                        <option value="Navidad">Navidad</option>
+                        <option value="Cuaresma">Cuaresma</option>
+                        <option value="Semana Santa">Semana Santa</option>
+                        <option value="Pascua">Pascua</option>
+                        <option value="Tiempo Ordinario">Tiempo Ordinario</option>
+                        <option value="Propio de los Santos">Propio de los Santos</option>
+                    </select>
+                    <select id="ms-filter-chords" class="me-select">
+                        <option value="">Todos</option>
+                        <option value="no">Sin acordes</option>
+                        <option value="yes">Con acordes</option>
+                    </select>
+                </div>
+
+                <div id="ms-list-count" class="me-muted">Cargando salmos...</div>
+                <ul id="ms-list" class="me-song-list"></ul>
+            </section>
+
+            <!-- TAB 2: DATOS DEL SALMO -->
+            <section id="tab-meta" class="me-pane hidden">
+                <div class="me-card">
+                    <div class="me-mode-row">
+                        <span id="ms-mode-pill" class="me-pill">Nuevo salmo</span>
+                        <button type="button" id="ms-btn-delete" class="me-btn-danger hidden">Eliminar</button>
+                    </div>
+
+                    <label class="me-field">
+                        <span>Título / Antífona *</span>
+                        <input type="text" id="ms-titulo" class="me-input" placeholder="Ej. Qué alegría cuando me dijeron">
+                    </label>
+
+                    <div class="me-grid-2">
+                        <label class="me-field">
+                            <span>Tiempo *</span>
+                            <select id="ms-tiempo" class="me-select">
+                                <option value="Adviento">Adviento</option>
+                                <option value="Navidad">Navidad</option>
+                                <option value="Cuaresma">Cuaresma</option>
+                                <option value="Semana Santa">Semana Santa</option>
+                                <option value="Pascua">Pascua</option>
+                                <option value="Tiempo Ordinario" selected>Tiempo Ordinario</option>
+                                <option value="Propio de los Santos">Propio de los Santos</option>
+                            </select>
+                        </label>
+                        <label class="me-field">
+                            <span>Ciclo</span>
+                            <select id="ms-ciclo" class="me-select">
+                                <option value="A">Ciclo A</option>
+                                <option value="B">Ciclo B</option>
+                                <option value="C">Ciclo C</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <label class="me-field">
+                        <span>Día / Celebración *</span>
+                        <input type="text" id="ms-dia" class="me-input" placeholder="Ej. Domingo 1">
+                    </label>
+
+                    <div class="me-grid-2">
+                        <label class="me-field">
+                            <span>Nº Salmo</span>
+                            <input type="text" id="ms-numero" class="me-input" placeholder="Ej. 121">
+                        </label>
+                        <label class="me-field">
+                            <span>Tono</span>
+                            <input type="text" id="ms-tone" class="me-input" placeholder="Auto">
+                        </label>
+                    </div>
+
+                    <label class="me-field">
+                        <span>Cejilla</span>
+                        <select id="ms-capo" class="me-select">
+                            <option value="0">Sin cejilla</option>
+                            <option value="1">Traste 1</option>
+                            <option value="2">Traste 2</option>
+                            <option value="3">Traste 3</option>
+                            <option value="4">Traste 4</option>
+                            <option value="5">Traste 5</option>
+                            <option value="6">Traste 6</option>
+                            <option value="7">Traste 7</option>
+                        </select>
+                    </label>
+                </div>
+            </section>
+
+            <!-- TAB 3: LETRA Y ACORDES -->
+            <section id="tab-lyrics" class="me-pane hidden">
+                <div class="me-toolbar">
+                    <button type="button" id="ms-tr-down" class="me-chip-btn">−½ tono</button>
+                    <button type="button" id="ms-tr-up" class="me-chip-btn">+½ tono</button>
+                </div>
+
+                <div class="me-section-label">Salmodia</div>
+                <textarea id="ms-salmodia" class="me-textarea short" spellcheck="false" autocomplete="off" placeholder="Acordes y antífona..."></textarea>
+
+                <div class="me-section-label">Salmo</div>
+                <textarea id="ms-salmo" class="me-textarea" spellcheck="false" autocomplete="off" placeholder="Estrofas del salmo..."></textarea>
+            </section>
+
+            <!-- TAB 4: VISTA PREVIA -->
+            <section id="tab-preview" class="me-pane hidden">
+                <div class="me-card me-preview-card">
+                    <div id="ms-prev-title" class="me-prev-title"></div>
+                    <div id="ms-prev-meta" class="me-prev-author"></div>
+                    <div id="ms-prev-body" class="me-prev-body"></div>
+                </div>
+            </section>
+
+            <!-- BARRA INFERIOR GUARDAR -->
+            <div id="ms-save-bar" class="me-save-bar">
+                <button type="button" id="ms-btn-save" class="me-btn-primary">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ms-toast" class="me-toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
+

@@ -11,12 +11,12 @@
 
     <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
 
-    <link rel="stylesheet" href="./styles/general.css?v=1797695570">
-    <link rel="stylesheet" href="./styles/cabecera.css?v=1797695570">
-    <link rel="stylesheet" href="./styles/acordes.css?v=1797695570">
+    <link rel="stylesheet" href="./styles/general.css?v=1797869306">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1797869306">
+    <link rel="stylesheet" href="./styles/acordes.css?v=1797869306">
 
-    <script type="module" src="javascript/cabecera2.js?v=1797695570"></script>
-    <script type="module" src="javascript/acordes_diccionario.js?v=1797695570"></script>
+    <script type="module" src="javascript/cabecera2.js?v=1797869306"></script>
+    <script type="module" src="javascript/acordes_diccionario.js?v=1797869306"></script>
 
     <link rel="icon" href="./images/logo_sf.png">
 </head>
@@ -32,10 +32,11 @@
     <div id="cuerpo">
         <div class="acordes-header">
             <h1>Acordes</h1>
-            <div class="notacion-toggle" role="group" aria-label="Sistema de notación">
-                <button type="button" id="btn-notacion-europe" class="active">Europeo</button>
-                <button type="button" id="btn-notacion-american">Americano</button>
-            </div>
+            <button type="button" id="notacion-switch" class="sf-switch" role="switch" aria-checked="false" aria-label="Cambiar cifrado entre Europeo y Americano">
+                <span class="sf-switch-thumb" aria-hidden="true"></span>
+                <span class="sf-switch-opt">Europeo</span>
+                <span class="sf-switch-opt">Americano</span>
+            </button>
         </div>
 
         <div class="search-pill-wrap">
