@@ -167,40 +167,9 @@
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 16px 16px 18px 16px;
+    padding: 14px 16px;
     color: var(--text);
     overflow-x: auto;
-}
-
-.preview-song-title {
-    font-weight: 700;
-    font-size: 1.25rem;
-    line-height: 1.2;
-    color: var(--text);
-}
-
-.preview-song-artist {
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    margin-top: 2px;
-}
-
-.preview-song-info {
-    font-size: 0.85rem;
-    padding-left: 10px;
-    margin: 10px 0 14px 0;
-    border-left: 3.5px solid var(--blue);
-    line-height: 1.45;
-    color: var(--text);
-}
-
-.preview-song-info .muted {
-    color: var(--text-secondary);
-}
-
-.preview-song-info b {
-    color: var(--chord);
-    font-weight: 700;
 }
 
 .preview-song-body {

@@ -82,18 +82,22 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
      * y en las herramientas
      */
     const updateTone = () => {
+        const trasposeRow = document.getElementById('traspose-row');
         if (_TONE_POINTER) {
-            if(_tone == 0) {
+            const t = Number(_tone) || 0;
+            if (t === 0) {
                 _TONE_POINTER.innerHTML = 'no';
-            } else if (_tone == 1) {
-                _TONE_POINTER.innerHTML = `${_tone} semitono`;
             } else {
-                _TONE_POINTER.innerHTML = `${_tone} semitonos`;
+                const sign = t > 0 ? '+' : '';
+                _TONE_POINTER.innerHTML = Math.abs(t) === 1 ? `${sign}${t} semitono` : `${sign}${t} semitonos`;
             }
-            
         }
 
-        if(_INPUT_CAPO_POINTER) {
+        if (trasposeRow) {
+            trasposeRow.classList.toggle('hidden', (Number(_tone) || 0) === 0);
+        }
+
+        if (_INPUT_TONE_POINTER) {
             _INPUT_TONE_POINTER.value = _tone;
         }
 
@@ -364,12 +368,85 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         requestAnimationFrame(() => pop.classList.add('visible'));
     };
 
+    let _toneModalEl = null;
+
+    const closeToneModal = () => {
+        if (_toneModalEl) _toneModalEl.classList.add('hidden');
+    };
+
+    const openTonePickerModal = () => {
+        const toneEl = document.getElementById('original-tone');
+        const raw = toneEl ? (toneEl.getAttribute('acorde') || '').trim() : '';
+        if (!raw) return;
+
+        const { tonic: baseTonic, isMinor: baseIsMinor } = getBaseKey();
+        const currentDisplayedTonic = Grade(baseTonic + +getTone() - +getCapo() + +_original_capo);
+        const sys = notation[0] || _EUROPE;
+        const baseNotes = sys === _AMERICAN ? _NOTES_AMERICAN_SHARP : _NOTES_EUROPE_SHARP;
+
+        if (!_toneModalEl) {
+            _toneModalEl = document.createElement('div');
+            _toneModalEl.id = 'tone-picker-modal';
+            _toneModalEl.className = 'adv-modal-backdrop hidden';
+            _toneModalEl.setAttribute('role', 'dialog');
+            _toneModalEl.setAttribute('aria-modal', 'true');
+            _toneModalEl.setAttribute('aria-label', 'Seleccionar tono');
+            _toneModalEl.innerHTML = `
+                <div class="adv-modal tone-picker-modal">
+                    <div class="adv-modal-header">
+                        <h3>Seleccionar tono</h3>
+                        <button type="button" class="adv-modal-close" aria-label="Cerrar">&times;</button>
+                    </div>
+                    <div class="adv-modal-body">
+                        <div class="tone-picker-grid"></div>
+                    </div>
+                    <div class="adv-modal-footer">
+                        <button type="button" class="adv-btn-clear" data-action="reset-tone">Reestablecer</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(_toneModalEl);
+
+            _toneModalEl.querySelector('.adv-modal-close').addEventListener('click', closeToneModal);
+            _toneModalEl.querySelector('[data-action="reset-tone"]').addEventListener('click', () => {
+                setTone(_original_tone);
+                closeToneModal();
+            });
+            _toneModalEl.addEventListener('click', (ev) => {
+                if (ev.target === _toneModalEl) closeToneModal();
+            });
+        }
+
+        const grid = _toneModalEl.querySelector('.tone-picker-grid');
+        grid.innerHTML = '';
+
+        for (let pc = 0; pc < 12; pc++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `tone-picker-btn${pc === currentDisplayedTonic ? ' selected' : ''}`;
+            let label = baseNotes[pc];
+            if (baseIsMinor) {
+                label = sys === _EUROPE ? `${label.toLowerCase()}m` : `${label}m`;
+            }
+            btn.textContent = label;
+            btn.addEventListener('click', () => {
+                const targetShift = Grade(pc - baseTonic + +getCapo() - +_original_capo);
+                const newTone = targetShift > 6 ? targetShift - 12 : targetShift;
+                setTone(newTone);
+                closeToneModal();
+            });
+            grid.appendChild(btn);
+        }
+
+        _toneModalEl.classList.remove('hidden');
+    };
+
     const bindChordPopover = () => {
         if (_popoverBound) return;
         _popoverBound = true;
 
         const matchChord = (node) => node && node.closest
-            ? node.closest('#song-body b[data-chord-key], #original-tone[data-chord-key]')
+            ? node.closest('#song-body b[data-chord-key]')
             : null;
 
         document.addEventListener('mouseover', (ev) => {
@@ -385,6 +462,12 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         });
 
         document.addEventListener('click', (ev) => {
+            if (ev.target && ev.target.closest && ev.target.closest('#original-tone')) {
+                ev.stopPropagation();
+                hidePopover();
+                openTonePickerModal();
+                return;
+            }
             const target = matchChord(ev.target);
             if (target) {
                 ev.stopPropagation();
@@ -401,7 +484,10 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
 
         window.addEventListener('scroll', hidePopover, { passive: true });
         document.addEventListener('keydown', (ev) => {
-            if (ev.key === 'Escape') hidePopover();
+            if (ev.key === 'Escape') {
+                hidePopover();
+                closeToneModal();
+            }
         });
     };
 

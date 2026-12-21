@@ -24,7 +24,6 @@ function renderPreview() {
     const preview = document.getElementById('vista-previa');
     if (!preview) return;
     const isAm = notation[0] === AMERICAN;
-    const tone = isAm ? 'C' : 'Do';
 
     const lyricsHtml = isAm
         ? `<b>C</b>            <b>G7</b>   <b>C</b>  <b>C7</b>\n` +
@@ -46,15 +45,7 @@ function renderPreview() {
           `<b>Sol7</b>\n` +
           `todos en paz. <span class="preview-reserved">(Bis)</span></span>`;
 
-    preview.innerHTML =
-        `<div class="preview-song-title">A la paz por el perdón</div>` +
-        `<div class="preview-song-artist">Brotes de Olivo</div>` +
-        `<div class="preview-song-info">` +
-            `<div>Tono: <b>${tone}</b></div>` +
-            `<div class="muted">Cejilla: no</div>` +
-            `<div class="muted">Transpuesta: no</div>` +
-        `</div>` +
-        `<div class="preview-song-body">${lyricsHtml}</div>`;
+    preview.innerHTML = `<div class="preview-song-body">${lyricsHtml}</div>`;
 }
 
 document.addEventListener('DOMContentLoaded', () => {

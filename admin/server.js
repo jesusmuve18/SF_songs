@@ -200,9 +200,9 @@ function renderPreviewHtml({ title, author, tone: manualTone, capo, baseTranspos
         <div id="artist">${escapeHtml(safeAuthor)}</div>
         <div id="info">
             <div id="tone">
-                <b>Tono: </b> <span id="original-tone">${tone}</span><br>
-                <b>Cejilla: </b><span id="capo">no</span><br>
-                <b>Transpuesta:</b> <span id="traspose">no</span>
+                <div><b>Tono: </b><span id="original-tone" title="Seleccionar tono">${tone}</span></div>
+                <div><b>Cejilla: </b><span id="capo">no</span></div>
+                <div id="traspose-row" class="hidden"><b>Transpuesta: </b><span id="traspose">no</span></div>
             </div>
         </div>
         <div id="song-body" class="texto-principal">${bodyHtml}</div>

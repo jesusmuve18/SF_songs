@@ -252,6 +252,41 @@
     font-style: normal;
 }
 
+/* Modal selector de tono al pulsar sobre #original-tone */
+.tone-picker-modal {
+    max-width: 360px;
+}
+
+.tone-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.tone-picker-btn {
+    padding: 10px 6px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.94rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.tone-picker-btn:hover {
+    border-color: var(--peach);
+}
+
+.tone-picker-btn.selected {
+    background: var(--peach);
+    border-color: var(--peach);
+    color: var(--peach-ink);
+}
+
 #cuerpo #song-body b#reserved,
 #reserved {
     color: var(--text-secondary);

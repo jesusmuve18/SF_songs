@@ -210,7 +210,7 @@ document.addEventListener('click', (ev) => {
         ev.target.closest('.adv-modal-backdrop') ||
         ev.target.closest('#chord-popover') ||
         ev.target.closest('#song-body b[data-chord-key]') ||
-        ev.target.closest('#original-tone[data-chord-key]')
+        ev.target.closest('#original-tone')
     ) {
         return;
     }
