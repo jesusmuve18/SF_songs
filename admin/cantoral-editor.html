@@ -8,85 +8,97 @@
     <link rel="stylesheet" href="/editor.css">
 </head>
 <body class="wysiwyg-body">
-    <!-- BARRA SUPERIOR -->
-    <header class="topbar">
-        <div class="topbar-brand">
-            <a href="/" class="btn btn-ghost btn-sm topbar-back" title="Volver al Panel de Administración">← Admin</a>
-            <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
-            <div>
-                <h1>Editor de Cantorales</h1>
-                <span class="brand-subtitle">Vista interactiva A5 (2 páginas) · Guardado en LaTeX</span>
-            </div>
+    <!-- CABECERA: MENÚS · DOCUMENTO · ACCIONES PRINCIPALES -->
+    <header class="mb-bar">
+        <div class="mb-left">
+            <a href="/" class="mb-home" title="Volver al panel de administración"><img src="/images/logo_sf.png" alt="Panel de administración"></a>
+            <nav class="mb-menus" id="menubar" role="menubar" aria-label="Menú principal">
+                <div class="mb-menu">
+                    <button type="button" class="mb-title" role="menuitem" aria-haspopup="true" aria-expanded="false">Archivo</button>
+                    <div class="mb-drop hidden" role="menu">
+                        <button type="button" role="menuitem" id="btn-open-file">Abrir archivo…</button>
+                        <button type="button" role="menuitem" data-proxy="btn-save-tex">Guardar <kbd>Ctrl+S</kbd></button>
+                        <button type="button" role="menuitem" id="btn-save-as" disabled>Guardar como…</button>
+                        <hr>
+                        <button type="button" role="menuitem" id="btn-link-images">Enlazar carpeta de imágenes…</button>
+                        <hr>
+                        <button type="button" role="menuitem" data-proxy="btn-save-compile">Compilar PDF</button>
+                        <button type="button" role="menuitem" id="btn-show-log" class="hidden">Registro de compilación</button>
+                        <hr>
+                        <a role="menuitem" href="/">Volver al panel</a>
+                    </div>
+                </div>
+                <div class="mb-menu">
+                    <button type="button" class="mb-title" role="menuitem" aria-haspopup="true" aria-expanded="false">Edición</button>
+                    <div class="mb-drop hidden" role="menu">
+                        <button type="button" role="menuitem" data-proxy="btn-undo">Deshacer <kbd>Ctrl+Z</kbd></button>
+                        <button type="button" role="menuitem" data-proxy="btn-redo">Rehacer <kbd>Ctrl+Y</kbd></button>
+                        <hr>
+                        <button type="button" role="menuitem" id="btn-move-up" disabled>Subir elemento <kbd>↑</kbd></button>
+                        <button type="button" role="menuitem" id="btn-move-down" disabled>Bajar elemento <kbd>↓</kbd></button>
+                        <button type="button" role="menuitem" data-proxy="btn-del-marker">Quitar elemento <kbd>Supr</kbd></button>
+                        <hr>
+                        <button type="button" role="menuitem" id="btn-refresh-lyrics" disabled title="Vuelve a leer las canciones conservando saltos, espacios e imágenes">Actualizar letras…</button>
+                        <button type="button" role="menuitem" id="btn-chord-sheets" disabled title="Diagramas de acordes al final del cantoral">Hojas de acordes…</button>
+                    </div>
+                </div>
+                <div class="mb-menu">
+                    <button type="button" class="mb-title" role="menuitem" aria-haspopup="true" aria-expanded="false">Ver</button>
+                    <div class="mb-drop hidden" role="menu">
+                        <label class="mb-check"><input type="checkbox" id="chk-show-markers" checked> Marcas de saltos</label>
+                        <hr>
+                        <button type="button" role="menuitem" data-proxy="btn-zoom-in">Acercar <kbd>Ctrl +</kbd></button>
+                        <button type="button" role="menuitem" data-proxy="btn-zoom-out">Alejar <kbd>Ctrl −</kbd></button>
+                        <button type="button" role="menuitem" data-proxy="btn-zoom-fit">Ajustar a la ventana <kbd>Ctrl+0</kbd></button>
+                    </div>
+                </div>
+                <div class="mb-menu">
+                    <button type="button" class="mb-title" role="menuitem" aria-haspopup="true" aria-expanded="false">Ir a</button>
+                    <div class="mb-drop hidden" role="menu" id="wy-quick-jumps">
+                        <button type="button" role="menuitem" data-proxy="btn-jump-song">Canción… <kbd>Ctrl+K</kbd></button>
+                        <hr>
+                        <button type="button" role="menuitem" data-jump="cover">Portada</button>
+                        <button type="button" role="menuitem" data-jump="index">Índice</button>
+                        <button type="button" role="menuitem" data-jump="songs">Canciones</button>
+                        <button type="button" role="menuitem" data-jump="albums">Discos</button>
+                        <button type="button" role="menuitem" data-jump="chords" class="hidden">Acordes</button>
+                    </div>
+                </div>
+            </nav>
         </div>
 
-        <div class="topbar-actions">
-            <button type="button" id="btn-open-file" class="btn btn-ghost btn-sm" title="Abrir un archivo .tex desde tu ordenador">
-                Abrir archivo
-            </button>
-            <input type="file" id="input-local-tex" accept=".tex" class="hidden">
-            <span id="current-file-pill" class="pill pill-edit hidden" title="Documento abierto actualmente"></span>
-            <span id="ce-edits-pill" class="pill pill-edit hidden">0 ajustes</span>
-            <span id="dirty-pill" class="pill pill-new hidden">Sin guardar</span>
-            <button type="button" id="btn-jump-song" class="btn btn-ghost btn-sm" disabled title="Buscar e ir a una canción (Ctrl+K)">
-                Buscar canción
-            </button>
-            <button type="button" id="btn-undo" class="btn btn-ghost btn-sm" disabled title="Deshacer (Ctrl+Z)">
-                ↶ Deshacer
-            </button>
-            <button type="button" id="btn-refresh-lyrics" class="btn btn-ghost btn-sm" disabled title="Refrescar letras desde data/songs/ conservando tus saltos y espacios (layout.json)">
-                ↻ Actualizar letras
-            </button>
-            <button type="button" id="btn-save-tex" class="btn btn-ghost btn-sm" disabled title="Guardar cambios en .tex sin compilar PDF (Ctrl+S)">
-                Guardar .tex
-            </button>
-            <button type="button" id="btn-save-as" class="btn btn-ghost btn-sm" disabled title="Guardar una copia con otro nombre para no modificar el original">
-                Guardar como…
-            </button>
-            <button type="button" id="btn-save-compile" class="btn btn-primary btn-sm" disabled title="Guardar .tex y compilar el PDF final con LuaLaTeX">
-                Compilar PDF
-            </button>
-            <a id="btn-open-pdf" href="#" target="_blank" class="btn btn-ghost btn-sm hidden" title="Abrir el último PDF compilado en una pestaña nueva">
-                PDF ↗
-            </a>
+        <div class="mb-doc">
+            <span id="current-file-pill" class="mb-file hidden"></span>
+            <span id="dirty-pill" class="mb-dirty hidden">Sin guardar</span>
         </div>
+
+        <div class="mb-actions">
+            <a id="btn-open-pdf" href="#" target="_blank" class="btn-solo btn btn-ghost btn-sm hidden" title="Abrir el último PDF compilado en una pestaña nueva"><i class="ico i-eye" aria-hidden="true"></i></a>
+            <button type="button" id="btn-save-tex" class="btn-solo btn btn-ghost btn-sm" disabled title="Guardar (Ctrl+S)"><i class="ico i-save" aria-hidden="true"></i></button>
+            <button type="button" id="btn-save-compile" class="btn btn-primary btn-sm" disabled title="Guardar y generar el PDF"><i class="ico i-play" aria-hidden="true"></i>Compilar PDF</button>
+        </div>
+        <input type="file" id="input-local-tex" accept=".tex" class="hidden">
+        <input type="file" id="input-image-folder" webkitdirectory multiple class="hidden">
     </header>
 
-    <!-- BARRA DE HERRAMIENTAS DE MAQUETACIÓN -->
+    <!-- INSERTAR -->
     <div class="wy-toolbar">
         <div class="wy-toolbar-left">
-            <div class="segmented" role="group" aria-label="Posición de inserción respecto a la línea seleccionada">
-                <button type="button" id="btn-pos-after" class="seg-btn active" title="Insertar justo después de la línea seleccionada">Después</button>
-                <button type="button" id="btn-pos-before" class="seg-btn" title="Insertar justo antes de la línea seleccionada">Antes</button>
+            <span class="wy-toolbar-label">Insertar</span>
+            <button type="button" id="btn-ins-blank" class="btn-tool" disabled title="Línea en blanco (B)"><i class="ico i-blank" aria-hidden="true"></i>Línea en blanco <kbd>B</kbd></button>
+            <button type="button" id="btn-ins-colbreak" class="btn-tool" disabled title="Salto de columna (C)"><i class="ico i-colbreak" aria-hidden="true"></i>Salto de columna <kbd>C</kbd></button>
+            <button type="button" id="btn-ins-pagebreak" class="btn-tool" disabled title="Salto de página (P)"><i class="ico i-pagebreak" aria-hidden="true"></i>Salto de página <kbd>P</kbd></button>
+            <button type="button" id="btn-ins-image" class="btn-tool" disabled title="Imagen de la carpeta enlazada (I)"><i class="ico i-image" aria-hidden="true"></i>Imagen <kbd>I</kbd></button>
+            <div class="segmented" role="group" aria-label="Dónde insertar respecto a la línea seleccionada">
+                <button type="button" id="btn-pos-after" class="seg-btn active" title="Insertar debajo de la línea seleccionada (D)">Debajo <kbd>D</kbd></button>
+                <button type="button" id="btn-pos-before" class="seg-btn" title="Insertar encima de la línea seleccionada (E)">Encima <kbd>E</kbd></button>
             </div>
-
-            <button type="button" id="btn-ins-blank" class="btn-tool ce-tool-blank" disabled title="Insertar línea en blanco (tecla B)">
-                + Línea en blanco
-            </button>
-            <button type="button" id="btn-ins-colbreak" class="btn-tool ce-tool-col" disabled title="Insertar salto de columna (tecla C)">
-                + Salto de columna
-            </button>
-            <button type="button" id="btn-ins-pagebreak" class="btn-tool ce-tool-page" disabled title="Insertar salto de página (tecla P)">
-                + Salto de página
-            </button>
-            <button type="button" id="btn-del-marker" class="btn-tool wy-tool-del hidden" title="Eliminar el salto o línea en blanco seleccionado (Supr)">
-                × Quitar elemento
-            </button>
-
-            <span id="wy-selection-hint" class="wy-selection-hint">
-                Haz clic en cualquier línea de la página para seleccionarla
-            </span>
         </div>
-
         <div class="wy-toolbar-right">
-            <label class="wy-check">
-                <input type="checkbox" id="chk-show-markers" checked>
-                <span>Ver marcas</span>
-            </label>
-            <div class="wy-zoom">
-                <button type="button" id="btn-zoom-out" class="btn-tool" title="Alejar">−</button>
-                <button type="button" id="btn-zoom-fit" class="btn-tool" title="Ajustar a la pantalla">Ajustar</button>
-                <button type="button" id="btn-zoom-in" class="btn-tool" title="Acercar">+</button>
-            </div>
+            <button type="button" id="btn-del-marker" class="btn-solo btn-tool wy-tool-del hidden" title="Quitar el elemento seleccionado (Supr)"><i class="ico i-trash" aria-hidden="true"></i></button>
+            <button type="button" id="btn-undo" class="btn-solo btn-tool" disabled title="Deshacer (Ctrl+Z)"><i class="ico i-undo" aria-hidden="true"></i></button>
+            <button type="button" id="btn-redo" class="btn-solo btn-tool" disabled title="Rehacer (Ctrl+Y)"><i class="ico i-redo" aria-hidden="true"></i></button>
+            <button type="button" id="btn-jump-song" class="btn-solo btn-tool" disabled title="Buscar canción (Ctrl+K)"><i class="ico i-search" aria-hidden="true"></i></button>
         </div>
     </div>
 
@@ -103,9 +115,7 @@
             <p style="margin:0 0 18px 0; font-size:0.88rem; color:var(--text-muted); max-width:360px; text-align:center;">
                 Selecciona un archivo <code>.tex</code> desde tu ordenador para editar su maquetación.
             </p>
-            <button type="button" id="btn-empty-open-file" class="btn btn-primary">
-                Abrir archivo
-            </button>
+            <button type="button" id="btn-empty-open-file" class="btn btn-primary"><i class="ico i-open" aria-hidden="true"></i>Abrir archivo</button>
         </div>
 
         <button type="button" id="btn-prev-spread" class="wy-nav-arrow wy-nav-prev hidden" title="Páginas anteriores (←)" aria-label="Páginas anteriores">‹</button>
@@ -121,6 +131,61 @@
 
         <button type="button" id="btn-next-spread" class="wy-nav-arrow wy-nav-next hidden" title="Páginas siguientes (→)" aria-label="Páginas siguientes">›</button>
 
+        <!-- PANEL LATERAL DE LA IMAGEN SELECCIONADA (flota sobre el fondo: no mueve las páginas) -->
+        <aside id="img-panel" class="wy-img-panel hidden" aria-label="Tamaño de la imagen">
+            <div class="wy-img-head">
+                <strong>Imagen</strong>
+                <button type="button" id="btn-close-img-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div id="img-name" class="wy-img-name"></div>
+            <div id="img-size-fields" class="wy-img-fields">
+            <div class="wy-img-dims">
+                <div class="wy-img-field">
+                    <label for="img-width">Ancho</label>
+                    <span><input type="number" id="img-width" min="3" max="61.5" step="0.5"> mm</span>
+                    <input type="range" id="img-width-range" min="3" max="61.5" step="0.5" aria-label="Ancho">
+                </div>
+                <div class="wy-img-field">
+                    <label for="img-height">Alto</label>
+                    <span><input type="number" id="img-height" min="3" max="180" step="0.5"> mm</span>
+                    <input type="range" id="img-height-range" min="3" max="180" step="0.5" aria-label="Alto">
+                </div>
+                <button type="button" id="img-lock" class="btn-solo btn-tool" aria-label="Mantener proporción" aria-pressed="true"><i class="ico i-lock" aria-hidden="true"></i></button>
+            </div>
+            <div id="img-zoom-field" class="wy-img-field" title="100 %: lo máximo que cabe en la columna">
+                <label for="img-zoom-range">Zoom</label>
+                <span id="img-zoom-value"></span>
+                <input type="range" id="img-zoom-range" min="5" max="100" step="1">
+            </div>
+            <div id="img-overlap" class="wy-img-warning hidden" role="status">Pisa contenido de la otra columna. Hazla más pequeña o mueve ese contenido con un salto.</div>
+            <div class="wy-img-buttons">
+                <button type="button" id="btn-wide" class="btn-tool" aria-pressed="false" title="Extender la imagen sobre las dos columnas"><i class="ico i-wide" aria-hidden="true"></i>Dos columnas</button>
+                <button type="button" id="btn-crop" class="btn-tool"><i class="ico i-crop" aria-hidden="true"></i>Recortar</button>
+                <button type="button" id="btn-uncrop" class="btn-tool hidden"><i class="ico i-x" aria-hidden="true"></i>Quitar recorte</button>
+            </div>
+            </div>
+            <div id="img-crop-actions" class="wy-img-fields hidden">
+                <span class="wy-img-help">Arrastra los bordes para recortar, o el centro para mover el encuadre.</span>
+                <div class="wy-img-buttons">
+                    <button type="button" id="btn-crop-ok" class="btn btn-primary btn-sm">Aplicar</button>
+                    <button type="button" id="btn-crop-cancel" class="btn btn-ghost btn-sm">Cancelar</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL LATERAL DE LA LÍNEA EN BLANCO SELECCIONADA -->
+        <aside id="blank-panel" class="wy-img-panel hidden" aria-label="Alto de la línea en blanco">
+            <div class="wy-img-head">
+                <strong>Línea en blanco</strong>
+                <button type="button" id="btn-close-blank-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="wy-img-field">
+                <label for="blank-height">Alto</label>
+                <span><input type="number" id="blank-height" min="0.5" max="175" step="0.5"> mm</span>
+                <input type="range" id="blank-height-range" min="0.5" max="90" step="0.5" aria-label="Alto">
+            </div>
+        </aside>
+
         <!-- OVERLAY DE COMPILACIÓN LUALATEX -->
         <div id="pdf-overlay" class="pdf-overlay hidden">
             <div class="spinner"></div>
@@ -129,27 +194,19 @@
         </div>
     </main>
 
-    <!-- BARRA INFERIOR DE PAGINACIÓN Y ACCESOS RÁPIDOS -->
+    <!-- BARRA DE ESTADO -->
     <footer class="wy-footer">
-        <div class="wy-quick-jumps" id="wy-quick-jumps">
-            <button type="button" class="wy-jump-pill" data-jump="cover">Portada</button>
-            <button type="button" class="wy-jump-pill" data-jump="index">Índice</button>
-            <button type="button" class="wy-jump-pill" data-jump="songs">Canciones</button>
-            <button type="button" class="wy-jump-pill" data-jump="albums">Discos</button>
-        </div>
-
-        <div class="wy-pager">
-            <button type="button" id="btn-prev-spread-foot" class="btn btn-ghost btn-sm">‹ Anterior</button>
-            <span class="wy-page-indicator">
-                Pág.
-                <input type="number" id="input-page-jump" min="1" value="1" aria-label="Ir a página">
-                <span id="wy-spread-label">de 1</span>
-            </span>
-            <button type="button" id="btn-next-spread-foot" class="btn btn-ghost btn-sm">Siguiente ›</button>
-        </div>
-
-        <div class="wy-footer-right">
-            <button type="button" id="btn-show-log" class="btn btn-ghost btn-sm hidden">Ver log LuaLaTeX</button>
+        <span id="wy-selection-hint" class="wy-selection-hint"></span>
+        <span class="wy-page-indicator">
+            Página
+            <input type="number" id="input-page-jump" min="1" value="1" aria-label="Ir a página">
+            <span id="wy-spread-label">de 1</span>
+        </span>
+        <div class="wy-zoom">
+            <button type="button" id="btn-zoom-out" title="Alejar (Ctrl −)" aria-label="Alejar"><i class="ico i-minus" aria-hidden="true"></i></button>
+            <input type="range" id="zoom-range" min="35" max="240" step="1" value="100" aria-label="Zoom de la página">
+            <button type="button" id="btn-zoom-in" title="Acercar (Ctrl +)" aria-label="Acercar"><i class="ico i-plus" aria-hidden="true"></i></button>
+            <button type="button" id="btn-zoom-fit" title="Ajustar a la ventana (Ctrl+0)">100 %</button>
         </div>
     </footer>
 
@@ -163,6 +220,41 @@
             <div class="modal-body">
                 <input type="search" id="jump-search" class="wy-jump-input" placeholder="Escribe número o título de canción..." autocomplete="off">
                 <ul id="jump-results" class="song-list wy-jump-results"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ELEGIR IMAGEN DE LA CARPETA ENLAZADA -->
+    <div id="image-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Elegir imagen">
+        <div class="modal wy-image-modal">
+            <div class="modal-header">
+                <h3 id="image-modal-title">Insertar imagen</h3>
+                <button type="button" id="btn-close-image" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="search" id="image-search" class="wy-jump-input" placeholder="Buscar imagen o carpeta..." aria-label="Buscar imagen o carpeta" autocomplete="off">
+                <nav id="image-crumbs" class="wy-image-crumbs" aria-label="Carpeta actual"></nav>
+                <div id="image-browser" class="wy-image-browser">
+                    <div id="image-folders" class="wy-image-grid"></div>
+                    <div id="image-grid" class="wy-image-grid"></div>
+                    <p id="image-empty" class="wy-image-empty hidden">Sin resultados.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL HOJAS DE ACORDES -->
+    <div id="chords-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Hojas de acordes">
+        <div class="modal wy-chords-modal">
+            <div class="modal-header">
+                <h3>Hojas de acordes</h3>
+                <button type="button" id="btn-close-chords" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body" id="chords-picker"></div>
+            <div class="modal-footer">
+                <button type="button" id="btn-remove-chords" class="btn btn-ghost btn-sm wy-chords-remove">Quitar hojas</button>
+                <button type="button" id="btn-cancel-chords" class="btn btn-ghost btn-sm">Cancelar</button>
+                <button type="button" id="btn-apply-chords" class="btn btn-primary btn-sm">Aplicar</button>
             </div>
         </div>
     </div>

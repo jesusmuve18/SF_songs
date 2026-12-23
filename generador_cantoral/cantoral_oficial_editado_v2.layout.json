@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T10:02:15.146Z",
+  "updatedAt": "2026-12-23T13:16:39.198Z",
   "songs": {
     "adorando_sonido-joven": {
       "edits": [
@@ -9,14 +9,26 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "se hace duena de mi",
+          "nextHint": "adorando",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         },
         {
           "afterIdx": 34,
           "textHint": "adorando",
           "ops": [
             "blank"
-          ]
+          ],
+          "prevHint": "estrofa",
+          "nextHint": "estrofa",
+          "occ": 1,
+          "occTotal": 3,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "removedEstrofas": [
@@ -49,7 +61,13 @@
           "textHint": "estrofa 0",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "dejame verte senor",
+          "nextHint": "amando hasta el extremo",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -105,7 +123,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "si el grano de trigo",
+          "nextHint": "lices somos si ofrecemos paz",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -125,7 +149,13 @@
           "textHint": "felices sereis felices",
           "ops": [
             "blank"
-          ]
+          ],
+          "prevHint": "estrofa",
+          "nextHint": "estrofa",
+          "occ": 1,
+          "occTotal": 2,
+          "ctxOcc": 0,
+          "ctxTotal": 2
         }
       ]
     },
@@ -151,7 +181,13 @@
           "textHint": "estrofa 7",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "loado seas mi senor",
+          "nextHint": "y por la hermana muerte",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -170,7 +206,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "coge tu cruz y sigueme",
+          "nextHint": "y aceptar que en este mundo",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -189,7 +231,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "y a todos dire tu nombre",
+          "nextHint": "un hambre tiene mi vida",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -218,7 +266,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "nunca ningun colegio",
+          "nextHint": "si pones tu la sal",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "removedEstrofas": [
@@ -243,7 +297,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "sde el corazon solo hay amor",
+          "nextHint": "destellos en la oscuridad",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -262,7 +322,13 @@
           "textHint": "estrofa 4",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": " hombre que quiera aceptarlo",
+          "nextHint": "hay mucha tierra sembrada",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -276,7 +342,13 @@
           "textHint": "estrofa 6",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "cristo luz",
+          "nextHint": "cristo vive",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -292,7 +364,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "cuidemos tu creacion",
+          "nextHint": "el aire que me alienta",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -306,7 +384,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "de quererme tanto",
+          "nextHint": "en ocasiones te cambio",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -392,7 +476,13 @@
           "textHint": "estrofa 6",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "a nada a nada",
+          "nextHint": "llegan hasta mi",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -416,7 +506,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "en la cruz aun clavados",
+          "nextHint": "y en tus ojitos de nino",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -440,7 +536,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "es mi cuerpo tomad y comed",
+          "nextHint": "el senor dios nos amo",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -471,14 +573,26 @@
           "textHint": "estrofa 4",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "se abre la losa",
+          "nextHint": "os la palabra que aprendimos",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         },
         {
           "afterIdx": 52,
           "textHint": "estrofa 7",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "a tierra volvera a resucitar",
+          "nextHint": "si porque estamos solos",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -497,7 +611,13 @@
           "textHint": "estrofa 5",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "en espiritu y en verdad",
+          "nextHint": "yo me denuncio ante ustedes",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 1,
+          "ctxTotal": 2
         }
       ]
     },
@@ -529,7 +649,13 @@
           "textHint": "estrofa 0",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "tu gran familia",
+          "nextHint": "enviame enviame",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -555,7 +681,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "el inhibirnos",
+          "nextHint": "hemos llegado a olvidar",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -566,7 +698,13 @@
           "textHint": "estrofa 5",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "otra vez",
+          "nextHint": "cada herida que se abre",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -585,7 +723,13 @@
           "textHint": "estrofa 13",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "este es el dia del senor",
+          "nextHint": "vivamos la alegria",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -596,7 +740,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "nsar que no existe la gloria",
+          "nextHint": "adonde vuelan los suenos",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -607,7 +757,13 @@
           "textHint": "estrofa 5",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "solo el mi dios",
+          "nextHint": "peregrino sin un porque",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -623,7 +779,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "dia me encuentre muerto a mi",
+          "nextHint": "n mi pobreza y en mis miedos",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -639,7 +801,13 @@
           "textHint": "estrofa 0",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "por lo que haces en mi",
+          "nextHint": "gloria gloria gloria a dios",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -653,7 +821,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "mi ley es el amor",
+          "nextHint": "gloria gloria aleluya",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -699,7 +873,13 @@
           "textHint": "estrofa 7",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "instrumento de tu paz",
+          "nextHint": "endo al hombre yo te seguire",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -740,7 +920,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "con vosotros estoy",
+          "nextHint": "una llama que ha de encender",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -754,7 +940,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "iglesia peregrina de dios",
+          "nextHint": "peranza nos llena de alegria",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -778,7 +970,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "y su nombre es jesus",
+          "nextHint": "o7 quad fa quad sol quad lam",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 2
         }
       ],
       "afterSong": [
@@ -849,7 +1047,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "nuestra felicidad",
+          "nextHint": "el espiritu que nos une",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -865,7 +1069,13 @@
           "textHint": "estrofa 0",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "uenta quien esta crucificado",
+          "nextHint": "an quienes no tienen trabajo",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -896,7 +1106,13 @@
           "textHint": "estrofa 4",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "mano a mano con dios",
+          "nextHint": "ayudanos senor a no buscar",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -907,7 +1123,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "ven senor jesus",
+          "nextHint": "ven senor jesus",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 1,
+          "ctxTotal": 2
         }
       ]
     },
@@ -918,7 +1140,13 @@
           "textHint": " un salvador no nos llega ey",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "para que tantas palabras ay",
+          "nextHint": "estrofa",
+          "occ": 1,
+          "occTotal": 3,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -944,7 +1172,13 @@
           "textHint": "buscando tu amistad",
           "ops": [
             "pagebreak"
-          ]
+          ],
+          "prevHint": "que va con la marea",
+          "nextHint": "$",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -955,7 +1189,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "y pequenos de nuestro tiempo",
+          "nextHint": "el dios que te visito",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -969,7 +1209,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "que el mundo entero pide paz",
+          "nextHint": "cuando brota una oracion",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -985,7 +1231,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "me has seducido senor",
+          "nextHint": "senor hoy tu nombre",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1028,7 +1280,13 @@
           "textHint": "me siento morir",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "cuando vivo en soledad",
+          "nextHint": "estrofa",
+          "occ": 3,
+          "occTotal": 6,
+          "ctxOcc": 1,
+          "ctxTotal": 2
         }
       ]
     },
@@ -1044,7 +1302,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "a nuestras vidas con su amor",
+          "nextHint": "la unica religion",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1060,7 +1324,13 @@
           "textHint": " late por prenderse otra vez",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "sborda con el fuego de tu fe",
+          "nextHint": "estrofa",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1116,7 +1386,13 @@
           "textHint": "estrofa 4",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "acabara mi vida y mi ilusion",
+          "nextHint": "ayas nunca no te vayas nunca",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1127,7 +1403,13 @@
           "textHint": "estrofa 5",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "se que tu me salvaras",
+          "nextHint": "as miedo a tu lado yo estare",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1191,7 +1473,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "on las alas en forma de cruz",
+          "nextHint": " un dia regresen a la tierra",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1207,7 +1495,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "que cual tu hemos de hacerlo",
+          "nextHint": "salvar al hombre quieres",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1226,7 +1520,13 @@
           "textHint": "estrofa 5",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "junto a ti buscare otro mar",
+          "nextHint": "tu pescador de otros lagos",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1252,7 +1552,13 @@
           "textHint": "estrofa 5",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "y apostarlo todo",
+          "nextHint": "prefiero dolor a tiempo",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1266,7 +1572,13 @@
           "textHint": "estrofa 5",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "gloria gloria gloria gloria",
+          "nextHint": "ntemos un canto de esperanza",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1280,7 +1592,13 @@
           "textHint": "estrofa 4",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "tu libertad",
+          "nextHint": "por mi amigo que esta libre",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1291,7 +1609,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "anunciando sus caminos",
+          "nextHint": "queremos ser el relevo",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1307,7 +1631,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "que en ti esta como semilla",
+          "nextHint": "para alumbrar los hogares",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1321,7 +1651,13 @@
           "textHint": "quedate senor",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": " quiero entregarme a tu amor",
+          "nextHint": "estrofa",
+          "occ": 2,
+          "occTotal": 6,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1332,7 +1668,13 @@
           "textHint": "nos llene de su amor",
           "ops": [
             "pagebreak"
-          ]
+          ],
+          "prevHint": "nos labre la vida",
+          "nextHint": "$",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1343,7 +1685,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "m quad sol quad sol9 quad re",
+          "nextHint": "esta mas proximo a lo eterno",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1372,7 +1720,13 @@
           "textHint": "no quiero una libertad",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "estrofa",
+          "nextHint": "estrofa",
+          "occ": 1,
+          "occTotal": 4,
+          "ctxOcc": 0,
+          "ctxTotal": 3
         }
       ]
     },
@@ -1388,7 +1742,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "tendran vida renovada",
+          "nextHint": "de resucitar a tu imagen",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1454,7 +1814,13 @@
           "textHint": "por que ignoras a dios",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "estrofa",
+          "nextHint": "$",
+          "occ": 1,
+          "occTotal": 2,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1475,7 +1841,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "s todos juntos una sola alma",
+          "nextHint": "que vibren sonajeros",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1529,7 +1901,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": " cerca que esta en ti dentro",
+          "nextHint": "haz que nazca alli",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1543,7 +1921,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "ererme y amarme tal como soy",
+          "nextHint": "nturados los misericordiosos",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1567,7 +1951,13 @@
           "textHint": "ol quad re9 fa quad lam7 sol",
           "ops": [
             "pagebreak"
-          ]
+          ],
+          "prevHint": "estrofa",
+          "nextHint": "$",
+          "occ": 1,
+          "occTotal": 2,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1578,7 +1968,13 @@
           "textHint": "ni paz ni libertad",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "los hombres que no tienen",
+          "nextHint": "ren los hombres mis hermanos",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1604,7 +2000,13 @@
           "textHint": "estrofa 4",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "tan cerca de mi",
+          "nextHint": "busqueis a cristo en lo alto",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1615,7 +2017,13 @@
           "textHint": "tan lejos y tan cerca",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "tan lejos y tan cerca",
+          "nextHint": "estrofa",
+          "occ": 1,
+          "occTotal": 4,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1660,7 +2068,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "no te quedes sin decir",
+          "nextHint": " a ir bien todo va a ir bien",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1671,7 +2085,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "ncluso aquel que jamas nacio",
+          "nextHint": "cuenta que el mundo es bueno",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1692,7 +2112,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "que un poco de fe",
+          "nextHint": "vivo en la contradiccion",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 1,
+          "ctxTotal": 2
         }
       ],
       "afterSong": [
@@ -1721,7 +2147,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "por eso quieren matarle",
+          "nextHint": "delata a los engreidos",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1780,7 +2212,13 @@
           "textHint": "estrofa 4",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "volvera volvera",
+          "nextHint": "si ya hace tiempo",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1791,7 +2229,13 @@
           "textHint": "estrofa 0",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "y dios les respondio",
+          "nextHint": "reunire de entre los pueblos",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1807,7 +2251,13 @@
           "textHint": "estrofa 4",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "no tener final",
+          "nextHint": "o se levantan los marginados",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1818,7 +2268,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "tu misericordia y tu bondad",
+          "nextHint": "siento tu presencia",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1832,7 +2288,13 @@
           "textHint": "o en el centro comercial",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "estrofa",
+          "nextHint": "te buscaba en el trabajo",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1846,7 +2308,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "umba je umba umba",
+          "nextHint": "si juntos somos tu cuerpo",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 3
         }
       ],
       "afterSong": [
@@ -1865,7 +2333,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "esperas de mi algo",
+          "nextHint": "y ahora siento que",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1904,7 +2378,13 @@
           "textHint": "y andar el camino de la cruz",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "entonces ponte a andar",
+          "nextHint": "itar para convertirse en luz",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -1928,7 +2408,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "donde va a nacer el hijo",
+          "nextHint": "vamos a cambiar de vida",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1942,7 +2428,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "navidad navidad es navidad",
+          "nextHint": "el dios todobondadoso",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 2
         }
       ],
       "afterSong": [
@@ -1956,7 +2448,13 @@
           "textHint": "al nino dios",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "a acunar en tu regazo",
+          "nextHint": "estrofa",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1970,7 +2468,13 @@
           "textHint": "estrofa 4",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "su amor les derrama",
+          "nextHint": "a aquellos que tienen",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1984,7 +2488,13 @@
           "textHint": "estrofa 6",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "que todo tu amor",
+          "nextHint": "en mi mundo se va a imaginar",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -1998,7 +2508,13 @@
           "textHint": "estrofa 2",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "que ha nacido el salvador",
+          "nextHint": "al nacer viene a anunciar",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -2012,7 +2528,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "si es navidad",
+          "nextHint": "en navidad se que tu",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -2026,7 +2548,13 @@
           "textHint": "la navidad",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "comenzo",
+          "nextHint": "estrofa",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     },
@@ -2042,7 +2570,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "nacera el senor",
+          "nextHint": "o en lo profundo de la gente",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -2056,7 +2590,13 @@
           "textHint": "estrofa 6",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "i quad re quad do m quad sim",
+          "nextHint": " hay que perder la esperanza",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -2075,7 +2615,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "sim7 quad do re quad fa7 re",
+          "nextHint": "viniste para vendar",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -2089,7 +2635,13 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "en ti brillamos senor",
+          "nextHint": "tu luz me hace percibir",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -2103,7 +2655,13 @@
           "textHint": "estrofa 3",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "me devuelves la esperanza",
+          "nextHint": "cuando me siento impotente",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -2117,7 +2675,13 @@
           "textHint": "estrofa 9",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "a leluya a aleluya aleluya a",
+          "nextHint": "emerge ya la luz",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ],
       "afterSong": [
@@ -2131,9 +2695,27 @@
           "textHint": "estrofa 1",
           "ops": [
             "colbreak"
-          ]
+          ],
+          "prevHint": "resucito resucito",
+          "nextHint": "do se te rompen los esquemas",
+          "occ": 0,
+          "occTotal": 1,
+          "ctxOcc": 0,
+          "ctxTotal": 1
         }
       ]
     }
+  },
+  "chords": {
+    "v": [
+      "M",
+      "m",
+      "7",
+      "m7",
+      "maj7",
+      "sus2",
+      "sus4"
+    ],
+    "x": []
   }
 }

@@ -20,6 +20,7 @@ import json
 import os
 import re
 import unicodedata
+import subprocess
 import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -106,14 +107,124 @@ def normalize_hint(text):
     return s[-28:] if len(s) > 28 else s
 
 
+# Imagen a dos columnas (129 mm): reserva su alto en la columna donde está y se extiende sobre la otra.
+# Al componer la página se mira en qué columna ha caído; si es la derecha, se desplaza 67,5 mm (191.339 bp) a la izquierda.
+# Deben coincidir con WIDE_BEFORE y WIDE_AFTER de admin/cantoral-editor.js
+WIDE_BEFORE = (
+    r'\latelua{pdf.print("origin","q 1 0 0 1 "..(pdf.getpos()>tex.dimen.paperwidth/2 and -191.339 or 0).." 0 cm ")}'
+    r'\hbox to0pt{\hbox to129mm{\hss'
+)
+WIDE_AFTER = r'\hss}\hss}\latelua{pdf.print("origin","Q ")}\hss'
+
+
+def image_op_tex(op):
+    """Línea LaTeX de una imagen insertada. Debe coincidir con buildImageLine() de admin/cantoral-editor.js."""
+    name = str(op.get('file', ''))
+    if op.get('type') != 'image' or not re.fullmatch(r'[A-Za-z0-9_-]+\.(?:png|jpe?g)', name):
+        return None
+    try:
+        w, h = float(op['w']), float(op['h'])
+    except (KeyError, TypeError, ValueError):
+        return None
+    lock = 0 if op.get('lock') is False else 1
+    graphic = r'\includegraphics[width=%.2fmm,height=%.2fmm]{imagenes/%s}' % (w, h, name)
+    crop_tag = ''
+    crop = op.get('crop')
+    if crop:
+        try:
+            left, top, right, bottom = (float(v) for v in crop)
+        except (TypeError, ValueError):
+            return None
+        if min(left, top, right, bottom) < 0 or left + right >= 1 or top + bottom >= 1:
+            return None
+        # w y h son lo que se ve; la imagen completa va detrás de un recorte
+        full_w, full_h = w / (1 - left - right), h / (1 - top - bottom)
+        graphic = (
+            r'\begin{tikzpicture}\clip(0,0)rectangle(%.2fmm,%.2fmm);'
+            r'\node[anchor=south west,inner sep=0pt,outer sep=0pt]at(%.2fmm,%.2fmm)'
+            r'{\includegraphics[width=%.2fmm,height=%.2fmm]{imagenes/%s}};\end{tikzpicture}'
+        ) % (w, h, 0 - left * full_w, 0 - bottom * full_h, full_w, full_h, name)
+        crop_tag = '|%.4f,%.4f,%.4f,%.4f' % (left, top, right, bottom)
+    before, after, wide_tag = r'\hss', r'\hss', ''
+    if op.get('wide'):
+        before, after, wide_tag = WIDE_BEFORE, WIDE_AFTER, '|2col'
+    return (
+        r'\par\nointerlineskip\noindent\vbox{\kern1.2mm\hbox to\linewidth{' + before + graphic + after
+        + r'}\kern1.2mm}\par % [sf:image:' + '%s|%.2f|%.2f|%d%s%s]' % (name, w, h, lock, crop_tag, wide_tag)
+    )
+
+
+def op_tex(op):
+    if not isinstance(op, dict):
+        return LAYOUT_OP_TEX.get(op)
+    if op.get('type') == 'blank':
+        # Línea en blanco con alto propio. Debe coincidir con buildBlankLine() de admin/cantoral-editor.js
+        try:
+            h = '%.2f' % float(op['h'])
+        except (KeyError, TypeError, ValueError):
+            return None
+        return r'\par\vspace*{%smm} %% [sf:blank:%s]' % (h, h)
+    return image_op_tex(op)
+
+
 def emit_layout_ops(o, ops):
     count = 0
     for op in (ops or []):
-        tex_line = LAYOUT_OP_TEX.get(op)
+        tex_line = op_tex(op)
         if tex_line:
             o.append(tex_line)
             count += 1
     return count
+
+
+def context_hint(hints, i):
+    """Huella de una línea vecina; las separaciones de estrofa cuentan todas igual (su número cambia al editar)."""
+    if i < 0 or i >= len(hints):
+        return '^' if i < 0 else '$'
+    return re.sub(r'^estrofa \d+$', 'estrofa', hints[i])
+
+
+def find_edit_target(ed, hints):
+    """Índice de la línea tras la que va un ajuste, aunque la letra haya cambiado desde que se guardó.
+
+    Puntúa cada línea por su texto y el de sus vecinas; en caso de empate (estribillos repetidos)
+    conserva la misma repetición si sigue habiendo las mismas, y si no la más cercana a la posición original.
+    """
+    if not hints:
+        return None
+    want_hint = normalize_hint(ed.get('textHint', ''))
+    want_idx = ed.get('afterIdx')
+    if not isinstance(want_idx, int):
+        want_idx = 0
+    is_estrofa = re.fullmatch(r'estrofa \d+', want_hint) is not None
+    has_context = 'prevHint' in ed and 'nextHint' in ed
+
+    scores = []
+    for i, h in enumerate(hints):
+        score = 0
+        if want_hint and h == want_hint:
+            score += 1 if (is_estrofa and has_context) else 8
+        if has_context and (not is_estrofa or h.startswith('estrofa ')):
+            score += 3 if context_hint(hints, i - 1) == ed['prevHint'] else 0
+            score += 3 if context_hint(hints, i + 1) == ed['nextHint'] else 0
+        scores.append(score)
+
+    best = max(scores)
+    if best == 0:
+        return max(0, min(want_idx, len(hints) - 1))
+    candidates = [i for i, s in enumerate(scores) if s == best]
+    same_hint = [i for i, h in enumerate(hints) if h == want_hint]
+    same_ctx = [
+        i for i in range(len(hints))
+        if context_hint(hints, i - 1) == ed.get('prevHint') and context_hint(hints, i + 1) == ed.get('nextHint')
+    ]
+    for same, occ, total in (
+        (same_hint, ed.get('occ'), ed.get('occTotal')),
+        (same_ctx, ed.get('ctxOcc'), ed.get('ctxTotal')),
+    ):
+        if isinstance(occ, int) and total == len(same) and 0 <= occ < len(same) and same[occ] in candidates:
+            return same[occ]
+    return min(candidates, key=lambda i: abs(i - want_idx))
 
 
 def render_song_official(uid, display_num, title, author, song, demo, slug='', layout_entry=None, stats=None):
@@ -170,24 +281,14 @@ def render_song_official(uid, display_num, title, author, song, demo, slug='', l
 
     removed_estrofas = set(le.get('removedEstrofas') or [])
 
-    # Emparejar cada edición interna con el mejor índice de línea (por textHint exacto más cercano a afterIdx, o por afterIdx)
+    # Emparejar cada edición interna con la línea que le corresponde en la letra actual
+    hints = [h for _, _, h, _ in rendered_items]
     edits_by_idx = {}
     for ed in (le.get('edits') or []):
         ops = ed.get('ops') or []
         if not ops:
             continue
-        target_idx = None
-        want_hint = normalize_hint(ed.get('textHint', ''))
-        want_idx = ed.get('afterIdx')
-        if want_hint:
-            matches = [i for i, (_, _, h, _) in enumerate(rendered_items) if h == want_hint]
-            if matches:
-                if isinstance(want_idx, int):
-                    target_idx = min(matches, key=lambda i: abs(i - want_idx))
-                else:
-                    target_idx = matches[0]
-        if target_idx is None and isinstance(want_idx, int) and 0 <= want_idx < len(rendered_items):
-            target_idx = want_idx
+        target_idx = find_edit_target(ed, hints)
         if target_idx is not None:
             edits_by_idx.setdefault(target_idx, []).extend(ops)
 
@@ -200,7 +301,11 @@ def render_song_official(uid, display_num, title, author, song, demo, slug='', l
         if idx in edits_by_idx:
             applied += emit_layout_ops(o, edits_by_idx[idx])
 
-    o.append(r'\fincancion')
+    if le.get('removedSongEnd'):
+        o.append(r'\par % [sf:del-fincancion]')
+        applied += 1
+    else:
+        o.append(r'\fincancion')
 
     if le.get('afterSong'):
         applied += emit_layout_ops(o, le['afterSong'])
@@ -461,9 +566,25 @@ def read_songs_from_dir(songs_dir, sec_id):
     return items
 
 
+def chord_sheets(root, config):
+    """Hojas de acordes del final: {'block': [...], 'index': [...]}. Las compone scripts/hojas-acordes.mjs,
+    que comparte código con el editor de cantorales y dibuja los diagramas de data/chords.json."""
+    if not config:
+        return {'block': [], 'index': []}
+    script = os.path.join(root, 'scripts', 'hojas-acordes.mjs')
+    try:
+        res = subprocess.run([os.environ.get('SF_NODE', 'node'), script, json.dumps(config)],
+                             capture_output=True, text=True, encoding='utf-8', timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        sys.exit(f'No se han podido crear las hojas de acordes: {exc}')
+    if res.returncode != 0:
+        sys.exit(f'No se han podido crear las hojas de acordes: {res.stderr.strip()}')
+    return json.loads(res.stdout)
+
+
 def build_official(root, outfile, demo, titulo, edicion, fontdir,
                    presentacion='', incluir_comentarios=True,
-                   incluir_indice=True, color_acordes='C0392B', layout_path=''):
+                   incluir_indice=True, color_acordes='C0392B', layout_path='', acordes=None):
     root = os.path.abspath(root)
     fontdir = os.path.abspath(fontdir)
     chord_hex = sanitize_hex_color(color_acordes, default='C0392B')
@@ -471,6 +592,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
 
     # Cargar capa de maquetación (.layout.json) si existe
     layout_songs = {}
+    layout_chords = None
     resolved_layout = layout_path
     if not resolved_layout:
         cand = os.path.splitext(outfile)[0] + '.layout.json'
@@ -479,13 +601,18 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
     if resolved_layout and os.path.isfile(resolved_layout):
         try:
             with open(resolved_layout, encoding='utf-8') as lf:
-                layout_songs = json.load(lf).get('songs', {})
+                layout = json.load(lf)
+            layout_songs = layout.get('songs', {})
+            layout_chords = layout.get('chords')
         except Exception as exc:
             print(f'Aviso: no se pudo leer {resolved_layout}: {exc}')
     layout_stats = {'applied': 0}
     seen_slugs = set()
     if not os.path.isdir(songs_dir):
         sys.exit('No encuentro %s' % songs_dir)
+
+    # Hojas de acordes: las pedidas (acordes = JSON, 'null' para ninguna) o, si no se dice nada, las de la maquetación
+    sheets = chord_sheets(root, json.loads(acordes) if acordes else layout_chords)
 
     sec_names = load_section_names(root)
 
@@ -765,6 +892,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
             o.append(r'\subseccionindice{Discos}')
             for _, alb_name, _ in album_entries:
                 o.append(r'\entradadisco{%s}{%s}' % (esc(alb_name), esc(alb_name)))
+        o.extend(sheets['index'])
         o.append(r'\end{multicols}')
         o.append(r'\setlength{\columnsep}{6mm}')
 
@@ -812,6 +940,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
             ))
         o.append(r'\end{multicols*}')
 
+    o.extend(sheets['block'])
     o.append(r'\end{document}')
 
     with open(outfile, 'w', encoding='utf-8') as f:
@@ -819,9 +948,10 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
     extra = ''
     if layout_stats['applied'] > 0:
         extra = f' · {layout_stats["applied"]} ajustes de maquetación reaplicados'
-        orphans = [s for s in layout_songs.keys() if s not in seen_slugs]
-        if orphans:
-            extra += f' ({len(orphans)} canciones omitidas del layout)'
+    orphans = [s for s in layout_songs.keys() if s not in seen_slugs]
+    if orphans:
+        shown = ', '.join(orphans[:4]) + ('…' if len(orphans) > 4 else '')
+        extra += f' · AVISO: ajustes no aplicados de {len(orphans)} canciones que ya no existen o han cambiado de título/autor ({shown})'
     print(
         'Generado Cantoral Oficial %s con %d canciones (%d en bolsa alfabética + %d en %d discos, acordes #%s)%s.'
         % (outfile, len(all_entries), len(pool_entries), len(all_entries) - len(pool_entries), len(album_entries), chord_hex, extra)
@@ -840,6 +970,7 @@ if __name__ == '__main__':
     ap.add_argument('--incluir-comentarios', action='store_true')
     ap.add_argument('--sin-indice', action='store_true')
     ap.add_argument('--layout', default='', help='Ruta al archivo .layout.json con ajustes de maquetación')
+    ap.add_argument('--acordes', default='', help='Hojas de acordes finales en JSON: {"v": ["M", "m"], "x": ["G_B|G_B_1"]}; null = ninguna')
     ap.add_argument('--fuentes', default=os.path.join(SCRIPT_DIR, 'fuentes'))
     a = ap.parse_args()
     build_official(
@@ -849,4 +980,5 @@ if __name__ == '__main__':
         incluir_indice=not a.sin_indice,
         color_acordes=a.color_acordes,
         layout_path=a.layout,
+        acordes=a.acordes,
     )

@@ -1,3 +1,4 @@
+import { chordName } from '/hojas-acordes.mjs';
 import { renderChordSvg, validateChordDiagram, normalizeNotes, normalizeFingers, normalizeBarres } from '/javascript/modules/chord_svg.mjs';
 
 const FLAT_TO_EU = {
@@ -5,6 +6,14 @@ const FLAT_TO_EU = {
     Gb: 'Solb', G: 'Sol', Ab: 'Lab', A: 'La', Bb: 'Sib', B: 'Si',
 };
 const EU_TO_FLAT = Object.fromEntries(Object.entries(FLAT_TO_EU).map(([k, v]) => [v.toLowerCase(), k]));
+// Las que reconocen las canciones (SINGLE_CHORD_RE en scripts/build-db.js)
+const VARIATION_RE = /^(?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+-])+$/;
+const VARIATION_LABELS = { M: 'Mayor', m: 'Menor (m)' };
+const COMMON_VARIATIONS = ['7', 'm7', 'maj7', 'sus2', 'sus4', '6', 'm6', '9', 'm9', 'add9', 'dim', 'dim7', 'aug'];
+const OTHER = 'otra';
+const MAX_FRET_SPAN = 6; // trastes que caben en un diagrama
+
+const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g, '');
 const STRING_NAMES = ['6ª (Mi)', '5ª (La)', '4ª (Re)', '3ª (Sol)', '2ª (Si)', '1ª (Mi)'];
 
 const state = {
@@ -12,6 +21,8 @@ const state = {
     editingKey: null,    // clave original si se está editando
     diagrams: [],        // copia editable de los diagramas del acorde actual
     activeDiagIdx: 0,
+    saved: '',           // contenido al abrir o guardar, para avisar de cambios sin guardar
+    isSaving: false,
 };
 
 const el = {
@@ -23,9 +34,12 @@ const el = {
     btnSave: document.getElementById('btn-save-chord'),
     btnDelete: document.getElementById('btn-delete-chord'),
     modePill: document.getElementById('chord-mode-pill'),
-    keyLabel: document.getElementById('chord-key-label'),
     inBase: document.getElementById('in-base'),
     inVariation: document.getElementById('in-variation'),
+    inVariationOther: document.getElementById('in-variation-other'),
+    notice: document.getElementById('chord-notice'),
+    noticeText: document.getElementById('chord-notice-text'),
+    btnNotice: document.getElementById('btn-notice'),
     inBass: document.getElementById('in-bass'),
     diagTabs: document.getElementById('diag-tabs'),
     btnAddDiag: document.getElementById('btn-add-diag'),
@@ -51,69 +65,84 @@ function showToast(msg, type = 'ok') {
     setTimeout(() => t.remove(), 3800);
 }
 
-function computeChordKey() {
-    const base = el.inBase.value;
-    const rawVar = el.inVariation.value.trim();
-    const v = rawVar === 'M' ? '' : rawVar;
-    const bass = el.inBass.value;
-    return bass ? `${base}${v}_${bass}` : `${base}${v}`;
+const variationValue = () => (el.inVariation.value === OTHER ? el.inVariationOther.value.trim() : el.inVariation.value);
+
+function makeKey(base, variation, bass) {
+    return `${base}${variation === 'M' ? '' : variation}${bass ? `_${bass}` : ''}`;
 }
 
-function computeDisplayTitle() {
-    const baseEu = FLAT_TO_EU[el.inBase.value] || el.inBase.value;
-    const rawVar = el.inVariation.value.trim();
-    const v = rawVar === 'M' ? '' : rawVar;
-    const isMinor = v.startsWith('m') && !v.startsWith('maj');
-    const rootDisplay = isMinor ? baseEu.toLowerCase() : baseEu;
-    const bass = el.inBass.value ? `/${FLAT_TO_EU[el.inBass.value]}` : '';
-    return `${rootDisplay}${v}${bass}`;
+const computeChordKey = () => makeKey(el.inBase.value, variationValue(), el.inBass.value);
+
+/** Nombre como se escribe en las canciones: «Re/Do#», «lam7». */
+const nameOf = (entry) => chordName(entry);
+
+const currentName = () => nameOf({
+    base: FLAT_TO_EU[el.inBase.value],
+    variation: variationValue(),
+    bass: FLAT_TO_EU[el.inBass.value],
+});
+
+/** Motivo por el que el nombre elegido no vale, o ''. */
+function nameProblem() {
+    const variation = variationValue();
+    if (!el.inBase.value) return 'Elige la nota del acorde.';
+    if (!variation) return 'Escribe la variación.';
+    if (!VARIATION_RE.test(variation)) return 'La variación no puede llevar notas ni bajo: solo m, maj, dim, aug, sus, add, números, + y −.';
+    if (el.inBass.value === el.inBase.value) return 'El bajo es la misma nota que el acorde: elige «Sin bajo».';
+    return '';
 }
 
-function getChordDisplayFromEntry(key, entry) {
-    const baseEu = entry.base || key;
-    const v = entry.variation === 'M' ? '' : (entry.variation || '');
-    const isMinor = v.startsWith('m') && !v.startsWith('maj');
-    const rootDisplay = isMinor ? baseEu.toLowerCase() : baseEu;
-    const bass = entry.bass ? `/${entry.bass}` : '';
-    return `${rootDisplay}${v}${bass}`;
+/** Rellena el desplegable con las variaciones habituales y las que ya haya en la biblioteca. */
+function fillVariations() {
+    const selected = el.inVariation.value || 'M';
+    const all = new Set([...Object.keys(VARIATION_LABELS), ...COMMON_VARIATIONS, ...Object.values(state.chords).map((c) => c.variation)]);
+    el.inVariation.replaceChildren(
+        ...[...all].map((v) => new Option(VARIATION_LABELS[v] || v, v)),
+        new Option('Otra…', OTHER),
+    );
+    el.inVariation.value = selected;
 }
+
+function setName(base, variation, bass) {
+    el.inBase.value = base;
+    el.inVariation.value = variation;
+    el.inVariationOther.value = '';
+    el.inVariationOther.classList.add('hidden');
+    el.inBass.value = bass;
+}
+
+const flatOf = (name) => EU_TO_FLAT[(name || '').toLowerCase()];
 
 function renderList() {
-    const q = el.search.value.trim().toLowerCase();
+    const q = plain(el.search.value);
     const rf = el.rootFilter.value;
-    const keys = Object.keys(state.chords).sort((a, b) => a.localeCompare(b));
-    const filtered = keys.filter((k) => {
-        const entry = state.chords[k];
-        if (rf) {
-            const kRoot = k.split('_')[0];
-            if (!kRoot.startsWith(rf) || (rf.length === 1 && kRoot[1] === 'b')) return false;
-        }
-        if (!q) return true;
-        const disp = getChordDisplayFromEntry(k, entry).toLowerCase();
-        return k.toLowerCase().includes(q) || disp.includes(q);
-    });
+    const variations = [...el.inVariation.options].map((o) => o.value);
+    const roots = Object.keys(FLAT_TO_EU);
+    // Orden musical: nota, primero sin bajo, variación y bajo
+    const rank = ({ base, variation, bass }) => [
+        roots.indexOf(flatOf(base)), bass ? 1 : 0, variations.indexOf(variation), roots.indexOf(flatOf(bass)),
+    ];
+    const all = Object.entries(state.chords).map(([key, entry]) => ({ key, entry, rank: rank(entry) }));
+    const filtered = all.filter(({ key, entry }) => {
+        if (rf && flatOf(entry.base) !== rf) return false;
+        // Vale cualquiera de sus nombres: Do#, Reb, Db
+        const flatName = `${entry.base}${entry.variation === 'M' ? '' : entry.variation}${entry.bass ? `/${entry.bass}` : ''}`;
+        return [nameOf(entry), flatName, key.replace('_', '/')].some((name) => plain(name).includes(q));
+    }).sort((a, b) => a.rank.map((v, i) => v - b.rank[i]).find(Boolean) || 0);
 
-    el.count.textContent = `${filtered.length} de ${keys.length} acordes`;
-    el.list.innerHTML = '';
-
-    const frag = document.createDocumentFragment();
-    for (const key of filtered) {
-        const entry = state.chords[key];
+    el.count.textContent = `${filtered.length} de ${all.length} acordes`;
+    el.list.replaceChildren(...filtered.map(({ key, entry }) => {
         const li = document.createElement('li');
         li.className = `song-item ${state.editingKey === key ? 'active' : ''}`;
-        const disp = getChordDisplayFromEntry(key, entry);
-        const count = Array.isArray(entry.diagrams) ? entry.diagrams.length : 0;
+        const count = entry.diagrams.length;
         li.innerHTML = `
-            <div class="song-item-title">${disp}</div>
-            <div class="song-item-meta">
-                <span class="song-item-author">${key}</span>
-                <span class="song-item-tag">${count} pos.</span>
-            </div>
+            <div class="song-item-title"></div>
+            <div class="song-item-meta"><span class="song-item-tag">${count} ${count === 1 ? 'posición' : 'posiciones'}</span></div>
         `;
-        li.addEventListener('click', () => loadChord(key));
-        frag.appendChild(li);
-    }
-    el.list.appendChild(frag);
+        li.querySelector('.song-item-title').textContent = nameOf(entry);
+        li.addEventListener('click', () => { if (confirmDiscard()) loadChord(key); });
+        return li;
+    }));
 }
 
 function renderSixInputs(container, values, placeholder, onChange) {
@@ -124,6 +153,8 @@ function renderSixInputs(container, values, placeholder, onChange) {
         const lbl = document.createElement('small');
         lbl.textContent = STRING_NAMES[i];
         const inp = document.createElement('input');
+        inp.setAttribute('aria-label', `Cuerda ${STRING_NAMES[i]}`);
+        inp.addEventListener('focus', () => inp.select());
         inp.type = 'text';
         inp.maxLength = 2;
         inp.value = values[i] !== undefined ? String(values[i]) : 'X';
@@ -158,9 +189,9 @@ function renderBarres(diag) {
         `;
         const [inFret, inFrom, inTo] = row.querySelectorAll('input');
         const sync = () => {
-            b.fret = parseInt(inFret.value, 10) || 1;
-            b.from = parseInt(inFrom.value, 10) || 1;
-            b.to = parseInt(inTo.value, 10) || 6;
+            b.fret = inFret.value; // sin corregir mientras se escribe: el aviso de abajo dice qué falla
+            b.from = inFrom.value;
+            b.to = inTo.value;
             renderPreviewAndValidation();
         };
         inFret.addEventListener('input', sync);
@@ -181,7 +212,8 @@ function renderDiagramTabs() {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `diag-tab ${idx === state.activeDiagIdx ? 'active' : ''}`;
-        btn.innerHTML = `${d.primary ? '<span class="star">★</span>' : ''}<span>${d.label || `Posición ${idx + 1}`}</span>`;
+        btn.innerHTML = `${d.primary ? '<span class="star">★</span>' : ''}<span></span>`;
+        btn.lastElementChild.textContent = d.label || `Posición ${idx + 1}`;
         btn.addEventListener('click', () => {
             state.activeDiagIdx = idx;
             renderActiveDiagram();
@@ -190,23 +222,57 @@ function renderDiagramTabs() {
     });
 }
 
-function renderPreviewAndValidation() {
+const isEmptyDiagram = (diag) => normalizeNotes(diag.notes).every((n) => n === 'X');
+
+function diagramProblems(diag) {
+    if (isEmptyDiagram(diag)) return ['Indica el traste de al menos una cuerda.'];
+    const problems = validateChordDiagram(diag);
+    const frets = normalizeNotes(diag.notes).filter((n) => n !== 'X' && n > 0);
+    if (Math.max(...frets) > 4 && Math.max(...frets) - Math.min(...frets) >= MAX_FRET_SPAN) {
+        problems.push(`Entre el traste más bajo y el más alto no puede haber más de ${MAX_FRET_SPAN} trastes.`);
+    }
+    return problems;
+}
+
+/** Avisa si el nombre no vale, si ya existe o si se está cambiando el de un acorde guardado. */
+function renderNotice() {
     const key = computeChordKey();
-    const title = computeDisplayTitle();
-    el.keyLabel.textContent = key;
-    el.previewName.textContent = `${title} (${key})`;
+    const problem = nameProblem();
+    let text = problem;
+    let action = null;
+    if (!problem && key !== state.editingKey && state.chords[key]) {
+        text = `${currentName()} ya está en la biblioteca.`;
+        action = ['Abrirlo', () => { if (confirmDiscard()) loadChord(key); }];
+    } else if (!problem && state.editingKey && key !== state.editingKey) {
+        text = `Al guardar, ${nameOf(state.chords[state.editingKey])} pasará a llamarse ${currentName()}.`;
+        action = ['Guardar como nuevo', () => saveChord(true)];
+    }
+    el.notice.classList.toggle('hidden', !text);
+    el.noticeText.textContent = text;
+    el.btnNotice.classList.toggle('hidden', !action);
+    if (action) [el.btnNotice.textContent, el.btnNotice.onclick] = action;
+    el.btnSave.disabled = state.isSaving || Boolean(problem) || (key !== state.editingKey && Boolean(state.chords[key]));
+}
+
+const snapshot = () => JSON.stringify([computeChordKey(), state.diagrams]);
+const confirmDiscard = () => snapshot() === state.saved || confirm('Hay cambios sin guardar en este acorde. ¿Descartarlos?');
+
+function renderPreviewAndValidation() {
+    const title = nameProblem() ? '' : currentName();
+    el.previewName.textContent = title || '—';
+    renderNotice();
 
     const diag = state.diagrams[state.activeDiagIdx];
     if (!diag) return;
 
-    const errs = validateChordDiagram(diag);
-    if (errs.length > 0) {
-        el.validation.classList.remove('hidden');
-        el.validation.innerHTML = errs.map((e) => `• ${e}`).join('<br>');
-    } else {
-        el.validation.classList.add('hidden');
-        el.validation.innerHTML = '';
-    }
+    // Un diagrama recién creado está vacío: eso solo se avisa al guardar
+    const errs = isEmptyDiagram(diag) && validateChordDiagram(diag).length === 0 ? [] : diagramProblems(diag);
+    el.validation.classList.toggle('hidden', errs.length === 0);
+    el.validation.replaceChildren(...errs.map((e) => {
+        const row = document.createElement('div');
+        row.textContent = `• ${e}`;
+        return row;
+    }));
 
     el.previewBox.innerHTML = renderChordSvg(diag, { title });
 
@@ -216,8 +282,9 @@ function renderPreviewAndValidation() {
         card.className = `chord-thumb ${idx === state.activeDiagIdx ? 'active' : ''}`;
         card.innerHTML = `
             ${renderChordSvg(d, { ariaLabel: d.label })}
-            <div class="chord-thumb-lbl">${d.primary ? '★ ' : ''}${d.label || `Pos. ${idx + 1}`}</div>
+            <div class="chord-thumb-lbl"></div>
         `;
+        card.querySelector('.chord-thumb-lbl').textContent = `${d.primary ? '★ ' : ''}${d.label || `Posición ${idx + 1}`}`;
         card.addEventListener('click', () => {
             state.activeDiagIdx = idx;
             renderActiveDiagram();
@@ -249,24 +316,20 @@ function renderActiveDiagram() {
     renderPreviewAndValidation();
 }
 
+const emptyDiagram = () => ({
+    id: '', label: 'Posición 1', primary: true, notes: Array(6).fill('X'), fingers: Array(6).fill('X'), barres: [],
+});
+
 function setModeNew() {
     state.editingKey = null;
     el.modePill.textContent = 'Nuevo acorde';
     el.modePill.className = 'pill pill-new';
     el.btnDelete.classList.add('hidden');
 
-    el.inBase.value = 'F';
-    el.inVariation.value = 'M';
-    el.inBass.value = '';
-    state.diagrams = [{
-        id: 'F_1',
-        label: 'Posición 1',
-        primary: true,
-        notes: [1, 3, 3, 2, 1, 1],
-        fingers: [1, 3, 4, 2, 1, 1],
-        barres: [{ fret: 1, from: 1, to: 6 }],
-    }];
+    setName('', 'M', '');
+    state.diagrams = [emptyDiagram()];
     state.activeDiagIdx = 0;
+    state.saved = snapshot();
     renderList();
     renderActiveDiagram();
 }
@@ -279,13 +342,7 @@ function loadChord(key) {
     el.modePill.className = 'pill pill-edit';
     el.btnDelete.classList.remove('hidden');
 
-    const [mainPart, bassPart = ''] = key.split('_');
-    const rootFlat = Object.keys(FLAT_TO_EU).find((r) => mainPart.startsWith(r) && (r.length === 2 || mainPart[1] !== 'b'))
-        || EU_TO_FLAT[(entry.base || '').toLowerCase()]
-        || 'C';
-    el.inBase.value = rootFlat;
-    el.inVariation.value = entry.variation || 'M';
-    el.inBass.value = bassPart || '';
+    setName(flatOf(entry.base), entry.variation, flatOf(entry.bass) || '');
 
     state.diagrams = (entry.diagrams || []).map((d, idx) => ({
         id: d.id || `${key}_${idx + 1}`,
@@ -296,9 +353,10 @@ function loadChord(key) {
         barres: (d.barres || []).map((b) => ({ fret: b.fret, from: b.from, to: b.to })),
     }));
     if (state.diagrams.length === 0) {
-        state.diagrams.push({ id: `${key}_1`, label: 'Posición 1', primary: true, notes: ['X', 'X', 'X', 'X', 'X', 'X'], fingers: ['X', 'X', 'X', 'X', 'X', 'X'], barres: [] });
+        state.diagrams.push(emptyDiagram());
     }
     state.activeDiagIdx = Math.max(0, state.diagrams.findIndex((d) => d.primary));
+    state.saved = snapshot();
     renderList();
     renderActiveDiagram();
 }
@@ -306,8 +364,16 @@ function loadChord(key) {
 // Eventos
 el.search.addEventListener('input', renderList);
 el.rootFilter.addEventListener('change', renderList);
-el.btnNew.addEventListener('click', setModeNew);
-[el.inBase, el.inVariation, el.inBass].forEach((inp) => inp.addEventListener('input', renderPreviewAndValidation));
+el.btnNew.addEventListener('click', () => { if (confirmDiscard()) setModeNew(); });
+el.inVariation.addEventListener('input', () => {
+    const other = el.inVariation.value === OTHER;
+    el.inVariationOther.classList.toggle('hidden', !other);
+    if (other) el.inVariationOther.focus();
+});
+window.addEventListener('beforeunload', (ev) => {
+    if (snapshot() !== state.saved) ev.preventDefault();
+});
+[el.inBase, el.inVariation, el.inVariationOther, el.inBass].forEach((inp) => inp.addEventListener('input', renderPreviewAndValidation));
 
 el.inDiagLabel.addEventListener('input', () => {
     const d = state.diagrams[state.activeDiagIdx];
@@ -324,10 +390,9 @@ el.btnSetPrimary.addEventListener('click', () => {
 });
 
 el.btnAddDiag.addEventListener('click', () => {
-    const key = computeChordKey();
     const cur = state.diagrams[state.activeDiagIdx];
     state.diagrams.push({
-        id: `${key}_${Date.now().toString(36).slice(-4)}`,
+        id: '',
         label: `Posición ${state.diagrams.length + 1}`,
         primary: false,
         notes: cur ? [...cur.notes] : ['X', 'X', 'X', 'X', 'X', 'X'],
@@ -350,40 +415,66 @@ el.btnDelDiag.addEventListener('click', () => {
 el.btnAddBarre.addEventListener('click', () => {
     const d = state.diagrams[state.activeDiagIdx];
     if (!d) return;
-    d.barres.push({ fret: 1, from: 1, to: 6 });
-    renderBarres(d);
-    renderPreviewAndValidation();
+    // Se propone sobre el traste más bajo que se pisa en dos o más cuerdas, con el mismo dedo en todas ellas
+    const notes = normalizeNotes(d.notes);
+    const fret = notes.filter((n, i) => n > 0 && notes.indexOf(n) !== i).sort((a, b) => a - b)[0];
+    if (fret) {
+        const strings = notes.flatMap((n, i) => (n === fret ? [i] : []));
+        const finger = normalizeFingers(d.fingers)[strings[0]];
+        for (const i of strings) d.fingers[i] = finger === 'X' ? 1 : finger;
+        d.barres.push({ fret, from: 6 - strings[strings.length - 1], to: 6 - strings[0] });
+    } else {
+        d.barres.push({ fret: 1, from: 1, to: 6 });
+    }
+    renderActiveDiagram();
 });
 
-el.btnSave.addEventListener('click', async () => {
-    // Validar todos los diagramas
-    for (let i = 0; i < state.diagrams.length; i++) {
-        const errs = validateChordDiagram(state.diagrams[i]);
-        if (errs.length > 0) {
-            state.activeDiagIdx = i;
-            renderActiveDiagram();
-            showToast(`Corrige los errores en "${state.diagrams[i].label || `Posición ${i + 1}`}" antes de guardar.`, 'error');
-            return;
-        }
+/** Identificadores únicos dentro del acorde; los que ya eran suyos no cambian. */
+function withIds(diagrams, key) {
+    const used = new Set(diagrams.map((d) => d.id).filter((id) => id.startsWith(`${key}_`)));
+    let n = 1;
+    return diagrams.map((d) => {
+        if (used.has(d.id)) return d;
+        while (used.has(`${key}_${n}`)) n++;
+        used.add(`${key}_${n}`);
+        return { ...d, id: `${key}_${n}` };
+    });
+}
+
+async function saveChord(asNew = false) {
+    if (state.isSaving || nameProblem()) return;
+    const bad = state.diagrams.findIndex((d) => diagramProblems(d).length > 0);
+    if (bad !== -1) {
+        state.activeDiagIdx = bad;
+        renderActiveDiagram();
+        showToast(`${state.diagrams[bad].label || `Posición ${bad + 1}`}: ${diagramProblems(state.diagrams[bad])[0]}`, 'error');
+        return;
     }
 
     const key = computeChordKey();
+    const originalKey = asNew ? null : state.editingKey;
     const payload = {
         key,
-        originalKey: state.editingKey,
-        base: FLAT_TO_EU[el.inBase.value] || el.inBase.value,
-        variation: el.inVariation.value.trim() || 'M',
-        bass: el.inBass.value ? (FLAT_TO_EU[el.inBass.value] || el.inBass.value) : '',
-        diagrams: state.diagrams.map((d) => ({
-            id: d.id,
-            label: d.label,
-            primary: d.primary,
-            notes: normalizeNotes(d.notes),
-            fingers: normalizeFingers(d.fingers),
-            barres: normalizeBarres(d.barres),
-        })),
+        originalKey,
+        base: FLAT_TO_EU[el.inBase.value],
+        variation: variationValue(),
+        bass: FLAT_TO_EU[el.inBass.value] || '',
+        diagrams: withIds(state.diagrams, key).map((d, idx) => {
+            const notes = normalizeNotes(d.notes);
+            return {
+                id: d.id,
+                label: d.label.trim() || `Posición ${idx + 1}`,
+                primary: d.primary,
+                notes,
+                // En una cuerda al aire o que no suena no hay dedo
+                fingers: normalizeFingers(d.fingers).map((f, i) => (notes[i] === 'X' || notes[i] === 0 ? 'X' : f)),
+                barres: normalizeBarres(d.barres),
+            };
+        }),
     };
 
+    state.isSaving = true;
+    el.btnSave.disabled = true;
     try {
         const res = await fetch('/api/chords/save', {
             method: 'POST',
@@ -392,20 +483,30 @@ el.btnSave.addEventListener('click', async () => {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error guardando acorde');
-        if (state.editingKey && state.editingKey !== data.key) {
-            delete state.chords[state.editingKey];
-        }
+        if (originalKey && originalKey !== data.key) delete state.chords[originalKey];
         state.chords[data.key] = data.entry;
+        const label = nameOf(data.entry);
+        // Que el acorde guardado se vea en la lista
+        if (el.rootFilter.value && el.rootFilter.value !== el.inBase.value) el.rootFilter.value = '';
+        el.search.value = '';
+        fillVariations();
         loadChord(data.key);
-        showToast(data.message, 'ok');
+        el.list.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+        showToast(`${label} guardado.`, 'ok');
     } catch (err) {
         showToast(err.message, 'error');
+    } finally {
+        state.isSaving = false;
+        renderNotice();
     }
-});
+}
+
+el.btnSave.addEventListener('click', () => saveChord());
 
 el.btnDelete.addEventListener('click', async () => {
     if (!state.editingKey) return;
-    if (!confirm(`¿Eliminar el acorde "${state.editingKey}" y todas sus posiciones?`)) return;
+    const name = nameOf(state.chords[state.editingKey]);
+    if (!confirm(`¿Eliminar ${name} y todas sus posiciones?`)) return;
     try {
         const res = await fetch('/api/chords', {
             method: 'DELETE',
@@ -415,7 +516,7 @@ el.btnDelete.addEventListener('click', async () => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error eliminando acorde');
         delete state.chords[state.editingKey];
-        showToast(data.message, 'ok');
+        showToast(`${name} eliminado.`, 'ok');
         setModeNew();
     } catch (err) {
         showToast(err.message, 'error');
@@ -426,13 +527,13 @@ async function init() {
     try {
         const res = await fetch('/api/chords');
         const db = await res.json();
+        if (!res.ok) throw new Error(db.error || 'No se han podido leer los acordes');
         state.chords = db.chords || {};
-        const firstKey = Object.keys(state.chords).sort()[0];
-        if (firstKey) loadChord(firstKey);
-        else setModeNew();
     } catch (err) {
         showToast(err.message, 'error');
     }
+    fillVariations();
+    setModeNew();
 }
 
 init();

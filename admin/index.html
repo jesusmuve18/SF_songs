@@ -10,14 +10,8 @@
 <body>
     <header class="topbar">
         <div class="topbar-brand">
-            <a href="/" class="btn btn-ghost btn-sm topbar-back" title="Volver al Panel de Administración">← Admin</a>
-            <button type="button" id="btn-toggle-sidebar" class="btn btn-ghost btn-sm btn-sidebar-toggle active" title="Mostrar u ocultar el panel de Biblioteca">
-                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="2"/>
-                    <line x1="9" y1="3" x2="9" y2="21"/>
-                </svg>
-                <span>Biblioteca</span>
-            </button>
+            <a href="/" class="btn btn-ghost btn-sm btn-solo" title="Volver al panel de administración"><i class="ico i-back" aria-hidden="true"></i></a>
+            <button type="button" id="btn-toggle-sidebar" class="btn-solo btn btn-ghost btn-sm btn-sidebar-toggle active" title="Mostrar u ocultar el panel de Biblioteca"><i class="ico i-sidebar" aria-hidden="true"></i></button>
             <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
             <div>
                 <h1>Editor de Canciones</h1>
@@ -26,13 +20,9 @@
         </div>
 
         <div class="topbar-actions">
-            <a href="/cantoral" class="btn btn-ghost btn-sm" title="Ir al Generador de Cantoral">
-                Cantoral
-            </a>
-            <button id="btn-regenerate-all" class="btn btn-ghost" title="Vuelve a generar el HTML de todas las canciones y el índice completo">
-                Regenerar toda la web
-            </button>
-            <button id="btn-open-git" class="btn btn-github" title="Ver los cambios pendientes y subirlos a GitHub">
+            <a href="/cantoral" class="btn btn-ghost btn-sm" title="Ir al Generador de Cantoral"><i class="ico i-book" aria-hidden="true"></i>Cantoral</a>
+            <button id="btn-regenerate-all" class="btn btn-ghost btn-sm" title="Vuelve a generar el HTML de todas las canciones y el índice completo"><i class="ico i-refresh" aria-hidden="true"></i><span class="btn-label">Regenerar web</span></button>
+            <button id="btn-open-git" class="btn btn-github btn-sm" title="Ver los cambios pendientes y subirlos a GitHub">
                 <svg class="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                     <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
                 </svg>
@@ -47,9 +37,7 @@
         <aside class="panel sidebar" id="panel-sidebar">
             <div class="panel-header">
                 <h2>Biblioteca</h2>
-                <button id="btn-new-song" class="btn btn-primary btn-sm" title="Empezar una canción nueva desde cero">
-                    + Nueva
-                </button>
+                <button id="btn-new-song" class="btn btn-primary btn-sm" title="Empezar una canción nueva desde cero"><i class="ico i-plus" aria-hidden="true"></i>Nueva</button>
             </div>
 
             <div class="sidebar-filters">
@@ -72,12 +60,8 @@
                     <span id="mode-pill" class="pill pill-new">Nueva</span>
                 </div>
                 <div class="editor-header-actions">
-                    <button id="btn-clear" class="btn btn-ghost btn-sm" title="Vaciar todos los campos del formulario">
-                        Limpiar
-                    </button>
-                    <button id="btn-delete" class="btn btn-danger btn-sm hidden" title="Eliminar esta canción de la base de datos y de la web">
-                        Eliminar
-                    </button>
+                    <button id="btn-clear" class="btn-solo btn btn-ghost btn-sm" title="Vaciar todos los campos del formulario"><i class="ico i-eraser" aria-hidden="true"></i></button>
+                    <button id="btn-delete" class="btn-solo btn btn-danger btn-sm hidden" title="Eliminar esta canción de la base de datos y de la web"><i class="ico i-trash" aria-hidden="true"></i></button>
                 </div>
             </div>
 
@@ -150,7 +134,7 @@
                         <div id="tags-chips" class="tags-chips"></div>
                         <div class="tags-custom-row">
                             <input type="text" id="input-custom-tag" placeholder="Etiqueta libre..." autocomplete="off">
-                            <button type="button" id="btn-add-tag" class="btn-tool">+</button>
+                            <button type="button" id="btn-add-tag" class="btn-solo btn-tool" title="Añadir etiqueta"><i class="ico i-plus" aria-hidden="true"></i></button>
                         </div>
                     </div>
                 </div>
@@ -182,9 +166,7 @@
             </div>
 
             <div class="editor-footer meta-footer">
-                <button id="btn-save" class="btn btn-success btn-save-full">
-                    Guardar y actualizar web
-                </button>
+                <button id="btn-save" class="btn btn-success btn-save-full" title="Guardar y actualizar la web (Ctrl+S)"><i class="ico i-save" aria-hidden="true"></i><span class="btn-label">Guardar</span></button>
                 <div class="footer-hint" id="save-hint">
                     Guarda el <code>.json</code> y recompila <code>data/db.json</code>.
                 </div>
@@ -201,8 +183,8 @@
                     <button type="button" id="btn-ver-reduced" class="seg-btn">Versión reducida <span id="reduced-badge" class="reduced-badge hidden">✓</span></button>
                 </div>
                 <div class="version-bar-actions">
-                    <button type="button" id="btn-copy-to-reduced" class="btn-tool hidden" title="Copiar la letra completa como base para la versión reducida">Copiar de completa</button>
-                    <button type="button" id="btn-clear-reduced" class="btn-tool btn-tool-danger hidden" title="Eliminar la versión reducida (quedará en null)">Quitar reducida</button>
+                    <button type="button" id="btn-copy-to-reduced" class="btn-tool hidden" title="Copiar la letra completa como base para la versión reducida"><i class="ico i-copy" aria-hidden="true"></i>Copiar de completa</button>
+                    <button type="button" id="btn-clear-reduced" class="btn-tool btn-tool-danger hidden" title="Eliminar la versión reducida (quedará en null)"><i class="ico i-trash" aria-hidden="true"></i>Quitar reducida</button>
                 </div>
             </div>
             <div class="editor-toolbar">
@@ -271,15 +253,11 @@
                 <h2>Vista previa</h2>
                 <div class="preview-controls">
                     <div class="segmented" role="group" aria-label="Tamaño de vista previa">
-                        <button type="button" id="btn-view-mobile" class="seg-btn active" title="Simular pantalla de móvil (390px)">Móvil</button>
-                        <button type="button" id="btn-view-desktop" class="seg-btn" title="Ver a ancho completo">Escritorio</button>
+                        <button type="button" id="btn-view-mobile" class="btn-solo seg-btn active" title="Simular pantalla de móvil (390px)"><i class="ico i-phone" aria-hidden="true"></i></button>
+                        <button type="button" id="btn-view-desktop" class="btn-solo seg-btn" title="Ver a ancho completo"><i class="ico i-monitor" aria-hidden="true"></i></button>
                     </div>
-                    <button id="btn-refresh-preview" class="btn btn-ghost btn-sm" title="Volver a renderizar la vista previa">
-                        Refrescar
-                    </button>
-                    <a id="btn-open-song" class="btn btn-ghost btn-sm hidden" target="_blank" rel="noopener" title="Abrir la página generada en una pestaña nueva">
-                        Abrir ↗
-                    </a>
+                    <button id="btn-refresh-preview" class="btn-solo btn btn-ghost btn-sm" title="Volver a renderizar la vista previa"><i class="ico i-refresh" aria-hidden="true"></i></button>
+                    <a id="btn-open-song" class="btn-solo btn btn-ghost btn-sm hidden" target="_blank" rel="noopener" title="Abrir la página generada en una pestaña nueva"><i class="ico i-external" aria-hidden="true"></i></a>
                 </div>
             </div>
 
@@ -315,9 +293,7 @@
             </div>
             <div class="modal-footer">
                 <button id="btn-cancel-git" class="btn btn-ghost">Cancelar</button>
-                <button id="btn-confirm-push" class="btn btn-github">
-                    Confirmar y subir (git push)
-                </button>
+                <button id="btn-confirm-push" class="btn btn-github"><i class="ico i-upload" aria-hidden="true"></i><span class="btn-label">Confirmar y subir</span></button>
             </div>
         </div>
     </div>

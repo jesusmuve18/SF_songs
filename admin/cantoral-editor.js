@@ -10,7 +10,7 @@ const MARKERS = {
 const A5_W = 559.4;
 const A5_H = 793.7;
 const COL_USABLE_H = 695;          // 183mm (518.74pt = 691.65px) + \maxdepth (~3.3px) exacto de LuaLaTeX
-const COL_USABLE_H_BANNER = 582;   // Descontando el banner de disco (36mm) + hueco
+const COL_USABLE_H_BANNER = 567;   // Descontando el banner de disco (36mm) + hueco
 const COL_USABLE_H_INDEX_1 = 588;  // Página 3 (primera del índice, con título "Índice")
 const COL_USABLE_H_INDEX = 664;    // Páginas 4..10 del índice
 
@@ -23,16 +23,80 @@ const H_ESTROFA = 12.33;   // 9.25pt exactos de separación entre estrofas
 const H_FINCANCION = 9.0;  // 6.75pt tras \fincancion
 const H_CANCION_TOP = 20.5; // \vspace{1.55em} (descartado al principio de columna como en TeX)
 
+// Imágenes insertadas: tamaños en mm, los mismos que van al .tex
+const PX_PER_MM = A5_W / 148;
+const PX_PER_TEXPT = 96 / 72.27;   // LuaLaTeX mide en puntos TeX
+const IMG_GAP_MM = 1.2;            // Margen por encima y por debajo (\kern en la línea LaTeX)
+const CHORD_ROW_TAG = '% [sf:chordrow:';
+const BLANK_DEFAULT_MM = 3.21;     // 1.05em, lo mismo que la separación entre estrofas
+const BLANK_MIN_MM = 0.5;
+const BLANK_MAX_MM = 175;          // más no cabe en una columna
+const IMG_MIN_MM = 3;
+const IMG_MAX_W_MM = 61.5;         // Ancho exacto de columna
+const IMG_MAX_WIDE_MM = 129;       // Las dos columnas y el hueco entre ellas
+const COL_STEP_MM = 67.5;          // Distancia entre el inicio de una columna y el de la otra
+// Imagen a dos columnas: reserva su alto en su columna y se extiende sobre la otra. TeX mira al componer la
+// página en qué columna ha caído. Deben coincidir con los de generador_cantoral/cantoral_oficial.py
+const WIDE_BEFORE = String.raw`\latelua{pdf.print("origin","q 1 0 0 1 "..(pdf.getpos()>tex.dimen.paperwidth/2 and -191.339 or 0).." 0 cm ")}\hbox to0pt{\hbox to129mm{\hss`;
+const WIDE_AFTER = String.raw`\hss}\hss}\latelua{pdf.print("origin","Q ")}\hss`;
+const IMG_MAX_H_MM = 180;          // 183 mm de columna menos los márgenes
+const TEX_MAXDEPTH_PX = 3.3;       // Parte de COL_USABLE_H que solo pueden ocupar los descendentes
+const IMAGE_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
+const FOLDER_IMAGE_RE = /\.(?:png|jpe?g|webp|gif|bmp|avif)$/i;
+
+// Distancia (px) del borde superior a la línea base que da el CSS a cada tipo de línea; se compensa
+// al dibujar para que la línea base caiga donde la pone TeX
+const TEXT_BASELINE = { lc: 21.8, lt: 11.34, soloacordes: 12.95, comentario: 11.02, cancion: 12.05 };
+const TITLE_BASELINE = 9.6;
+
 const el = {
+    btnLinkImages: document.getElementById('btn-link-images'),
+    inputImageFolder: document.getElementById('input-image-folder'),
+    btnInsImage: document.getElementById('btn-ins-image'),
+    imgPanel: document.getElementById('img-panel'),
+    imgWidth: document.getElementById('img-width'),
+    imgHeight: document.getElementById('img-height'),
+    imgLock: document.getElementById('img-lock'),
+    imgSizeFields: document.getElementById('img-size-fields'),
+    imgCropActions: document.getElementById('img-crop-actions'),
+    btnWide: document.getElementById('btn-wide'),
+    imgOverlap: document.getElementById('img-overlap'),
+    btnCrop: document.getElementById('btn-crop'),
+    btnUncrop: document.getElementById('btn-uncrop'),
+    btnCropOk: document.getElementById('btn-crop-ok'),
+    btnCropCancel: document.getElementById('btn-crop-cancel'),
+    btnMoveUp: document.getElementById('btn-move-up'),
+    btnMoveDown: document.getElementById('btn-move-down'),
+    zoomRange: document.getElementById('zoom-range'),
+    imgName: document.getElementById('img-name'),
+    imgWidthRange: document.getElementById('img-width-range'),
+    imgHeightRange: document.getElementById('img-height-range'),
+    btnCloseImgPanel: document.getElementById('btn-close-img-panel'),
+    menubar: document.getElementById('menubar'),
+    imageModal: document.getElementById('image-modal'),
+    imageGrid: document.getElementById('image-grid'),
+    imageFolders: document.getElementById('image-folders'),
+    imageBrowser: document.getElementById('image-browser'),
+    imageCrumbs: document.getElementById('image-crumbs'),
+    imageSearch: document.getElementById('image-search'),
+    imageEmpty: document.getElementById('image-empty'),
+    blankPanel: document.getElementById('blank-panel'),
+    blankHeight: document.getElementById('blank-height'),
+    blankHeightRange: document.getElementById('blank-height-range'),
+    btnCloseBlankPanel: document.getElementById('btn-close-blank-panel'),
+    imgZoomField: document.getElementById('img-zoom-field'),
+    imgZoomRange: document.getElementById('img-zoom-range'),
+    imgZoomValue: document.getElementById('img-zoom-value'),
+    btnCloseImage: document.getElementById('btn-close-image'),
     btnOpenFile: document.getElementById('btn-open-file'),
     btnEmptyOpenFile: document.getElementById('btn-empty-open-file'),
     inputLocalTex: document.getElementById('input-local-tex'),
     emptyState: document.getElementById('wy-empty-state'),
     currentFilePill: document.getElementById('current-file-pill'),
-    editsPill: document.getElementById('ce-edits-pill'),
     dirtyPill: document.getElementById('dirty-pill'),
     btnJumpSong: document.getElementById('btn-jump-song'),
     btnUndo: document.getElementById('btn-undo'),
+    btnRedo: document.getElementById('btn-redo'),
     btnRefreshLyrics: document.getElementById('btn-refresh-lyrics'),
     btnSaveTex: document.getElementById('btn-save-tex'),
     btnSaveAs: document.getElementById('btn-save-as'),
@@ -64,8 +128,6 @@ const el = {
     pageRight: document.getElementById('page-right'),
     btnPrevSpread: document.getElementById('btn-prev-spread'),
     btnNextSpread: document.getElementById('btn-next-spread'),
-    btnPrevFoot: document.getElementById('btn-prev-spread-foot'),
-    btnNextFoot: document.getElementById('btn-next-spread-foot'),
     inputPageJump: document.getElementById('input-page-jump'),
     spreadLabel: document.getElementById('wy-spread-label'),
     quickJumps: document.getElementById('wy-quick-jumps'),
@@ -79,6 +141,13 @@ const el = {
     btnCloseJump: document.getElementById('btn-close-jump'),
     jumpSearch: document.getElementById('jump-search'),
     jumpResults: document.getElementById('jump-results'),
+    btnChordSheets: document.getElementById('btn-chord-sheets'),
+    chordsModal: document.getElementById('chords-modal'),
+    chordsPicker: document.getElementById('chords-picker'),
+    btnCloseChords: document.getElementById('btn-close-chords'),
+    btnRemoveChords: document.getElementById('btn-remove-chords'),
+    btnCancelChords: document.getElementById('btn-cancel-chords'),
+    btnApplyChords: document.getElementById('btn-apply-chords'),
     toast: document.getElementById('toast'),
 };
 
@@ -89,7 +158,7 @@ const state = {
     lines: [],
     pages: [],            // Array de páginas A5 paginadas en memoria
     songs: [],            // [{ uid, num, title, author, section, pageNum, lineIdx }]
-    sectionPages: {},     // { cover, index, songs, albums }
+    sectionPages: {},     // { cover, index, songs, albums, chords }
     lineToMulticol: {},   // lineIdx -> \begin{multicols}... activo en esa línea
     lineToPage: {},       // lineIdx -> pageNum (1-based)
     chordColor: '#C0392B',
@@ -101,10 +170,22 @@ const state = {
     zoomScale: 1,
     dirty: false,
     pdfMap: null,
-    firstEditedLine: Infinity,
+    metrics: null,        // medidas exactas de LuaLaTeX: { page, lines: línea -> nodos }
     undoStack: [],
+    redoStack: [],
     hasLualatex: true,
     isSaving: false,
+    imageDirHandle: null, // Carpeta enlazada con showDirectoryPicker (se recuerda entre visitas)
+    imageFolderName: '',
+    imagePath: '',        // subcarpeta abierta en el selector de imágenes
+    imageFiles: null,     // Carpeta enlazada con <input webkitdirectory> (solo esta sesión)
+    overlaps: new Map(),  // imágenes a dos columnas que pisan contenido: línea -> página
+    canWiden: false,      // el servidor en marcha ya sabe guardar imágenes a dos columnas
+    imageRatios: {},      // archivo -> alto/ancho original
+    crop: null,           // recorte en curso: { lineIdx, rect: { l, t, r, b } }
+    canSizeBlanks: false, // el servidor en marcha ya sabe guardar el alto de las líneas en blanco
+    canRemoveSongEnd: false, // el servidor en marcha ya sabe guardar finales de canción sin espacio
+    canCrop: false,       // el servidor en marcha ya sabe guardar recortes
 };
 
 let toastTimer = null;
@@ -113,7 +194,7 @@ function showToast(msg, type = 'ok') {
     el.toast.textContent = msg;
     el.toast.className = `toast ${type}`;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 4000);
+    toastTimer = setTimeout(() => el.toast.classList.add('hidden'), type === 'error' ? 8000 : 4000);
 }
 
 // ============================================================================
@@ -164,15 +245,89 @@ function readMacroArgs(str, macroPrefix, maxArgs) {
 
 function getManualMarkerType(line) {
     const t = String(line || '').trim();
-    if (t.includes(MARKERS.blank.tag)) return 'blank';
+    if (parseBlankHeight(t) !== null) return 'blank';
     if (t.includes(MARKERS.colbreak.tag)) return 'colbreak';
     if (t.includes(MARKERS.pagebreak.tag)) return 'pagebreak';
+    if (IMAGE_RE.test(t)) return 'image';
     return null;
+}
+
+/** Alto en mm de una línea en blanco, o null si no lo es. */
+function parseBlankHeight(line) {
+    const t = String(line || '');
+    if (t.includes(MARKERS.blank.tag)) return BLANK_DEFAULT_MM;
+    const m = t.match(/% \[sf:blank:([0-9.]+)\]/);
+    return m ? Number(m[1]) : null;
+}
+
+/** Línea LaTeX de un espacio en blanco. Debe coincidir con op_tex() de cantoral_oficial.py. */
+function buildBlankLine(h = BLANK_DEFAULT_MM) {
+    if (h === BLANK_DEFAULT_MM) return `\\par\\vspace*{1.05em} ${MARKERS.blank.tag}`;
+    return `\\par\\vspace*{${h.toFixed(2)}mm} % [sf:blank:${h.toFixed(2)}]`;
+}
+
+function parseImageLine(line) {
+    const m = String(line || '').match(IMAGE_RE);
+    if (!m) return null;
+    const crop = m[5] ? { l: Number(m[5]), t: Number(m[6]), r: Number(m[7]), b: Number(m[8]) } : null;
+    return { file: m[1], w: Number(m[2]), h: Number(m[3]), lock: m[4] === '1', crop, wide: Boolean(m[9]) };
+}
+
+const NO_CROP = { l: 0, t: 0, r: 0, b: 0 };
+
+/** Tamaño (mm) de la imagen entera cuando w × h es solo la parte visible. */
+function fullImageSize({ w, h, crop }) {
+    const c = crop || NO_CROP;
+    return { w: w / (1 - c.l - c.r), h: h / (1 - c.t - c.b) };
+}
+
+/** Proporción alto/ancho de la parte visible, a partir de las dimensiones originales del archivo. */
+function visibleRatio(image) {
+    const original = state.imageRatios[image.file];
+    const c = image.crop || NO_CROP;
+    return original ? original * (1 - c.t - c.b) / (1 - c.l - c.r) : image.h / image.w;
+}
+
+// Debe coincidir con image_op_tex() de generador_cantoral/cantoral_oficial.py
+const maxImageWidth = (image) => (image.wide ? IMG_MAX_WIDE_MM : IMG_MAX_W_MM);
+
+function buildImageLine({ file, w, h, lock, crop, wide }) {
+    const ws = w.toFixed(2);
+    const hs = h.toFixed(2);
+    let graphic = `\\includegraphics[width=${ws}mm,height=${hs}mm]{imagenes/${file}}`;
+    let cropTag = '';
+    if (crop) {
+        const full = fullImageSize({ w: Number(ws), h: Number(hs), crop });
+        const mm = (v) => `${v.toFixed(2)}mm`;
+        graphic = `\\begin{tikzpicture}\\clip(0,0)rectangle(${ws}mm,${hs}mm);`
+            + `\\node[anchor=south west,inner sep=0pt,outer sep=0pt]at(${mm(0 - crop.l * full.w)},${mm(0 - crop.b * full.h)})`
+            + `{\\includegraphics[width=${mm(full.w)},height=${mm(full.h)}]{imagenes/${file}}};\\end{tikzpicture}`;
+        cropTag = `|${[crop.l, crop.t, crop.r, crop.b].map((v) => v.toFixed(4)).join(',')}`;
+    }
+    return `\\par\\nointerlineskip\\noindent\\vbox{\\kern${IMG_GAP_MM}mm\\hbox to\\linewidth{${wide ? WIDE_BEFORE : '\\hss'}${graphic}`
+        + `${wide ? WIDE_AFTER : '\\hss'}}\\kern${IMG_GAP_MM}mm}\\par % [sf:image:${file}|${ws}|${hs}|${lock ? 1 : 0}${cropTag}${wide ? '|2col' : ''}]`;
+}
+
+function imageAssetUrl(file) {
+    return `/api/cantoral-editor/assets/imagenes/${encodeURIComponent(file)}`;
 }
 
 function isRemovableLine(line) {
     const t = String(line || '').trim();
-    return Boolean(getManualMarkerType(t)) || t === '\\estrofa';
+    return Boolean(getManualMarkerType(t)) || t in REMOVED_SPACE;
+}
+
+// Espacios propios de la canción que se pueden quitar, y la marca invisible que queda en su lugar
+// para que .layout.json lo recuerde
+const REMOVED_SPACE = {
+    '\\estrofa': '% [sf:del-estrofa]',
+    '\\fincancion': '\\par % [sf:del-fincancion]',
+};
+
+/** Línea que cierra una canción, conserve o no su espacio final. */
+function isSongEnd(line) {
+    const t = String(line || '').trim();
+    return t === '\\fincancion' || t === REMOVED_SPACE['\\fincancion'];
 }
 
 function parseStyledTokens(raw) {
@@ -213,7 +368,20 @@ function parseStyledTokens(raw) {
     return segs;
 }
 
-function parseLcContent(rawBody) {
+// Analizar las líneas es lo más caro de repaginar y casi todas se repiten entre una edición y la siguiente
+function memoize(fn) {
+    const cache = new Map();
+    return (key) => {
+        let v = cache.get(key);
+        if (v === undefined) {
+            v = fn(key);
+            cache.set(key, v);
+        }
+        return v;
+    };
+}
+
+const parseLcContent = memoize((rawBody) => {
     let body = rawBody;
     let bold = false;
     let italic = false;
@@ -259,7 +427,7 @@ function parseLcContent(rawBody) {
         i = j;
     }
     return { parts, bold, italic, plainText: plainText.trim() };
-}
+});
 
 // ============================================================================
 // MOTOR DE PAGINACIÓN INSTANTÁNEA A5 A DOS COLUMNAS (<5 ms)
@@ -270,7 +438,107 @@ function estimateTitleLines(num, title) {
     return Math.max(1, Math.ceil(chars / 29));
 }
 
-function paginateDocument(lines, pdfMap = null, firstEditedLine = Infinity) {
+const parseMeasuredNodes = memoize((raw) => raw.split(' ').map((tok) => {
+    const [a, b] = tok.slice(1).split(',').map(Number);
+    if (tok[0] === 'b') return { t: 'b', h: a * PX_PER_TEXPT, d: b * PX_PER_TEXPT };
+    if (tok[0] === 'p') return { t: 'p', p: a };
+    return tok[0] === 'w' ? { t: 'w' } : { t: tok[0], w: a * PX_PER_TEXPT };
+}));
+
+/**
+ * Nodos TeX de un elemento, en px: b=caja(alto,profundidad), g=glue, k=kern, p=penalti, w=otros.
+ * Con medidas de LuaLaTeX son exactos; mientras llegan (o si no está instalado) se estiman.
+ */
+function itemNodes(item, line, metrics) {
+    if (item.kind === 'image') return [{ t: 'g', w: 0 }, { t: 'b', h: item.height, d: 0 }];
+    const key = item.kind === 'marker' ? '\\par\\vspace*{1.05em}' : line;
+    const raw = metrics && metrics.lines[key];
+    if (raw) {
+        const nodes = parseMeasuredNodes(raw);
+        if (item.kind !== 'marker' || item.blankMm === BLANK_DEFAULT_MM) return nodes;
+        // Con otro alto los nodos son los mismos: solo cambia el espacio
+        return nodes.map((n) => (n.t === 'g' && n.w > 0 ? { ...n, w: item.height } : n));
+    }
+    if (item.kind === 'marker') return [{ t: 'b', h: 0, d: 0 }, { t: 'p', p: 10000 }, { t: 'g', w: item.height }];
+    if (item.kind === 'estrofa' || item.kind === 'fincancion') return [{ t: 'g', w: item.height }];
+    const box = { t: 'b', h: item.height - TEX_MAXDEPTH_PX, d: TEX_MAXDEPTH_PX };
+    if (item.kind === 'cancion') return [{ t: 'p', p: -100 }, { t: 'g', w: item.topGap }, box, { t: 'p', p: 10000 }];
+    return [{ t: 'g', w: 0 }, box];
+}
+
+/**
+ * Reparte en columnas los elementos situados entre dos saltos manuales, con las reglas de \vsplit de TeX:
+ * solo se corta en puntos legales, la columna se llena todo lo posible y el espacio inicial se descarta.
+ * `limitFor(n)` da el alto de la columna n-ésima. Devuelve [{ col, item, y, h, base }] y la última columna.
+ */
+function breakIntoColumns(entries, limitFor, topSkip, maxDepth) {
+    const nodes = [];
+    for (const { item, nodes: own } of entries) for (const n of own) nodes.push({ ...n, item });
+    const placed = [];
+    const placedItems = new Set();
+    const isContent = (n) => n.t === 'b' || n.t === 'w';
+    let lastContent = nodes.length - 1;
+    while (lastContent >= 0 && !isContent(nodes[lastContent])) lastContent--;
+    let col = 0;
+    let start = 0;
+
+    for (;;) {
+        const limit = limitFor(col);
+        const tops = new Map();   // elemento -> { y, h, base, at } en esta columna
+        let y = 0;                // alto acumulado sin la profundidad de la última caja
+        let depth = 0;
+        let empty = true;
+        let breakAt = -1;
+        let i = start;
+        for (; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (empty && (n.t === 'g' || n.t === 'k' || n.t === 'p')) continue; // descartado al abrir columna
+            const prev = nodes[i - 1];
+            const legal = !empty && ((n.t === 'g' && (prev.t === 'b' || prev.t === 'w')) || (n.t === 'p' && n.p < 10000));
+            if (legal) {
+                if (y > limit + 0.01 && breakAt !== -1) break;
+                breakAt = i;
+                if (y > limit + 0.01) break;
+            }
+            if (n.t === 'b') {
+                if (empty) y += Math.max(0, topSkip - n.h);
+                else y += depth;
+                const top = y;
+                y += n.h;
+                depth = n.d;
+                if (depth > maxDepth) { y += depth - maxDepth; depth = maxDepth; }
+                empty = false;
+                const cur = tops.get(n.item);
+                if (cur) cur.h = top + n.h + n.d - cur.y;
+                else tops.set(n.item, { y: top, h: n.h + n.d, base: n.h, at: i });
+            } else if (n.t === 'g' || n.t === 'k') {
+                const cur = tops.get(n.item);
+                const top = y + depth;
+                y = top + n.w;
+                depth = 0;
+                if (cur && n.item.kind === 'marker') cur.h += n.w;
+                else if (!cur && (n.item.kind === 'estrofa' || n.item.kind === 'fincancion') && n.w > 0) {
+                    tops.set(n.item, { y: top, h: n.w, base: 0, at: i });
+                }
+            }
+        }
+        const finished = i >= nodes.length && (y <= limit + 0.01 || breakAt === -1);
+        const end = finished ? nodes.length : breakAt;
+        for (const [item, pos] of tops) {
+            if (pos.at >= end) continue;
+            // Una línea partida entre dos columnas se dibuja entera en la primera
+            if (placedItems.has(item)) continue;
+            placedItems.add(item);
+            placed.push({ col, item, ...pos });
+        }
+        if (finished) return { placed, lastCol: col, endY: empty ? 0 : y + depth };
+        start = end;
+        if (start > lastContent) return { placed, lastCol: col, endY: y + depth };
+        col++;
+    }
+}
+
+function paginateDocument(lines, pdfMap = null, metrics = null) {
     // 1. Detectar color de acordes en el preámbulo
     let chordColor = '#C0392B';
     let coverTitle = 'CANTORAL';
@@ -283,7 +551,7 @@ function paginateDocument(lines, pdfMap = null, firstEditedLine = Infinity) {
     const songs = [];
     const lineToMulticol = {};
     const lineToPage = {};
-    const sectionPages = { cover: 1, index: 3, songs: 0, albums: 0 };
+    const sectionPages = { cover: 1, index: 3, songs: 0, albums: 0, chords: 0 };
     const songPageByUid = {};
     const sectionPageByName = {};
     let totalManual = 0;
@@ -351,6 +619,22 @@ function paginateDocument(lines, pdfMap = null, firstEditedLine = Infinity) {
             }
         }
 
+        // Hojas de acordes del final (admin/hojas-acordes.mjs)
+        if (t.startsWith('\\clearpage\\thumbactivefalse\\renewcommand{\\seccionactual}')) {
+            const mSec = t.match(/\\label\{sec:([^}]*)\}/);
+            songStream.push({ kind: 'chordsStart', title: mSec ? unescapeTex(mSec[1]) : '' });
+            continue;
+        }
+        if (t.endsWith('% [sf:chordpage]')) {
+            songStream.push({ kind: 'chordsPage' });
+            continue;
+        }
+        const chordRowAt = t.indexOf(CHORD_ROW_TAG);
+        if (chordRowAt !== -1) {
+            songStream.push({ kind: 'chordsRow', row: JSON.parse(t.slice(chordRowAt + CHORD_ROW_TAG.length, -1)) });
+            continue;
+        }
+
         if (t.startsWith('\\begin{multicols}') || t.startsWith('\\begin{multicols*}')) {
             currentMulticol = t;
             lineToMulticol[i] = currentMulticol;
@@ -408,7 +692,24 @@ function paginateDocument(lines, pdfMap = null, firstEditedLine = Infinity) {
             continue;
         }
         if (marker === 'blank') {
-            songStream.push({ kind: 'marker', marker: 'blank', lineIdx: i, height: H_ESTROFA, thumbActive, thumbLetter, thumbY, section: currentSection });
+            const blankMm = parseBlankHeight(t);
+            const height = blankMm === BLANK_DEFAULT_MM ? H_ESTROFA : blankMm * PX_PER_MM;
+            songStream.push({ kind: 'marker', marker: 'blank', blankMm, lineIdx: i, height, thumbActive, thumbLetter, thumbY, section: currentSection });
+            continue;
+        }
+
+        if (marker === 'image') {
+            const image = parseImageLine(t);
+            songStream.push({
+                kind: 'image',
+                lineIdx: i,
+                image,
+                height: (image.h + 2 * IMG_GAP_MM) * PX_PER_MM,
+                thumbActive,
+                thumbLetter,
+                thumbY,
+                section: currentSection,
+            });
             continue;
         }
 
@@ -606,10 +907,17 @@ function paginateDocument(lines, pdfMap = null, firstEditedLine = Infinity) {
     }
 
     // 3. Paginar las canciones y discos
+    const page = metrics ? metrics.page : null;
+    const topSkip = page ? page.topSkip * PX_PER_TEXPT : 0;
+    const maxDepth = page ? page.maxDepth * PX_PER_TEXPT : TEX_MAXDEPTH_PX;
+    const fullH = page ? page.textHeight * PX_PER_TEXPT : COL_USABLE_H - TEX_MAXDEPTH_PX;
     let curPage = null;
     let col = 0;
-    let y = 0;
-    let maxH = COL_USABLE_H;
+    let maxH = fullH;
+    let pending = [];
+    let chordsTitle = '';
+
+    const thumbOf = (it) => (it.thumbActive ? { letter: it.thumbLetter, y: it.thumbY } : null);
 
     function newSongPage(opts = {}) {
         curPage = {
@@ -623,134 +931,102 @@ function paginateDocument(lines, pdfMap = null, firstEditedLine = Infinity) {
         };
         pages.push(curPage);
         col = 0;
-        y = 0;
-        maxH = opts.banner ? COL_USABLE_H_BANNER : opts.sectionTitle ? COL_USABLE_H_INDEX : COL_USABLE_H;
+        maxH = opts.banner ? COL_USABLE_H_BANNER : opts.sectionTitle ? COL_USABLE_H_INDEX : fullH;
+        curPage.colHeight = maxH;
     }
 
     function nextSongCol(itemMeta) {
-        if (!curPage) {
-            newSongPage({
-                sectionHeader: itemMeta.section || '',
-                thumb: itemMeta.thumbActive ? { letter: itemMeta.thumbLetter, y: itemMeta.thumbY } : null,
-            });
-            return;
+        if (curPage && col === 0) col = 1;
+        else newSongPage({ sectionHeader: itemMeta.section || '', thumb: thumbOf(itemMeta) });
+    }
+
+    function ensureSongPage(item) {
+        if (curPage) return;
+        newSongPage({ sectionHeader: item.section || '', thumb: thumbOf(item) });
+        if (!sectionPages.songs) sectionPages.songs = curPage.pageNum;
+    }
+
+    /** Coloca lo acumulado desde el último salto manual. Devuelve la altura a la que termina. */
+    function flushPending() {
+        if (pending.length === 0) return 0;
+        const colsLeftHere = 2 - col;
+        const firstLimit = maxH;
+        const { placed, lastCol, endY } = breakIntoColumns(
+            pending, (n) => (n < colsLeftHere ? firstLimit : fullH), topSkip, maxDepth
+        );
+        const meta = pending[pending.length - 1].item;
+        pending = [];
+        let at = 0;
+        for (const { col: target, item, y, h, base } of placed) {
+            while (at < target) { nextSongCol(item); at++; }
+            Object.assign(item, { y, boxH: h, base, col });
+            if (item.thumbActive) curPage.thumb = thumbOf(item);
+            curPage.cols[col].push(item);
+            lineToPage[item.lineIdx] = curPage.pageNum;
+            if (item.kind === 'cancion') {
+                songPageByUid[item.uid] = curPage.pageNum;
+                songs.push({
+                    uid: item.uid,
+                    num: item.num,
+                    title: item.title,
+                    author: item.author,
+                    section: item.section,
+                    pageNum: curPage.pageNum,
+                    lineIdx: item.lineIdx,
+                });
+            }
         }
-        if (col === 0) {
-            col = 1;
-            y = 0;
-        } else {
-            newSongPage({
-                sectionHeader: itemMeta.section || '',
-                thumb: itemMeta.thumbActive ? { letter: itemMeta.thumbLetter, y: itemMeta.thumbY } : null,
-            });
-        }
+        while (at < lastCol) { nextSongCol(meta); at++; }
+        return endY;
     }
 
     for (const item of songStream) {
         if (item.kind === 'startSongsPool') {
+            flushPending();
             newSongPage({ sectionHeader: item.section, thumb: { letter: 'A', y: 16 } });
             if (!sectionPages.songs) sectionPages.songs = curPage.pageNum;
             continue;
         }
-        if (item.kind === 'albumBanner') {
+        if (item.kind === 'albumBanner' || item.kind === 'sectionHeader') {
+            flushPending();
             newSongPage({
                 sectionHeader: item.title,
-                banner: { title: item.title, imgUrl: item.imgUrl },
-                thumb: null,
-            });
-            sectionPageByName[item.title] = curPage.pageNum;
-            if (!sectionPages.albums) sectionPages.albums = curPage.pageNum;
-            continue;
-        }
-        if (item.kind === 'sectionHeader') {
-            newSongPage({
-                sectionHeader: item.title,
-                sectionTitle: item.title,
-                thumb: null,
+                banner: item.kind === 'albumBanner' ? { title: item.title, imgUrl: item.imgUrl } : null,
+                sectionTitle: item.kind === 'sectionHeader' ? item.title : null,
             });
             sectionPageByName[item.title] = curPage.pageNum;
             if (!sectionPages.albums) sectionPages.albums = curPage.pageNum;
             continue;
         }
 
-        if (!curPage) {
-            newSongPage({
-                sectionHeader: item.section || '',
-                thumb: item.thumbActive ? { letter: item.thumbLetter, y: item.thumbY } : null,
-            });
-            if (!sectionPages.songs) sectionPages.songs = curPage.pageNum;
-        }
-
-        if (item.kind === 'marker' && item.marker === 'pagebreak') {
-            // Mostrar el marcador al final de la columna actual y saltar a página nueva
-            curPage.cols[col].push(item);
-            lineToPage[item.lineIdx] = curPage.pageNum;
-            newSongPage({
-                sectionHeader: item.section || '',
-                thumb: item.thumbActive ? { letter: item.thumbLetter, y: item.thumbY } : null,
-            });
-            continue;
-        }
-
-        if (item.kind === 'marker' && item.marker === 'colbreak') {
-            curPage.cols[col].push(item);
-            lineToPage[item.lineIdx] = curPage.pageNum;
-            nextSongCol(item);
-            continue;
-        }
-
-        // Anclaje exacto al PDF compilado para todas las canciones anteriores al primer cambio sin guardar
-        const songAnchors = pdfMap && pdfMap.songAnchors ? pdfMap.songAnchors : null;
-        let anchoredHere = false;
-        if (item.kind === 'cancion' && songAnchors && item.lineIdx < firstEditedLine) {
-            const key = `${item.num}|${item.title.slice(0, 14).toLowerCase()}`;
-            const anchor = songAnchors[key];
-            if (anchor) {
-                while (curPage.pageNum < anchor.page || (curPage.pageNum === anchor.page && col < anchor.col)) {
-                    nextSongCol(item);
-                }
-                if (curPage.pageNum === anchor.page && col === anchor.col) {
-                    anchoredHere = true;
-                }
+        if (item.kind === 'chordsStart' || item.kind === 'chordsPage') {
+            flushPending();
+            chordsTitle = item.title ?? chordsTitle;
+            pages.push({ pageNum: pages.length + 1, kind: 'chords', sectionHeader: chordsTitle, rows: [], cols: [[], []] });
+            if (item.kind === 'chordsStart') {
+                sectionPages.chords = pages.length;
+                sectionPageByName[item.title] = pages.length;
             }
+            continue;
         }
-
-        // \vbox + \nobreak en \cancion mantiene unidos título + autor + 1ª línea de letra
-        const topGap = item.kind === 'cancion' && y > 0 ? (item.topGap || 0) : 0;
-        const neededH = item.kind === 'cancion' ? (topGap + item.height + H_LC) : item.height;
-        if (!anchoredHere && y > 0 && y + neededH > maxH) {
-            nextSongCol(item);
-        }
-
-        // En TeX, \vspace (sin *) al principio de una columna (\fincancion y \estrofa) se descarta automáticamente.
-        // Así las canciones/estrofas que abren columna o página siempre quedan alineadas arriba del todo.
-        if (y === 0 && (item.kind === 'fincancion' || item.kind === 'estrofa')) {
-            lineToPage[item.lineIdx] = curPage.pageNum;
+        if (item.kind === 'chordsRow') {
+            pages[pages.length - 1].rows.push(item.row);
             continue;
         }
 
-        const effectiveTopGap = item.kind === 'cancion' && y > 0 ? (item.topGap || 0) : 0;
-        if (item.thumbActive) {
-            curPage.thumb = { letter: item.thumbLetter, y: item.thumbY };
+        ensureSongPage(item);
+        if (item.kind === 'marker' && item.marker !== 'blank') {
+            // El marcador se muestra al final de lo que hay antes del salto
+            item.y = flushPending();
+            curPage.cols[col].push(item);
+            lineToPage[item.lineIdx] = curPage.pageNum;
+            if (item.marker === 'colbreak') nextSongCol(item);
+            else newSongPage({ sectionHeader: item.section || '', thumb: thumbOf(item) });
+            continue;
         }
-
-        curPage.cols[col].push(item);
-        lineToPage[item.lineIdx] = curPage.pageNum;
-        y += effectiveTopGap + item.height;
-
-        if (item.kind === 'cancion') {
-            songPageByUid[item.uid] = curPage.pageNum;
-            songs.push({
-                uid: item.uid,
-                num: item.num,
-                title: item.title,
-                author: item.author,
-                section: item.section,
-                pageNum: curPage.pageNum,
-                lineIdx: item.lineIdx,
-            });
-        }
+        pending.push({ item, nodes: itemNodes(item, lines[item.lineIdx].trim(), metrics) });
     }
+    flushPending();
 
     // 4. Rellenar páginas calculadas en los ítems del índice
     for (const p of pages) {
@@ -766,6 +1042,31 @@ function paginateDocument(lines, pdfMap = null, firstEditedLine = Infinity) {
     return { pages, songs, sectionPages, lineToMulticol, lineToPage, totalManual, chordColor };
 }
 
+/** Imágenes a dos columnas que pisan algo de la columna vecina: línea -> página. */
+function findOverlaps(pages) {
+    const found = new Map();
+    const INVISIBLE = ['estrofa', 'fincancion', 'marker'];
+    for (const page of pages) {
+        if (page.kind !== 'songs') continue;
+        page.cols.forEach((items, c) => {
+            for (const it of items) {
+                if (it.kind !== 'image' || !it.image.wide) continue;
+                const top = it.y + IMG_GAP_MM * PX_PER_MM;
+                const bottom = top + it.image.h * PX_PER_MM;
+                const reach = it.image.w / 2 - (COL_STEP_MM - IMG_MAX_W_MM) / 2; // mm que entra en la otra columna
+                const hit = page.cols[1 - c].some((other) => {
+                    if (INVISIBLE.includes(other.kind)) return false;
+                    // El texto se considera a todo el ancho; una imagen está centrada y deja margen
+                    const margin = other.kind === 'image' && !other.image.wide ? (IMG_MAX_W_MM - other.image.w) / 2 : 0;
+                    return reach > margin && other.y + 1 < bottom && other.y + other.boxH - 1 > top;
+                });
+                if (hit) found.set(it.lineIdx, page.pageNum);
+            }
+        });
+    }
+    return found;
+}
+
 // ============================================================================
 // RENDERIZADO DE LAS 2 PÁGINAS VISIBLES (PAR IZQUIERDA · IMPAR DERECHA)
 // ============================================================================
@@ -779,19 +1080,54 @@ function renderStyledSpans(container, segs) {
     }
 }
 
+// Imágenes ya cargadas que se reaprovechan al redibujar, para que no parpadeen
+let imagePool = [];
+
+function poolImage(src) {
+    const i = imagePool.findIndex((img) => img.getAttribute('src') === src);
+    if (i !== -1) {
+        const [reused] = imagePool.splice(i, 1);
+        reused.style.cssText = '';
+        reused.className = '';
+        return reused;
+    }
+    const img = document.createElement('img');
+    img.setAttribute('src', src);
+    img.draggable = false;
+    return img;
+}
+
 function renderSongItem(item) {
     const div = document.createElement('div');
     div.className = 'wy-item';
     div.dataset.line = String(item.lineIdx);
 
+    div.style.top = `${((item.y || 0) + (item.kind in TEXT_BASELINE && state.metrics
+        ? (item.kind === 'cancion' ? TITLE_BASELINE : item.base) - TEXT_BASELINE[item.kind] : 0)).toFixed(2)}px`;
+    if (item.boxH) {
+        div.style.height = `${item.boxH.toFixed(2)}px`;
+        div.style.minHeight = '0';
+    }
+
     if (item.lineIdx === state.selectedLineIdx) {
         div.classList.add('selected', state.insertPos === 'before' ? 'pos-before' : 'pos-after');
+    }
+
+    if (item.kind === 'marker' || item.kind === 'image') {
+        div.classList.add('wy-draggable');
+        div.addEventListener('pointerdown', (ev) => startDrag(ev, item));
+        if (item.lineIdx === state.selectedLineIdx && !state.crop) div.appendChild(buildMoveButtons());
     }
 
     div.addEventListener('click', (ev) => {
         if (ev.target.closest('.wy-m-del')) return;
         ev.stopPropagation();
         state.selectedLineIdx = item.lineIdx;
+        // Doble clic (no «dblclick»: el primer clic ya ha vuelto a dibujar la página)
+        if (item.kind === 'image' && ev.detail === 2) {
+            startCrop();
+            return;
+        }
         renderSpread();
         updateToolbar();
     });
@@ -814,6 +1150,54 @@ function renderSongItem(item) {
         });
         div.appendChild(lbl);
         div.appendChild(del);
+        return div;
+    }
+
+    if (item.kind === 'image') {
+        const { file, w, h } = item.image;
+        const crop = item.image.crop || NO_CROP;
+        const full = fullImageSize(item.image);
+        div.classList.add('wy-image');
+        if (item.image.wide) {
+            div.style.left = `${(((IMG_MAX_WIDE_MM - w) / 2 - item.col * COL_STEP_MM) * PX_PER_MM).toFixed(2)}px`;
+            div.style.right = 'auto';
+            div.style.width = `${(w * PX_PER_MM).toFixed(2)}px`;
+            div.classList.toggle('is-overlapping', state.overlaps.has(item.lineIdx));
+        }
+        const view = document.createElement('div');
+        view.className = 'wy-image-view';
+        view.style.width = `${(w * PX_PER_MM).toFixed(2)}px`;
+        view.style.height = `${(h * PX_PER_MM).toFixed(2)}px`;
+        const img = poolImage(imageAssetUrl(file));
+        img.alt = file;
+        img.style.width = `${(full.w * PX_PER_MM).toFixed(2)}px`;
+        img.style.height = `${(full.h * PX_PER_MM).toFixed(2)}px`;
+        img.style.left = `${(-crop.l * full.w * PX_PER_MM).toFixed(2)}px`;
+        img.style.top = `${(-crop.t * full.h * PX_PER_MM).toFixed(2)}px`;
+        img.onload = () => {
+            state.imageRatios[file] = img.naturalHeight / img.naturalWidth;
+            if (state.selectedLineIdx === item.lineIdx) updateToolbar();
+        };
+        img.onerror = () => {
+            div.classList.add('is-missing');
+            view.replaceWith(`Falta la imagen ${file}`);
+        };
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'wy-m-del';
+        del.title = 'Quitar imagen';
+        del.textContent = '×';
+        del.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            removeLineAt(item.lineIdx);
+        });
+        view.appendChild(img);
+        div.appendChild(view);
+        div.appendChild(del);
+        if (state.crop && state.crop.lineIdx === item.lineIdx) {
+            div.classList.add('is-cropping');
+            view.appendChild(buildCropOverlay(item.image));
+        }
         return div;
     }
 
@@ -986,12 +1370,15 @@ function renderPageInto(container, page, isOdd) {
         const banner = document.createElement('div');
         banner.className = 'wy-album-banner';
         banner.innerHTML = `
-            <img class="wy-album-cover" src="${page.banner.imgUrl}" alt="">
             <div class="wy-album-text">
                 <div class="wy-album-eyebrow">DISCO · GRUPO SAN FRANCISCO</div>
                 <div class="wy-album-title"></div>
             </div>
         `;
+        const cover = poolImage(page.banner.imgUrl);
+        cover.className = 'wy-album-cover';
+        cover.alt = '';
+        banner.prepend(cover);
         banner.querySelector('.wy-album-title').textContent = page.banner.title;
         container.appendChild(banner);
     } else {
@@ -1014,6 +1401,11 @@ function renderPageInto(container, page, isOdd) {
     // Cuerpo de página
     const body = document.createElement('div');
     body.className = 'wy-page-body' + (page.banner ? ' has-banner' : '');
+
+    if (page.kind === 'chords') {
+        // El módulo se carga al arrancar; si aún no ha llegado, la página se vuelve a pintar entonces
+        body.innerHTML = chordSheets ? page.rows.map(chordSheets.rowToSvg).join('') : '';
+    }
 
     if (page.kind === 'index' && page.isFirstIndex) {
         const h = document.createElement('div');
@@ -1104,8 +1496,10 @@ function renderSpread() {
     const leftPage = leftPageNum && leftPageNum <= state.pages.length ? state.pages[leftPageNum - 1] : null;
     const rightPage = rightPageNum && rightPageNum <= state.pages.length ? state.pages[rightPageNum - 1] : null;
 
+    imagePool = Array.from(el.spread.querySelectorAll('.wy-image img, .wy-album-cover'));
     renderPageInto(el.pageLeft, leftPage, false);
     renderPageInto(el.pageRight, rightPage, true);
+    imagePool = [];
 
     const activeNum = leftPage ? leftPage.pageNum : (rightPage ? rightPage.pageNum : 1);
     el.inputPageJump.value = String(activeNum);
@@ -1119,9 +1513,7 @@ function renderSpread() {
     const atStart = state.spreadIndex <= 0;
     const atEnd = state.spreadIndex >= maxSpread;
     el.btnPrevSpread.disabled = atStart;
-    el.btnPrevFoot.disabled = atStart;
     el.btnNextSpread.disabled = atEnd;
-    el.btnNextFoot.disabled = atEnd;
 
     applyZoom();
     resolveChordCollisions();
@@ -1166,6 +1558,8 @@ function applyZoom(anchorClientX = null, anchorClientY = null) {
     }
 
     const s = state.zoomScale;
+    el.btnZoomFit.textContent = `${Math.round(s * 100)} %`;
+    setRange(el.zoomRange, Math.round(s * 100));
     let relX = 0.5;
     let relY = 0.5;
     if (anchorClientX !== null && anchorClientY !== null && el.spreadSizer) {
@@ -1196,7 +1590,7 @@ function applyZoom(anchorClientX = null, anchorClientY = null) {
 
 function setManualZoom(newScale, anchorClientX = null, anchorClientY = null) {
     state.zoomMode = 'manual';
-    state.zoomScale = Math.max(0.4, Math.min(2.4, newScale));
+    state.zoomScale = Math.max(0.35, Math.min(2.4, newScale));
     applyZoom(anchorClientX, anchorClientY);
 }
 
@@ -1215,11 +1609,18 @@ function updateToolbar() {
     el.btnInsBlank.disabled = !hasSel;
     el.btnInsColbreak.disabled = !hasSel;
     el.btnInsPagebreak.disabled = !hasSel;
+    el.btnInsImage.disabled = !hasSel;
+    const selImage = hasSel ? parseImageLine(state.lines[state.selectedLineIdx]) : null;
+    updateImagePanel(selImage);
+    updateBlankPanel(hasSel ? parseBlankHeight(state.lines[state.selectedLineIdx]) : null);
+    el.btnMoveUp.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, -1) === null;
+    el.btnMoveDown.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, 1) === null;
     el.btnUndo.disabled = state.undoStack.length === 0;
+    el.btnRedo.disabled = state.redoStack.length === 0;
 
     if (!hasSel) {
         el.btnDelMarker.classList.add('hidden');
-        el.selectionHint.textContent = 'Haz clic en cualquier línea de la página para seleccionarla';
+        el.selectionHint.textContent = state.currentFile ? 'Selecciona una línea para insertar' : '';
         return;
     }
 
@@ -1228,8 +1629,10 @@ function updateToolbar() {
     el.btnDelMarker.classList.toggle('hidden', !isRemovableLine(raw));
 
     let preview = '';
-    if (markerType) {
-        preview = `[${MARKERS[markerType].label}]`;
+    if (selImage) {
+        preview = `Imagen ${selImage.file}`;
+    } else if (markerType) {
+        preview = MARKERS[markerType].label;
     } else if (raw.trim().startsWith('\\cancion{')) {
         const a = readMacroArgs(raw.trim(), '\\cancion', 5);
         preview = a ? (a.length === 5 ? `${unescapeTex(a[1])}. ${unescapeTex(a[2])}` : `${unescapeTex(a[0])}. ${unescapeTex(a[1])}`) : 'Título';
@@ -1240,13 +1643,83 @@ function updateToolbar() {
     } else if (raw.trim() === '\\estrofa') {
         preview = 'Separación de estrofa';
     } else if (raw.trim() === '\\fincancion') {
-        preview = 'Fin de la canción';
+        preview = 'Espacio de fin de canción';
     } else {
         preview = raw.trim().slice(0, 42);
     }
 
     const pg = state.lineToPage[state.selectedLineIdx];
-    el.selectionHint.textContent = `Pág. ${pg || '?'} · "${preview.slice(0, 48)}${preview.length > 48 ? '…' : ''}"`;
+    el.selectionHint.textContent = `Pág. ${pg || '?'} · ${preview}`;
+}
+
+function updateImagePanel(image) {
+    el.imgPanel.classList.toggle('hidden', !image);
+    if (!image) return;
+    el.imgSizeFields.classList.toggle('hidden', Boolean(state.crop));
+    el.imgCropActions.classList.toggle('hidden', !state.crop);
+    el.btnUncrop.classList.toggle('hidden', !image.crop);
+    const ratio = visibleRatio(image);
+    const limitW = maxImageWidth(image);
+    const maxW = image.lock ? Math.min(limitW, IMG_MAX_H_MM / ratio) : limitW;
+    const maxH = image.lock ? Math.min(IMG_MAX_H_MM, limitW * ratio) : IMG_MAX_H_MM;
+    el.imgName.textContent = image.file;
+    el.imgName.title = image.file;
+    el.imgWidth.value = String(image.w);
+    el.imgHeight.value = String(image.h);
+    el.imgWidthRange.max = maxW.toFixed(2);
+    el.imgHeightRange.max = maxH.toFixed(2);
+    // Mientras se arrastra un deslizador no se le cambia el valor: saltaría bajo el ratón
+    if (sizingWith !== el.imgWidthRange) setRange(el.imgWidthRange, image.w);
+    if (sizingWith !== el.imgHeightRange) setRange(el.imgHeightRange, image.h);
+    // Con la proporción bloqueada basta un deslizador; al desbloquearla hay uno por dimensión
+    const zoom = Math.round((image.w / maxW) * 100);
+    if (sizingWith !== el.imgZoomRange) setRange(el.imgZoomRange, zoom);
+    el.imgZoomValue.textContent = `${zoom} %`;
+    el.imgZoomField.classList.toggle('hidden', !image.lock);
+    el.imgWidthRange.classList.toggle('hidden', image.lock);
+    el.imgHeightRange.classList.toggle('hidden', image.lock);
+    el.imgWidth.max = String(limitW);
+    el.btnWide.setAttribute('aria-pressed', String(image.wide));
+    el.imgOverlap.classList.toggle('hidden', !state.overlaps.has(state.selectedLineIdx));
+    el.imgLock.setAttribute('aria-pressed', String(image.lock));
+    el.imgLock.title = image.lock ? 'Proporción bloqueada: pulsa para desbloquearla' : 'Proporción libre: pulsa para bloquearla';
+    el.imgLock.firstElementChild.className = `ico ${image.lock ? 'i-lock' : 'i-unlock'}`;
+}
+
+function updateBlankPanel(height) {
+    el.blankPanel.classList.toggle('hidden', height === null);
+    if (height === null) return;
+    el.blankHeight.value = String(height);
+    if (sizingWith !== el.blankHeightRange) setRange(el.blankHeightRange, height);
+}
+
+function updateSelectedBlank(height) {
+    const idx = state.selectedLineIdx;
+    if (parseBlankHeight(state.lines[idx]) === null) return;
+    if (!state.canSizeBlanks) {
+        showToast('Para cambiar el alto hay que reiniciar el panel: ciérralo y vuelve a ejecutar admin/start.sh.', 'error');
+        updateToolbar();
+        return;
+    }
+    const line = Number.isFinite(height)
+        ? buildBlankLine(Number(clampNum(height, BLANK_MIN_MM, BLANK_MAX_MM).toFixed(2)))
+        : state.lines[idx];
+    if (line === state.lines[idx]) {
+        updateToolbar(); // devolver al campo el valor válido
+        return;
+    }
+    replaceWhileSizing(idx, line);
+}
+
+/** Pinta el tramo recorrido de un deslizador (el CSS lo lee de --fill). */
+function paintRange(range) {
+    const min = Number(range.min);
+    range.style.setProperty('--fill', String((Number(range.value) - min) / (Number(range.max) - min)));
+}
+
+function setRange(range, value) {
+    range.value = String(value);
+    paintRange(range);
 }
 
 function setDirty(flag) {
@@ -1254,24 +1727,31 @@ function setDirty(flag) {
     el.dirtyPill.classList.toggle('hidden', !flag);
 }
 
-function pushUndo() {
-    state.undoStack.push({
+function snapshot() {
+    return {
         lines: state.lines.slice(),
         selectedLineIdx: state.selectedLineIdx,
         spreadIndex: state.spreadIndex,
-    });
+    };
+}
+
+function pushUndo() {
+    state.undoStack.push(snapshot());
     if (state.undoStack.length > 60) state.undoStack.shift();
+    state.redoStack = []; // un cambio nuevo descarta lo que se podía rehacer
 }
 
 function repaginate(keepSpread = true) {
-    const res = paginateDocument(state.lines, state.pdfMap, state.firstEditedLine);
+    const res = paginateDocument(state.lines, state.pdfMap, state.metrics);
     state.pages = res.pages;
     state.songs = res.songs;
     state.sectionPages = res.sectionPages;
+    el.quickJumps.querySelector('[data-jump="chords"]').classList.toggle('hidden', !res.sectionPages.chords);
     state.lineToMulticol = res.lineToMulticol;
     state.lineToPage = res.lineToPage;
+    state.overlaps = findOverlaps(res.pages);
     state.chordColor = res.chordColor;
-    el.editsPill.textContent = `${res.totalManual} ajuste${res.totalManual === 1 ? '' : 's'}`;
+    el.currentFilePill.title = `${res.totalManual} ajuste${res.totalManual === 1 ? '' : 's'} de maquetación`;
 
     if (!keepSpread) {
         const urlPage = Number(new URLSearchParams(location.search).get('page'));
@@ -1287,53 +1767,834 @@ function repaginate(keepSpread = true) {
     updateToolbar();
 }
 
+let metricsRequest = 0;
+
+/** Pide a LuaLaTeX las medidas reales de las líneas y vuelve a repartir las columnas con ellas. */
+async function loadMetrics() {
+    const id = ++metricsRequest;
+    if (!state.hasLualatex) return;
+    try {
+        const res = await fetch('/api/cantoral-editor/metrics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content: state.lines.join('\n') }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        if (id !== metricsRequest) return;
+        const anchorLine = state.selectedLineIdx >= 0 ? state.selectedLineIdx : firstVisibleLine();
+        state.metrics = data;
+        repaginate(true);
+        if (state.lineToPage[anchorLine]) goToPage(state.lineToPage[anchorLine]);
+    } catch {
+        if (id === metricsRequest) showToast('No se han podido medir las líneas con LuaLaTeX: la vista es aproximada.', 'error');
+    }
+}
+
+function firstVisibleLine() {
+    const item = el.spread.querySelector('.wy-item');
+    return item ? Number(item.dataset.line) : -1;
+}
+
+/** Línea LaTeX de un salto manual; el de página cierra y reabre el entorno de columnas activo en refLine. */
+function buildMarkerLine(type, refLine) {
+    const mc = state.lineToMulticol[refLine] || '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
+    const endMc = mc.includes('\\begin{multicols*}') ? '\\end{multicols*}' : '\\end{multicols}';
+    if (type === 'blank') return buildBlankLine();
+    if (type === 'colbreak') return `\\columnbreak ${MARKERS.colbreak.tag}`;
+    return `${endMc}\\clearpage${mc} ${MARKERS.pagebreak.tag}`;
+}
+
 function insertElement(type) {
     if (state.selectedLineIdx < 0) return;
-    const mc = state.lineToMulticol[state.selectedLineIdx] || '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
-    const endMc = mc.includes('\\begin{multicols*}') ? '\\end{multicols*}' : '\\end{multicols}';
-    let latexLine = '';
-    if (type === 'blank') latexLine = `\\par\\vspace*{1.05em} ${MARKERS.blank.tag}`;
-    else if (type === 'colbreak') latexLine = `\\columnbreak ${MARKERS.colbreak.tag}`;
-    else if (type === 'pagebreak') latexLine = `${endMc}\\clearpage${mc} ${MARKERS.pagebreak.tag}`;
-    if (!latexLine) return;
+    const latexLine = buildMarkerLine(type, state.selectedLineIdx);
 
     pushUndo();
     const insertAt = state.insertPos === 'before' ? state.selectedLineIdx : state.selectedLineIdx + 1;
     state.lines.splice(insertAt, 0, latexLine);
-    state.firstEditedLine = Math.min(state.firstEditedLine, insertAt);
-    if (state.insertPos === 'before') {
-        state.selectedLineIdx = insertAt + 1;
+    if (type === 'blank') state.selectedLineIdx = insertAt; // abre su panel para ajustar el alto
+    else if (state.insertPos === 'before') state.selectedLineIdx = insertAt + 1;
+    setDirty(true);
+    repaginate(true);
+    if (type === 'blank') showLine(insertAt);
+}
+
+// ============================================================================
+// IMÁGENES: CARPETA ENLAZADA, INSERCIÓN Y TAMAÑO
+// ============================================================================
+
+function clampNum(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+}
+
+/** Ajusta un ancho a los límites de la columna conservando la proporción (ratio = alto/ancho). */
+function fitImageSize(w, ratio, limitW = IMG_MAX_W_MM) {
+    const maxW = Math.min(limitW, IMG_MAX_H_MM / ratio);
+    const minW = Math.min(maxW, Math.max(IMG_MIN_MM, IMG_MIN_MM / ratio));
+    const width = clampNum(w, minW, maxW);
+    return { w: width, h: clampNum(width * ratio, 0.01, IMG_MAX_H_MM) };
+}
+
+let sizingWith = null;      // deslizador que se está arrastrando
+let sizingUndoSaved = false; // todo el arrastre cuenta como un solo paso de Deshacer
+
+function updateSelectedImage(change) {
+    const idx = state.selectedLineIdx;
+    const cur = parseImageLine(state.lines[idx]);
+    if (!cur) return;
+    const lock = change.lock ?? cur.lock;
+    const ratio = visibleRatio(cur);
+    const limitW = maxImageWidth(cur);
+    let size = { w: cur.w, h: cur.h };
+
+    if (Number.isFinite(change.w) && change.w > 0) {
+        size = lock ? fitImageSize(change.w, ratio, limitW) : { w: clampNum(change.w, IMG_MIN_MM, limitW), h: cur.h };
+    } else if (Number.isFinite(change.h) && change.h > 0) {
+        size = lock ? fitImageSize(change.h / ratio, ratio, limitW) : { w: cur.w, h: clampNum(change.h, IMG_MIN_MM, IMG_MAX_H_MM) };
+    } else if (change.lock) {
+        size = fitImageSize(cur.w, ratio, limitW); // al volver a bloquear se recupera la proporción original
     }
+
+    const line = buildImageLine({ ...cur, ...size, lock });
+    if (line === state.lines[idx]) {
+        updateToolbar(); // devolver a los campos el valor válido
+        return;
+    }
+    replaceWhileSizing(idx, line);
+}
+
+/** Pasa la imagen de una a dos columnas o al revés, conservando su proporción. */
+function toggleWide() {
+    const idx = state.selectedLineIdx;
+    const cur = parseImageLine(state.lines[idx]);
+    if (!cur) return;
+    if (!state.canWiden) {
+        showToast('Para usar dos columnas hay que reiniciar el panel: ciérralo y vuelve a ejecutar admin/start.sh.', 'error');
+        return;
+    }
+    let scale = Math.min(1, IMG_MAX_W_MM / cur.w);
+    if (!cur.wide) {
+        // Crecer todo lo posible sin que deje de caber en el hueco libre de su columna
+        const page = state.pages[state.lineToPage[idx] - 1];
+        const items = page.cols.find((col) => col.some((it) => it.lineIdx === idx));
+        const end = Math.max(...items.map((it) => it.y + (it.boxH || 0)));
+        const freeMm = (page.colHeight - end) / PX_PER_MM;
+        scale = Math.max(1, Math.min(IMG_MAX_WIDE_MM / cur.w, (cur.h + freeMm - 0.1) / cur.h, IMG_MAX_H_MM / cur.h));
+    }
+    pushUndo();
+    state.lines[idx] = buildImageLine({ ...cur, w: cur.w * scale, h: cur.h * scale, wide: !cur.wide });
+    setDirty(true);
+    repaginate(true);
+    showLine(idx);
+}
+
+/** Cambia una línea; mientras se arrastra un deslizador, todo cuenta como un solo paso de Deshacer. */
+function replaceWhileSizing(idx, line) {
+    if (!sizingWith || !sizingUndoSaved) pushUndo();
+    sizingUndoSaved = Boolean(sizingWith);
+    state.lines[idx] = line;
     setDirty(true);
     repaginate(true);
 }
 
+// ============================================================================
+// RECORTAR (no destructivo: solo se guarda el encuadre, la imagen queda intacta)
+// ============================================================================
+
+const CROP_HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+
+function startCrop() {
+    const image = parseImageLine(state.lines[state.selectedLineIdx]);
+    if (!image) return;
+    if (!state.canCrop) {
+        showToast('Para recortar hay que reiniciar el panel: ciérralo y vuelve a ejecutar admin/start.sh.', 'error');
+        return;
+    }
+    document.activeElement?.blur();
+    state.crop = { lineIdx: state.selectedLineIdx, rect: { ...(image.crop || NO_CROP) } };
+    renderSpread();
+    updateToolbar();
+}
+
+function endCrop() {
+    state.crop = null;
+    renderSpread();
+    updateToolbar();
+}
+
+/** Cambia el encuadre manteniendo la escala: recortar encoge el hueco, no deforma ni amplía la imagen. */
+function setCrop(rect) {
+    const idx = state.selectedLineIdx;
+    const cur = parseImageLine(state.lines[idx]);
+    const full = fullImageSize(cur);
+    const c = Object.fromEntries(Object.entries(rect).map(([k, v]) => [k, Number(v.toFixed(4))]));
+    const w = full.w * (1 - c.l - c.r);
+    const h = full.h * (1 - c.t - c.b);
+    // Al ampliar el encuadre puede no caber en la columna: se reduce todo por igual
+    const fit = Math.min(1, maxImageWidth(cur) / w, IMG_MAX_H_MM / h);
+    const crop = c.l || c.t || c.r || c.b ? c : null;
+    const line = buildImageLine({ ...cur, w: w * fit, h: h * fit, crop });
+    state.crop = null;
+    if (line === state.lines[idx]) {
+        endCrop();
+        return;
+    }
+    pushUndo();
+    state.lines[idx] = line;
+    setDirty(true);
+    repaginate(true);
+    showLine(idx);
+}
+
+function applyCrop() {
+    if (state.crop) setCrop(state.crop.rect);
+}
+
+/** Imagen completa atenuada, con la parte que se conserva a plena luz y tiradores en sus bordes. */
+function buildCropOverlay(image) {
+    const base = image.crop || NO_CROP;
+    const full = fullImageSize(image);
+    const W = full.w * PX_PER_MM;
+    const H = full.h * PX_PER_MM;
+    const { rect } = state.crop;
+
+    const root = document.createElement('div');
+    root.className = 'wy-crop';
+    Object.assign(root.style, { width: `${W}px`, height: `${H}px`, left: `${-base.l * W}px`, top: `${-base.t * H}px` });
+    const dim = poolImage(imageAssetUrl(image.file));
+    dim.className = 'wy-crop-dim';
+    const lit = poolImage(imageAssetUrl(image.file));
+    const frame = document.createElement('div');
+    frame.className = 'wy-crop-frame';
+    root.append(dim, lit, frame);
+    for (const pos of CROP_HANDLES) {
+        const handle = document.createElement('span');
+        handle.className = `wy-crop-handle is-${pos}`;
+        handle.dataset.pos = pos;
+        frame.appendChild(handle);
+    }
+
+    const paint = () => {
+        const inset = [rect.t, rect.r, rect.b, rect.l].map((v) => `${v * 100}%`);
+        lit.style.clipPath = `inset(${inset.join(' ')})`;
+        [frame.style.top, frame.style.right, frame.style.bottom, frame.style.left] = inset;
+    };
+    paint();
+
+    frame.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        const pos = ev.target.dataset.pos || 'move';
+        const from = { ...rect };
+        const minX = Math.min(1 - from.l - from.r, IMG_MIN_MM / full.w);
+        const minY = Math.min(1 - from.t - from.b, IMG_MIN_MM / full.h);
+        const onMove = (e) => {
+            const dx = (e.clientX - ev.clientX) / state.zoomScale / W;
+            const dy = (e.clientY - ev.clientY) / state.zoomScale / H;
+            if (pos === 'move') {
+                const mx = clampNum(dx, -from.l, from.r);
+                const my = clampNum(dy, -from.t, from.b);
+                Object.assign(rect, { l: from.l + mx, r: from.r - mx, t: from.t + my, b: from.b - my });
+            } else {
+                if (pos.includes('w')) rect.l = clampNum(from.l + dx, 0, 1 - from.r - minX);
+                if (pos.includes('e')) rect.r = clampNum(from.r - dx, 0, 1 - from.l - minX);
+                if (pos.includes('n')) rect.t = clampNum(from.t + dy, 0, 1 - from.b - minY);
+                if (pos.includes('s')) rect.b = clampNum(from.b - dy, 0, 1 - from.t - minY);
+            }
+            paint();
+        };
+        const onEnd = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onEnd);
+            window.removeEventListener('pointercancel', onEnd);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onEnd);
+        window.addEventListener('pointercancel', onEnd);
+    });
+    root.addEventListener('click', (ev) => ev.stopPropagation());
+    return root;
+}
+
+// Pulsar fuera del recorte lo aplica, como en Word
+document.addEventListener('pointerdown', (ev) => {
+    if (!state.crop || ev.target.closest('.wy-crop, #img-crop-actions, .wy-zoom')) return;
+    const onPage = Boolean(ev.target.closest('#wy-spread-viewport'));
+    applyCrop();
+    if (onPage) {
+        // Ese clic solo termina el recorte: no selecciona otra línea
+        ev.stopPropagation();
+        ev.preventDefault();
+        suppressClick = true;
+        window.addEventListener('pointerup', () => setTimeout(() => { suppressClick = false; }, 0), { once: true });
+    }
+}, true);
+
+// El navegador permite guardar en IndexedDB el acceso a la carpeta para recordarla en la próxima visita
+function imageFolderStore(mode, action) {
+    return new Promise((resolve, reject) => {
+        const open = indexedDB.open('sf-cantoral-editor', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('handles');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+            const tx = open.result.transaction('handles', mode);
+            const rq = action(tx.objectStore('handles'));
+            tx.oncomplete = () => { open.result.close(); resolve(rq.result); };
+            tx.onerror = () => { open.result.close(); reject(tx.error); };
+        };
+    });
+}
+
+function setImageFolder({ handle = null, files = null, name }) {
+    state.imageDirHandle = handle;
+    state.imageFiles = files;
+    state.imageFolderName = name;
+    state.imagePath = '';
+    el.btnLinkImages.textContent = `Carpeta de imágenes: ${name}…`;
+    el.btnLinkImages.title = 'Cambiar la carpeta enlazada';
+}
+
+let openModalAfterLink = false;
+
+/** thenInsert: abrir después el selector de imágenes (cuando se pulsa Imagen sin carpeta enlazada). */
+async function linkImageFolder(thenInsert = false) {
+    openModalAfterLink = thenInsert;
+    if (typeof window.showDirectoryPicker !== 'function') {
+        el.inputImageFolder.value = '';
+        el.inputImageFolder.click();
+        return;
+    }
+    try {
+        const handle = await window.showDirectoryPicker({ id: 'sf-imagenes', mode: 'read' });
+        setImageFolder({ handle, name: handle.name });
+        showToast(`Carpeta "${handle.name}" enlazada.`, 'ok');
+        await imageFolderStore('readwrite', (st) => st.put(handle, 'images')).catch(() => {});
+        if (thenInsert) await openImageModal();
+    } catch (err) {
+        if (err && err.name !== 'AbortError') showToast(err.message || 'No se pudo abrir la carpeta', 'error');
+    }
+}
+
+async function restoreImageFolder() {
+    if (typeof window.showDirectoryPicker !== 'function') return;
+    try {
+        const handle = await imageFolderStore('readonly', (st) => st.get('images'));
+        if (handle && !state.imageDirHandle) setImageFolder({ handle, name: handle.name });
+    } catch { /* sin carpeta recordada */ }
+}
+
+/** Lista las imágenes de la carpeta enlazada y sus subcarpetas: [{ path, getFile }] */
+async function listFolderImages() {
+    const out = [];
+    if (state.imageFiles) {
+        for (const f of state.imageFiles) {
+            const path = (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name;
+            if (FOLDER_IMAGE_RE.test(f.name)) out.push({ path, getFile: async () => f });
+        }
+    } else {
+        const walk = async (dir, prefix, depth) => {
+            for await (const entry of dir.values()) {
+                if (entry.name.startsWith('.')) continue;
+                if (entry.kind === 'directory') {
+                    if (depth < 8) await walk(entry, `${prefix}${entry.name}/`, depth + 1);
+                } else if (FOLDER_IMAGE_RE.test(entry.name)) {
+                    out.push({ path: prefix + entry.name, getFile: () => entry.getFile() });
+                }
+            }
+        };
+        await walk(state.imageDirHandle, '', 0);
+    }
+    return out;
+}
+
+const folderOf = (path) => path.split('/').slice(0, -1).join('/');
+const baseName = (path) => path.split('/').pop();
+const byName = (a, b) => baseName(a).localeCompare(baseName(b), 'es', { numeric: true });
+const searchable = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+let imageModalUrls = [];
+let imageModalToken = 0;
+let folderImages = [];   // contenido de la carpeta enlazada mientras el selector está abierto
+let imageFolders = [];   // rutas de las subcarpetas que contienen imágenes
+let thumbObserver = null;
+
+function closeImageModal() {
+    imageModalToken++;
+    el.imageModal.classList.add('hidden');
+    thumbObserver?.disconnect();
+    el.imageFolders.innerHTML = '';
+    el.imageGrid.innerHTML = '';
+    imageModalUrls.forEach((u) => URL.revokeObjectURL(u));
+    imageModalUrls = [];
+    folderImages = [];
+}
+
+async function openImageModal() {
+    if (state.selectedLineIdx < 0) return;
+    if (!state.imageDirHandle && !state.imageFiles) {
+        await linkImageFolder(true);
+        return;
+    }
+    try {
+        if (state.imageDirHandle) {
+            // Tras recargar la página, el navegador vuelve a pedir permiso para leer la carpeta
+            const perm = await state.imageDirHandle.requestPermission({ mode: 'read' });
+            if (perm !== 'granted') {
+                showToast('Sin permiso para leer la carpeta de imágenes.', 'error');
+                return;
+            }
+        }
+        closeImageModal();
+        const token = imageModalToken;
+        const images = await listFolderImages();
+        if (token !== imageModalToken) return;
+        if (images.length === 0) {
+            showToast('La carpeta enlazada no contiene imágenes.', 'error');
+            return;
+        }
+        folderImages = images;
+        const folders = new Set();
+        for (const { path } of images) {
+            for (let dir = folderOf(path); dir; dir = folderOf(dir)) folders.add(dir);
+        }
+        imageFolders = [...folders];
+        if (!folders.has(state.imagePath)) state.imagePath = ''; // se recuerda la última carpeta abierta
+        el.imageSearch.value = '';
+        el.imageModal.classList.remove('hidden');
+        renderImageBrowser();
+        el.imageSearch.focus();
+    } catch (err) {
+        closeImageModal();
+        showToast(err.name === 'NotFoundError'
+            ? 'No se encuentra la carpeta enlazada. Vuelve a enlazarla.'
+            : (err.message || 'No se pudo leer la carpeta'), 'error');
+    }
+}
+
+function openImageFolder(path) {
+    state.imagePath = path;
+    el.imageSearch.value = '';
+    renderImageBrowser();
+    el.imageSearch.focus();
+}
+
+/** Muestra la carpeta actual o, si hay algo escrito, lo que coincide en toda la carpeta enlazada. */
+function renderImageBrowser() {
+    const terms = searchable(el.imageSearch.value).split(/\s+/).filter(Boolean);
+    const isShown = terms.length
+        ? (path) => { const name = searchable(baseName(path)); return terms.every((t) => name.includes(t)); }
+        : (path) => folderOf(path) === state.imagePath;
+    const folders = imageFolders.filter(isShown).sort(byName);
+    const images = folderImages.filter((image) => isShown(image.path)).sort((a, b) => byName(a.path, b.path));
+
+    renderImageCrumbs(terms.length > 0);
+    el.imageFolders.replaceChildren(...folders.map((path) => {
+        const icon = document.createElement('i');
+        icon.className = 'ico i-open';
+        const card = buildImageCard(path, icon, terms.length > 0);
+        card.classList.add('is-folder');
+        card.addEventListener('click', () => openImageFolder(path));
+        return card;
+    }));
+
+    // Las miniaturas se cargan solo cuando van a verse
+    thumbObserver?.disconnect();
+    const pending = new Map();
+    thumbObserver = new IntersectionObserver((entries, observer) => {
+        for (const { target, isIntersecting } of entries) {
+            if (!isIntersecting) continue;
+            observer.unobserve(target);
+            loadThumb(target, pending.get(target));
+        }
+    }, { root: el.imageBrowser, rootMargin: '200px' });
+    el.imageGrid.replaceChildren(...images.map((image) => {
+        const thumb = document.createElement('img');
+        thumb.alt = '';
+        const card = buildImageCard(image.path, thumb, terms.length > 0);
+        card.addEventListener('click', () => insertImage(image));
+        pending.set(thumb, image);
+        return card;
+    }));
+    for (const thumb of pending.keys()) thumbObserver.observe(thumb);
+
+    el.imageEmpty.classList.toggle('hidden', folders.length + images.length > 0);
+    el.imageBrowser.scrollTop = 0;
+}
+
+async function loadThumb(thumb, image) {
+    if (!image.url) {
+        const token = imageModalToken;
+        const file = await image.getFile().catch(() => null);
+        if (!file || token !== imageModalToken) return;
+        image.url = URL.createObjectURL(file);
+        imageModalUrls.push(image.url);
+    }
+    thumb.src = image.url;
+}
+
+function buildImageCard(path, picture, showFolder) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'wy-image-card';
+    card.title = path;
+    const name = document.createElement('span');
+    name.textContent = baseName(path);
+    card.append(picture, name);
+    if (showFolder && folderOf(path)) {
+        const where = document.createElement('small');
+        where.textContent = folderOf(path);
+        name.appendChild(where);
+    }
+    return card;
+}
+
+/** Ruta de la carpeta actual; cada tramo lleva a esa carpeta. */
+function renderImageCrumbs(isSearch) {
+    const parts = state.imagePath && !isSearch ? state.imagePath.split('/') : [];
+    const crumbs = [[state.imageFolderName, ''], ...parts.map((name, i) => [name, parts.slice(0, i + 1).join('/')])];
+    el.imageCrumbs.replaceChildren(...crumbs.map(([name, path], i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = name;
+        btn.disabled = i === crumbs.length - 1 && !isSearch;
+        btn.addEventListener('click', () => openImageFolder(path));
+        return btn;
+    }));
+}
+
+/** Orientación EXIF de un JPG (1 = normal). LuaLaTeX la ignora, así que las fotos giradas hay que enderezarlas. */
+function jpegOrientation(buf) {
+    const v = new DataView(buf);
+    if (v.byteLength < 4 || v.getUint16(0) !== 0xffd8) return 1;
+    let p = 2;
+    while (p + 4 <= v.byteLength && v.getUint8(p) === 0xff) {
+        const marker = v.getUint16(p);
+        const size = v.getUint16(p + 2);
+        if (marker === 0xffe1 && p + 18 <= v.byteLength && v.getUint32(p + 4) === 0x45786966) {
+            const tiff = p + 10;
+            const le = v.getUint16(tiff) === 0x4949;
+            const ifd = tiff + v.getUint32(tiff + 4, le);
+            if (ifd + 2 > v.byteLength) return 1;
+            const n = v.getUint16(ifd, le);
+            for (let i = 0; i < n && ifd + 14 + i * 12 <= v.byteLength; i++) {
+                const e = ifd + 2 + i * 12;
+                if (v.getUint16(e, le) === 0x0112) return v.getUint16(e + 8, le) || 1;
+            }
+        }
+        if (marker === 0xffda) break;
+        p += 2 + size;
+    }
+    return 1;
+}
+
+/** Devuelve la imagen lista para LaTeX (PNG/JPG sin giro EXIF) y sus dimensiones en px. */
+async function prepareImage(file) {
+    const bmp = await createImageBitmap(file).catch(() => {
+        throw new Error(`No se puede leer la imagen "${file.name}".`);
+    });
+    const { width, height } = bmp;
+    const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    const isPng = head[0] === 0x89 && head[1] === 0x50;
+    const isJpg = head[0] === 0xff && head[1] === 0xd8;
+    let blob = file;
+    if (!isPng && !(isJpg && jpegOrientation(await file.arrayBuffer()) === 1)) {
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(bmp, 0, 0);
+        blob = await new Promise((resolve) => canvas.toBlob(resolve, isJpg ? 'image/jpeg' : 'image/png', 0.95));
+        if (!blob) throw new Error(`No se puede convertir la imagen "${file.name}".`);
+    }
+    bmp.close();
+    return { blob, width, height };
+}
+
+let isInsertingImage = false;
+
+async function insertImage(image) {
+    if (isInsertingImage) return;
+    isInsertingImage = true;
+    try {
+        const { blob, width, height } = await prepareImage(await image.getFile());
+        const res = await fetch(`/api/cantoral-editor/image?name=${encodeURIComponent(image.path.split('/').pop())}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: blob,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'No se pudo copiar la imagen');
+        closeImageModal();
+        if (state.selectedLineIdx < 0) return;
+
+        const ratio = height / width;
+        state.imageRatios[data.file] = ratio;
+        // Tamaño inicial: a 150 ppp como mínimo, sin salirse de la columna
+        const size = fitImageSize((width / 150) * 25.4, ratio);
+        pushUndo();
+        const insertAt = state.insertPos === 'before' ? state.selectedLineIdx : state.selectedLineIdx + 1;
+        state.lines.splice(insertAt, 0, buildImageLine({ file: data.file, ...size, lock: true }));
+        state.selectedLineIdx = insertAt;
+        setDirty(true);
+        repaginate(true);
+        // Si no cabe en la columna, la imagen pasa a la siguiente: ir a la página donde ha quedado
+        showLine(insertAt);
+    } catch (err) {
+        showToast(err.message || 'No se pudo insertar la imagen', 'error');
+    } finally {
+        isInsertingImage = false;
+    }
+}
+
+// ============================================================================
+// ARRASTRAR Y SOLTAR SALTOS, LÍNEAS EN BLANCO E IMÁGENES
+// ============================================================================
+
+const DRAG_THRESHOLD_PX = 5;
+const DRAG_FLIP_MS = 550;   // Tiempo sobre una flecha lateral para pasar de página
+let drag = null;            // { item, startX, startY, active, x, y, target, ghost, dropLine, flipTimer }
+let suppressClick = false;  // El click que sigue a un arrastre no debe seleccionar nada
+
+function startDrag(ev, item) {
+    if (ev.button !== 0 || state.crop || ev.target.closest('.wy-m-del, .wy-move')) return;
+    drag = { item, startX: ev.clientX, startY: ev.clientY, active: false, target: null };
+}
+
+/** Última línea colocada antes de una columna dada (para poder soltar en una columna vacía). */
+function lastLineBefore(pageNum, col) {
+    for (let p = pageNum; p >= 1; p--) {
+        const page = state.pages[p - 1];
+        if (page.kind !== 'songs') return -1;
+        for (let c = p === pageNum ? col - 1 : 1; c >= 0; c--) {
+            const items = page.cols[c];
+            if (items.length) return items[items.length - 1].lineIdx;
+        }
+        if (page.banner || page.sectionTitle) return -1; // no salir del disco
+    }
+    return -1;
+}
+
+/** Índice donde insertar para quedar encima de una línea. */
+function indexBefore(line) {
+    // Encima de un título: también encima de la línea que identifica la canción
+    return /^%\s*\[sf:song:/.test((state.lines[line - 1] || '').trim()) ? line - 1 : line;
+}
+
+/**
+ * Hueco al que va un elemento al subirlo (dir = -1) o bajarlo (dir = 1) un puesto, o null si no puede.
+ * Se saltan las líneas que no se ven (marcas internas, espacios descartados al empezar columna, fin de canción).
+ */
+function findMoveTarget(from, dir) {
+    if (!isMovableLine(state.lines[from])) return null;
+    for (let i = from + dir; i >= 0 && i < state.lines.length; i += dir) {
+        const t = state.lines[i].trim();
+        if (!getManualMarkerType(t) && /^\\(?:begin|end|cabecera|clearpage)/.test(t)) return null; // límite de la sección
+        if (state.lineToPage[i] === undefined || isSongEnd(t)) continue;
+        if (dir === -1) return indexBefore(i);
+        // Tras la última línea de una canción, seguir hasta después de su cierre
+        return isSongEnd(state.lines[i + 1]) ? i + 2 : i + 1;
+    }
+    return null;
+}
+
+function isMovableLine(line) {
+    return getManualMarkerType(line) !== null;
+}
+
+/** sameStep: sigue el movimiento anterior (tecla mantenida) y se deshace junto con él. */
+function moveSelected(dir, sameStep = false) {
+    const to = findMoveTarget(state.selectedLineIdx, dir);
+    if (to !== null) moveLine(state.selectedLineIdx, to, sameStep);
+}
+
+/** Flechas que aparecen sobre el elemento seleccionado. */
+function buildMoveButtons() {
+    const box = document.createElement('div');
+    box.className = 'wy-move';
+    for (const [dir, icon, label] of [[-1, '↑', 'Subir (↑)'], [1, '↓', 'Bajar (↓)']]) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = icon;
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
+        btn.disabled = findMoveTarget(state.selectedLineIdx, dir) === null;
+        btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            moveSelected(dir);
+        });
+        box.appendChild(btn);
+    }
+    box.addEventListener('click', (ev) => ev.stopPropagation());
+    return box;
+}
+
+/** Traduce la posición del ratón a un hueco entre líneas: { index, col, y } (y en px de página). */
+function findDropTarget(x, y) {
+    const pageEl = [el.pageLeft, el.pageRight].find((p) => {
+        const r = p.getBoundingClientRect();
+        return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    });
+    const view = el.viewport.getBoundingClientRect();
+    if (!pageEl || x < view.left || x > view.right || y < view.top || y > view.bottom) return null;
+    const pageNum = state.spreadIndex * 2 + (pageEl === el.pageRight ? 1 : 0);
+    const page = state.pages[pageNum - 1];
+    if (!page || page.kind !== 'songs') return null;
+
+    const colEls = Array.from(pageEl.querySelectorAll('.wy-col'));
+    const split = (colEls[0].getBoundingClientRect().right + colEls[1].getBoundingClientRect().left) / 2;
+    const c = x < split ? 0 : 1;
+    const localY = (y - colEls[c].getBoundingClientRect().top) / state.zoomScale;
+    const boxes = Array.from(colEls[c].children, (node) => ({
+        line: Number(node.dataset.line), top: node.offsetTop, bottom: node.offsetTop + node.offsetHeight,
+    }));
+    const next = boxes.find((b) => localY < (b.top + b.bottom) / 2);
+    if (next) return { index: indexBefore(next.line), colEl: colEls[c], y: next.top };
+    if (boxes.length) {
+        const last = boxes[boxes.length - 1];
+        return { index: last.line + 1, colEl: colEls[c], y: last.bottom };
+    }
+    const prevLine = lastLineBefore(pageNum, c);
+    return prevLine === -1 ? null : { index: prevLine + 1, colEl: colEls[c], y: 0 };
+}
+
+function updateDropLine() {
+    drag.target = findDropTarget(drag.x, drag.y);
+    if (!drag.target) {
+        drag.dropLine.remove();
+        return;
+    }
+    drag.target.colEl.parentElement.parentElement.appendChild(drag.dropLine);
+    drag.dropLine.style.left = `${drag.target.colEl.offsetLeft}px`;
+    drag.dropLine.style.width = `${drag.target.colEl.offsetWidth}px`;
+    drag.dropLine.style.top = `${drag.target.colEl.offsetTop + drag.target.y - 1.5}px`;
+}
+
+function updateDragFlip() {
+    const over = [[el.btnPrevSpread, prevSpread], [el.btnNextSpread, nextSpread]].find(([btn]) => {
+        const r = btn.getBoundingClientRect();
+        return !btn.disabled && drag.x >= r.left && drag.x <= r.right && drag.y >= r.top && drag.y <= r.bottom;
+    });
+    if (!over) {
+        clearInterval(drag.flipTimer);
+        drag.flipTimer = null;
+    } else if (!drag.flipTimer) {
+        drag.flipTimer = setInterval(() => {
+            over[1]();
+            updateDropLine();
+        }, DRAG_FLIP_MS);
+    }
+}
+
+function endDrag() {
+    if (!drag) return;
+    clearInterval(drag.flipTimer);
+    if (drag.ghost) drag.ghost.remove();
+    if (drag.dropLine) drag.dropLine.remove();
+    document.body.classList.remove('wy-dragging');
+    drag = null;
+}
+
+function moveLine(from, to, sameStep = false) {
+    if (to === from || to === from + 1) return; // se ha soltado donde estaba
+    if (!sameStep) pushUndo();
+    const type = getManualMarkerType(state.lines[from]);
+    const line = type === 'pagebreak' ? buildMarkerLine('pagebreak', Math.min(to, state.lines.length - 1)) : state.lines[from];
+    state.lines.splice(from, 1);
+    const at = to > from ? to - 1 : to;
+    state.lines.splice(at, 0, line);
+    state.selectedLineIdx = at;
+    setDirty(true);
+    repaginate(true);
+    showLine(at);
+}
+
+/** Cambia de página solo si la línea ha quedado fuera de las dos que se ven. */
+function showLine(lineIdx) {
+    const page = state.lineToPage[lineIdx];
+    if (page && Math.floor(page / 2) !== state.spreadIndex) goToPage(page);
+}
+
+window.addEventListener('pointermove', (ev) => {
+    if (!drag) return;
+    drag.x = ev.clientX;
+    drag.y = ev.clientY;
+    if (!drag.active) {
+        if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < DRAG_THRESHOLD_PX) return;
+        drag.active = true;
+        document.body.classList.add('wy-dragging');
+        drag.dropLine = document.createElement('div');
+        drag.dropLine.className = 'wy-drop-line';
+        drag.ghost = document.createElement('div');
+        drag.ghost.className = 'wy-drag-ghost';
+        if (drag.item.kind === 'image') {
+            const img = document.createElement('img');
+            img.src = imageAssetUrl(drag.item.image.file);
+            drag.ghost.appendChild(img);
+        } else {
+            drag.ghost.textContent = MARKERS[drag.item.marker].label;
+        }
+        document.body.appendChild(drag.ghost);
+    }
+    drag.ghost.style.transform = `translate(${drag.x + 14}px, ${drag.y + 10}px)`;
+    updateDropLine();
+    updateDragFlip();
+});
+
+window.addEventListener('pointerup', () => {
+    if (!drag) return;
+    const { active, target, item } = drag;
+    endDrag();
+    if (!active) return;
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 0);
+    if (target) moveLine(item.lineIdx, target.index);
+});
+window.addEventListener('pointercancel', endDrag);
+window.addEventListener('blur', endDrag);
+window.addEventListener('click', (ev) => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    ev.stopPropagation();
+    ev.preventDefault();
+}, true);
+
 function removeLineAt(lineIdx) {
     if (lineIdx < 0 || lineIdx >= state.lines.length) return;
+    const mark = REMOVED_SPACE[state.lines[lineIdx].trim()];
+    if (isSongEnd(state.lines[lineIdx]) && !state.canRemoveSongEnd) {
+        showToast('Para quitar este espacio hay que reiniciar el panel: ciérralo y vuelve a ejecutar admin/start.sh.', 'error');
+        return;
+    }
     pushUndo();
-    const isEstrofa = state.lines[lineIdx].trim() === '\\estrofa';
-    if (isEstrofa) {
-        // Dejar marca invisible para que .layout.json recuerde qué separación de estrofa se eliminó
-        state.lines[lineIdx] = '% [sf:del-estrofa]';
+    if (mark) {
+        state.lines[lineIdx] = mark;
         if (state.selectedLineIdx === lineIdx) state.selectedLineIdx = -1;
     } else {
         state.lines.splice(lineIdx, 1);
         if (state.selectedLineIdx === lineIdx) state.selectedLineIdx = -1;
         else if (state.selectedLineIdx > lineIdx) state.selectedLineIdx--;
     }
-    state.firstEditedLine = Math.min(state.firstEditedLine, lineIdx);
+    setDirty(true);
+    repaginate(true);
+}
+
+/** Saca el último estado de una pila y guarda el actual en la otra. */
+function restoreFrom(source, target) {
+    if (source.length === 0) return;
+    target.push(snapshot());
+    const saved = source.pop();
+    state.lines = saved.lines;
+    state.selectedLineIdx = saved.selectedLineIdx;
+    state.spreadIndex = saved.spreadIndex;
     setDirty(true);
     repaginate(true);
 }
 
 function undo() {
-    if (state.undoStack.length === 0) return;
-    const prev = state.undoStack.pop();
-    state.lines = prev.lines;
-    state.selectedLineIdx = prev.selectedLineIdx;
-    state.spreadIndex = prev.spreadIndex;
-    setDirty(true);
-    repaginate(true);
+    restoreFrom(state.undoStack, state.redoStack);
+}
+
+function redo() {
+    restoreFrom(state.redoStack, state.undoStack);
 }
 
 // ============================================================================
@@ -1355,9 +2616,9 @@ function setDocumentLoadedUI(loaded) {
     el.btnPrevSpread.classList.toggle('hidden', !loaded);
     el.btnNextSpread.classList.toggle('hidden', !loaded);
     el.currentFilePill.classList.toggle('hidden', !loaded);
-    el.editsPill.classList.toggle('hidden', !loaded);
     el.btnJumpSong.disabled = !loaded;
     el.btnRefreshLyrics.disabled = !loaded;
+    el.btnChordSheets.disabled = !loaded;
     el.btnSaveTex.disabled = !loaded;
     el.btnSaveAs.disabled = !loaded;
     el.btnSaveCompile.disabled = !loaded || !state.hasLualatex;
@@ -1368,9 +2629,9 @@ async function openLoadedTexContent(filename, text, fileHandle = null) {
     state.fileHandle = fileHandle;
     state.lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
     state.pdfMap = null;
-    state.firstEditedLine = Infinity;
     state.selectedLineIdx = -1;
     state.undoStack = [];
+    state.redoStack = [];
     setDirty(false);
     el.currentFilePill.textContent = filename;
     setDocumentLoadedUI(true);
@@ -1388,7 +2649,9 @@ async function openLoadedTexContent(filename, text, fileHandle = null) {
         }
     } catch { /* archivo externo a generador_cantoral/ */ }
 
+    state.metrics = null;
     repaginate(false);
+    loadMetrics();
 }
 
 async function triggerLocalFilePicker() {
@@ -1424,6 +2687,10 @@ async function refreshFilesList() {
         if (res.ok) {
             state.files = data.files || [];
             state.hasLualatex = !!data.hasLualatex;
+            state.canWiden = !!data.imageWide;
+            state.canCrop = !!data.imageCrop;
+            state.canSizeBlanks = !!data.blankHeight;
+            state.canRemoveSongEnd = !!data.songEndRemoval;
             if (!state.hasLualatex) {
                 el.btnSaveCompile.disabled = true;
                 el.btnSaveCompile.title = 'lualatex no está instalado en este equipo';
@@ -1562,11 +2829,15 @@ async function saveFile(compilePdf, targetFilename = null) {
         }
         if (compilePdf && data.pdfMap) {
             state.pdfMap = data.pdfMap;
-            state.firstEditedLine = Infinity;
             repaginate(true);
         }
         updatePdfLink(data.pdf);
-        showToast(data.message || 'Guardado correctamente.', 'ok');
+        const overlapPages = [...new Set(state.overlaps.values())];
+        if (overlapPages.length > 0) {
+            showToast(`Guardado, pero hay imágenes que pisan contenido en la pág. ${overlapPages.join(', ')}.`, 'error');
+        } else {
+            showToast(data.message || 'Guardado correctamente.', 'ok');
+        }
         return true;
     } catch (err) {
         showToast(err.message, 'error');
@@ -1699,6 +2970,76 @@ el.btnPosBefore.addEventListener('click', () => {
 el.btnInsBlank.addEventListener('click', () => insertElement('blank'));
 el.btnInsColbreak.addEventListener('click', () => insertElement('colbreak'));
 el.btnInsPagebreak.addEventListener('click', () => insertElement('pagebreak'));
+el.btnLinkImages.addEventListener('click', () => linkImageFolder());
+el.inputImageFolder.addEventListener('change', () => {
+    const files = Array.from(el.inputImageFolder.files || []);
+    if (files.length === 0) return;
+    const name = (files[0].webkitRelativePath || '').split('/')[0] || 'carpeta';
+    setImageFolder({ files, name });
+    showToast(`Carpeta "${name}" enlazada.`, 'ok');
+    if (openModalAfterLink) openImageModal();
+});
+el.btnInsImage.addEventListener('click', openImageModal);
+el.btnCloseImage.addEventListener('click', closeImageModal);
+el.imageSearch.addEventListener('input', renderImageBrowser);
+el.imageSearch.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' || !el.imageSearch.value.trim()) return;
+    ev.preventDefault();
+    el.imageBrowser.querySelector('.wy-image-card')?.click(); // abre el primer resultado
+});
+el.imageModal.addEventListener('click', (ev) => {
+    if (ev.target === el.imageModal) closeImageModal();
+});
+el.imgWidth.addEventListener('change', () => updateSelectedImage({ w: parseFloat(el.imgWidth.value) }));
+el.imgHeight.addEventListener('change', () => updateSelectedImage({ h: parseFloat(el.imgHeight.value) }));
+const zoomToWidth = (percent) => {
+    const image = parseImageLine(state.lines[state.selectedLineIdx]);
+    return image ? (percent / 100) * Math.min(maxImageWidth(image), IMG_MAX_H_MM / visibleRatio(image)) : NaN;
+};
+for (const [range, apply] of [
+    [el.imgWidthRange, (v) => updateSelectedImage({ w: v })],
+    [el.imgHeightRange, (v) => updateSelectedImage({ h: v })],
+    [el.imgZoomRange, (v) => updateSelectedImage({ w: zoomToWidth(v) })],
+    [el.blankHeightRange, updateSelectedBlank],
+]) {
+    let frame = 0;
+    range.addEventListener('input', () => {
+        if (sizingWith !== range) {
+            sizingWith = range;
+            sizingUndoSaved = false;
+        }
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => apply(parseFloat(range.value)));
+    });
+    range.addEventListener('change', () => {
+        cancelAnimationFrame(frame);
+        apply(parseFloat(range.value));
+        sizingWith = null;
+        updateToolbar();
+    });
+}
+function clearSelection() {
+    state.selectedLineIdx = -1;
+    renderSpread();
+    updateToolbar();
+}
+
+el.btnCrop.addEventListener('click', startCrop);
+el.btnWide.addEventListener('click', toggleWide);
+el.btnUncrop.addEventListener('click', () => setCrop(NO_CROP));
+el.btnCropOk.addEventListener('click', applyCrop);
+el.btnCropCancel.addEventListener('click', endCrop);
+el.btnMoveUp.addEventListener('click', () => moveSelected(-1));
+el.btnMoveDown.addEventListener('click', () => moveSelected(1));
+el.zoomRange.addEventListener('input', () => {
+    const r = el.viewport.getBoundingClientRect(); // acercar hacia el centro de lo que se ve
+    setManualZoom(Number(el.zoomRange.value) / 100, r.left + r.width / 2, r.top + r.height / 2);
+});
+el.btnCloseImgPanel.addEventListener('click', clearSelection);
+el.btnCloseBlankPanel.addEventListener('click', clearSelection);
+el.blankHeight.addEventListener('change', () => updateSelectedBlank(parseFloat(el.blankHeight.value)));
+el.toast.addEventListener('click', () => el.toast.classList.add('hidden'));
+el.imgLock.addEventListener('click', () => updateSelectedImage({ lock: el.imgLock.getAttribute('aria-pressed') !== 'true' }));
 el.btnDelMarker.addEventListener('click', () => {
     if (state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {
         removeLineAt(state.selectedLineIdx);
@@ -1737,15 +3078,13 @@ function nextSpread() {
 
 el.btnPrevSpread.addEventListener('click', prevSpread);
 el.btnNextSpread.addEventListener('click', nextSpread);
-el.btnPrevFoot.addEventListener('click', prevSpread);
-el.btnNextFoot.addEventListener('click', nextSpread);
 
 el.inputPageJump.addEventListener('change', () => goToPage(el.inputPageJump.value));
 el.inputPageJump.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') goToPage(el.inputPageJump.value);
 });
 
-el.quickJumps.querySelectorAll('.wy-jump-pill').forEach((btn) => {
+el.quickJumps.querySelectorAll('[data-jump]').forEach((btn) => {
     btn.addEventListener('click', () => {
         const key = btn.dataset.jump;
         const p = state.sectionPages[key];
@@ -1753,9 +3092,70 @@ el.quickJumps.querySelectorAll('.wy-jump-pill').forEach((btn) => {
     });
 });
 
+// ============================================================================
+// HOJAS DE ACORDES
+// ============================================================================
+
+let chordSheets = null; // módulo admin/hojas-acordes.mjs
+let chordPicker = null;
+
+import('/hojas-acordes.mjs').then((module) => {
+    chordSheets = module;
+    if (state.sectionPages.chords) renderSpread();
+}).catch(() => { /* panel sin reiniciar: se avisa al abrir la ventana */ });
+
+async function openChordsModal() {
+    if (!state.currentFile) return;
+    try {
+        if (!chordSheets) chordSheets = await import('/hojas-acordes.mjs');
+        const { createChordPicker } = await import('/selector-acordes.mjs');
+        const current = chordSheets.readConfig(state.lines);
+        chordPicker?.destroy();
+        chordPicker = await createChordPicker(el.chordsPicker, {
+            config: current,
+            onChange: ({ count }) => { el.btnApplyChords.disabled = count === 0; },
+        });
+        el.btnRemoveChords.classList.toggle('hidden', !current);
+        el.chordsModal.classList.remove('hidden');
+    } catch {
+        showToast('No se han podido cargar los acordes. Reinicia el panel (admin/start.sh) y recarga la página.', 'error');
+    }
+}
+
+function closeChordsModal() {
+    el.chordsModal.classList.add('hidden');
+    chordPicker?.destroy();
+    chordPicker = null;
+}
+
+/** Cambia (o quita, con null) las hojas del final. Se deshace de una vez con Ctrl+Z. */
+function applyChordSheets(config) {
+    try {
+        const lines = chordSheets.replaceSheets(state.lines, config, config ? chordPicker.getChords() : null);
+        closeChordsModal();
+        pushUndo();
+        state.lines = lines;
+        state.selectedLineIdx = -1;
+        setDirty(true);
+        repaginate(true);
+        if (config) goToPage(state.sectionPages.chords);
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}
+
+el.btnChordSheets.addEventListener('click', openChordsModal);
+el.btnCloseChords.addEventListener('click', closeChordsModal);
+el.btnCancelChords.addEventListener('click', closeChordsModal);
+el.btnRemoveChords.addEventListener('click', () => applyChordSheets(null));
+el.btnApplyChords.addEventListener('click', () => applyChordSheets(chordPicker.getConfig()));
+el.chordsModal.addEventListener('click', (ev) => {
+    if (ev.target === el.chordsModal) closeChordsModal();
+});
+
 async function refreshLyricsKeepingLayout() {
     if (state.isSaving || !state.currentFile) return;
-    if (!confirm('Se regenerarán las letras desde data/songs/ conservando todos tus saltos de línea, columna, página y estrofas eliminadas. ¿Continuar?')) {
+    if (!confirm('Se regenerarán las letras desde data/songs/ conservando todos tus saltos de línea, columna, página, imágenes y espacios eliminados. ¿Continuar?')) {
         return;
     }
     state.isSaving = true;
@@ -1776,12 +3176,16 @@ async function refreshLyricsKeepingLayout() {
 
         state.lines = String(data.content || '').replace(/\r\n/g, '\n').split('\n');
         state.pdfMap = null;
-        state.firstEditedLine = 0;
         state.selectedLineIdx = -1;
         state.undoStack = [];
+        state.redoStack = [];
         setDirty(false);
         repaginate(true);
-        showToast(data.message || 'Letras actualizadas conservando tu maquetación.', 'ok');
+        loadMetrics();
+        const kept = String(data.message || '').match(/(\d+) ajustes de maquetación/);
+        const warning = String(data.message || '').match(/AVISO: (.*?)\.?$/);
+        if (warning) showToast(`Letras actualizadas, con ${warning[1]}.`, 'error');
+        else showToast(`Letras actualizadas${kept ? ` · ${kept[1]} ajustes conservados` : ''}.`, 'ok');
     } catch (err) {
         showToast(err.message, 'error');
     } finally {
@@ -1794,6 +3198,7 @@ async function refreshLyricsKeepingLayout() {
 }
 
 el.btnUndo.addEventListener('click', undo);
+el.btnRedo.addEventListener('click', redo);
 if (el.btnRefreshLyrics) el.btnRefreshLyrics.addEventListener('click', refreshLyricsKeepingLayout);
 el.btnSaveTex.addEventListener('click', () => saveFile(false));
 el.btnSaveAs.addEventListener('click', openSaveAsModal);
@@ -1832,16 +3237,26 @@ el.logModal.addEventListener('click', (ev) => {
 // Deseleccionar al pulsar en el fondo del visor
 el.viewport.addEventListener('click', (ev) => {
     if (ev.target === el.viewport || ev.target === el.spread) {
-        state.selectedLineIdx = -1;
-        renderSpread();
-        updateToolbar();
+        clearSelection();
     }
 });
 
-window.addEventListener('resize', applyZoom);
+for (const range of [el.zoomRange, el.imgWidthRange, el.imgHeightRange, el.imgZoomRange, el.blankHeightRange]) range.addEventListener('input', () => paintRange(range));
+
+window.addEventListener('resize', () => applyZoom());
 
 document.addEventListener('keydown', (ev) => {
-    const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    const active = document.activeElement;
+    // Deslizadores y casillas no son campos de texto: Ctrl+Z, Supr o las teclas de insertar siguen valiendo
+    const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(active?.tagName) && !['range', 'checkbox'].includes(active.type);
+    if (state.crop) {
+        // Durante el recorte solo valen Intro (aplicar), Esc o Ctrl+Z (cancelar), guardar y el zoom
+        const ctrl = ev.ctrlKey || ev.metaKey;
+        if (ev.key === 'Enter' && !active?.closest('#img-crop-actions')) { ev.preventDefault(); applyCrop(); return; }
+        if (ev.key === 'Escape' || (ctrl && ev.key.toLowerCase() === 'z')) { ev.preventDefault(); endCrop(); return; }
+        if (ctrl && ev.key.toLowerCase() === 's') applyCrop();
+        else if (!ctrl || !['+', '=', '-', '0'].includes(ev.key)) return;
+    }
     if ((ev.ctrlKey || ev.metaKey) && (ev.key === '+' || ev.key === '=')) {
         ev.preventDefault();
         setManualZoom(state.zoomScale + 0.14);
@@ -1860,6 +3275,7 @@ document.addEventListener('keydown', (ev) => {
     }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
         ev.preventDefault();
+        if (inInput) document.activeElement.blur(); // aplicar el tamaño de imagen que se esté escribiendo
         saveFile(false);
         return;
     }
@@ -1868,27 +3284,110 @@ document.addEventListener('keydown', (ev) => {
         openJumpModal();
         return;
     }
-    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !inInput) {
+    if ((ev.ctrlKey || ev.metaKey) && ['z', 'y'].includes(ev.key.toLowerCase()) && !inInput) {
         ev.preventDefault();
-        undo();
+        if (ev.shiftKey || ev.key.toLowerCase() === 'y') redo();
+        else undo();
         return;
     }
     if (ev.key === 'Escape') {
+        if (drag) { endDrag(); return; }
+        if (!document.querySelector('.modal-backdrop:not(.hidden)') && state.selectedLineIdx >= 0) clearSelection();
         el.jumpModal.classList.add('hidden');
         el.logModal.classList.add('hidden');
         el.saveAsModal.classList.add('hidden');
+        closeImageModal();
+        closeChordsModal();
         return;
     }
-    if (inInput) return;
+    if (inInput || document.querySelector('.modal-backdrop:not(.hidden)')) return;
+    if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !ev.ctrlKey && !ev.metaKey && isMovableLine(state.lines[state.selectedLineIdx])) {
+        ev.preventDefault(); // con un elemento seleccionado, las flechas lo mueven en vez de desplazar la vista
+        moveSelected(ev.key === 'ArrowUp' ? -1 : 1, ev.repeat);
+        return;
+    }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return; // p. ej. Ctrl+C no debe insertar un salto de columna
+    if (active?.type === 'range' && ev.key.startsWith('Arrow')) return;
     if (ev.key === 'ArrowLeft') { ev.preventDefault(); prevSpread(); }
     else if (ev.key === 'ArrowRight') { ev.preventDefault(); nextSpread(); }
     else if (ev.key.toLowerCase() === 'b' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('blank'); }
     else if (ev.key.toLowerCase() === 'c' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('colbreak'); }
     else if (ev.key.toLowerCase() === 'p' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('pagebreak'); }
+    else if (ev.key.toLowerCase() === 'd') { ev.preventDefault(); el.btnPosAfter.click(); }
+    else if (ev.key.toLowerCase() === 'e') { ev.preventDefault(); el.btnPosBefore.click(); }
+    else if (ev.key.toLowerCase() === 'i' && state.selectedLineIdx >= 0) { ev.preventDefault(); openImageModal(); }
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {
         ev.preventDefault();
         removeLineAt(state.selectedLineIdx);
     }
 });
 
+// ============================================================================
+// MENÚS DE LA CABECERA
+// ============================================================================
+
+const menus = Array.from(el.menubar.querySelectorAll('.mb-menu'), (root) => ({
+    title: root.querySelector('.mb-title'),
+    drop: root.querySelector('.mb-drop'),
+}));
+
+function openMenu(menu) {
+    for (const m of menus) {
+        const open = m === menu;
+        m.drop.classList.toggle('hidden', !open);
+        m.title.setAttribute('aria-expanded', String(open));
+    }
+    if (!menu) return;
+    // Los elementos con data-proxy repiten un botón de la interfaz: copian su estado
+    menu.drop.querySelectorAll('[data-proxy]').forEach((it) => {
+        const target = document.getElementById(it.dataset.proxy);
+        it.disabled = target.disabled || target.classList.contains('hidden');
+    });
+}
+
+const currentMenu = () => menus.find((m) => !m.drop.classList.contains('hidden')) || null;
+
+for (const menu of menus) {
+    menu.title.addEventListener('click', () => openMenu(currentMenu() === menu ? null : menu));
+    menu.title.addEventListener('pointerenter', () => {
+        if (currentMenu() && currentMenu() !== menu) {
+            openMenu(menu);
+            menu.title.focus();
+        }
+    });
+    menu.drop.addEventListener('click', (ev) => {
+        const it = ev.target.closest('button, a');
+        if (!it) return;
+        openMenu(null);
+        if (it.dataset.proxy) document.getElementById(it.dataset.proxy).click();
+    });
+}
+
+document.addEventListener('pointerdown', (ev) => {
+    if (!ev.target.closest('.mb-menu')) openMenu(null);
+});
+
+el.menubar.addEventListener('keydown', (ev) => {
+    const menu = currentMenu();
+    if (!menu || ev.ctrlKey || ev.metaKey) return;
+    const items = Array.from(menu.drop.querySelectorAll('button, a, input')).filter((it) => !it.disabled && it.offsetParent);
+    const at = items.indexOf(document.activeElement);
+    const step = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
+    const side = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+    ev.stopPropagation(); // que las teclas no lleguen a los atajos del documento
+    if (step) {
+        ev.preventDefault();
+        items[at === -1 ? (step === 1 ? 0 : items.length - 1) : (at + step + items.length) % items.length]?.focus();
+    } else if (side) {
+        ev.preventDefault();
+        const next = menus[(menus.indexOf(menu) + side + menus.length) % menus.length];
+        openMenu(next);
+        next.title.focus();
+    } else if (ev.key === 'Escape') {
+        openMenu(null);
+        menu.title.focus();
+    }
+});
+
 loadFilesList();
+restoreImageFolder();

@@ -474,7 +474,7 @@ function transposeSongContent(semitones) {
     el.inputContent.value = transposed.join('\n');
     updateEditorMetrics();
     updatePreview();
-    showToast(`Tono transpuesto ${semitones > 0 ? '+½' : '−½'} (${changedCount} líneas de acordes). Recuerda pulsar «Guardar y actualizar web».`, 'info', 3000);
+    showToast(`Tono transpuesto ${semitones > 0 ? '+½' : '−½'} (${changedCount} líneas de acordes). Recuerda pulsar «Guardar».`, 'info', 3000);
 }
 
 el.btnTransposeDown.addEventListener('click', () => transposeSongContent(-1));
@@ -686,6 +686,11 @@ el.btnNewSong.addEventListener('click', () => {
     if (!confirmDiscardIfDirty()) return;
     setModeNew();
 });
+/** Cambia el texto de un botón sin borrar su icono. */
+function setButtonLabel(btn, text) {
+    btn.querySelector('.btn-label').textContent = text;
+}
+
 el.btnClear.addEventListener('click', () => {
     if (!confirmDiscardIfDirty()) return;
     setModeNew();
@@ -929,7 +934,7 @@ el.btnSave.addEventListener('click', async () => {
     }
 
     el.btnSave.disabled = true;
-    el.btnSave.textContent = 'Guardando...';
+    setButtonLabel(el.btnSave, 'Guardando...');
 
     try {
         const wasEditing = Boolean(state.editing);
@@ -976,7 +981,7 @@ el.btnSave.addEventListener('click', async () => {
     } catch (err) {
         showToast(err.message, 'error', 5000);
     } finally {
-        el.btnSave.textContent = 'Guardar y actualizar web';
+        setButtonLabel(el.btnSave, 'Guardar');
         updateEditorMetrics();
     }
 });
@@ -1008,7 +1013,7 @@ el.btnRegenerateAll.addEventListener('click', async () => {
         return;
     }
     el.btnRegenerateAll.disabled = true;
-    el.btnRegenerateAll.textContent = 'Regenerando...';
+    setButtonLabel(el.btnRegenerateAll, 'Regenerando...');
     try {
         const res = await api('/api/regenerate-all', { method: 'POST' });
         showToast(res.output || 'Web regenerada correctamente.', 'success', 5000);
@@ -1017,7 +1022,7 @@ el.btnRegenerateAll.addEventListener('click', async () => {
         showToast(err.message, 'error', 5000);
     } finally {
         el.btnRegenerateAll.disabled = false;
-        el.btnRegenerateAll.textContent = 'Regenerar toda la web';
+        setButtonLabel(el.btnRegenerateAll, 'Regenerar web');
     }
 });
 
@@ -1077,7 +1082,7 @@ el.gitModal.addEventListener('click', (e) => {
 el.btnConfirmPush.addEventListener('click', async () => {
     const message = el.gitCommitMsg.value.trim() || 'Actualizar canciones';
     el.btnConfirmPush.disabled = true;
-    el.btnConfirmPush.textContent = 'Subiendo a GitHub...';
+    setButtonLabel(el.btnConfirmPush, 'Subiendo a GitHub...');
     el.gitOutput.classList.remove('hidden');
     el.gitOutput.textContent = 'Ejecutando git add, git commit y git push...';
 
@@ -1095,7 +1100,7 @@ el.btnConfirmPush.addEventListener('click', async () => {
         el.gitOutput.textContent = `Error:\n${err.message}`;
         showToast('Error al subir a GitHub. Revisa el detalle en la ventana.', 'error', 5000);
     } finally {
-        el.btnConfirmPush.textContent = 'Confirmar y subir (git push)';
+        setButtonLabel(el.btnConfirmPush, 'Confirmar y subir');
         const data = await refreshGitBadge();
         el.btnConfirmPush.disabled = !data || data.count === 0;
     }

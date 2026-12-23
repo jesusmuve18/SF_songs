@@ -141,10 +141,24 @@
             color: #1e2d3d;
             margin-top: 4px;
         }
+        .chord-notice {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 8px 10px;
+            border: 1px solid var(--peach);
+            border-radius: 10px;
+            font-size: 0.82rem;
+        }
+        .chord-notice .btn-tool {
+            flex-shrink: 0;
+        }
         .validation-box {
             background: rgba(239, 68, 68, 0.14);
             border: 1px solid rgba(239, 68, 68, 0.45);
-            color: #fca5a5;
+            color: var(--text);
             border-radius: 10px;
             padding: 8px 10px;
             font-size: 0.78rem;
@@ -156,15 +170,15 @@
 <body>
     <header class="topbar">
         <div class="topbar-brand">
-            <a href="/" class="btn btn-ghost btn-sm topbar-back" title="Volver al Panel de Administración">← Admin</a>
+            <a href="/" class="btn btn-ghost btn-sm btn-solo" title="Volver al panel de administración"><i class="ico i-back" aria-hidden="true"></i></a>
             <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
             <div>
                 <h1>Gestor de Acordes</h1>
-                <span class="brand-subtitle">Diagramas SVG nativos · data/chords.json</span>
+                <span class="brand-subtitle">Diagramas de guitarra</span>
             </div>
         </div>
         <div class="topbar-actions">
-            <a href="/acordes.html" target="_blank" class="btn btn-ghost btn-sm">Ver en web ↗</a>
+            <a href="/acordes.html" target="_blank" class="btn btn-ghost btn-sm"><i class="ico i-external" aria-hidden="true"></i>Ver web</a>
         </div>
     </header>
 
@@ -173,24 +187,24 @@
         <aside class="panel">
             <div class="panel-header">
                 <h2>Acordes</h2>
-                <button type="button" id="btn-new-chord" class="btn btn-primary btn-sm">+ Nuevo</button>
+                <button type="button" id="btn-new-chord" class="btn btn-primary btn-sm"><i class="ico i-plus" aria-hidden="true"></i>Nuevo</button>
             </div>
             <div class="sidebar-filters">
-                <input type="search" id="chord-search" placeholder="Buscar acorde (Fa, Am7, Sol/Si)..." autocomplete="off">
+                <input type="search" id="chord-search" placeholder="Buscar: Fa, lam7, Sol/Si…" autocomplete="off">
                 <select id="chord-root-filter">
                     <option value="">Todas las notas</option>
-                    <option value="C">Do (C)</option>
-                    <option value="Db">Do# / Reb (Db)</option>
-                    <option value="D">Re (D)</option>
-                    <option value="Eb">Re# / Mib (Eb)</option>
-                    <option value="E">Mi (E)</option>
-                    <option value="F">Fa (F)</option>
-                    <option value="Gb">Fa# / Solb (Gb)</option>
-                    <option value="G">Sol (G)</option>
-                    <option value="Ab">Sol# / Lab (Ab)</option>
-                    <option value="A">La (A)</option>
-                    <option value="Bb">La# / Sib (Bb)</option>
-                    <option value="B">Si (B)</option>
+                    <option value="C">Do</option>
+                    <option value="Db">Do# (Reb)</option>
+                    <option value="D">Re</option>
+                    <option value="Eb">Re# (Mib)</option>
+                    <option value="E">Mi</option>
+                    <option value="F">Fa</option>
+                    <option value="Gb">Fa# (Solb)</option>
+                    <option value="G">Sol</option>
+                    <option value="Ab">Sol# (Lab)</option>
+                    <option value="A">La</option>
+                    <option value="Bb">Sib (La#)</option>
+                    <option value="B">Si</option>
                 </select>
                 <div class="song-count" id="chords-count">Cargando...</div>
             </div>
@@ -202,62 +216,68 @@
             <div class="panel-header">
                 <div style="display:flex; align-items:center; gap:8px;">
                     <span id="chord-mode-pill" class="pill pill-new">Nuevo acorde</span>
-                    <span id="chord-key-label" style="font-size:0.82rem; color:var(--text-muted); font-family:monospace;"></span>
                 </div>
                 <div style="display:flex; gap:6px;">
-                    <button type="button" id="btn-delete-chord" class="btn btn-danger btn-sm hidden">Eliminar</button>
-                    <button type="button" id="btn-save-chord" class="btn btn-success btn-sm">Guardar acorde</button>
+                    <button type="button" id="btn-delete-chord" class="btn-solo btn btn-danger btn-sm hidden" title="Eliminar este acorde"><i class="ico i-trash" aria-hidden="true"></i></button>
+                    <button type="button" id="btn-save-chord" class="btn btn-success btn-sm"><i class="ico i-save" aria-hidden="true"></i>Guardar</button>
                 </div>
             </div>
 
             <div class="chords-scroll">
                 <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
                     <div class="field">
-                        <label for="in-base">Base (Nota) *</label>
+                        <label for="in-base">Nota</label>
                         <select id="in-base">
-                            <option value="C">Do (C)</option>
-                            <option value="Db">Reb / Do# (Db)</option>
-                            <option value="D">Re (D)</option>
-                            <option value="Eb">Mib / Re# (Eb)</option>
-                            <option value="E">Mi (E)</option>
-                            <option value="F" selected>Fa (F)</option>
-                            <option value="Gb">Solb / Fa# (Gb)</option>
-                            <option value="G">Sol (G)</option>
-                            <option value="Ab">Lab / Sol# (Ab)</option>
-                            <option value="A">La (A)</option>
-                            <option value="Bb">Sib / La# (Bb)</option>
-                            <option value="B">Si (B)</option>
+                            <option value="" disabled>Elige…</option>
+                            <option value="C">Do</option>
+                            <option value="Db">Do# (Reb)</option>
+                            <option value="D">Re</option>
+                            <option value="Eb">Re# (Mib)</option>
+                            <option value="E">Mi</option>
+                            <option value="F">Fa</option>
+                            <option value="Gb">Fa# (Solb)</option>
+                            <option value="G">Sol</option>
+                            <option value="Ab">Sol# (Lab)</option>
+                            <option value="A">La</option>
+                            <option value="Bb">Sib (La#)</option>
+                            <option value="B">Si</option>
                         </select>
                     </div>
                     <div class="field">
-                        <label for="in-variation">Variación (M = mayor)</label>
-                        <input type="text" id="in-variation" placeholder="M, m, 7, m7, maj7, sus4..." value="M">
+                        <label for="in-variation">Variación</label>
+                        <select id="in-variation"></select>
+                        <input type="text" id="in-variation-other" class="hidden" placeholder="Ej. 7sus4, m9, add11" aria-label="Otra variación" autocomplete="off">
                     </div>
                     <div class="field">
-                        <label for="in-bass">Bajo opcional (/)</label>
+                        <label for="in-bass">Bajo</label>
                         <select id="in-bass">
                             <option value="">Sin bajo</option>
-                            <option value="C">Do (C)</option>
-                            <option value="Db">Reb / Do# (Db)</option>
-                            <option value="D">Re (D)</option>
-                            <option value="Eb">Mib / Re# (Eb)</option>
-                            <option value="E">Mi (E)</option>
-                            <option value="F">Fa (F)</option>
-                            <option value="Gb">Solb / Fa# (Gb)</option>
-                            <option value="G">Sol (G)</option>
-                            <option value="Ab">Lab / Sol# (Ab)</option>
-                            <option value="A">La (A)</option>
-                            <option value="Bb">Sib / La# (Bb)</option>
-                            <option value="B">Si (B)</option>
+                            <option value="C">Do</option>
+                            <option value="Db">Do# (Reb)</option>
+                            <option value="D">Re</option>
+                            <option value="Eb">Re# (Mib)</option>
+                            <option value="E">Mi</option>
+                            <option value="F">Fa</option>
+                            <option value="Gb">Fa# (Solb)</option>
+                            <option value="G">Sol</option>
+                            <option value="Ab">Sol# (Lab)</option>
+                            <option value="A">La</option>
+                            <option value="Bb">Sib (La#)</option>
+                            <option value="B">Si</option>
                         </select>
                     </div>
+                </div>
+
+                <div id="chord-notice" class="chord-notice hidden" role="status">
+                    <span id="chord-notice-text"></span>
+                    <button type="button" id="btn-notice" class="btn-tool"></button>
                 </div>
 
                 <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
 
                 <div style="display:flex; align-items:center; justify-content:space-between;">
-                    <strong style="font-size:0.9rem;">Posiciones / Diagramas</strong>
-                    <button type="button" id="btn-add-diag" class="btn-tool">+ Añadir posición</button>
+                    <strong style="font-size:0.9rem;">Posiciones</strong>
+                    <button type="button" id="btn-add-diag" class="btn-tool" title="Añadir posición"><i class="ico i-plus" aria-hidden="true"></i>Posición</button>
                 </div>
 
                 <div id="diag-tabs" class="diag-tabs"></div>
@@ -268,24 +288,24 @@
                             <label for="in-diag-label">Etiqueta de esta posición</label>
                             <input type="text" id="in-diag-label" placeholder="Ej. Abierto, Cejilla traste 1...">
                         </div>
-                        <button type="button" id="btn-set-primary" class="btn-tool" title="Usar esta posición por defecto en las canciones">★ Principal</button>
-                        <button type="button" id="btn-del-diag" class="btn-tool btn-tool-danger" title="Eliminar esta posición">Eliminar</button>
+                        <button type="button" id="btn-set-primary" class="btn-tool" title="Usar esta posición por defecto en las canciones"><i class="ico i-star" aria-hidden="true"></i>Principal</button>
+                        <button type="button" id="btn-del-diag" class="btn-solo btn-tool btn-tool-danger" title="Eliminar esta posición"><i class="ico i-trash" aria-hidden="true"></i></button>
                     </div>
 
                     <div class="field">
-                        <label>Notes (cuerda 6 grave → cuerda 1 aguda · <code>X</code> o <code>0..24</code>)</label>
+                        <label>Traste de cada cuerda (<code>X</code> = no suena, <code>0</code> = al aire)</label>
                         <div class="six-grid" id="notes-grid"></div>
                     </div>
 
                     <div class="field" style="margin-top:12px;">
-                        <label>Fingers (dedo por cuerda · <code>X</code> o <code>1..5</code>)</label>
+                        <label>Dedo de cada cuerda (<code>X</code> = ninguno, <code>1</code> a <code>5</code>)</label>
                         <div class="six-grid" id="fingers-grid"></div>
                     </div>
 
                     <div class="field" style="margin-top:14px;">
                         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-                            <label style="margin:0;">Cejillas <code>{traste, cuerda inicial, cuerda final}</code></label>
-                            <button type="button" id="btn-add-barre" class="btn-tool">+ Añadir cejilla</button>
+                            <label style="margin:0;">Cejillas (traste, desde la cuerda, hasta la cuerda)</label>
+                            <button type="button" id="btn-add-barre" class="btn-tool" title="Añadir cejilla"><i class="ico i-plus" aria-hidden="true"></i>Cejilla</button>
                         </div>
                         <div id="barres-list"></div>
                     </div>
@@ -298,7 +318,7 @@
         <!-- COLUMNA 3: VISTA PREVIA SVG EN VIVO -->
         <section class="panel">
             <div class="panel-header">
-                <h2>Vista previa SVG</h2>
+                <h2>Vista previa</h2>
                 <span id="preview-chord-name" class="pill pill-edit">—</span>
             </div>
             <div class="chords-scroll">

@@ -9,6 +9,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const SALMOS_DIR = path.join(ROOT_DIR, 'data', 'salmos');
@@ -178,7 +179,7 @@ function buildSalmosDb() {
     if (!fs.existsSync(SALMOS_DIR)) {
         fs.mkdirSync(SALMOS_DIR, { recursive: true });
     }
-    const files = fs.readdirSync(SALMOS_DIR).filter((f) => f.endsWith('.json'));
+    const files = fs.readdirSync(SALMOS_DIR).filter((f) => f.endsWith('.json')).sort();
     const salmos = [];
     const tiemposSet = new Set();
     const ciclosSet = new Set();
@@ -240,12 +241,13 @@ function buildSalmosDb() {
     const tiempos = Array.from(tiemposSet).sort((a, b) => tiempoRank(a) - tiempoRank(b));
     const ciclos = Array.from(ciclosSet).sort();
 
-    const db = {
-        version: Math.floor(Date.now() / 1000),
+    const payload = {
         tiempos,
         ciclos,
         salmos,
     };
+    const version = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 12);
+    const db = { version, ...payload };
 
     fs.writeFileSync(OUT_FILE, JSON.stringify(db), 'utf8');
     const elapsed = Date.now() - t0;

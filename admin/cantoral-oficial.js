@@ -10,6 +10,8 @@ const el = {
     chordColor: document.getElementById('cfg-chord-color'),
     chordColorHex: document.getElementById('cfg-chord-color-hex'),
     demo: document.getElementById('cfg-demo'),
+    acordes: document.getElementById('cfg-acordes'),
+    acordesPicker: document.getElementById('cfg-acordes-picker'),
     btnBuildTex: document.getElementById('btn-build-tex'),
     btnBuildPdf: document.getElementById('btn-build-pdf'),
     btnDownloadTex: document.getElementById('btn-download-tex'),
@@ -104,6 +106,40 @@ function setBuilding(active, message) {
     }
 }
 
+// Hojas de acordes: la selección se recuerda en este navegador
+const CHORDS_KEY = 'sf_hojas_acordes';
+let chordPicker = null;
+
+function readSavedChords() {
+    try {
+        return JSON.parse(localStorage.getItem(CHORDS_KEY)) || {};
+    } catch {
+        return {};
+    }
+}
+
+async function toggleChordSheets() {
+    if (el.acordes.checked && !chordPicker) {
+        el.acordes.disabled = true;
+        try {
+            const { createChordPicker } = await import('/selector-acordes.mjs');
+            chordPicker = await createChordPicker(el.acordesPicker, { config: readSavedChords().config, onChange: saveChords });
+        } catch {
+            el.acordes.checked = false;
+            showToast('No se han podido cargar los acordes. Reinicia el panel (admin/start.sh) y recarga la página.', 'error');
+        } finally {
+            el.acordes.disabled = false;
+        }
+    }
+    el.acordesPicker.classList.toggle('hidden', !el.acordes.checked);
+    if (chordPicker) saveChords();
+}
+
+function saveChords() {
+    if (!chordPicker) return; // aún se está creando
+    localStorage.setItem(CHORDS_KEY, JSON.stringify({ on: el.acordes.checked, config: chordPicker.getConfig() }));
+}
+
 async function runBuild(compilePdf) {
     if (isBuilding) return;
 
@@ -115,6 +151,7 @@ async function runBuild(compilePdf) {
         incluirIndice: el.indice.checked,
         incluirComentarios: true,
         demo: el.demo.checked,
+        acordes: el.acordes.checked && chordPicker ? chordPicker.getConfig() : null,
         compilePdf,
     };
 
@@ -162,6 +199,12 @@ el.btnBuildPdf.addEventListener('click', () => runBuild(true));
 el.btnBuildTex.addEventListener('click', () => runBuild(false));
 el.btnToggleLog.addEventListener('click', () => el.logWrap.classList.toggle('hidden'));
 el.btnCloseLog.addEventListener('click', () => el.logWrap.classList.add('hidden'));
+
+el.acordes.addEventListener('change', toggleChordSheets);
+if (readSavedChords().on) {
+    el.acordes.checked = true;
+    toggleChordSheets();
+}
 
 loadStatus();
 

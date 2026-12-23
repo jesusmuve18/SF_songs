@@ -3,6 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { renderSongMarkup, validateMarkup, isMarkupTagLine, BLOCK_TAGS, LINE_DIRECTIVES } = require('./markup.js');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -320,13 +321,14 @@ function buildDb() {
         }
     }
 
-    const db = {
-        version: Math.floor(Date.now() / 1000),
+    const payload = {
         defaultTags,
         tags: Array.from(usedTags).sort((a, b) => a.localeCompare(b, 'es')),
         sections: activeSections,
         songs: allSongs,
     };
+    const version = crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex').slice(0, 12);
+    const db = { version, ...payload };
 
     fs.mkdirSync(path.dirname(OUT_DB_FILE), { recursive: true });
     fs.writeFileSync(OUT_DB_FILE, JSON.stringify(db), 'utf8');
