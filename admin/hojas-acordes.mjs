@@ -69,7 +69,7 @@ function findExtra(chords, variations, ref) {
     if (!entry || !entry.diagrams.length) return null;
     const diagram = entry.diagrams.find((d) => d.id === id) || primaryOf(entry);
     if (isCovered(entry, diagram, variations)) return null;
-    return { name: chordName(entry), diagram, label: diagram === primaryOf(entry) ? '' : shortLabel(entry, diagram) };
+    return { entry, name: chordName(entry), diagram, label: diagram === primaryOf(entry) ? '' : shortLabel(entry, diagram) };
 }
 
 const round = (v) => Number(v.toFixed(3));
@@ -108,9 +108,17 @@ export function layoutSheets(config, chords) {
     const variations = config.v || [];
     let count = 0;
 
-    if (variations.length > 0) {
-        const lines = Math.ceil(variations.length / 6);
-        const cols = Math.ceil(variations.length / lines);
+    // Los acordes sueltos van en la fila de su nota, detrás de las variaciones: primero los que no llevan bajo
+    const order = [...new Set([...listVariations(chords), ...Object.values(chords).map((c) => c.variation)])];
+    const rank = ({ entry }) => (entry.bass ? 100 : 0) + order.indexOf(entry.variation);
+    const extras = (config.x || []).map((ref) => findExtra(chords, variations, ref)).filter(Boolean)
+        .sort((a, b) => rank(a) - rank(b));
+    count += extras.length;
+
+    if (variations.length > 0 || extras.length > 0) {
+        const cols = extras.length > 0 && variations.length <= 6
+            ? 6
+            : Math.ceil(variations.length / Math.ceil(variations.length / 6));
         // Con una o dos variaciones caben varias notas en la misma fila
         const across = Math.max(1, Math.floor(TEXT_W / (LABEL_W + cols * MAX_CELL_W)));
         const blockW = TEXT_W / across;
@@ -119,7 +127,7 @@ export function layoutSheets(config, chords) {
 
         const roots = Object.keys(ROOTS).map((root) => ({
             root,
-            cells: variations.map((variation) => {
+            cells: [...variations.map((variation) => {
                 const entry = Object.values(chords).find((c) => c.base === root && c.variation === variation && !c.bass);
                 if (!entry || !entry.diagrams.length) {
                     missing.push(chordName({ base: root, variation }));
@@ -127,10 +135,11 @@ export function layoutSheets(config, chords) {
                 }
                 count++;
                 return { name: chordName(entry), diagram: primaryOf(entry) };
-            }),
+            }), ...extras.filter(({ entry }) => entry.base === root)],
         })).filter(({ cells }) => cells.some(Boolean));
 
         for (const group of chunk(roots, across)) {
+            const lines = Math.ceil(Math.max(...group.map(({ cells }) => cells.length)) / cols);
             blocks.push(Array.from({ length: lines }, (_, line) => {
                 const els = [];
                 const shown = [];
@@ -147,26 +156,10 @@ export function layoutSheets(config, chords) {
                     });
                 });
                 return { h: shown.length ? round(cellsHeight(shown, scale)) : 0, els };
-            }).filter((row) => row.els.length > 0).map((row) => ({ ...row, h: Math.max(row.h, 17) })));
+            }).filter((row) => row.els.length > 0).map((row) => ({ ...row, h: Math.max(row.h, 17) }))); // la etiqueta de la nota ocupa 16 mm
         }
     }
 
-    const extras = (config.x || []).map((ref) => findExtra(chords, variations, ref)).filter(Boolean);
-    if (extras.length > 0) {
-        count += extras.length;
-        const cellW = TEXT_W / 6;
-        const scale = cellW / 134;
-        const rows = chunk(extras, 6).map((cells) => {
-            const els = [];
-            cells.forEach((cell, i) => placeCell(els, cell, cellW * (i + 0.5), 0, scale));
-            return { h: round(cellsHeight(cells, scale)), els };
-        });
-        // El subtítulo va siempre con su primera fila
-        const heading = blocks.length > 0
-            ? [{ h: 9, els: [text(0, 5.5, 11, 'navy', 'Otros acordes', 'l')] }]
-            : [];
-        blocks.push([...heading, rows[0]], ...rows.slice(1).map((row) => [row]));
-    }
     if (blocks.length === 0) return { pages: [], count: 0, missing };
 
     const title = { h: 17, els: [text(0, 7.5, 20, 'navy', SHEETS_TITLE, 'l'), { k: 'r', x: 0, y: 11, w: 26, h: 0.63, c: 'sfblue' }] };

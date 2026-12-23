@@ -1,48 +1,49 @@
 GENERADOR DEL CANTORAL - Grupo de San Francisco de Granada
 ===========================================================
 
-Qué hace
---------
-Lee todas las canciones de la carpeta data/songs del proyecto SF_songs
-(las mismas que usa la web) y monta un cantoral en PDF en tamaño A5:
-portada, presentación, índice alfabético, índice por secciones y las
-canciones a dos columnas, con los acordes en rojo encima de la letra,
-el estribillo en negrita y la cejilla cuando la canción la indica.
+Esta carpeta contiene solo el generador:
 
-Cada subcarpeta (0-General, 1-Oración, 2-Dios mío y todas mis cosas...) es una sección,
-en el mismo orden que sus números. Dentro de cada sección van por orden
-alfabético y la numeración es continua.
+    cantoral_oficial.py   Cantoral Oficial (General y Oración juntas, y los discos)
+    cantoral.py           cantoral a medida, eligiendo secciones
+    fuentes/              tipografías DM Sans y Fira Sans (licencia libre OFL)
+    portadas/             logo de la portada y portadas de los discos
+
+Los cantorales no se guardan aquí, sino en archivos .cgsf, donde tú quieras.
 
 Qué hace falta (una sola vez)
 -----------------------------
-1. Python 3 (python.org).
-2. Una distribución de LaTeX con XeLaTeX:
+1. Node.js (nodejs.org), para el panel.
+2. Python 3 (python.org), para generar cantorales y actualizar letras.
+3. Una distribución de LaTeX con LuaLaTeX, para compilar el PDF:
    - Windows: MiKTeX (miktex.org)
    - Mac: MacTeX (tug.org/mactex)
-   - Linux: paquete texlive-xetex (y texlive-latex-extra)
-3. La carpeta del proyecto SF_songs (el ZIP de GitHub descomprimido).
+   - Linux: texlive-luatex, texlive-latex-extra y texlive-pictures
+4. La carpeta del proyecto SF_songs (el ZIP de GitHub descomprimido).
 
-Cómo generar el cantoral
-------------------------
-Abre una terminal en esta carpeta y ejecuta:
+Con el panel (recomendado)
+--------------------------
+En la carpeta del proyecto ejecuta:
 
-    python3 cantoral.py RUTA/A/SF_songs-main
-    xelatex cantoral.tex
-    xelatex cantoral.tex
+    node admin/server.js
 
-(Se compila dos veces para que los índices y enlaces queden bien.)
-El resultado es cantoral.pdf.
+y abre http://localhost:3456. Desde ahí se genera el cantoral, se maqueta en el
+Editor de cantorales y se guarda como .cgsf.
 
-Opciones
---------
-    --sin-otras          no incluir la sección «Otras»
-    --titulo "Texto"     título de la portada (por defecto «Cantoral»)
-    --edicion "Texto"    texto bajo el título (por defecto «Edición 2027»)
-    --salida nombre.tex  nombre del archivo de salida
-    --demo               sustituye la letra por «la la la» (solo para
-                         probar el diseño)
+Qué es un .cgsf
+---------------
+Las siglas de «Cantoral Grupo San Francisco». Es un único archivo con todo:
+texto, maquetación, imágenes, portadas, fuentes y diagramas de acordes. Se puede
+pasar a otra persona y no depende de ninguna carpeta de tu ordenador. El PDF se
+descarga aparte al compilar.
 
-Para añadir o corregir canciones basta con cambiar los archivos .dat
-del proyecto (como se hace para la web) y volver a generar.
+Es un ZIP: sin el panel, descomprímelo y ejecuta dos veces, dentro de la carpeta:
 
-La tipografía es Fira Sans (licencia libre OFL, incluida en «fuentes»).
+    lualatex cantoral.tex
+
+Sin el panel
+------------
+    python3 cantoral_oficial.py ..
+    lualatex cantoral_oficial.tex
+    lualatex cantoral_oficial.tex
+
+Con --help se ven todas las opciones de cada programa.

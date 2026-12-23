@@ -8,7 +8,7 @@ SF_songs is the songbook of the Grupo San Francisco (Granada): songs and psalms 
 
 It is plain HTML/CSS/ES modules, dependency-free Node scripts and standard-library Python. There is no `package.json`, bundler, linter or test suite.
 
-`README.md` is largely outdated: it describes `.dat` songs, `scripts/generate.sh`, `python/` and `cpp/`, none of which exist any more. `generador_cantoral/LEEME.txt` also mentions `.dat` files and XeLaTeX; songs are now JSON and the admin server compiles with LuaLaTeX. `apuntes.txt` holds the owner's TODO list.
+`README.md` is largely outdated: it describes `.dat` songs, `scripts/generate.sh`, `python/` and `cpp/`, none of which exist any more. `apuntes.txt` holds the owner's TODO list.
 
 ## Commands
 
@@ -21,11 +21,11 @@ node admin/server.js                 # admin panel on http://localhost:3456 (ove
 python3 -m http.server               # serves the public site (pages use fetch and ES modules, so file:// fails)
 ```
 
-Printed songbook (needs `lualatex`; run it twice so indexes and links resolve):
+Printed songbook without the panel (the output is git-ignored; needs `lualatex`; run it twice so indexes and links resolve):
 
 ```bash
 cd generador_cantoral
-python3 cantoral_oficial.py .. --salida cantoral_oficial.tex --layout cantoral_oficial.layout.json
+python3 cantoral_oficial.py .. --salida cantoral_oficial.tex    # optional: --layout <file>.layout.json
 lualatex -interaction=nonstopmode -halt-on-error cantoral_oficial.tex
 ```
 
@@ -47,7 +47,7 @@ The database `version` is a hash of the content, so rebuilding unchanged sources
 
 ## Songs
 
-- A song lives at `data/songs/<section>/<slug>.json`, where the slug is `titulo-en-kebab_autor-en-kebab` (`makeSlug`). The filename is the song's public id, used in `cancion.html?id=`, saved sessions, recents and the cantoral `.layout.json` files. Changing title or author in an editor renames the file and changes that id.
+- A song lives at `data/songs/<section>/<slug>.json`, where the slug is `titulo-en-kebab_autor-en-kebab` (`makeSlug`). The filename is the song's public id, used in `cancion.html?id=`, saved sessions, recents and the cantoral layouts. Changing title or author in an editor renames the file and changes that id.
 - `data/sections.json` defines section order, names, `sort` (`alpha`, or `order` to use each song's `order` field) and `hidden`. Folders not listed there are appended automatically.
 - Lines are limited to 39 visible characters. The editors enforce this; the build script does not.
 - `content` is monospaced text with chord lines above lyric lines. A line counts as chords only if every token is a chord or a reserved word. `[Acordes]` and `[NoAcordes]` force the interpretation of the next line.
@@ -73,9 +73,11 @@ All admin pages share `admin/style.css` (served as `/editor.css`). Icons are CSS
 ## Cantoral (printed book)
 
 - `cantoral.py` generates a configurable book by section and also provides the song parser. `cantoral_oficial.py` imports from it and produces the official edition: General and Oración merged alphabetically, followed by the albums.
-- The admin's cantoral editor works on a `.tex` file and, on save, extracts manual layout (breaks, blanks, images, removed verse gaps and end-of-song gaps) into `<name>.layout.json`, keyed by song slug. "Refresh lyrics" regenerates the `.tex` from the song JSON plus that layout, so other hand edits to the `.tex` are lost.
-- Images inserted in the editor are copied into `generador_cantoral/imagenes/` and written as one `.tex` line tagged `% [sf:image:file|w|h|lock]`, plus an optional `|l,t,r,b` crop (fractions of the original; `w`/`h` are then the visible size, and the file itself is never cropped) and an optional `|2col` for images spanning both columns (they reserve height only in their own column; `findOverlaps()` flags the ones covering the other column). `buildImageLine()` in `admin/cantoral-editor.js` and `image_op_tex()` in `cantoral_oficial.py` must emit the same line. Blanks work the same way (`buildBlankLine()` / `op_tex()`): `% [sf:blank]` has the default height and `% [sf:blank:mm]` a custom one.
+- A songbook is a `.cgsf` document ("cantoral Grupo San Francisco"; the editor also opens the earlier `.cantoral` extension): a ZIP (`admin/cantoral-zip.js`) holding `cantoral.tex`, its layout, used images, covers, fonts and chord diagrams. The PDF is never stored in it: compiling downloads it as a separate file. It must never contain absolute paths, and `lualatex cantoral.tex` must work in the unzipped folder. `generador_cantoral/` holds only the generator: nothing the panel does may write there.
+- `admin/cantoral-docs.js` unpacks each opened document into its own working folder (`<user cache>/sf_songs_cantorales/abiertos/<id>`, removed after 30 days unused); every `/api/cantoral-editor/*` endpoint works on that id. The browser writes the packed file to disk with the File System Access API, or downloads it where that is missing. The generator pages build in the same cache folder. `makePortable()` turns generator output and old loose `.tex` files into relative paths plus copied assets.
+- Documents from other people are untrusted, because opening one runs LuaLaTeX. `trustKey()` asks once per unknown preamble or unusual body command; new commands emitted in the document body must be added to `BODY_COMMANDS`.
+- The `.tex` is the source of truth; `cantoral.layout.json` is extracted from it on save, keyed by song slug (breaks, blanks, images, removed verse gaps and end-of-song gaps). "Refresh lyrics" regenerates the `.tex` from the local song JSON plus that layout, reading title, edition and other options back from the `.tex` (`readOfficialOptions()`), and shows the differences before applying. Other hand edits to the `.tex` are lost.
+- Images inserted in the editor are copied into the document's `imagenes/` and written as one `.tex` line tagged `% [sf:image:file|w|h|lock]`, plus an optional `|l,t,r,b` crop (fractions of the original; `w`/`h` are then the visible size, and the file itself is never cropped) and an optional `|2col` for images spanning both columns (they reserve height only in their own column; `findOverlaps()` flags the ones covering the other column). `buildImageLine()` in `admin/cantoral-editor.js` and `image_op_tex()` in `cantoral_oficial.py` must emit the same line. Blanks work the same way (`buildBlankLine()` / `op_tex()`): `% [sf:blank]` has the default height and `% [sf:blank:mm]` a custom one.
 - Layout edits are re-anchored to changed lyrics by `find_edit_target()` (Python), using the neighbouring-line context stored by `annotateEditsContext()` (`admin/server.js`).
-- Optional chord sheets at the end of the book come from `admin/hojas-acordes.mjs`, shared by the browser (editor and `admin/selector-acordes.mjs`, the picker) and Python (`cantoral_oficial.py` runs `scripts/hojas-acordes.mjs` with Node). It lays out diagrams from `data/chords.json` in mm and translates the SVG of `renderChordSvg()` to TikZ, so new SVG element types there need support in `diagramToTikz()`. The block sits before `\end{document}` between `% [sf:chords:{config}]` and `% [sf:chords-end]`; each row carries its own data in `% [sf:chordrow:…]`, which is what the editor draws. The config is saved as `chords` in the `.layout.json`; `--acordes` overrides it (`null` = none).
+- Optional chord sheets at the end of the book come from `admin/hojas-acordes.mjs`, shared by the browser (editor and `admin/selector-acordes.mjs`, the picker) and Python (`cantoral_oficial.py` runs `scripts/hojas-acordes.mjs` with Node). It lays out diagrams from `data/chords.json` in mm and translates the SVG of `renderChordSvg()` to TikZ, so new SVG element types there need support in `diagramToTikz()`. The block sits before `\end{document}` between `% [sf:chords:{config}]` and `% [sf:chords-end]`; each row carries its own data in `% [sf:chordrow:…]`, which is what the editor draws. The config is saved as `chords` in the layout; `--acordes` overrides it (`null` = none), and `SF_CHORDS` replaces `data/chords.json` (a document may carry diagrams this machine lacks).
 - The editor's page view reproduces TeX column breaking (`breakIntoColumns`) from real line measurements made by LuaLaTeX (`/api/cantoral-editor/metrics`). Pixel constants are only a fallback until those arrive.
-- `cantoral_oficial_editado*` files contain manual layout work. Do not overwrite them with generator output.

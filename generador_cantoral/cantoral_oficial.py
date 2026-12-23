@@ -29,11 +29,11 @@ if SCRIPT_DIR not in sys.path:
 
 from cantoral import (
     LABEL_RE,
-    chord_tex,
     esc,
     mask,
     parse_song,
-    solo_chords_tex,
+    render_chords,
+    render_pair,
     sort_key,
     wrap_style,
 )
@@ -49,25 +49,6 @@ ALBUM_SECTION_IDS = [
 def sanitize_hex_color(raw, default='C0392B'):
     s = str(raw or '').strip().lstrip('#').upper()
     return s if re.fullmatch(r'[0-9A-F]{6}', s) else default
-
-
-def render_pair_official(chordline, lyric, bold, italic, demo):
-    if demo:
-        lyric = mask(lyric)
-    pos = [(m.start(), m.group()) for m in re.finditer(r'\S+', chordline)]
-    lead = len(lyric) - len(lyric.lstrip())
-    lyric = lyric.lstrip()
-    pos = [(max(0, p - lead), c) for p, c in pos]
-    parts = []
-    first = pos[0][0]
-    if first > 0:
-        parts.append(r'\chpre{%s}' % esc(lyric[:first]))
-    for idx, (p, c) in enumerate(pos):
-        end = pos[idx + 1][0] if idx + 1 < len(pos) else None
-        seg = lyric[p:end] if p < len(lyric) else ''
-        parts.append(r'\ch{%s}{%s}' % (chord_tex(c), esc(seg)))
-    body = wrap_style(''.join(parts), bold, italic)
-    return r'\lc{%s}' % body
 
 
 LOWER_ES_WORDS = {
@@ -265,11 +246,11 @@ def render_song_official(uid, display_num, title, author, song, demo, slug='', l
             hint = normalize_hint(item[1])
             e_idx = None
         elif kind == 'pair':
-            tex_ln = render_pair_official(item[1], item[2], item[3], item[4], demo)
+            tex_ln = render_pair(item[1], item[2], item[3], item[4], demo)
             hint = normalize_hint(item[2])
             e_idx = None
         elif kind == 'chords':
-            tex_ln = r'\soloacordes{%s}' % solo_chords_tex(item[1])
+            tex_ln = render_chords(item, demo)
             hint = normalize_hint(item[1])
             e_idx = None
         else:
@@ -356,8 +337,9 @@ FONTSETUP
 \newdimen\chordx
 \newdimen\chshift
 \newsavebox{\chbox}\newsavebox{\segbox}
+\newcommand{\textoletra}[1]{#1}
 \newcommand{\chpre}[1]{%
-  \sbox{\segbox}{#1}\global\advance\lyricx by \wd\segbox#1}
+  \sbox{\segbox}{#1}\global\advance\lyricx by \wd\segbox\textoletra{#1}}
 \newcommand{\ch}[2]{%
   \sbox{\chbox}{#1\hspace{0.35em}}%
   \ifdim\chordx>\lyricx
@@ -368,13 +350,15 @@ FONTSETUP
     \global\chordx=\dimexpr\lyricx+\wd\chbox\relax
   \fi
   \rlap{\hspace*{\chshift}\raisebox{\chordh}{#1}}%
-  \sbox{\segbox}{#2}\global\advance\lyricx by \wd\segbox#2}
+  \sbox{\segbox}{#2}\global\advance\lyricx by \wd\segbox\textoletra{#2}}
 % línea con acordes (interlineado 100% uniforme independiente de descendentes/acentos)
 \newcommand{\lc}[1]{\par\nointerlineskip\hangindent=1em\hangafter=1\noindent\rule[-0.30em]{0pt}{2.06em}\global\lyricx=0pt\global\chordx=0pt#1\par}
 % línea sin acordes
 \newcommand{\lt}[1]{\par\nointerlineskip\hangindent=1em\hangafter=1\noindent\rule[-0.28em]{0pt}{1.02em}#1\par}
 % línea solo de acordes (intro, final...)
 \newcommand{\soloacordes}[1]{\par\nointerlineskip\noindent\rule[-0.25em]{0pt}{1.35em}#1\par}
+% acordes anclados a la letra de más abajo, que aquí solo ocupa su ancho
+\newcommand{\sobreletra}[1]{\rlap{\let\textoletra\hphantom\chordh=0pt\global\lyricx=0pt\global\chordx=0pt#1}}
 % comentario editorial
 \newcommand{\comentario}[1]{\par\nointerlineskip\noindent\rule[-0.25em]{0pt}{1.05em}{\footnotesize\itshape\color{gris}#1}\par}
 \newcommand{\estrofa}{\par\vspace{1.05em}}

@@ -21,7 +21,8 @@
         <div class="topbar-actions">
             <a href="/cantoral" class="btn btn-ghost btn-sm"><i class="ico i-book" aria-hidden="true"></i>Cantoral genérico</a>
             <a href="/editor" class="btn btn-ghost btn-sm"><i class="ico i-music" aria-hidden="true"></i>Editor</a>
-            <a id="btn-download-tex" href="/api/cantoral-oficial/tex" download="cantoral_oficial.tex" class="btn btn-ghost btn-sm hidden" title="Descargar el archivo .tex"><i class="ico i-download" aria-hidden="true"></i>.tex</a>
+            <a id="btn-edit-cantoral" href="/cantoral-editor?abrir=oficial" class="btn btn-ghost btn-sm hidden" title="Abrir en el editor de cantorales"><i class="ico i-open" aria-hidden="true"></i>Maquetar</a>
+            <a id="btn-download-cantoral" href="/api/cantoral-oficial/archivo" download="cantoral_oficial.cgsf" class="btn btn-ghost btn-sm hidden" title="Descargar el cantoral completo, para editarlo o compartirlo"><i class="ico i-download" aria-hidden="true"></i>.cgsf</a>
             <a id="btn-download-pdf" href="/api/cantoral-oficial/pdf" download="cantoral_oficial.pdf" class="btn btn-primary btn-sm hidden" title="Descargar el PDF"><i class="ico i-download" aria-hidden="true"></i>PDF</a>
         </div>
     </header>
@@ -94,8 +95,8 @@
             </div>
 
             <div class="cantoral-actions">
-                <button type="button" id="btn-build-tex" class="btn btn-ghost" title="Genera solo cantoral_oficial.tex sin compilar el PDF"><i class="ico i-code" aria-hidden="true"></i>Solo .tex</button>
-                <button type="button" id="btn-build-pdf" class="btn btn-primary" title="Genera cantoral_oficial.tex y compila el PDF con LuaLaTeX (2 pasadas)"><i class="ico i-play" aria-hidden="true"></i>Generar Cantoral Oficial</button>
+                <button type="button" id="btn-build-tex" class="btn btn-ghost" title="Genera el .cgsf sin compilar el PDF"><i class="ico i-code" aria-hidden="true"></i>Sin PDF</button>
+                <button type="button" id="btn-build-pdf" class="btn btn-primary" title="Genera el cantoral y compila el PDF con LuaLaTeX (2 pasadas)"><i class="ico i-play" aria-hidden="true"></i>Generar Cantoral Oficial</button>
             </div>
         </aside>
 

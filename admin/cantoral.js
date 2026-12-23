@@ -14,7 +14,7 @@ const el = {
     demo: document.getElementById('cfg-demo'),
     btnBuildTex: document.getElementById('btn-build-tex'),
     btnBuildPdf: document.getElementById('btn-build-pdf'),
-    btnDownloadTex: document.getElementById('btn-download-tex'),
+    btnDownloadCantoral: document.getElementById('btn-download-cantoral'),
     btnDownloadPdf: document.getElementById('btn-download-pdf'),
     btnOpenPdf: document.getElementById('btn-open-pdf'),
     btnToggleLog: document.getElementById('btn-toggle-log'),
@@ -84,12 +84,10 @@ function renderSectionsChecklist(sections) {
 }
 
 function refreshPdfInfo(info) {
-    if (info.tex && info.tex.exists) {
-        el.btnDownloadTex.classList.remove('hidden');
-    }
+    el.btnDownloadCantoral.classList.toggle('hidden', !info.cantoral.exists);
     if (info.pdf && info.pdf.exists) {
         const dt = new Date(info.pdf.mtime);
-        el.pdfMeta.textContent = `cantoral.pdf · ${info.pdf.sizeMb} MB · ${dt.toLocaleString('es-ES', {
+        el.pdfMeta.textContent = `PDF · ${info.pdf.sizeMb} MB · ${dt.toLocaleString('es-ES', {
             day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
         })}`;
         el.btnDownloadPdf.classList.remove('hidden');
@@ -116,7 +114,7 @@ async function loadStatus() {
         if (!data.hasLualatex) {
             el.btnBuildPdf.disabled = true;
             el.btnBuildPdf.title = 'lualatex no está instalado en este equipo';
-            showToast('Aviso: lualatex no está instalado; solo se puede generar .tex.', 'error');
+            showToast('Aviso: lualatex no está instalado; solo se puede generar sin PDF.', 'error');
         }
     } catch (err) {
         showToast(err.message, 'error');
@@ -157,7 +155,7 @@ async function runBuild(compilePdf) {
 
     setBuilding(
         true,
-        compilePdf ? 'Compilando cantoral con LuaLaTeX...' : 'Generando archivo cantoral.tex...'
+        compilePdf ? 'Compilando cantoral con LuaLaTeX...' : 'Generando cantoral...'
     );
 
     try {

@@ -145,6 +145,7 @@ TAG_RE = re.compile(r'<[^>]+>')
 def parse_song(path, incluir_comentarios=False, usar_reducida=True):
     """Devuelve dict con cejilla y lista de bloques.
     Cada línea: ('pair', chordline, lyric, bold, italic) | ('chords', text, bold, italic)
+                (si debajo hay más acordes y luego letra, 'chords' añade (chordline, lyric) para alinearlos con ella)
                 | ('text', lyric, bold, italic) | ('comment', text) | ('blank',)"""
     capo = None
     base_transpose = 0
@@ -265,7 +266,17 @@ def parse_song(path, incluir_comentarios=False, usar_reducida=True):
                 out.append(('pair', chord_ln, nxt[0], b or nxt[1], it or nxt[2]))
                 i += 2
                 continue
-            out.append(('chords', chord_ln.strip(), b, it))
+            # Varias líneas de acordes sobre la misma letra: todas se alinean con ella
+            j = i + 1
+            while j < len(lines) and lines[j][0].strip() and line_is_chords(lines[j]):
+                j += 1
+            over = lines[j] if j > i + 1 and j < len(lines) else None
+            # «Mi - Mi6 (**)» es una secuencia para tocar seguida, no acordes colocados sobre sílabas
+            secuencia = LABEL_RE.match(ln.strip()) or re.search(r'(^|\s)[-|]+(\s|$)', ln)
+            if over and not over[3] and over[0].strip() and not secuencia:
+                out.append(('chords', chord_ln.strip(), b or over[1], it or over[2], (chord_ln, over[0])))
+            else:
+                out.append(('chords', chord_ln.strip(), b, it))
         else:
             out.append(('text', ln, b, it))
         i += 1
@@ -346,7 +357,8 @@ def wrap_style(body, bold, italic):
     return body
 
 
-def render_pair(chordline, lyric, bold, italic, demo):
+def chords_over_lyric(chordline, lyric, bold, italic, demo):
+    """Acordes de una línea anclados a la letra que tienen debajo."""
     if demo:
         lyric = mask(lyric)
     # posiciones de los acordes
@@ -362,8 +374,19 @@ def render_pair(chordline, lyric, bold, italic, demo):
         end = pos[idx + 1][0] if idx + 1 < len(pos) else None
         seg = lyric[p:end] if p < len(lyric) else ''
         parts.append(r'\ch{%s}{%s}' % (chord_tex(c), esc(seg)))
-    body = wrap_style(''.join(parts), bold, italic)
-    return r'\lc{%s}' % body
+    return wrap_style(''.join(parts), bold, italic)
+
+
+def render_pair(chordline, lyric, bold, italic, demo):
+    return r'\lc{%s}' % chords_over_lyric(chordline, lyric, bold, italic, demo)
+
+
+def render_chords(item, demo):
+    """Línea solo de acordes; si va encima de otra con letra, conserva la alineación con esa letra."""
+    if len(item) > 4:
+        chordline, lyric = item[4]
+        return r'\soloacordes{\sobreletra{%s}}' % chords_over_lyric(chordline, lyric, item[2], item[3], demo)
+    return r'\soloacordes{%s}' % solo_chords_tex(item[1])
 
 
 def render_song(num, title, author, song, demo):
@@ -379,7 +402,7 @@ def render_song(num, title, author, song, demo):
         elif kind == 'pair':
             o.append(render_pair(item[1], item[2], item[3], item[4], demo))
         elif kind == 'chords':
-            o.append(r'\soloacordes{%s}' % solo_chords_tex(item[1]))
+            o.append(render_chords(item, demo))
         else:
             t = mask(item[1]) if demo else item[1]
             t = esc(t.strip())
@@ -422,8 +445,9 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
 \newdimen\chordx
 \newdimen\chshift
 \newsavebox{\chbox}\newsavebox{\segbox}
+\newcommand{\textoletra}[1]{#1}
 \newcommand{\chpre}[1]{%
-  \sbox{\segbox}{#1}\global\advance\lyricx by \wd\segbox#1}
+  \sbox{\segbox}{#1}\global\advance\lyricx by \wd\segbox\textoletra{#1}}
 \newcommand{\ch}[2]{%
   \sbox{\chbox}{#1\hspace{0.35em}}%
   \ifdim\chordx>\lyricx
@@ -434,13 +458,15 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
     \global\chordx=\dimexpr\lyricx+\wd\chbox\relax
   \fi
   \rlap{\hspace*{\chshift}\raisebox{\chordh}{#1}}%
-  \sbox{\segbox}{#2}\global\advance\lyricx by \wd\segbox#2}
+  \sbox{\segbox}{#2}\global\advance\lyricx by \wd\segbox\textoletra{#2}}
 % línea con acordes
 \newcommand{\lc}[1]{\par\hangindent=1.2em\hangafter=1\noindent\rule{0pt}{2.10em}\global\lyricx=0pt\global\chordx=0pt#1\par}
 % línea sin acordes
 \newcommand{\lt}[1]{\par\hangindent=1.2em\hangafter=1\noindent #1\par}
 % línea solo de acordes (intro, final...)
 \newcommand{\soloacordes}[1]{\par\noindent\rule{0pt}{1.35em}#1\par}
+% acordes anclados a la letra de más abajo, que aquí solo ocupa su ancho
+\newcommand{\sobreletra}[1]{\rlap{\let\textoletra\hphantom\chordh=0pt\global\lyricx=0pt\global\chordx=0pt#1}}
 % comentario editorial
 \newcommand{\comentario}[1]{\par\noindent{\footnotesize\itshape\color{gris} #1}\par}
 \newcommand{\estrofa}{\par\vspace{1.15em}}

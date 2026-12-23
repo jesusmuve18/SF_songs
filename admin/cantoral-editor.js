@@ -27,6 +27,7 @@ const H_CANCION_TOP = 20.5; // \vspace{1.55em} (descartado al principio de colum
 const PX_PER_MM = A5_W / 148;
 const PX_PER_TEXPT = 96 / 72.27;   // LuaLaTeX mide en puntos TeX
 const IMG_GAP_MM = 1.2;            // Margen por encima y por debajo (\kern en la línea LaTeX)
+const OVER_LYRIC = '\\sobreletra{';
 const CHORD_ROW_TAG = '% [sf:chordrow:';
 const BLANK_DEFAULT_MM = 3.21;     // 1.05em, lo mismo que la separación entre estrofas
 const BLANK_MIN_MM = 0.5;
@@ -40,6 +41,8 @@ const COL_STEP_MM = 67.5;          // Distancia entre el inicio de una columna y
 const WIDE_BEFORE = String.raw`\latelua{pdf.print("origin","q 1 0 0 1 "..(pdf.getpos()>tex.dimen.paperwidth/2 and -191.339 or 0).." 0 cm ")}\hbox to0pt{\hbox to129mm{\hss`;
 const WIDE_AFTER = String.raw`\hss}\hss}\latelua{pdf.print("origin","Q ")}\hss`;
 const IMG_MAX_H_MM = 180;          // 183 mm de columna menos los márgenes
+// Del borde superior del cuerpo de página a la línea base de cada fila del índice colocada arriba del todo
+const INDEX_BASELINE = { letter: 49 + 14.2, subsec: 49 + 11.4, entry: 49 + 12.37, albumEntry: 49 + 12.37 };
 const TEX_MAXDEPTH_PX = 3.3;       // Parte de COL_USABLE_H que solo pueden ocupar los descendentes
 const IMAGE_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
 const FOLDER_IMAGE_RE = /\.(?:png|jpe?g|webp|gif|bmp|avif)$/i;
@@ -79,6 +82,10 @@ const el = {
     imageBrowser: document.getElementById('image-browser'),
     imageCrumbs: document.getElementById('image-crumbs'),
     imageSearch: document.getElementById('image-search'),
+    imagePreview: document.getElementById('image-preview'),
+    imagePreviewEmpty: document.getElementById('image-preview-empty'),
+    imagePreviewName: document.getElementById('image-preview-name'),
+    btnInsertImage: document.getElementById('btn-insert-image'),
     imageEmpty: document.getElementById('image-empty'),
     blankPanel: document.getElementById('blank-panel'),
     blankHeight: document.getElementById('blank-height'),
@@ -90,9 +97,9 @@ const el = {
     btnCloseImage: document.getElementById('btn-close-image'),
     btnOpenFile: document.getElementById('btn-open-file'),
     btnEmptyOpenFile: document.getElementById('btn-empty-open-file'),
-    inputLocalTex: document.getElementById('input-local-tex'),
+    inputLocalFile: document.getElementById('input-local-file'),
     emptyState: document.getElementById('wy-empty-state'),
-    currentFilePill: document.getElementById('current-file-pill'),
+    fileName: document.getElementById('file-name'),
     dirtyPill: document.getElementById('dirty-pill'),
     btnJumpSong: document.getElementById('btn-jump-song'),
     btnUndo: document.getElementById('btn-undo'),
@@ -101,13 +108,6 @@ const el = {
     btnSaveTex: document.getElementById('btn-save-tex'),
     btnSaveAs: document.getElementById('btn-save-as'),
     btnSaveCompile: document.getElementById('btn-save-compile'),
-    saveAsModal: document.getElementById('save-as-modal'),
-    btnCloseSaveAs: document.getElementById('btn-close-save-as'),
-    btnCancelSaveAs: document.getElementById('btn-cancel-save-as'),
-    btnConfirmSaveAs: document.getElementById('btn-confirm-save-as'),
-    saveAsName: document.getElementById('save-as-name'),
-    saveAsHint: document.getElementById('save-as-hint'),
-    saveAsCompile: document.getElementById('save-as-compile'),
     btnOpenPdf: document.getElementById('btn-open-pdf'),
     btnPosAfter: document.getElementById('btn-pos-after'),
     btnPosBefore: document.getElementById('btn-pos-before'),
@@ -117,6 +117,7 @@ const el = {
     btnDelMarker: document.getElementById('btn-del-marker'),
     selectionHint: document.getElementById('wy-selection-hint'),
     chkShowMarkers: document.getElementById('chk-show-markers'),
+    btnMarkers: document.getElementById('btn-markers'),
     btnZoomOut: document.getElementById('btn-zoom-out'),
     btnZoomFit: document.getElementById('btn-zoom-fit'),
     btnZoomIn: document.getElementById('btn-zoom-in'),
@@ -152,9 +153,9 @@ const el = {
 };
 
 const state = {
-    files: [],
+    docId: '',            // carpeta de trabajo del documento en el servidor
     currentFile: '',
-    fileHandle: null,     // FileSystemFileHandle cuando se abre con showOpenFilePicker
+    fileHandle: null,     // archivo .cgsf del disco en el que se guarda (null: aún no se ha elegido)
     lines: [],
     pages: [],            // Array de páginas A5 paginadas en memoria
     songs: [],            // [{ uid, num, title, author, section, pageNum, lineIdx }]
@@ -169,7 +170,6 @@ const state = {
     zoomMode: 'fit',      // 'fit' | 'manual'
     zoomScale: 1,
     dirty: false,
-    pdfMap: null,
     metrics: null,        // medidas exactas de LuaLaTeX: { page, lines: línea -> nodos }
     undoStack: [],
     redoStack: [],
@@ -180,12 +180,8 @@ const state = {
     imagePath: '',        // subcarpeta abierta en el selector de imágenes
     imageFiles: null,     // Carpeta enlazada con <input webkitdirectory> (solo esta sesión)
     overlaps: new Map(),  // imágenes a dos columnas que pisan contenido: línea -> página
-    canWiden: false,      // el servidor en marcha ya sabe guardar imágenes a dos columnas
     imageRatios: {},      // archivo -> alto/ancho original
     crop: null,           // recorte en curso: { lineIdx, rect: { l, t, r, b } }
-    canSizeBlanks: false, // el servidor en marcha ya sabe guardar el alto de las líneas en blanco
-    canRemoveSongEnd: false, // el servidor en marcha ya sabe guardar finales de canción sin espacio
-    canCrop: false,       // el servidor en marcha ya sabe guardar recortes
 };
 
 let toastTimer = null;
@@ -308,8 +304,13 @@ function buildImageLine({ file, w, h, lock, crop, wide }) {
         + `${wide ? WIDE_AFTER : '\\hss'}}\\kern${IMG_GAP_MM}mm}\\par % [sf:image:${file}|${ws}|${hs}|${lock ? 1 : 0}${cropTag}${wide ? '|2col' : ''}]`;
 }
 
+/** Raíz de las imágenes y portadas del cantoral abierto. */
+function docUrl() {
+    return `/api/cantoral-editor/doc/${state.docId}`;
+}
+
 function imageAssetUrl(file) {
-    return `/api/cantoral-editor/assets/imagenes/${encodeURIComponent(file)}`;
+    return `${docUrl()}/imagenes/${encodeURIComponent(file)}`;
 }
 
 function isRemovableLine(line) {
@@ -538,7 +539,7 @@ function breakIntoColumns(entries, limitFor, topSkip, maxDepth) {
     }
 }
 
-function paginateDocument(lines, pdfMap = null, metrics = null) {
+function paginateDocument(lines, metrics = null) {
     // 1. Detectar color de acordes en el preámbulo
     let chordColor = '#C0392B';
     let coverTitle = 'CANTORAL';
@@ -555,6 +556,7 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
     const songPageByUid = {};
     const sectionPageByName = {};
     let totalManual = 0;
+    const removedLines = []; // espacios de la canción que se han borrado
 
     // Página 1: Portada
     pages.push({ pageNum: 1, kind: 'cover', title: coverTitle });
@@ -587,27 +589,27 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
         if (inIndex) {
             if (t.startsWith('\\letra{')) {
                 const a = readMacroArgs(t, '\\letra', 1);
-                if (a) indexItems.push({ kind: 'letter', letter: unescapeTex(a[0]) });
+                if (a) indexItems.push({ src: t, kind: 'letter', letter: unescapeTex(a[0]) });
                 continue;
             }
             if (t.startsWith('\\subseccionindice{')) {
                 const a = readMacroArgs(t, '\\subseccionindice', 1);
-                if (a) indexItems.push({ kind: 'subsec', title: unescapeTex(a[0]) });
+                if (a) indexItems.push({ src: t, kind: 'subsec', title: unescapeTex(a[0]) });
                 continue;
             }
             if (t.startsWith('\\entrada{')) {
                 const a = readMacroArgs(t, '\\entrada', 3);
                 if (a && a.length === 3) {
-                    indexItems.push({ kind: 'entry', uid: a[0], label: unescapeTex(a[1]), title: unescapeTex(a[2]) });
+                    indexItems.push({ src: t, kind: 'entry', uid: a[0], label: unescapeTex(a[1]), title: unescapeTex(a[2]) });
                 } else if (a && a.length === 2) {
-                    indexItems.push({ kind: 'entry', uid: a[0], label: unescapeTex(a[0]), title: unescapeTex(a[1]) });
+                    indexItems.push({ src: t, kind: 'entry', uid: a[0], label: unescapeTex(a[0]), title: unescapeTex(a[1]) });
                 }
                 continue;
             }
             if (t.startsWith('\\entradadisco{')) {
                 const a = readMacroArgs(t, '\\entradadisco', 2);
                 if (a && a.length >= 2) {
-                    indexItems.push({ kind: 'albumEntry', secKey: unescapeTex(a[0]), title: unescapeTex(a[1]) });
+                    indexItems.push({ src: t, kind: 'albumEntry', secKey: unescapeTex(a[0]), title: unescapeTex(a[1]) });
                 }
                 continue;
             }
@@ -661,7 +663,7 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
                 songStream.push({
                     kind: 'albumBanner',
                     title: currentSection,
-                    imgUrl: `/api/cantoral-editor/assets/portadas/${encodeURIComponent(imgBase)}`,
+                    imgUrl: `${docUrl()}/portadas/${encodeURIComponent(imgBase)}`,
                 });
             }
             continue;
@@ -784,7 +786,9 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
             songStream.push({
                 kind: 'soloacordes',
                 lineIdx: i,
-                segs: parseStyledTokens(body),
+                ...(body.startsWith(OVER_LYRIC)
+                    ? { parsed: parseLcContent(body.slice(OVER_LYRIC.length, -1)) } // alineados con la letra de más abajo
+                    : { segs: parseStyledTokens(body) }),
                 height: H_SOLO,
                 thumbActive,
                 thumbLetter,
@@ -804,6 +808,10 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
                 thumbY,
                 section: currentSection,
             });
+            continue;
+        }
+        if (Object.values(REMOVED_SPACE).includes(t)) {
+            removedLines.push(i);
             continue;
         }
         if (t === '\\estrofa') {
@@ -831,7 +839,12 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
         }
     }
 
-    // 2. Paginar el Índice primero (anclado 1:1 al PDF real si existe pdfMap)
+    // Las posiciones solo valen para las mismas entradas (las hojas de acordes añaden y quitan alguna)
+    const measured = metrics && metrics.index;
+    const isIndexStale = Boolean(measured) && (measured.lines.length !== indexItems.length || indexItems.some((it, i) => it.src !== measured.lines[i]));
+    const indexAt = measured && !isIndexStale ? measured.positions : null;
+
+    // 2. Paginar el Índice primero (con la posición real de cada entrada cuando LuaLaTeX ya la ha medido)
     if (indexItems.length > 0) {
         sectionPages.index = pages.length + 1;
         let idxPage = {
@@ -865,31 +878,13 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
             }
         }
 
-        function jumpIdxTo(targetPage, targetCol) {
-            while (idxPage.pageNum < targetPage || (idxPage.pageNum === targetPage && col < targetCol)) {
-                nextIdxCol();
-            }
-        }
-
-        const idxAnchors = pdfMap && pdfMap.indexAnchors ? pdfMap.indexAnchors : null;
-
         for (let idx = 0; idx < indexItems.length; idx++) {
             const it = indexItems[idx];
-
-            // Si hay ancla exacta del PDF para esta entrada (o para la entrada justo tras \letra), la seguimos 1:1
-            if (idxAnchors) {
-                let anchor = null;
-                if (it.kind === 'entry') {
-                    const key = `${it.label}|${it.title.slice(0, 14).toLowerCase()}`;
-                    anchor = idxAnchors[key] || null;
-                } else if (it.kind === 'letter' && idx + 1 < indexItems.length && indexItems[idx + 1].kind === 'entry') {
-                    const nxt = indexItems[idx + 1];
-                    const key = `${nxt.label}|${nxt.title.slice(0, 14).toLowerCase()}`;
-                    anchor = idxAnchors[key] || null;
-                }
-                if (anchor && (anchor.page > idxPage.pageNum || (anchor.page === idxPage.pageNum && anchor.col > col))) {
-                    jumpIdxTo(anchor.page, anchor.col);
-                }
+            if (indexAt) {
+                const [pageNum, x, base] = indexAt[idx];
+                const targetCol = x * PX_PER_TEXPT > A5_W / 2 ? 1 : 0;
+                while (idxPage.pageNum < pageNum || (idxPage.pageNum === pageNum && col < targetCol)) nextIdxCol();
+                it.base = base * PX_PER_TEXPT;
             } else {
                 let h = 17.4;
                 if (it.kind === 'letter') h = 32;
@@ -905,6 +900,8 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
             idxPage.cols[col].push(it);
         }
     }
+
+    if (indexAt) for (const p of pages) if (p.kind === 'index') p.isMeasured = true;
 
     // 3. Paginar las canciones y discos
     const page = metrics ? metrics.page : null;
@@ -1028,6 +1025,8 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
     }
     flushPending();
 
+    placeRemovedMarks(pages, removedLines);
+
     // 4. Rellenar páginas calculadas en los ítems del índice
     for (const p of pages) {
         if (p.kind !== 'index') continue;
@@ -1039,10 +1038,32 @@ function paginateDocument(lines, pdfMap = null, metrics = null) {
         }
     }
 
-    return { pages, songs, sectionPages, lineToMulticol, lineToPage, totalManual, chordColor };
+    const indexText = isIndexStale ? indexItems.map((it) => it.src).join('\n') : null; // índice sin medir
+    return { pages, songs, sectionPages, lineToMulticol, lineToPage, totalManual, chordColor, indexText };
 }
 
 /** Imágenes a dos columnas que pisan algo de la columna vecina: línea -> página. */
+/**
+ * Sitúa la marca de cada espacio borrado en la junta que ha quedado: page.removed = [{ lineIdx, col, y }].
+ * No ocupa sitio ni cuenta como elemento de la columna, así que no altera el reparto.
+ */
+function placeRemovedMarks(pages, removedLines) {
+    const placed = pages.filter((p) => p.kind === 'songs')
+        .flatMap((page) => page.cols.flatMap((items, col) => items.map((item) => ({ page, col, item }))))
+        .sort((a, b) => a.item.lineIdx - b.item.lineIdx);
+    let n = 0;
+    for (const lineIdx of removedLines) {
+        while (n < placed.length && placed[n].item.lineIdx < lineIdx) n++;
+        const prev = placed[n - 1];
+        const next = placed[n];
+        const afterBreak = !prev || (prev.item.kind === 'marker' && prev.item.marker !== 'blank');
+        const at = afterBreak ? next : prev;
+        if (!at) continue;
+        const y = at.item.y + (afterBreak ? 0 : at.item.boxH || 0);
+        (at.page.removed ||= []).push({ lineIdx, col: at.col, y });
+    }
+}
+
 function findOverlaps(pages) {
     const found = new Map();
     const INVISIBLE = ['estrofa', 'fincancion', 'marker'];
@@ -1240,8 +1261,9 @@ function renderSongItem(item) {
         return div;
     }
 
-    if (item.kind === 'lc') {
+    if (item.kind === 'lc' || (item.kind === 'soloacordes' && item.parsed)) {
         div.classList.add('wy-lc');
+        if (item.kind === 'soloacordes') div.classList.add('wy-over');
         if (item.parsed.bold) div.classList.add('is-bold');
         if (item.parsed.italic) div.classList.add('is-italic');
 
@@ -1301,6 +1323,24 @@ function renderSongItem(item) {
     return div;
 }
 
+/** Raya donde había una línea en blanco de la canción, con un botón para recuperarla. */
+function buildRemovedMark({ lineIdx, y }) {
+    const mark = document.createElement('div');
+    mark.className = 'wy-removed';
+    mark.style.top = `${y.toFixed(2)}px`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = 'Línea en blanco borrada: pulsa para recuperarla';
+    btn.setAttribute('aria-label', 'Recuperar la línea en blanco borrada');
+    btn.innerHTML = '<i class="ico i-undo" aria-hidden="true"></i>';
+    btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        restoreLineAt(lineIdx);
+    });
+    mark.appendChild(btn);
+    return mark;
+}
+
 function renderPageInto(container, page, isOdd) {
     container.innerHTML = '';
     container.className = `a5-page ${isOdd ? 'a5-odd' : 'a5-even'}`;
@@ -1338,7 +1378,7 @@ function renderPageInto(container, page, isOdd) {
             </svg>
             <div class="wy-cover-inner">
                 <div class="wy-cover-badge">
-                    <img src="/api/cantoral-editor/assets/portadas/logo_portada.png" alt="Logo SF" onerror="this.src='/images/logo_sf.png'">
+                    <img src="${docUrl()}/portadas/logo_portada.png" alt="Logo SF" onerror="this.src='/images/logo_sf.png'">
                 </div>
                 <div class="wy-cover-title">CANTORAL</div>
                 <div class="wy-cover-sub">GRUPO SAN FRANCISCO</div>
@@ -1420,7 +1460,8 @@ function renderPageInto(container, page, isOdd) {
     }
 
     const colsWrap = document.createElement('div');
-    colsWrap.className = 'wy-cols' + (page.kind === 'index' ? ' wy-cols-index' : '');
+    colsWrap.className = 'wy-cols' + (page.kind === 'index' ? ' wy-cols-index' : '')
+        + (page.isMeasured ? ' is-measured' : '');
 
     for (let c = 0; c < 2; c++) {
         const colEl = document.createElement('div');
@@ -1428,18 +1469,22 @@ function renderPageInto(container, page, isOdd) {
         const items = page.cols[c] || [];
 
         if (page.kind === 'index') {
+            const place = (row, it) => {
+                if (it.base !== undefined) row.style.top = `${(it.base - INDEX_BASELINE[it.kind]).toFixed(2)}px`;
+                colEl.appendChild(row);
+            };
             for (const it of items) {
                 if (it.kind === 'letter') {
                     const row = document.createElement('div');
                     row.className = 'wy-idx-letter';
                     row.innerHTML = `<span class="wy-idx-circle"></span><span class="wy-idx-rule"></span>`;
                     row.querySelector('.wy-idx-circle').textContent = it.letter;
-                    colEl.appendChild(row);
+                    place(row, it);
                 } else if (it.kind === 'subsec') {
                     const row = document.createElement('div');
                     row.className = 'wy-idx-subsec';
                     row.textContent = it.title;
-                    colEl.appendChild(row);
+                    place(row, it);
                 } else if (it.kind === 'entry') {
                     const row = document.createElement('div');
                     row.className = 'wy-idx-entry';
@@ -1450,7 +1495,7 @@ function renderPageInto(container, page, isOdd) {
                     row.addEventListener('click', () => {
                         if (typeof it.pageNum === 'number') goToPage(it.pageNum);
                     });
-                    colEl.appendChild(row);
+                    place(row, it);
                 } else if (it.kind === 'albumEntry') {
                     const row = document.createElement('div');
                     row.className = 'wy-idx-entry wy-idx-album';
@@ -1460,13 +1505,17 @@ function renderPageInto(container, page, isOdd) {
                     row.addEventListener('click', () => {
                         if (typeof it.pageNum === 'number') goToPage(it.pageNum);
                     });
-                    colEl.appendChild(row);
+                    place(row, it);
                 }
             }
         } else {
             for (const it of items) {
                 colEl.appendChild(renderSongItem(it));
             }
+        }
+
+        if (page.removed && state.showMarkers) {
+            for (const mark of page.removed) if (mark.col === c) colEl.appendChild(buildRemovedMark(mark));
         }
 
         colsWrap.appendChild(colEl);
@@ -1696,11 +1745,6 @@ function updateBlankPanel(height) {
 function updateSelectedBlank(height) {
     const idx = state.selectedLineIdx;
     if (parseBlankHeight(state.lines[idx]) === null) return;
-    if (!state.canSizeBlanks) {
-        showToast('Para cambiar el alto hay que reiniciar el panel: ciérralo y vuelve a ejecutar admin/start.sh.', 'error');
-        updateToolbar();
-        return;
-    }
     const line = Number.isFinite(height)
         ? buildBlankLine(Number(clampNum(height, BLANK_MIN_MM, BLANK_MAX_MM).toFixed(2)))
         : state.lines[idx];
@@ -1742,7 +1786,7 @@ function pushUndo() {
 }
 
 function repaginate(keepSpread = true) {
-    const res = paginateDocument(state.lines, state.pdfMap, state.metrics);
+    const res = paginateDocument(state.lines, state.metrics);
     state.pages = res.pages;
     state.songs = res.songs;
     state.sectionPages = res.sectionPages;
@@ -1751,7 +1795,7 @@ function repaginate(keepSpread = true) {
     state.lineToPage = res.lineToPage;
     state.overlaps = findOverlaps(res.pages);
     state.chordColor = res.chordColor;
-    el.currentFilePill.title = `${res.totalManual} ajuste${res.totalManual === 1 ? '' : 's'} de maquetación`;
+    el.fileName.title = `Cambiar el nombre · ${res.totalManual} ajuste${res.totalManual === 1 ? '' : 's'} de maquetación`;
 
     if (!keepSpread) {
         const urlPage = Number(new URLSearchParams(location.search).get('page'));
@@ -1765,8 +1809,14 @@ function repaginate(keepSpread = true) {
         renderSpread();
     }
     updateToolbar();
+    const indexText = res.indexText;
+    if (indexText !== null && indexText !== askedIndexText) {
+        askedIndexText = indexText; // una vez por cada cambio, por si la medición falla
+        loadMetrics();
+    }
 }
 
+let askedIndexText = null;
 let metricsRequest = 0;
 
 /** Pide a LuaLaTeX las medidas reales de las líneas y vuelve a repartir las columnas con ellas. */
@@ -1777,7 +1827,7 @@ async function loadMetrics() {
         const res = await fetch('/api/cantoral-editor/metrics', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ content: state.lines.join('\n') }),
+            body: JSON.stringify({ id: state.docId, content: state.lines.join('\n') }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
@@ -1868,10 +1918,6 @@ function toggleWide() {
     const idx = state.selectedLineIdx;
     const cur = parseImageLine(state.lines[idx]);
     if (!cur) return;
-    if (!state.canWiden) {
-        showToast('Para usar dos columnas hay que reiniciar el panel: ciérralo y vuelve a ejecutar admin/start.sh.', 'error');
-        return;
-    }
     let scale = Math.min(1, IMG_MAX_W_MM / cur.w);
     if (!cur.wide) {
         // Crecer todo lo posible sin que deje de caber en el hueco libre de su columna
@@ -1906,10 +1952,6 @@ const CROP_HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 function startCrop() {
     const image = parseImageLine(state.lines[state.selectedLineIdx]);
     if (!image) return;
-    if (!state.canCrop) {
-        showToast('Para recortar hay que reiniciar el panel: ciérralo y vuelve a ejecutar admin/start.sh.', 'error');
-        return;
-    }
     document.activeElement?.blur();
     state.crop = { lineIdx: state.selectedLineIdx, rect: { ...(image.crop || NO_CROP) } };
     renderSpread();
@@ -2117,6 +2159,8 @@ let imageModalToken = 0;
 let folderImages = [];   // contenido de la carpeta enlazada mientras el selector está abierto
 let imageFolders = [];   // rutas de las subcarpetas que contienen imágenes
 let thumbObserver = null;
+let shownImages = [];    // las que se ven ahora, en orden: [{ image, card }]
+let chosenImage = null;  // la que está en la vista previa
 
 function closeImageModal() {
     imageModalToken++;
@@ -2127,6 +2171,8 @@ function closeImageModal() {
     imageModalUrls.forEach((u) => URL.revokeObjectURL(u));
     imageModalUrls = [];
     folderImages = [];
+    shownImages = [];
+    chooseImage(null);
 }
 
 async function openImageModal() {
@@ -2200,6 +2246,7 @@ function renderImageBrowser() {
     // Las miniaturas se cargan solo cuando van a verse
     thumbObserver?.disconnect();
     const pending = new Map();
+    shownImages = [];
     thumbObserver = new IntersectionObserver((entries, observer) => {
         for (const { target, isIntersecting } of entries) {
             if (!isIntersecting) continue;
@@ -2211,25 +2258,69 @@ function renderImageBrowser() {
         const thumb = document.createElement('img');
         thumb.alt = '';
         const card = buildImageCard(image.path, thumb, terms.length > 0);
-        card.addEventListener('click', () => insertImage(image));
+        card.addEventListener('click', () => chooseImage(image));
+        card.addEventListener('dblclick', () => insertImage(image));
         pending.set(thumb, image);
+        shownImages.push({ image, card });
         return card;
     }));
     for (const thumb of pending.keys()) thumbObserver.observe(thumb);
 
     el.imageEmpty.classList.toggle('hidden', folders.length + images.length > 0);
     el.imageBrowser.scrollTop = 0;
+    chooseImage(images.includes(chosenImage) ? chosenImage : images[0]);
 }
 
-async function loadThumb(thumb, image) {
+/** Dirección para mostrar una imagen de la carpeta enlazada; null si no se puede leer o ya se ha cerrado el selector. */
+async function folderImageUrl(image) {
     if (!image.url) {
         const token = imageModalToken;
         const file = await image.getFile().catch(() => null);
-        if (!file || token !== imageModalToken) return;
+        if (!file || token !== imageModalToken) return null;
         image.url = URL.createObjectURL(file);
         imageModalUrls.push(image.url);
     }
-    thumb.src = image.url;
+    return image.url;
+}
+
+async function loadThumb(thumb, image) {
+    const url = await folderImageUrl(image);
+    if (url) thumb.src = url;
+}
+
+/** Marca una imagen y la enseña en grande; no la inserta. */
+async function chooseImage(image) {
+    chosenImage = image || null;
+    for (const shown of shownImages) {
+        const isChosen = shown.image === chosenImage;
+        shown.card.classList.toggle('is-selected', isChosen);
+        shown.card.setAttribute('aria-pressed', String(isChosen));
+        if (isChosen) shown.card.scrollIntoView({ block: 'nearest' });
+    }
+    const showMessage = (text) => {
+        el.imagePreview.classList.add('hidden');
+        el.imagePreviewEmpty.textContent = text;
+        el.imagePreviewEmpty.classList.remove('hidden');
+    };
+    el.btnInsertImage.disabled = !chosenImage;
+    el.imagePreviewName.textContent = chosenImage ? baseName(chosenImage.path) : '';
+    if (!chosenImage) {
+        showMessage('Ninguna imagen seleccionada.');
+        return;
+    }
+    const url = await folderImageUrl(chosenImage);
+    if (image !== chosenImage) return; // ya se ha pasado a otra
+    el.imagePreview.onload = () => {
+        el.imagePreviewName.textContent = `${baseName(image.path)} · ${el.imagePreview.naturalWidth} × ${el.imagePreview.naturalHeight} px`;
+    };
+    el.imagePreview.onerror = () => showMessage('No se puede mostrar esta imagen.');
+    if (!url) {
+        showMessage('No se puede leer esta imagen.');
+        return;
+    }
+    el.imagePreviewEmpty.classList.add('hidden');
+    el.imagePreview.classList.remove('hidden');
+    el.imagePreview.src = url;
 }
 
 function buildImageCard(path, picture, showFolder) {
@@ -2316,7 +2407,7 @@ async function insertImage(image) {
     isInsertingImage = true;
     try {
         const { blob, width, height } = await prepareImage(await image.getFile());
-        const res = await fetch(`/api/cantoral-editor/image?name=${encodeURIComponent(image.path.split('/').pop())}`, {
+        const res = await fetch(`/api/cantoral-editor/image?id=${state.docId}&name=${encodeURIComponent(image.path.split('/').pop())}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/octet-stream' },
             body: blob,
@@ -2443,7 +2534,7 @@ function findDropTarget(x, y) {
     const split = (colEls[0].getBoundingClientRect().right + colEls[1].getBoundingClientRect().left) / 2;
     const c = x < split ? 0 : 1;
     const localY = (y - colEls[c].getBoundingClientRect().top) / state.zoomScale;
-    const boxes = Array.from(colEls[c].children, (node) => ({
+    const boxes = Array.from(colEls[c].querySelectorAll(':scope > .wy-item'), (node) => ({
         line: Number(node.dataset.line), top: node.offsetTop, bottom: node.offsetTop + node.offsetHeight,
     }));
     const next = boxes.find((b) => localY < (b.top + b.bottom) / 2);
@@ -2560,10 +2651,6 @@ window.addEventListener('click', (ev) => {
 function removeLineAt(lineIdx) {
     if (lineIdx < 0 || lineIdx >= state.lines.length) return;
     const mark = REMOVED_SPACE[state.lines[lineIdx].trim()];
-    if (isSongEnd(state.lines[lineIdx]) && !state.canRemoveSongEnd) {
-        showToast('Para quitar este espacio hay que reiniciar el panel: ciérralo y vuelve a ejecutar admin/start.sh.', 'error');
-        return;
-    }
     pushUndo();
     if (mark) {
         state.lines[lineIdx] = mark;
@@ -2573,6 +2660,16 @@ function removeLineAt(lineIdx) {
         if (state.selectedLineIdx === lineIdx) state.selectedLineIdx = -1;
         else if (state.selectedLineIdx > lineIdx) state.selectedLineIdx--;
     }
+    setDirty(true);
+    repaginate(true);
+}
+
+/** Devuelve a la canción un espacio borrado. */
+function restoreLineAt(lineIdx) {
+    const original = Object.keys(REMOVED_SPACE).find((line) => REMOVED_SPACE[line] === state.lines[lineIdx].trim());
+    if (!original) return;
+    pushUndo();
+    state.lines[lineIdx] = original;
     setDirty(true);
     repaginate(true);
 }
@@ -2603,7 +2700,7 @@ function redo() {
 
 function updatePdfLink(pdfInfo) {
     if (pdfInfo && pdfInfo.exists && state.currentFile) {
-        el.btnOpenPdf.href = `/api/cantoral-editor/pdf?name=${encodeURIComponent(state.currentFile)}&t=${Date.now()}`;
+        el.btnOpenPdf.href = `/api/cantoral-editor/pdf?id=${state.docId}&t=${Date.now()}`;
         el.btnOpenPdf.classList.remove('hidden');
     } else {
         el.btnOpenPdf.classList.add('hidden');
@@ -2615,7 +2712,7 @@ function setDocumentLoadedUI(loaded) {
     el.viewport.classList.toggle('hidden', !loaded);
     el.btnPrevSpread.classList.toggle('hidden', !loaded);
     el.btnNextSpread.classList.toggle('hidden', !loaded);
-    el.currentFilePill.classList.toggle('hidden', !loaded);
+    el.fileName.classList.toggle('hidden', !loaded);
     el.btnJumpSong.disabled = !loaded;
     el.btnRefreshLyrics.disabled = !loaded;
     el.btnChordSheets.disabled = !loaded;
@@ -2624,85 +2721,102 @@ function setDocumentLoadedUI(loaded) {
     el.btnSaveCompile.disabled = !loaded || !state.hasLualatex;
 }
 
-async function openLoadedTexContent(filename, text, fileHandle = null) {
-    state.currentFile = filename;
-    state.fileHandle = fileHandle;
-    state.lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
-    state.pdfMap = null;
+const PICKER_TYPES = [{ description: 'Cantoral', accept: { 'application/x-sf-cantoral': ['.cgsf'] } }];
+const RESTART_HINT = 'Reinicia el panel (admin/start.sh) y recarga la página.';
+
+/** Pide algo al servidor y devuelve su JSON; si falla, lanza el motivo (con el registro, si lo hay). */
+async function editorApi(path, body) {
+    const res = await fetch(`/api/cantoral-editor/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json' },
+        body: body instanceof Blob ? body : JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({ error: `El servidor no responde como se esperaba. ${RESTART_HINT}` }));
+    if (!res.ok) throw Object.assign(new Error(data.error || 'Error del servidor'), { log: data.log });
+    return data;
+}
+
+function confirmDiscard() {
+    return !(state.docId && state.dirty) || confirm('Tienes cambios sin guardar en el documento actual. ¿Abrir otro cantoral igualmente?');
+}
+
+/** Abre un .cgsf, o importa un .tex o un .cantoral (la extensión que tenía antes). handle: dónde guardar después, si el navegador lo permite. */
+async function openDocument(file, handle = null) {
+    let data = await editorApi('open', file);
+    if (data.needsTrust) {
+        const ok = confirm(`Es la primera vez que «${file.name}» se abre en este ordenador, o contiene órdenes de LaTeX que no son las habituales.\n\n`
+            + 'Al abrirlo se ejecuta LuaLaTeX, que puede leer y escribir archivos. Continúa solo si te fías de quien te lo ha pasado.\n\n¿Abrirlo?');
+        if (!ok) return;
+        data = await editorApi('open?confiar=1', file);
+    }
+    state.docId = data.id;
+    showFileName(`${file.name.replace(/\.(cgsf|cantoral|tex|zip)$/i, '')}.cgsf`);
+    const isOldExtension = /\.cantoral$/i.test(file.name);
+    state.fileHandle = data.imported || isOldExtension ? null : handle;
+    state.lines = data.content.split('\n');
+    state.imageRatios = {};
     state.selectedLineIdx = -1;
     state.undoStack = [];
     state.redoStack = [];
-    setDirty(false);
-    el.currentFilePill.textContent = filename;
+    setDirty(data.imported || isOldExtension);
     setDocumentLoadedUI(true);
-    updatePdfLink({ exists: false });
-
-    // Si el archivo también existe en generador_cantoral/, obtener su pdfMap y enlace PDF
-    try {
-        const res = await fetch(`/api/cantoral-editor/file?name=${encodeURIComponent(filename)}`);
-        if (res.ok) {
-            const data = await res.json();
-            if (data.content && data.content.replace(/\r\n/g, '\n') === state.lines.join('\n')) {
-                state.pdfMap = data.pdfMap || null;
-            }
-            updatePdfLink(data.pdf);
-        }
-    } catch { /* archivo externo a generador_cantoral/ */ }
+    updatePdfLink(null);
 
     state.metrics = null;
     repaginate(false);
     loadMetrics();
+    if (data.missing.length > 0) {
+        showToast(`Al cantoral le faltan imágenes: ${data.missing.map((f) => f.split('/').pop()).join(', ')}.`, 'error');
+    } else if (data.imported) {
+        showToast('Archivo .tex importado. Guárdalo para crear el .cgsf con todo dentro.', 'ok');
+    } else if (isOldExtension) {
+        showToast('La extensión ahora es .cgsf. Guárdalo para crear el archivo nuevo; el .cantoral se queda como está.', 'ok');
+    }
 }
 
-async function triggerLocalFilePicker() {
-    if (state.currentFile && state.dirty) {
-        if (!confirm('Tienes cambios sin guardar en el documento actual. ¿Abrir otro archivo igualmente?')) return;
+async function pickDocument() {
+    if (state.isSaving || !confirmDiscard()) return;
+    if (typeof window.showOpenFilePicker !== 'function') {
+        el.inputLocalFile.value = '';
+        el.inputLocalFile.click();
+        return;
     }
-
-    if (typeof window.showOpenFilePicker === 'function') {
-        try {
-            const [handle] = await window.showOpenFilePicker({
-                multiple: false,
-                types: [{ description: 'Documento LaTeX (.tex)', accept: { 'application/x-tex': ['.tex'], 'text/plain': ['.tex'] } }],
-            });
-            if (!handle) return;
-            const file = await handle.getFile();
-            const text = await file.text();
-            await openLoadedTexContent(file.name, text, handle);
-            return;
-        } catch (err) {
-            if (err && err.name === 'AbortError') return;
-            // Fallback al input[type=file]
-        }
-    }
-
-    el.inputLocalTex.value = '';
-    el.inputLocalTex.click();
-}
-
-async function refreshFilesList() {
     try {
-        const res = await fetch('/api/cantoral-editor/files');
-        const data = await res.json();
-        if (res.ok) {
-            state.files = data.files || [];
-            state.hasLualatex = !!data.hasLualatex;
-            state.canWiden = !!data.imageWide;
-            state.canCrop = !!data.imageCrop;
-            state.canSizeBlanks = !!data.blankHeight;
-            state.canRemoveSongEnd = !!data.songEndRemoval;
-            if (!state.hasLualatex) {
-                el.btnSaveCompile.disabled = true;
-                el.btnSaveCompile.title = 'lualatex no está instalado en este equipo';
-            }
-        }
-    } catch { /* silencioso */ }
-    return state.files;
+        const [handle] = await window.showOpenFilePicker({
+            types: [{ description: 'Cantoral (.cgsf) o LaTeX (.tex)', accept: { 'application/x-sf-cantoral': ['.cgsf', '.cantoral'], 'text/x-tex': ['.tex'] } }],
+        });
+        await openDocument(await handle.getFile(), handle);
+    } catch (err) {
+        if (err.name !== 'AbortError') showToast(err.message, 'error');
+    }
 }
 
-async function loadFilesList() {
+/** Al llegar desde la página del Cantoral Oficial, abre el que se acaba de generar. */
+async function openGenerated() {
+    if (new URLSearchParams(location.search).get('abrir') !== 'oficial') return;
+    history.replaceState(null, '', location.pathname);
+    try {
+        const res = await fetch('/api/cantoral-oficial/archivo');
+        if (!res.ok) throw new Error(await res.text());
+        await openDocument(new File([await res.blob()], 'Cantoral.cgsf'));
+        setDirty(true); // todavía no está en ningún archivo
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
+}
+
+async function loadEditorStatus() {
     setDocumentLoadedUI(false);
-    await refreshFilesList();
+    try {
+        const res = await fetch('/api/cantoral-editor/status');
+        if (!res.ok) throw new Error();
+        state.hasLualatex = (await res.json()).hasLualatex;
+        if (!state.hasLualatex) el.btnSaveCompile.title = 'LuaLaTeX no está instalado en este ordenador';
+    } catch {
+        showToast(`El panel no está actualizado. ${RESTART_HINT}`, 'error');
+        return;
+    }
+    await openGenerated();
 }
 
 function upgradeLegacyLayoutTex(tex) {
@@ -2773,122 +2887,158 @@ function upgradeLegacyLayoutTex(tex) {
     return out;
 }
 
-async function saveFile(compilePdf, targetFilename = null) {
-    const filename = targetFilename || state.currentFile;
-    if (state.isSaving || !filename) return false;
-    state.isSaving = true;
-    el.btnSaveTex.disabled = true;
-    el.btnSaveAs.disabled = true;
-    el.btnSaveCompile.disabled = true;
-
-    if (compilePdf) {
-        el.pdfOverlayText.textContent = `Compilando ${filename} con LuaLaTeX...`;
-        el.pdfOverlay.classList.remove('hidden');
+/** Pregunta dónde guardar. null si se cancela; { handle: null } si el navegador solo permite descargar. */
+async function askSaveTarget() {
+    if (typeof window.showSaveFilePicker === 'function') {
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: state.currentFile,
+                types: PICKER_TYPES,
+                ...(state.fileHandle ? { startIn: state.fileHandle } : {}), // la misma carpeta
+            });
+            return { handle, name: handle.name };
+        } catch (err) {
+            if (err.name === 'AbortError') return null;
+            throw err;
+        }
     }
+    const name = (prompt('Nombre del cantoral (se descargará):', state.currentFile) || '').trim();
+    return name ? { handle: null, name: `${name.replace(/\.(cgsf|cantoral)$/i, '')}.cgsf` } : null;
+}
 
+/** Escribe el documento de la carpeta de trabajo en el .cgsf del usuario. */
+async function writeArchive(target) {
+    const res = await fetch(`/api/cantoral-editor/archivo?id=${state.docId}`);
+    if (!res.ok) throw new Error('No se ha podido crear el archivo .cgsf.');
+    const blob = await res.blob();
+    if (target.handle) {
+        const writable = await target.handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        return;
+    }
+    const url = URL.createObjectURL(blob);
+    downloadUrl(url, target.name);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function downloadUrl(url, name) {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+}
+
+function setSaving(active) {
+    state.isSaving = active;
+    el.btnSaveTex.disabled = active;
+    el.btnSaveAs.disabled = active;
+    el.btnRefreshLyrics.disabled = active;
+    el.btnSaveCompile.disabled = active || !state.hasLualatex;
+}
+
+/** Manda el texto a la carpeta de trabajo y devuelve lo que se ha mandado. */
+async function syncDocument() {
+    const content = upgradeLegacyLayoutTex(state.lines.join('\n'));
+    state.lines = content.split('\n');
+    await editorApi('save', { id: state.docId, content });
+    return content;
+}
+
+/** Devuelve true si ha quedado guardado. */
+async function saveDocument(saveAs = false) {
+    if (state.isSaving || !state.docId) return false;
+    setSaving(true);
     try {
-        const upgraded = upgradeLegacyLayoutTex(state.lines.join('\n'));
-        state.lines = upgraded.split('\n');
+        // Lo primero, los permisos: el navegador solo los concede justo después de la pulsación
+        let target = { handle: state.fileHandle, name: state.currentFile };
+        if (saveAs || !target.handle) target = await askSaveTarget();
+        else if (await target.handle.requestPermission({ mode: 'readwrite' }) !== 'granted') throw new Error('No se ha guardado: falta el permiso para escribir en el archivo.');
+        if (!target) return false;
 
-        // Si se abrió con showOpenFilePicker y no estamos haciendo Guardar como…, escribir también en el archivo original del disco
-        if (!targetFilename && state.fileHandle && typeof state.fileHandle.createWritable === 'function') {
-            try {
-                const writable = await state.fileHandle.createWritable();
-                await writable.write(upgraded);
-                await writable.close();
-            } catch { /* si el usuario denegó permiso de escritura local, seguimos guardando en servidor */ }
-        }
-        if (targetFilename) {
-            state.fileHandle = null;
-        }
-
-        const res = await fetch('/api/cantoral-editor/save', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                name: filename,
-                content: upgraded,
-                compilePdf,
-            }),
-        });
-        const data = await res.json();
-        if (data.log) {
-            el.logPre.textContent = data.log;
-            el.btnShowLog.classList.remove('hidden');
-        }
-        if (!res.ok) {
-            if (compilePdf) el.logModal.classList.remove('hidden');
-            throw new Error(data.error || 'Error al guardar');
-        }
-        const switchedFile = filename !== state.currentFile;
-        state.currentFile = data.name;
-        el.currentFilePill.textContent = data.name;
-        setDirty(false);
-        if (switchedFile) {
-            await refreshFilesList();
-        }
-        if (compilePdf && data.pdfMap) {
-            state.pdfMap = data.pdfMap;
-            repaginate(true);
-        }
-        updatePdfLink(data.pdf);
+        const content = await syncDocument();
+        await writeArchive(target);
+        state.fileHandle = target.handle;
+        showFileName(target.name);
+        if (state.lines.join('\n') === content) setDirty(false);
         const overlapPages = [...new Set(state.overlaps.values())];
-        if (overlapPages.length > 0) {
-            showToast(`Guardado, pero hay imágenes que pisan contenido en la pág. ${overlapPages.join(', ')}.`, 'error');
-        } else {
-            showToast(data.message || 'Guardado correctamente.', 'ok');
-        }
+        if (overlapPages.length > 0) showToast(`Guardado, pero hay imágenes que pisan contenido en la pág. ${overlapPages.join(', ')}.`, 'error');
+        else showToast(target.handle ? `${target.name} guardado.` : `${target.name} descargado.`, 'ok');
         return true;
     } catch (err) {
         showToast(err.message, 'error');
         return false;
     } finally {
-        state.isSaving = false;
-        el.btnSaveTex.disabled = false;
-        el.btnSaveAs.disabled = false;
-        el.btnSaveCompile.disabled = !state.hasLualatex;
-        el.pdfOverlay.classList.add('hidden');
+        setSaving(false);
     }
 }
 
-function normalizeTexFilename(raw) {
-    let name = String(raw || '').trim();
-    if (!name) return '';
-    name = name.replace(/\.tex$/i, '');
-    name = name
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^A-Za-z0-9_-]+/g, '_')
-        .replace(/^_+|_+$/g, '');
-    return name ? `${name}.tex` : '';
+/** Nombre del documento; en la barra se ve sin la extensión. */
+function showFileName(name) {
+    state.currentFile = name;
+    el.fileName.value = name.replace(/\.(cgsf|cantoral)$/i, '');
 }
 
-function openSaveAsModal() {
-    if (!state.currentFile) return;
-    const stem = state.currentFile.replace(/\.tex$/i, '');
-    el.saveAsName.value = `${stem}_editado.tex`;
-    el.saveAsCompile.checked = false;
-    el.saveAsCompile.disabled = !state.hasLualatex;
-    updateSaveAsHint();
-    el.saveAsModal.classList.remove('hidden');
-    setTimeout(() => {
-        el.saveAsName.focus();
-        el.saveAsName.select();
-    }, 20);
-}
-
-function updateSaveAsHint() {
-    const normalized = normalizeTexFilename(el.saveAsName.value);
-    if (!normalized) {
-        el.saveAsHint.textContent = 'Escribe un nombre válido (letras, números, guiones o guion bajo).';
-        el.btnConfirmSaveAs.disabled = true;
+/** Aplica lo escrito en la barra: cambia el nombre del cantoral y, si ya está en el disco, el de su archivo. */
+async function applyFileName() {
+    const stem = el.fileName.value.replace(/\.(cgsf|cantoral)$/i, '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-').replace(/^[\s.]+|[\s.]+$/g, '');
+    const previous = state.currentFile;
+    const oldHandle = state.fileHandle;
+    const name = `${stem}.cgsf`;
+    if (!stem || name === previous || state.isSaving) {
+        showFileName(previous);
         return;
     }
-    el.btnConfirmSaveAs.disabled = false;
-    const exists = state.files.some((f) => f.name === normalized);
-    el.saveAsHint.textContent = exists
-        ? `Aviso: "${normalized}" ya existe y se sobrescribirá.`
-        : `Se creará generador_cantoral/${normalized}`;
+    showFileName(name);
+    if (!oldHandle) return; // aún no está en el disco: el nombre se usará al guardar
+
+    // No se usa handle.move(): pisa sin avisar otro archivo que se llame igual. La ventana de guardar sí avisa.
+    if (!await saveDocument(true)) {
+        showFileName(previous);
+        return;
+    }
+    if (typeof oldHandle.remove !== 'function' || await oldHandle.isSameEntry(state.fileHandle)) return;
+    if (!confirm(`Guardado como «${state.currentFile}».\n\n¿Borrar el archivo anterior, «${previous}»?`)) return;
+    try {
+        await oldHandle.remove();
+        showToast(`El cantoral ahora se llama ${state.currentFile}.`, 'ok');
+    } catch {
+        showToast(`No se ha podido borrar ${previous}: puedes borrarlo tú desde su carpeta.`, 'error');
+    }
+}
+
+/** Compila el PDF y lo descarga aparte. Si el cantoral ya tiene archivo, antes lo guarda. */
+async function compileDocument() {
+    if (state.isSaving || !state.docId) return;
+    setSaving(true);
+    el.pdfOverlayText.textContent = 'Compilando el PDF con LuaLaTeX...';
+    el.pdfOverlay.classList.remove('hidden');
+    try {
+        const target = { handle: state.fileHandle, name: state.currentFile };
+        if (target.handle && await target.handle.requestPermission({ mode: 'readwrite' }) !== 'granted') target.handle = null;
+        const content = await syncDocument();
+        if (target.handle) {
+            await writeArchive(target);
+            if (state.lines.join('\n') === content) setDirty(false);
+        }
+        const data = await editorApi('compile', { id: state.docId });
+        el.logPre.textContent = data.log;
+        el.btnShowLog.classList.remove('hidden');
+        updatePdfLink(data.pdf);
+        const pdfName = state.currentFile.replace(/\.cgsf$/i, '.pdf');
+        downloadUrl(`/api/cantoral-editor/pdf?id=${state.docId}`, pdfName);
+        showToast(`${pdfName} descargado (${data.seconds} s).${state.dirty ? ' El cantoral sigue sin guardar.' : ''}`, 'ok');
+    } catch (err) {
+        if (err.log) {
+            el.logPre.textContent = err.log;
+            el.btnShowLog.classList.remove('hidden');
+            el.logModal.classList.remove('hidden');
+        }
+        showToast(err.message, 'error');
+    } finally {
+        setSaving(false);
+        el.pdfOverlay.classList.add('hidden');
+    }
 }
 
 // ============================================================================
@@ -2940,16 +3090,15 @@ function openJumpModal() {
 // EVENTOS
 // ============================================================================
 
-el.btnOpenFile.addEventListener('click', triggerLocalFilePicker);
-if (el.btnEmptyOpenFile) el.btnEmptyOpenFile.addEventListener('click', triggerLocalFilePicker);
-el.inputLocalTex.addEventListener('change', async () => {
-    const file = el.inputLocalTex.files && el.inputLocalTex.files[0];
+el.btnOpenFile.addEventListener('click', pickDocument);
+if (el.btnEmptyOpenFile) el.btnEmptyOpenFile.addEventListener('click', pickDocument);
+el.inputLocalFile.addEventListener('change', async () => {
+    const file = el.inputLocalFile.files[0];
     if (!file) return;
     try {
-        const text = await file.text();
-        await openLoadedTexContent(file.name, text, null);
+        await openDocument(file);
     } catch (err) {
-        showToast(err.message || 'Error leyendo el archivo', 'error');
+        showToast(err.message, 'error');
     }
 });
 
@@ -2982,10 +3131,24 @@ el.inputImageFolder.addEventListener('change', () => {
 el.btnInsImage.addEventListener('click', openImageModal);
 el.btnCloseImage.addEventListener('click', closeImageModal);
 el.imageSearch.addEventListener('input', renderImageBrowser);
-el.imageSearch.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Enter' || !el.imageSearch.value.trim()) return;
+el.btnInsertImage.addEventListener('click', () => insertImage(chosenImage));
+el.imageModal.addEventListener('keydown', (ev) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+    if (step && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !ev.shiftKey) {
+        ev.preventDefault();
+        const next = shownImages[shownImages.findIndex((s) => s.image === chosenImage) + step];
+        if (next) chooseImage(next.image);
+        // El foco no se queda en otra miniatura: Intro inserta siempre la que se ve en grande
+        if (ev.target.closest('.wy-image-card')) el.imageSearch.focus();
+        return;
+    }
+    if (ev.key !== 'Enter' || ev.repeat) return;
+    const card = ev.target.closest('.wy-image-card');
+    if (ev.target.closest('button') && (!card || card.classList.contains('is-folder'))) return; // el botón hace lo suyo
     ev.preventDefault();
-    el.imageBrowser.querySelector('.wy-image-card')?.click(); // abre el primer resultado
+    const focused = card && shownImages.find((s) => s.card === card);
+    if (focused || chosenImage) insertImage(focused ? focused.image : chosenImage);
+    else if (el.imageSearch.value.trim()) el.imageFolders.querySelector('.wy-image-card')?.click(); // solo hay carpetas
 });
 el.imageModal.addEventListener('click', (ev) => {
     if (ev.target === el.imageModal) closeImageModal();
@@ -3046,10 +3209,18 @@ el.btnDelMarker.addEventListener('click', () => {
     }
 });
 
-el.chkShowMarkers.addEventListener('change', () => {
-    state.showMarkers = el.chkShowMarkers.checked;
-    renderSpread();
-});
+/** Las marcas se activan desde el menú Ver, el botón del ojo o la tecla M; los tres van a la vez. */
+function setShowMarkers(show) {
+    state.showMarkers = show;
+    el.chkShowMarkers.checked = show;
+    el.btnMarkers.setAttribute('aria-pressed', String(show));
+    el.btnMarkers.firstElementChild.className = `ico ${show ? 'i-eye' : 'i-eye-off'}`;
+    el.btnMarkers.title = `${show ? 'Ocultar' : 'Mostrar'} marcas de edición (M)`;
+    if (state.docId) renderSpread();
+}
+
+el.chkShowMarkers.addEventListener('change', () => setShowMarkers(el.chkShowMarkers.checked));
+el.btnMarkers.addEventListener('click', () => setShowMarkers(!state.showMarkers));
 
 el.btnZoomFit.addEventListener('click', () => { state.zoomMode = 'fit'; applyZoom(); });
 el.btnZoomIn.addEventListener('click', () => setManualZoom(state.zoomScale + 0.14));
@@ -3153,73 +3324,63 @@ el.chordsModal.addEventListener('click', (ev) => {
     if (ev.target === el.chordsModal) closeChordsModal();
 });
 
+/** Resumen de lo que cambiaría al traer las letras de este ordenador. */
+function describeLyricsChanges({ added, removed, changed, message }) {
+    const list = (label, titles) => (titles.length === 0 ? '' : `${label} (${titles.length}): ${titles.slice(0, 8).join(', ')}${titles.length > 8 ? '…' : ''}\n\n`);
+    const lost = message.match(/AVISO: (.*?)\.?$/);
+    return `Las canciones de este ordenador no son iguales que las del cantoral abierto:\n\n${
+        list('Cambian', changed)}${list('Se añaden', added)}${list('Se quitan', removed)}${
+        lost ? `Atención: ${lost[1]}.\n\n` : ''}`
+        + 'Tus saltos, espacios e imágenes se conservan. ¿Usar las letras de este ordenador? Si cancelas, se quedan las del cantoral.';
+}
+
 async function refreshLyricsKeepingLayout() {
-    if (state.isSaving || !state.currentFile) return;
-    if (!confirm('Se regenerarán las letras desde data/songs/ conservando todos tus saltos de línea, columna, página, imágenes y espacios eliminados. ¿Continuar?')) {
-        return;
-    }
-    state.isSaving = true;
-    if (el.btnRefreshLyrics) el.btnRefreshLyrics.disabled = true;
-    el.btnSaveTex.disabled = true;
-    el.btnSaveAs.disabled = true;
-    el.btnSaveCompile.disabled = true;
-
+    if (state.isSaving || !state.docId) return;
+    setSaving(true);
     try {
-        const upgraded = upgradeLegacyLayoutTex(state.lines.join('\n'));
-        const res = await fetch('/api/cantoral-editor/refresh-lyrics', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: state.currentFile, content: upgraded }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Error actualizando letras');
+        const content = upgradeLegacyLayoutTex(state.lines.join('\n'));
+        const data = await editorApi('refresh-lyrics', { id: state.docId, content });
+        const updated = upgradeLegacyLayoutTex(data.content);
+        if (updated === content) {
+            showToast('Las letras ya estaban al día.', 'ok');
+            return;
+        }
+        const sameSongs = data.added.length + data.removed.length + data.changed.length === 0;
+        const question = sameSongs
+            ? 'Las letras ya están al día, pero el generador ha cambiado algo del diseño o de los diagramas de acordes. ¿Aplicarlo?'
+            : describeLyricsChanges(data);
+        if (!confirm(question)) return;
 
-        state.lines = String(data.content || '').replace(/\r\n/g, '\n').split('\n');
-        state.pdfMap = null;
+        pushUndo();
+        state.lines = updated.split('\n');
         state.selectedLineIdx = -1;
-        state.undoStack = [];
-        state.redoStack = [];
-        setDirty(false);
+        setDirty(true);
         repaginate(true);
         loadMetrics();
-        const kept = String(data.message || '').match(/(\d+) ajustes de maquetación/);
-        const warning = String(data.message || '').match(/AVISO: (.*?)\.?$/);
-        if (warning) showToast(`Letras actualizadas, con ${warning[1]}.`, 'error');
-        else showToast(`Letras actualizadas${kept ? ` · ${kept[1]} ajustes conservados` : ''}.`, 'ok');
+        const kept = data.message.match(/(\d+) ajustes de maquetación/);
+        showToast(`Letras actualizadas${kept ? ` · ${kept[1]} ajustes conservados` : ''}. Falta guardar.`, 'ok');
     } catch (err) {
         showToast(err.message, 'error');
     } finally {
-        state.isSaving = false;
-        if (el.btnRefreshLyrics) el.btnRefreshLyrics.disabled = false;
-        el.btnSaveTex.disabled = false;
-        el.btnSaveAs.disabled = false;
-        el.btnSaveCompile.disabled = !state.hasLualatex;
+        setSaving(false);
     }
 }
 
+el.fileName.addEventListener('focus', () => el.fileName.select());
+el.fileName.addEventListener('blur', applyFileName);
+el.fileName.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter' && ev.key !== 'Escape') return;
+    ev.stopPropagation();
+    if (ev.key === 'Escape') showFileName(state.currentFile);
+    el.fileName.blur();
+});
+
 el.btnUndo.addEventListener('click', undo);
 el.btnRedo.addEventListener('click', redo);
-if (el.btnRefreshLyrics) el.btnRefreshLyrics.addEventListener('click', refreshLyricsKeepingLayout);
-el.btnSaveTex.addEventListener('click', () => saveFile(false));
-el.btnSaveAs.addEventListener('click', openSaveAsModal);
-el.btnSaveCompile.addEventListener('click', () => saveFile(true));
-
-el.saveAsName.addEventListener('input', updateSaveAsHint);
-el.saveAsName.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' && !el.btnConfirmSaveAs.disabled) el.btnConfirmSaveAs.click();
-});
-el.btnCloseSaveAs.addEventListener('click', () => el.saveAsModal.classList.add('hidden'));
-el.btnCancelSaveAs.addEventListener('click', () => el.saveAsModal.classList.add('hidden'));
-el.saveAsModal.addEventListener('click', (ev) => {
-    if (ev.target === el.saveAsModal) el.saveAsModal.classList.add('hidden');
-});
-el.btnConfirmSaveAs.addEventListener('click', async () => {
-    const normalized = normalizeTexFilename(el.saveAsName.value);
-    if (!normalized) return;
-    const compilePdf = el.saveAsCompile.checked;
-    el.saveAsModal.classList.add('hidden');
-    await saveFile(compilePdf, normalized);
-});
+el.btnRefreshLyrics.addEventListener('click', refreshLyricsKeepingLayout);
+el.btnSaveTex.addEventListener('click', () => saveDocument());
+el.btnSaveAs.addEventListener('click', () => saveDocument(true));
+el.btnSaveCompile.addEventListener('click', compileDocument);
 
 el.btnJumpSong.addEventListener('click', openJumpModal);
 el.btnCloseJump.addEventListener('click', () => el.jumpModal.classList.add('hidden'));
@@ -3276,7 +3437,7 @@ document.addEventListener('keydown', (ev) => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
         ev.preventDefault();
         if (inInput) document.activeElement.blur(); // aplicar el tamaño de imagen que se esté escribiendo
-        saveFile(false);
+        saveDocument();
         return;
     }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
@@ -3295,7 +3456,6 @@ document.addEventListener('keydown', (ev) => {
         if (!document.querySelector('.modal-backdrop:not(.hidden)') && state.selectedLineIdx >= 0) clearSelection();
         el.jumpModal.classList.add('hidden');
         el.logModal.classList.add('hidden');
-        el.saveAsModal.classList.add('hidden');
         closeImageModal();
         closeChordsModal();
         return;
@@ -3315,6 +3475,7 @@ document.addEventListener('keydown', (ev) => {
     else if (ev.key.toLowerCase() === 'p' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('pagebreak'); }
     else if (ev.key.toLowerCase() === 'd') { ev.preventDefault(); el.btnPosAfter.click(); }
     else if (ev.key.toLowerCase() === 'e') { ev.preventDefault(); el.btnPosBefore.click(); }
+    else if (ev.key.toLowerCase() === 'm') { ev.preventDefault(); if (!ev.repeat) el.btnMarkers.click(); }
     else if (ev.key.toLowerCase() === 'i' && state.selectedLineIdx >= 0) { ev.preventDefault(); openImageModal(); }
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {
         ev.preventDefault();
@@ -3389,5 +3550,5 @@ el.menubar.addEventListener('keydown', (ev) => {
     }
 });
 
-loadFilesList();
+loadEditorStatus();
 restoreImageFolder();

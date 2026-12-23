@@ -1,0 +1,9 @@
+__pycache__/
+
+# Lo que se genera a mano en la carpeta del generador; los cantorales se guardan aparte como .cgsf
+/generador_cantoral/*.tex
+/generador_cantoral/*.pdf
+/generador_cantoral/*.layout.json
+/generador_cantoral/*.aux
+/generador_cantoral/*.log
+/generador_cantoral/*.out

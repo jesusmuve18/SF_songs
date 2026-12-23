@@ -38,14 +38,14 @@
                         <button type="button" role="menuitem" id="btn-move-down" disabled>Bajar elemento <kbd>↓</kbd></button>
                         <button type="button" role="menuitem" data-proxy="btn-del-marker">Quitar elemento <kbd>Supr</kbd></button>
                         <hr>
-                        <button type="button" role="menuitem" id="btn-refresh-lyrics" disabled title="Vuelve a leer las canciones conservando saltos, espacios e imágenes">Actualizar letras…</button>
+                        <button type="button" role="menuitem" id="btn-refresh-lyrics" disabled title="Compara con las canciones de este ordenador y las actualiza conservando saltos, espacios e imágenes">Actualizar letras…</button>
                         <button type="button" role="menuitem" id="btn-chord-sheets" disabled title="Diagramas de acordes al final del cantoral">Hojas de acordes…</button>
                     </div>
                 </div>
                 <div class="mb-menu">
                     <button type="button" class="mb-title" role="menuitem" aria-haspopup="true" aria-expanded="false">Ver</button>
                     <div class="mb-drop hidden" role="menu">
-                        <label class="mb-check"><input type="checkbox" id="chk-show-markers" checked> Marcas de saltos</label>
+                        <label class="mb-check"><input type="checkbox" id="chk-show-markers" checked> Marcas de edición <kbd>M</kbd></label>
                         <hr>
                         <button type="button" role="menuitem" data-proxy="btn-zoom-in">Acercar <kbd>Ctrl +</kbd></button>
                         <button type="button" role="menuitem" data-proxy="btn-zoom-out">Alejar <kbd>Ctrl −</kbd></button>
@@ -68,16 +68,16 @@
         </div>
 
         <div class="mb-doc">
-            <span id="current-file-pill" class="mb-file hidden"></span>
+            <input type="text" id="file-name" class="mb-file hidden" maxlength="120" spellcheck="false" autocomplete="off" aria-label="Nombre del cantoral">
             <span id="dirty-pill" class="mb-dirty hidden">Sin guardar</span>
         </div>
 
         <div class="mb-actions">
-            <a id="btn-open-pdf" href="#" target="_blank" class="btn-solo btn btn-ghost btn-sm hidden" title="Abrir el último PDF compilado en una pestaña nueva"><i class="ico i-eye" aria-hidden="true"></i></a>
+            <a id="btn-open-pdf" href="#" target="_blank" class="btn-solo btn btn-ghost btn-sm hidden" title="Abrir el último PDF compilado en una pestaña nueva"><i class="ico i-pdf" aria-hidden="true"></i></a>
             <button type="button" id="btn-save-tex" class="btn-solo btn btn-ghost btn-sm" disabled title="Guardar (Ctrl+S)"><i class="ico i-save" aria-hidden="true"></i></button>
-            <button type="button" id="btn-save-compile" class="btn btn-primary btn-sm" disabled title="Guardar y generar el PDF"><i class="ico i-play" aria-hidden="true"></i>Compilar PDF</button>
+            <button type="button" id="btn-save-compile" class="btn btn-primary btn-sm" disabled title="Generar el PDF y descargarlo; si el cantoral ya tiene archivo, también lo guarda"><i class="ico i-play" aria-hidden="true"></i>Compilar PDF</button>
         </div>
-        <input type="file" id="input-local-tex" accept=".tex" class="hidden">
+        <input type="file" id="input-local-file" accept=".cgsf,.cantoral,.tex" class="hidden">
         <input type="file" id="input-image-folder" webkitdirectory multiple class="hidden">
     </header>
 
@@ -98,6 +98,7 @@
             <button type="button" id="btn-del-marker" class="btn-solo btn-tool wy-tool-del hidden" title="Quitar el elemento seleccionado (Supr)"><i class="ico i-trash" aria-hidden="true"></i></button>
             <button type="button" id="btn-undo" class="btn-solo btn-tool" disabled title="Deshacer (Ctrl+Z)"><i class="ico i-undo" aria-hidden="true"></i></button>
             <button type="button" id="btn-redo" class="btn-solo btn-tool" disabled title="Rehacer (Ctrl+Y)"><i class="ico i-redo" aria-hidden="true"></i></button>
+            <button type="button" id="btn-markers" class="btn-solo btn-tool" aria-pressed="true" title="Ocultar marcas de edición (M)"><i class="ico i-eye" aria-hidden="true"></i></button>
             <button type="button" id="btn-jump-song" class="btn-solo btn-tool" disabled title="Buscar canción (Ctrl+K)"><i class="ico i-search" aria-hidden="true"></i></button>
         </div>
     </div>
@@ -113,7 +114,7 @@
             </svg>
             <h2 style="margin:8px 0 4px 0; font-size:1.15rem; color:var(--text);">Ningún cantoral abierto</h2>
             <p style="margin:0 0 18px 0; font-size:0.88rem; color:var(--text-muted); max-width:360px; text-align:center;">
-                Selecciona un archivo <code>.tex</code> desde tu ordenador para editar su maquetación.
+                Abre un archivo <code>.cgsf</code> de tu ordenador. También puedes importar un <code>.tex</code>.
             </p>
             <button type="button" id="btn-empty-open-file" class="btn btn-primary"><i class="ico i-open" aria-hidden="true"></i>Abrir archivo</button>
         </div>
@@ -234,10 +235,23 @@
             <div class="modal-body">
                 <input type="search" id="image-search" class="wy-jump-input" placeholder="Buscar imagen o carpeta..." aria-label="Buscar imagen o carpeta" autocomplete="off">
                 <nav id="image-crumbs" class="wy-image-crumbs" aria-label="Carpeta actual"></nav>
-                <div id="image-browser" class="wy-image-browser">
-                    <div id="image-folders" class="wy-image-grid"></div>
-                    <div id="image-grid" class="wy-image-grid"></div>
-                    <p id="image-empty" class="wy-image-empty hidden">Sin resultados.</p>
+                <div class="wy-image-panes">
+                    <div id="image-browser" class="wy-image-browser">
+                        <div id="image-folders" class="wy-image-grid"></div>
+                        <div id="image-grid" class="wy-image-grid"></div>
+                        <p id="image-empty" class="wy-image-empty hidden">Sin resultados.</p>
+                    </div>
+                    <div class="wy-image-preview">
+                        <div class="wy-image-stage">
+                            <img id="image-preview" alt="">
+                            <p id="image-preview-empty">Ninguna imagen seleccionada.</p>
+                        </div>
+                        <div id="image-preview-name" class="wy-image-preview-name"></div>
+                        <div class="wy-image-preview-foot">
+                            <small><kbd>←</kbd> <kbd>→</kbd> cambiar de imagen</small>
+                            <button type="button" id="btn-insert-image" class="btn btn-primary btn-sm" disabled>Insertar <kbd>Intro</kbd></button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -255,31 +269,6 @@
                 <button type="button" id="btn-remove-chords" class="btn btn-ghost btn-sm wy-chords-remove">Quitar hojas</button>
                 <button type="button" id="btn-cancel-chords" class="btn btn-ghost btn-sm">Cancelar</button>
                 <button type="button" id="btn-apply-chords" class="btn btn-primary btn-sm">Aplicar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODAL GUARDAR COMO -->
-    <div id="save-as-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Guardar cantoral con otro nombre">
-        <div class="modal" style="max-width:440px;">
-            <div class="modal-header">
-                <h3>Guardar como…</h3>
-                <button type="button" id="btn-close-save-as" class="btn-icon" aria-label="Cerrar">&times;</button>
-            </div>
-            <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
-                <label for="save-as-name" style="font-size:13px; color:var(--text-muted);">
-                    Nombre del nuevo archivo (se guardará en <code>generador_cantoral/</code>):
-                </label>
-                <input type="text" id="save-as-name" class="wy-jump-input" placeholder="cantoral_oficial_editado.tex" autocomplete="off">
-                <small id="save-as-hint" style="font-size:12px; color:var(--text-muted); min-height:16px;"></small>
-                <label class="wy-check" style="margin-top:2px;">
-                    <input type="checkbox" id="save-as-compile">
-                    <span>Compilar también el PDF con LuaLaTeX al guardar</span>
-                </label>
-                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
-                    <button type="button" id="btn-cancel-save-as" class="btn btn-ghost btn-sm">Cancelar</button>
-                    <button type="button" id="btn-confirm-save-as" class="btn btn-primary btn-sm">Guardar copia</button>
-                </div>
             </div>
         </div>
     </div>
