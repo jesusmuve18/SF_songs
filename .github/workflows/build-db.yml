@@ -35,12 +35,12 @@ jobs:
 
       - name: Publicar bases de datos si hay cambios
         run: |
-          if git diff --quiet data/db.json data/salmos-db.json; then
-            echo "Sin cambios en data/db.json ni data/salmos-db.json"
+          if git diff --quiet data/db.json data/cantoral-db.json data/salmos-db.json; then
+            echo "Sin cambios en las bases de datos"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/db.json data/salmos-db.json
+          git add data/db.json data/cantoral-db.json data/salmos-db.json
           git commit -m "chore: actualizar bases de datos [skip-db]"
           git push

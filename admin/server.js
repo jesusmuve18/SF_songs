@@ -10,7 +10,8 @@ const { execFile } = require('child_process');
 const { buildDb, processSongBody, loadSectionsConfig, slugify, makeSlug, validateMarkup, isMarkupTagLine } = require('../scripts/build-db.js');
 const { buildSalmosDb } = require('../scripts/build-salmos-db.js');
 const docs = require('./cantoral-docs.js');
-const loadStructure = () => import('./estructura-cantoral.mjs'); // compartido con el navegador
+const { measureLines } = require('./medidas-tex.js');
+let cantorales = null; // módulos compartidos con el navegador; se cargan antes de escuchar
 
 const PORT = Number(process.env.PORT) || 3456;
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -21,9 +22,8 @@ const CANTORAL_DIR = path.join(ROOT_DIR, 'generador_cantoral');
 const CANTORAL_OFICIAL_SCRIPT = path.join(CANTORAL_DIR, 'cantoral_oficial.py');
 const MAX_DOC_BYTES = 300 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 60 * 1024 * 1024;
-const IMAGE_MARKER_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
 const MAX_LINE_LENGTH = 39;
-const OTHER_DESIGN = 'Este cantoral se hizo con el generador genérico, que ya no existe: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.';
+
 process.env.SF_NODE = process.execPath; // cantoral_oficial.py llama a Node para las hojas de acordes
 process.env.PYTHONDONTWRITEBYTECODE = '1'; // sin __pycache__ en generador_cantoral/
 process.env.PYTHONUTF8 = '1';
@@ -349,39 +349,9 @@ function sendCantoral(res, dir) {
 // El editor reparte las columnas con las alturas reales que da TeX a cada línea. Se miden todas de
 // una vez (unos 10 s para el cantoral entero) y se guardan en memoria: después solo se miden las nuevas.
 // ---------------------------------------------------------------------------
-const MEASURED_PREFIXES = ['\\cancion{', '\\lc{', '\\lt{', '\\soloacordes{', '\\comentario{'];
-const MEASURED_FIXED = ['\\estrofa', '\\fincancion', '\\par\\vspace*{1.05em}'];
 let texMetrics = { preamble: null, page: null, lines: new Map() };
 
-// Vuelca los nodos TeX de cada línea: b=caja(alto,profundidad) g=glue k=kern p=penalti w=otros
-const MEASURE_SETUP = String.raw`\begin{document}
-\directlua{
- local f=io.open("medidas.txt","w")
- local pt=function(x) return string.format("\csstring\%.4f",x/65536) end
- f:write(pt(tex.dimen.textheight)," ",pt(tex.skip.topskip.width)," ",pt(tex.dimen.maxdepth),"\string\n")
- function sfmedir()
-  local o={}
-  local n=tex.box[0].list.next
-  while n do
-   local t=node.type(n.id)
-   local s="w"
-   if t=="hlist" or t=="vlist" or t=="rule" then s="b"..pt(n.height)..","..pt(n.depth)
-   elseif t=="glue" then s="g"..pt(n.width)
-   elseif t=="kern" then s="k"..pt(n.kern)
-   elseif t=="penalty" then s="p"..n.penalty end
-   o[\csstring\#o+1]=s
-   n=n.next
-  end
-  f:write(table.concat(o," "),"\string\n")
- end
- function sfcerrar() f:close() end}
-\newcommand{\sfmedir}[1]{\setbox0\vbox{\hsize61.5mm\linewidth\hsize\columnwidth\hsize\hrule height0pt\prevdepth2.5pt\relax#1\par}\directlua{sfmedir()}}
-\fontsize{8.7}{9.9}\selectfont`;
-
 // Índice: cada entrada anota, al componerse la página, dónde ha quedado (página, x e y desde abajo, en sp)
-/** El estilo en blanco y negro (admin/estilo-bn.mjs) no cambia ninguna medida: sin él se aprovecha lo ya medido a color. */
-const withoutBnStyle = (tex) => tex.replace(/^% \[sf:bn\]\n[\s\S]*?^% \[sf:bn-end\]\n/m, '');
-
 const INDEX_SETUP = String.raw`\begin{document}
 \directlua{sfindice=io.open("indice.txt","w")}
 \newcommand{\sfpos}{\latelua{local x,y=pdf.getpos() sfindice:write(tex.count[0]," ",x," ",y,"\string\n")}}
@@ -391,7 +361,7 @@ let indexMetrics = { source: null, result: null };
 
 /** Posición real de cada entrada del índice: { lines, positions: [[página, x, y]] } en puntos TeX, con y desde arriba. */
 async function measureIndex(fullTex, docPath) {
-    const tex = withoutBnStyle(fullTex);
+    const tex = cantorales.withoutBnStyle(fullTex);
     const docStart = tex.indexOf('\\begin{document}');
     const start = tex.indexOf('\n\\cabeceraindice{', docStart);
     const end = tex.indexOf('\n\\end{multicols', start);
@@ -404,7 +374,7 @@ async function measureIndex(fullTex, docPath) {
     const marked = block.split('\n').map((raw) => {
         const line = raw.trim();
         const entry = INDEX_ENTRIES.find(([name]) => line.startsWith(`${name}{`));
-        const args = entry && readMacroArgsSimple(line, entry[0], entry[1]);
+        const args = entry && cantorales.readMacroArgsSimple(line, entry[0], entry[1]);
         if (!args || args.length !== entry[1]) return raw;
         lines.push(line);
         return entry[0] + args.map((arg, i) => `{${i === entry[2] ? '\\sfpos ' : ''}${arg}}`).join('');
@@ -431,36 +401,22 @@ async function measureIndex(fullTex, docPath) {
 }
 
 async function measureTexLines(fullTex, docPath) {
-    const tex = withoutBnStyle(fullTex);
+    const tex = cantorales.withoutBnStyle(fullTex);
     const docStart = tex.indexOf('\\begin{document}');
     if (docStart === -1) throw new Error('El documento no tiene \\begin{document}.');
     const preamble = tex.slice(0, docStart);
-    const wanted = new Set(MEASURED_FIXED);
+    const wanted = new Set(cantorales.MEASURED_FIXED);
     for (const raw of tex.slice(docStart).split('\n')) {
         const line = raw.trim();
-        if (MEASURED_PREFIXES.some((p) => line.startsWith(p))) wanted.add(line);
+        if (cantorales.MEASURED_PREFIXES.some((p) => line.startsWith(p))) wanted.add(line);
     }
     const cache = texMetrics.preamble === preamble ? texMetrics : { preamble, page: null, lines: new Map() };
     const pending = Array.from(wanted).filter((l) => !cache.lines.has(l));
 
     if (pending.length > 0) {
-        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-medidas-'));
-        try {
-            fs.symlinkSync(path.join(docPath, 'fuentes'), path.join(dir, 'fuentes'), 'junction');
-            fs.writeFileSync(path.join(dir, 'medir.tex'), [
-                preamble + MEASURE_SETUP,
-                ...pending.map((l) => `\\sfmedir{${l}}`),
-                '\\directlua{sfcerrar()}\\end{document}',
-            ].join('\n'), 'utf8');
-            await runExec('lualatex', ['-interaction=nonstopmode', '-halt-on-error', 'medir.tex'], dir, 120000);
-            const out = fs.readFileSync(path.join(dir, 'medidas.txt'), 'utf8').trimEnd().split('\n');
-            if (out.length !== pending.length + 1) throw new Error('Medición incompleta.');
-            const [textHeight, topSkip, maxDepth] = out[0].split(' ').map(Number);
-            cache.page = { textHeight, topSkip, maxDepth };
-            pending.forEach((l, i) => cache.lines.set(l, out[i + 1]));
-        } finally {
-            fs.rmSync(dir, { recursive: true, force: true });
-        }
+        const { page, nodes } = await measureLines(preamble, pending, path.join(docPath, 'fuentes'));
+        cache.page = page;
+        pending.forEach((l, i) => cache.lines.set(l, nodes[i]));
     }
     texMetrics = cache;
     return { page: cache.page, lines: Object.fromEntries(Array.from(wanted, (l) => [l, cache.lines.get(l)])) };
@@ -477,43 +433,6 @@ function cantoralLibrary() {
         songs: songs.filter((s) => s.section === id).map(({ base, title, author, order }) => ({ slug: base, title, author, order })),
     })).filter((s) => s.songs.length > 0);
 }
-
-/** Canciones tal como están en un cantoral: { slug: { title, author, tex } }. */
-function readDocSongs(tex) {
-    const songs = {};
-    let slug = null;
-    let song = null;
-    for (const raw of tex.slice(tex.indexOf('\\begin{document}')).split('\n')) {
-        const line = raw.trim();
-        const mark = line.match(/^% \[sf:song:([^\]]+)\]/);
-        if (mark) {
-            slug = mark[1];
-        } else if (line.startsWith('\\cancion{')) {
-            const [, , title = '', author = ''] = readMacroArgsSimple(line, '\\cancion', 5) || [];
-            song = slug ? { title: unescapeTexSimple(title), author: unescapeTexSimple(author), lines: [line] } : null;
-        } else if (song) {
-            song.lines.push(line);
-            if (line === '\\fincancion' || line === '\\par % [sf:del-fincancion]') {
-                songs[slug] = { title: song.title, author: song.author, tex: song.lines.join('\n') };
-                slug = song = null;
-            }
-        }
-    }
-    return songs;
-}
-
-/** Texto en una línea para la portada y los títulos. */
-const oneLine = (value, max = 200) => String(value ?? '').replace(/[\x00-\x1f\u2028\u2029]+/g, ' ').trim().slice(0, max);
-
-/** Opciones de un cantoral tal como llegan del navegador. */
-const cleanOptions = (o = {}) => ({
-    titulo: oneLine(o.titulo) || 'Cantoral',
-    edicion: oneLine(o.edicion),
-    presentacion: String(o.presentacion ?? '').slice(0, 4000),
-    color: /^#?[0-9A-Fa-f]{6}$/.test(o.color) ? o.color.replace('#', '') : 'C0392B',
-    indice: o.indice !== false,
-    demo: Boolean(o.demo),
-});
 
 /**
  * Compone el .tex de un cantoral. `dir` es la carpeta del documento, si ya existe: sus portadas y diagramas
@@ -555,6 +474,13 @@ async function composeCantoral({ dir = null, book, options, layout = null, docSo
         fs.rmSync(tmp, { recursive: true, force: true });
     }
 }
+
+/** Compositor para un cantoral abierto: usa sus portadas y diagramas, y deja el texto con rutas relativas. */
+const composeInDoc = (dir) => async (what) => {
+    docs.addCover(dir, what.book.cover);
+    const { tex, message } = await composeCantoral({ dir, ...what });
+    return { tex: docs.makePortable(tex, dir), message };
+};
 
 /** Tamaño (mm) y número de páginas de una portada, vistos por LuaLaTeX; null si no está instalado. */
 async function measureCover(file) {
@@ -602,7 +528,7 @@ async function storeCover(data) {
     fs.writeFileSync(full, data);
     try {
         const size = await measureCover(full);
-        const view = docs.coverView(file);
+        const view = cantorales.coverView(file);
         const hasView = ext !== 'pdf' || await renderPdfCover(full, path.join(docs.COVERS_DIR, view));
         // Casi A5 (o A4, que tiene la misma proporción): se ajusta al borde para que no quede un hilo blanco
         const fill = !size || Math.abs((size.h / size.w) / (210 / 148) - 1) < 0.02;
@@ -611,300 +537,6 @@ async function storeCover(data) {
         fs.rmSync(full, { force: true });
         throw err;
     }
-}
-
-function unescapeTexSimple(s) {
-    return String(s || '')
-        .replace(/\\textbackslash\{\}/g, '\\')
-        .replace(/\\textasciitilde\{\}/g, '~')
-        .replace(/\\textasciicircum\{\}/g, '^')
-        .replace(/\\([&%$#_{}])/g, '$1')
-        .replace(/~/g, ' ');
-}
-
-function readBalancedBracesSimple(str, startPos) {
-    if (str[startPos] !== '{') return null;
-    let depth = 0;
-    let i = startPos;
-    while (i < str.length) {
-        const ch = str[i];
-        if (ch === '\\' && i + 1 < str.length) { i += 2; continue; }
-        if (ch === '{') depth++;
-        else if (ch === '}') {
-            depth--;
-            if (depth === 0) return { value: str.slice(startPos + 1, i), end: i + 1 };
-        }
-        i++;
-    }
-    return null;
-}
-
-function readMacroArgsSimple(str, prefix, maxArgs) {
-    if (!str.startsWith(prefix)) return null;
-    let pos = prefix.length;
-    const args = [];
-    for (let k = 0; k < maxArgs; k++) {
-        const r = readBalancedBracesSimple(str, pos);
-        if (!r) break;
-        args.push(r.value);
-        pos = r.end;
-    }
-    return args;
-}
-
-function normalizeLayoutHint(text) {
-    const s = String(text || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, ' ')
-        .trim();
-    return s.length > 28 ? s.slice(-28) : s;
-}
-
-/** Acordes de una línea \\ch{acorde}{letra}…, separados por espacios. */
-function extractChordsFromLc(body) {
-    const out = [];
-    for (let i = body.indexOf('\\ch{'); i !== -1; i = body.indexOf('\\ch{', i)) {
-        const chord = readBalancedBracesSimple(body, i + 3);
-        if (!chord) break;
-        out.push(chord.value);
-        i = chord.end;
-    }
-    return out.join(' ');
-}
-
-function extractPlainLyricFromLc(rawBody) {
-    let body = String(rawBody || '');
-    if (body.startsWith('\\textbf{') && body.endsWith('}')) body = body.slice(8, -1);
-    if (body.startsWith('\\textit{') && body.endsWith('}')) body = body.slice(8, -1);
-    let out = '';
-    let i = 0;
-    while (i < body.length) {
-        if (body.startsWith('\\chpre{', i)) {
-            const b = readBalancedBracesSimple(body, i + 6);
-            if (b) { out += unescapeTexSimple(b.value); i = b.end; continue; }
-        }
-        if (body.startsWith('\\ch{', i)) {
-            const b1 = readBalancedBracesSimple(body, i + 3);
-            if (b1) {
-                const b2 = readBalancedBracesSimple(body, b1.end);
-                if (b2) { out += unescapeTexSimple(b2.value); i = b2.end; continue; }
-            }
-        }
-        out += body[i];
-        i++;
-    }
-    return out;
-}
-
-/**
- * Añade a cada ajuste interno las líneas vecinas y qué repetición de la línea es, para que
- * find_edit_target() (cantoral_oficial.py) lo recoloque bien aunque cambie la letra.
- */
-function annotateEditsContext(edits, hints) {
-    const ctx = (i) => {
-        if (i < 0) return '^';
-        if (i >= hints.length) return '$';
-        return hints[i].replace(/^estrofa \d+$/, 'estrofa');
-    };
-    for (const ed of edits) {
-        const same = hints.reduce((acc, h, i) => (h === ed.textHint ? acc.concat(i) : acc), []);
-        ed.prevHint = ctx(ed.afterIdx - 1);
-        ed.nextHint = ctx(ed.afterIdx + 1);
-        ed.occ = same.indexOf(ed.afterIdx);
-        ed.occTotal = same.length;
-        const sameCtx = hints.reduce((acc, h, i) => (ctx(i - 1) === ed.prevHint && ctx(i + 1) === ed.nextHint ? acc.concat(i) : acc), []);
-        ed.ctxOcc = sameCtx.indexOf(ed.afterIdx);
-        ed.ctxTotal = sameCtx.length;
-    }
-}
-
-/** Títulos de las canciones cuya letra, acordes o cejilla son distintos en `after`. */
-function changedSongs(before, after) {
-    const text = (song) => {
-        const lines = song.tex.split('\n');
-        const capo = (readMacroArgsSimple(lines[0], '\\cancion', 5) || [])[4];
-        return [capo, ...lines.filter((l) => !l.startsWith('\\cancion{') && MEASURED_PREFIXES.some((p) => l.startsWith(p)))].join('\n');
-    };
-    const old = readDocSongs(before);
-    return Object.entries(readDocSongs(after))
-        .filter(([slug, song]) => old[slug] && text(old[slug]) !== text(song))
-        .map(([, song]) => song.title);
-}
-
-function extractLayoutFromTex(texContent) {
-    const lines = String(texContent || '').replace(/\r\n/g, '\n').split('\n');
-    const songs = {};
-
-    const ensureEntry = (slug) => {
-        if (!songs[slug]) songs[slug] = {};
-        return songs[slug];
-    };
-
-    const getMarkerOp = (t) => {
-        if (t.includes('% [sf:blank]')) return 'blank';
-        const mBlank = t.match(/% \[sf:blank:([0-9.]+)\]/); // alto elegido a mano, en mm
-        if (mBlank) return { type: 'blank', h: Number(mBlank[1]) };
-        if (t.includes('% [sf:colbreak]')) return 'colbreak';
-        if (t.includes('% [sf:pagebreak]')) return 'pagebreak';
-        const mImg = t.match(IMAGE_MARKER_RE);
-        if (mImg) {
-            return {
-                type: 'image',
-                file: mImg[1],
-                w: Number(mImg[2]),
-                h: Number(mImg[3]),
-                lock: mImg[4] === '1',
-                ...(mImg[5] ? { crop: mImg.slice(5, 9).map(Number) } : {}), // izquierda, arriba, derecha, abajo (0..1)
-                ...(mImg[9] ? { wide: true } : {}), // ocupa las dos columnas
-            };
-        }
-        return null;
-    };
-
-    let pendingSlug = null;
-    let currentSlug = null;
-    let lastFinishedSlug = null;
-    let inSong = false;
-    let contentIdx = -1;
-    let estrofaIdx = 0;
-    let lastHint = '';
-    let pendingBeforeSongOps = [];
-    let songHints = [];
-
-    for (const rawLine of lines) {
-        const t = rawLine.trim();
-        if (!t) continue;
-
-        const mSong = t.match(/^%\s*\[sf:song:([^\]]+)\]/);
-        if (mSong) {
-            pendingSlug = mSong[1].trim();
-            continue;
-        }
-
-        if (t.startsWith('\\cancion{')) {
-            const args = readMacroArgsSimple(t, '\\cancion', 5);
-            let slug = pendingSlug;
-            if (!slug && args) {
-                const title = args.length === 5 ? unescapeTexSimple(args[2]) : unescapeTexSimple(args[1]);
-                const author = args.length === 5 ? unescapeTexSimple(args[3]) : unescapeTexSimple(args[2]);
-                slug = makeSlug(title, author);
-            }
-            pendingSlug = null;
-            currentSlug = slug || null;
-            inSong = Boolean(currentSlug);
-            contentIdx = -1;
-            estrofaIdx = 0;
-            lastHint = '';
-            songHints = [];
-
-            if (currentSlug && pendingBeforeSongOps.length > 0) {
-                const e = ensureEntry(currentSlug);
-                e.beforeSong = (e.beforeSong || []).concat(pendingBeforeSongOps);
-                pendingBeforeSongOps = [];
-            }
-            continue;
-        }
-
-        const endRemoved = t === '\\par % [sf:del-fincancion]'; // canción sin el espacio del final
-        if (t === '\\fincancion' || endRemoved) {
-            if (endRemoved && currentSlug) ensureEntry(currentSlug).removedSongEnd = true;
-            if (currentSlug && songs[currentSlug] && songs[currentSlug].edits) {
-                annotateEditsContext(songs[currentSlug].edits, songHints);
-            }
-            lastFinishedSlug = currentSlug;
-            currentSlug = null;
-            inSong = false;
-            contentIdx = -1;
-            continue;
-        }
-
-        if (t.startsWith('\\cabeceradiscoimg{') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\clearpage\\renewcommand{\\seccionactual}')) {
-            lastFinishedSlug = null;
-            currentSlug = null;
-            inSong = false;
-            pendingBeforeSongOps = [];
-            continue;
-        }
-
-        const op = getMarkerOp(t);
-        if (op) {
-            if (inSong && currentSlug) {
-                const e = ensureEntry(currentSlug);
-                if (contentIdx < 0) {
-                    e.afterTitle = (e.afterTitle || []).concat([op]);
-                } else {
-                    if (!e.edits) e.edits = [];
-                    const prev = e.edits[e.edits.length - 1];
-                    if (prev && prev.afterIdx === contentIdx && prev.textHint === lastHint) {
-                        prev.ops.push(op);
-                    } else {
-                        e.edits.push({ afterIdx: contentIdx, textHint: lastHint, ops: [op] });
-                    }
-                }
-            } else if (lastFinishedSlug) {
-                const e = ensureEntry(lastFinishedSlug);
-                e.afterSong = (e.afterSong || []).concat([op]);
-            } else {
-                pendingBeforeSongOps.push(op);
-            }
-            continue;
-        }
-
-        if (inSong && currentSlug) {
-            if (t === '% [sf:del-estrofa]') {
-                contentIdx++;
-                const e = ensureEntry(currentSlug);
-                if (!e.removedEstrofas) e.removedEstrofas = [];
-                e.removedEstrofas.push(estrofaIdx);
-                lastHint = `estrofa ${estrofaIdx}`;
-                estrofaIdx++;
-                songHints[contentIdx] = lastHint;
-                continue;
-            }
-            if (t === '\\estrofa') {
-                contentIdx++;
-                lastHint = `estrofa ${estrofaIdx}`;
-                estrofaIdx++;
-                songHints[contentIdx] = lastHint;
-                continue;
-            }
-            if (t.startsWith('\\lc{')) {
-                contentIdx++;
-                lastHint = normalizeLayoutHint(extractPlainLyricFromLc(t.slice(4, -1)));
-                songHints[contentIdx] = lastHint;
-                continue;
-            }
-            if (t.startsWith('\\lt{')) {
-                contentIdx++;
-                const body = t.slice(4, -1).replace(/\\text(?:bf|it)\{([^}]*)\}/g, '$1');
-                lastHint = normalizeLayoutHint(unescapeTexSimple(body));
-                songHints[contentIdx] = lastHint;
-                continue;
-            }
-            if (t.startsWith('\\comentario{')) {
-                contentIdx++;
-                lastHint = normalizeLayoutHint(unescapeTexSimple(t.slice(12, -1)));
-                songHints[contentIdx] = lastHint;
-                continue;
-            }
-            if (t.startsWith('\\soloacordes{')) {
-                contentIdx++;
-                // Sobre una letra (\\sobreletra) solo cuentan los acordes
-                let body = t.slice(13, -1);
-                if (body.startsWith('\\sobreletra{')) body = extractChordsFromLc(body);
-                const stripped = body.replace(/\\quad\b/g, ' ').replace(/\{\\(?:chord|reserved|paren)font\s+/g, '').replace(/[{}]/g, '');
-                lastHint = normalizeLayoutHint(unescapeTexSimple(stripped));
-                songHints[contentIdx] = lastHint;
-                continue;
-            }
-        }
-    }
-
-    // Hojas de acordes del final (admin/hojas-acordes.mjs)
-    const mChords = lines.map((l) => l.trim().match(/^% \[sf:chords:(\{.*\})\]$/)).find(Boolean);
-    return { version: 1, updatedAt: new Date().toISOString(), songs, ...(mChords ? { chords: JSON.parse(mChords[1]) } : {}) };
 }
 
 function serveStaticFile(res, filePath) {
@@ -1145,6 +777,14 @@ const server = http.createServer(async (req, res) => {
 
             const { bumpCache } = require(path.join(ROOT_DIR, 'scripts', 'bump-cache.js'));
             bumpCache();
+            // Medidas para la página pública de cantorales. Sin LuaLaTeX se queda con las que haya
+            if (await checkHasLualatex()) {
+                try {
+                    await (await import('../scripts/measure-cantoral.mjs')).measureCantoral();
+                } catch (err) {
+                    console.error(`No se han podido medir las canciones: ${err.message}`);
+                }
+            }
 
             await runGit(['add', '-A']);
             const commitRes = await runGit(['commit', '-m', message]);
@@ -1191,7 +831,7 @@ const server = http.createServer(async (req, res) => {
                 if (urlObj.searchParams.get('confiar') !== '1') return sendJson(res, 200, { needsTrust: true });
                 docs.trust(parsed.tex);
             }
-            const doc = docs.createDoc(parsed, extractLayoutFromTex);
+            const doc = docs.createDoc(parsed, cantorales.extractLayoutFromTex);
             return sendJson(res, 200, {
                 id: doc.id,
                 content: doc.tex,
@@ -1208,7 +848,7 @@ const server = http.createServer(async (req, res) => {
                 return sendJson(res, 400, { error: 'Contenido LaTeX no válido.' });
             }
             const tex = body.content.replace(/\r\n/g, '\n');
-            docs.writeDoc(dir, tex, extractLayoutFromTex(tex));
+            docs.writeDoc(dir, tex, cantorales.extractLayoutFromTex(tex));
             docs.trust(tex);
             return sendJson(res, 200, { ok: true });
         }
@@ -1259,88 +899,29 @@ const server = http.createServer(async (req, res) => {
         // Cantoral nuevo, con la estructura elegida en «Nuevo»
         if (pathname === '/api/cantoral-editor/create' && req.method === 'POST') {
             const body = await readJsonBody(req);
-            const { normalizeBook } = await loadStructure();
-            const book = normalizeBook(body.book || {});
+            const book = cantorales.normalizeBook(body.book || {});
             if (book.blocks.length === 0) return sendJson(res, 400, { error: 'Añade al menos una canción.' });
-            const { tex } = await composeCantoral({ book, options: cleanOptions(body.options), chords: body.chords || null });
-            const doc = docs.createDoc({ tex, files: docs.readCoverFiles(book.cover) }, extractLayoutFromTex);
+            const { tex } = await composeCantoral({ book, options: cantorales.cleanOptions(body.options), chords: body.chords || null });
+            const doc = docs.createDoc({ tex, files: docs.readCoverFiles(book.cover) }, cantorales.extractLayoutFromTex);
             docs.trust(doc.tex); // lo acaba de hacer este ordenador
             return sendJson(res, 200, { id: doc.id, content: doc.tex, missing: docs.missingAssets(doc.dir, doc.tex) });
         }
 
-        // Cambia los apartados, las canciones o la portada. Las canciones que siguen no tocan su letra; no guarda nada
+        // Cambia los apartados, las canciones o la portada; no guarda nada
         if (pathname === '/api/cantoral-editor/restructure' && req.method === 'POST') {
             const body = await readJsonBody(req);
-            const dir = docs.docDir(body.id);
-            const currentTex = String(body.content || '').replace(/\r\n/g, '\n');
-            const { normalizeBook, readOptions } = await loadStructure();
-            const current = readOptions(currentTex);
-            if (!current) return sendJson(res, 400, { error: OTHER_DESIGN });
-            const book = normalizeBook(body.book || {});
-            if (book.blocks.length === 0) return sendJson(res, 400, { error: 'El cantoral se quedaría sin canciones.' });
-            docs.addCover(dir, book.cover);
-            const { tex, message } = await composeCantoral({
-                dir,
-                book,
-                options: cleanOptions({ ...current, ...body.options }),
-                layout: extractLayoutFromTex(currentTex),
-                docSongs: readDocSongs(currentTex),
-            });
-            return sendJson(res, 200, { content: docs.makePortable(tex, dir), message });
+            const compose = composeInDoc(docs.docDir(body.id));
+            return sendJson(res, 200, await cantorales.restructure({ content: body.content, book: body.book, options: body.options, compose }));
         }
 
-        /*
-         * Propone el cantoral con las letras de data/songs/; no guarda nada hasta que el editor lo acepte.
-         * La primera vez informa de las canciones nuevas en las secciones que sigue (`fresh`) y de las que ya no
-         * están en este ordenador (`missing`), sin tocarlas; con `decisions` hace lo que se haya elegido.
-         */
+        // Propone el cantoral con las letras de data/songs/; no guarda nada
         if (pathname === '/api/cantoral-editor/refresh-lyrics' && req.method === 'POST') {
             const body = await readJsonBody(req);
-            const dir = docs.docDir(body.id);
-            const currentTex = String(body.content || '').replace(/\r\n/g, '\n');
-            const { normalizeBook, readOptions, readBook, withoutTags } = await loadStructure();
-            const options = readOptions(currentTex);
-            if (!options) return sendJson(res, 400, { error: OTHER_DESIGN });
-
-            const book = readBook(currentTex.split('\n'));
-            const library = cantoralLibrary();
-            const local = new Set(listSongs().map((s) => s.base));
-            const docSongs = readDocSongs(currentTex);
-            const layout = extractLayoutFromTex(currentTex);
-            const included = new Set(book.blocks.flatMap((b) => b.songs));
-            const fresh = [];
-            for (const section of library) {
-                const index = book.blocks.findIndex((b) => b.sections.includes(section.id));
-                if (index === -1) continue;
-                for (const { slug, title, author } of section.songs) {
-                    if (!included.has(slug) && !book.blocks[index].skip.includes(slug)) {
-                        fresh.push({ slug, title, author, section: section.name, block: index });
-                    }
-                }
-            }
-            const missing = [...included].filter((slug) => !local.has(slug)).map((slug) => ({
-                slug,
-                title: docSongs[slug]?.title || slug,
-                author: docSongs[slug]?.author || '',
-                hasLayout: Boolean(layout.songs[slug]),
+            const compose = composeInDoc(docs.docDir(body.id));
+            const known = new Set(listSongs().map((s) => s.base));
+            return sendJson(res, 200, await cantorales.refreshLyrics({
+                content: body.content, decisions: body.decisions, sections: cantoralLibrary(), known, compose,
             }));
-
-            const { add = [], drop = [] } = body.decisions || {};
-            if (body.decisions) {
-                for (const { slug, block } of fresh) book.blocks[block][add.includes(slug) ? 'songs' : 'skip'].push(slug);
-                for (const block of book.blocks) block.songs = block.songs.filter((slug) => !drop.includes(slug));
-            }
-            const kept = Object.fromEntries(missing.filter(({ slug }) => docSongs[slug]).map(({ slug }) => [slug, docSongs[slug]]));
-            const { tex, message } = await composeCantoral({ dir, book: normalizeBook(book), options, layout, docSongs: kept });
-            const content = docs.makePortable(tex, dir);
-            return sendJson(res, 200, {
-                content,
-                message,
-                fresh,
-                missing,
-                changed: changedSongs(currentTex, content),
-                isSame: withoutTags(content) === withoutTags(currentTex),
-            });
         }
 
         if (pathname === '/api/cantoral-editor/pdf' && req.method === 'GET') {
@@ -1378,15 +959,6 @@ const server = http.createServer(async (req, res) => {
         const docAsset = pathname.match(/^\/api\/cantoral-editor\/doc\/([0-9a-f-]+)\/((?:imagenes|portadas)\/[^/\\]+)$/);
         if (docAsset && req.method === 'GET') {
             return serveStaticFile(res, path.join(docs.docDir(docAsset[1]), docAsset[2]));
-        }
-
-        // Tipografía del editor
-        if (pathname.startsWith('/api/cantoral-editor/assets/') && req.method === 'GET') {
-            const rel = decodeURIComponent(pathname.slice('/api/cantoral-editor/assets/'.length));
-            const resolved = path.resolve(CANTORAL_DIR, rel);
-            if (resolved.startsWith(CANTORAL_DIR + path.sep)) {
-                return serveStaticFile(res, resolved);
-            }
         }
 
         // --- API EDITOR DE SALMOS (data/salmos/*.json + data/salmos-db.json) ---
@@ -1611,8 +1183,8 @@ const server = http.createServer(async (req, res) => {
             return serveStaticFile(res, path.join(__dirname, pathname));
         }
 
-        const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/'];
-        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html', '/editar-salmos.html', '/salmos.html', '/salmo.html'];
+        const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/', '/generador_cantoral/fuentes/'];
+        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html', '/editar-salmos.html', '/salmos.html', '/salmo.html', '/cantorales.html'];
         if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);
             if (resolved.startsWith(ROOT_DIR + path.sep)) {
@@ -1623,13 +1195,18 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Ruta no encontrada');
     } catch (err) {
-        sendJson(res, 500, { error: err.message || 'Error interno del servidor' });
+        sendJson(res, err.status || 500, { error: err.message || 'Error interno del servidor' });
     }
 });
 
 docs.cleanOldDocs();
-server.listen(PORT, '127.0.0.1', () => {
-    console.log(`\n  Panel de Administración SF_songs activo en: http://localhost:${PORT}`);
-    console.log(`    · Editor de canciones:    http://localhost:${PORT}/editor`);
-    console.log(`    · Cantorales:             http://localhost:${PORT}/cantorales\n`);
+Promise.all([
+    import('./estructura-cantoral.mjs'), import('./maquetacion-cantoral.mjs'), import('./formato-cantoral.mjs'), docs.ready,
+]).then(([structure, layout, format]) => {
+    cantorales = { ...structure, ...layout, ...format };
+    server.listen(PORT, '127.0.0.1', () => {
+        console.log(`\n  Panel de Administración SF_songs activo en: http://localhost:${PORT}`);
+        console.log(`    · Editor de canciones:    http://localhost:${PORT}/editor`);
+        console.log(`    · Cantorales:             http://localhost:${PORT}/cantorales\n`);
+    });
 });

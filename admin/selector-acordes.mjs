@@ -14,29 +14,31 @@ const TEMPLATE = `
         <div class="tags-chips chp-extras" data-ref="extras"></div>
         <input type="search" data-ref="search" placeholder="Buscar: Sol/Si, Do, lam7…" aria-label="Buscar un acorde para añadirlo" autocomplete="off">
         <div class="chp-grid" data-ref="grid"></div>
-        <a href="/acordes-admin" target="_blank" class="chp-link">Crear o editar acordes</a>
+        <a target="_blank" class="chp-link" data-ref="edit">Crear o editar acordes</a>
     </div>
     <div class="chp-summary" data-ref="summary" role="status"></div>`;
 
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g, '');
 
 async function loadChords() {
-    const res = await fetch('/api/chords');
+    const res = await fetch(new URL('../data/chords.json', import.meta.url), { cache: 'no-cache' });
     if (!res.ok) throw new Error('No se han podido leer los acordes');
     return (await res.json()).chords;
 }
 
 /**
- * Pinta el selector en `root`. onChange recibe { count } en cada cambio y también al empezar.
+ * Pinta el selector en `root`. editUrl: página donde se editan los diagramas, si la hay. onChange recibe { count } en cada cambio y también al empezar.
  * Devuelve { getConfig, getChords, destroy }.
  */
-export async function createChordPicker(root, { config, onChange = () => {} } = {}) {
+export async function createChordPicker(root, { config, editUrl = '', onChange = () => {} } = {}) {
     let chords = await loadChords();
     const { v, x } = config || DEFAULT_CONFIG;
     const variations = new Set(v);
     const extras = new Set(x);
     root.innerHTML = TEMPLATE;
     const ref = Object.fromEntries([...root.querySelectorAll('[data-ref]')].map((node) => [node.dataset.ref, node]));
+    if (editUrl) ref.edit.href = editUrl;
+    else ref.edit.remove();
 
     const getConfig = () => ({ v: listVariations(chords).filter((name) => variations.has(name)), x: [...extras] });
 

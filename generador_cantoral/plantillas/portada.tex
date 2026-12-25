@@ -1,0 +1,114 @@
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % Fondo blanco limpio
+  \fill[white] (current page.south west) rectangle (current page.north east);
+
+  % --- ABANICO GEOMÉTRICO SUPERIOR ---
+  % Vértice principal superior-izquierda: (52mm, -48mm)
+  \coordinate (T1) at ([xshift=52mm,yshift=-48mm]current page.north west);
+  % Vértice secundario lateral izquierdo: (17mm, -46mm)
+  \coordinate (T2) at ([xshift=17mm,yshift=-46mm]current page.north west);
+
+  % Gran cuña lateral izquierda bajando por el borde
+  \fill[sfcoral]
+    ([xshift=0mm,yshift=-14mm]current page.north west)
+    -- (T2)
+    -- ([xshift=0mm,yshift=-88mm]current page.north west) -- cycle;
+
+  % Triángulos superiores desde T2
+  \fill[navy]
+    (current page.north west)
+    -- ([xshift=17mm,yshift=0mm]current page.north west)
+    -- (T2)
+    -- ([xshift=0mm,yshift=-14mm]current page.north west) -- cycle;
+
+  \fill[sfcoral]
+    ([xshift=17mm,yshift=0mm]current page.north west)
+    -- ([xshift=34mm,yshift=0mm]current page.north west)
+    -- (T2) -- cycle;
+
+  % Rayos superiores convergiendo en T1
+  \fill[navy]
+    ([xshift=29mm,yshift=-13mm]current page.north west)
+    -- (T1)
+    -- ([xshift=25mm,yshift=-22mm]current page.north west) -- cycle;
+
+  \fill[sfpeach]
+    ([xshift=34mm,yshift=0mm]current page.north west)
+    -- ([xshift=52mm,yshift=0mm]current page.north west)
+    -- (T1) -- cycle;
+
+  \fill[navy]
+    ([xshift=52mm,yshift=0mm]current page.north west)
+    -- ([xshift=62mm,yshift=0mm]current page.north west)
+    -- (T1) -- cycle;
+
+  \fill[sfcoral]
+    ([xshift=62mm,yshift=0mm]current page.north west)
+    -- ([xshift=88mm,yshift=0mm]current page.north west)
+    -- (T1) -- cycle;
+
+  \fill[sfblue]
+    ([xshift=88mm,yshift=0mm]current page.north west)
+    -- ([xshift=102mm,yshift=0mm]current page.north west)
+    -- (T1) -- cycle;
+
+  % Cuña aguda superior derecha
+  \fill[navy]
+    ([xshift=86mm,yshift=-15mm]current page.north west)
+    -- ([xshift=148mm,yshift=0mm]current page.north west)
+    -- ([xshift=148mm,yshift=-13mm]current page.north west) -- cycle;
+
+  \fill[sfblue!60]
+    ([xshift=102mm,yshift=0mm]current page.north west)
+    -- ([xshift=148mm,yshift=0mm]current page.north west)
+    -- ([xshift=86mm,yshift=-15mm]current page.north west) -- cycle;
+
+  % --- RAYOS RADIALES INFERIORES ---
+  % Vértice inferior descentrado a la derecha: (98mm, 54mm) desde south west
+  \coordinate (B1) at ([xshift=98mm,yshift=54mm]current page.south west);
+
+  \fill[navy]
+    (B1) -- ([xshift=0mm,yshift=36mm]current page.south west)
+    -- ([xshift=0mm,yshift=31mm]current page.south west) -- cycle;
+
+  \fill[sfcoral]
+    (B1) -- ([xshift=0mm,yshift=31mm]current page.south west)
+    -- ([xshift=0mm,yshift=26mm]current page.south west) -- cycle;
+
+  \fill[navy]
+    (B1) -- ([xshift=0mm,yshift=26mm]current page.south west)
+    -- ([xshift=0mm,yshift=8mm]current page.south west) -- cycle;
+
+  % Hueco blanco entre y=8mm y y=0mm / x=16mm
+  \fill[sfblue]
+    (B1) -- ([xshift=16mm,yshift=0mm]current page.south west)
+    -- ([xshift=52mm,yshift=0mm]current page.south west) -- cycle;
+
+  \fill[sfpeach]
+    (B1) -- ([xshift=52mm,yshift=0mm]current page.south west)
+    -- ([xshift=63mm,yshift=0mm]current page.south west) -- cycle;
+
+  \fill[navy]
+    (B1) -- ([xshift=63mm,yshift=0mm]current page.south west)
+    -- ([xshift=94mm,yshift=0mm]current page.south west) -- cycle;
+
+  % Hueco blanco entre x=94mm y x=106mm
+  \fill[navy]
+    (B1) -- ([xshift=106mm,yshift=0mm]current page.south west)
+    -- ([xshift=115mm,yshift=0mm]current page.south west) -- cycle;
+
+  % Hueco blanco entre x=115mm y x=132mm
+  \fill[sfcoral]
+    (B1) -- ([xshift=132mm,yshift=0mm]current page.south west)
+    -- ([xshift=148mm,yshift=0mm]current page.south west)
+    -- ([xshift=148mm,yshift=10mm]current page.south west) -- cycle;
+
+  \fill[navy]
+    (B1) -- ([xshift=148mm,yshift=10mm]current page.south west)
+    -- ([xshift=148mm,yshift=22mm]current page.south west) -- cycle;
+
+  \fill[sfgold]
+    (B1) -- ([xshift=148mm,yshift=22mm]current page.south west)
+    -- ([xshift=148mm,yshift=26mm]current page.south west) -- cycle;
+\end{tikzpicture}

@@ -1,7 +1,6 @@
 'use strict';
 
-// Cantorales como documentos independientes (.cgsf): un ZIP con el .tex, su maquetación, las imágenes,
-// las portadas, las fuentes y los diagramas de acordes, todo con rutas relativas. El PDF va aparte.
+// Cantorales como documentos independientes (.cgsf; el formato está en formato-cantoral.mjs). El PDF va aparte.
 // Mientras se usa, cada documento está desempaquetado en su propia carpeta de trabajo, fuera del proyecto.
 
 const crypto = require('crypto');
@@ -13,9 +12,10 @@ const { writeZip, readZip, isZip } = require('./cantoral-zip.js');
 const ROOT_DIR = path.resolve(__dirname, '..');
 const GENERATOR_DIR = path.join(ROOT_DIR, 'generador_cantoral');
 const CHORDS_FILE = path.join(ROOT_DIR, 'data', 'chords.json');
-const FORMAT = 'sf-cantoral';
-const FORMAT_VERSION = 1;
 const KEEP_DAYS = 30;
+
+let format = null; // formato-cantoral.mjs, compartido con el navegador; el servidor espera a `ready`
+const ready = import('./formato-cantoral.mjs').then((module) => { format = module; });
 
 const CACHE_DIR = path.join(
     process.env.XDG_CACHE_HOME || (process.platform === 'win32' && process.env.LOCALAPPDATA) || path.join(os.homedir(), '.cache'),
@@ -24,21 +24,6 @@ const CACHE_DIR = path.join(
 const DOCS_DIR = path.join(CACHE_DIR, 'abiertos');
 const COVERS_DIR = path.join(CACHE_DIR, 'portadas'); // portadas propias recién elegidas
 const TRUSTED_FILE = path.join(CACHE_DIR, 'de-confianza.json');
-
-// Lo único que se saca de un .cgsf; cualquier otra cosa que contenga se ignora
-const ENTRY_RE = /^(?:cantoral\.(?:json|tex)|acordes\.json|(?:imagenes|portadas)\/[^\\/:*?"<>|\x00-\x1f]+\.(?:png|jpe?g)|portadas\/cubierta-[0-9a-f]+\.pdf|fuentes\/[A-Za-z0-9_.-]+\.(?:ttf|otf|txt))$/i;
-const ASSET_RE = /\{((?:imagenes|portadas)\/[^{}\\/]+\.(?:png|jpe?g)|portadas\/cubierta-[0-9a-f]+\.pdf)\}/gi;
-const FONT_PATH_RE = /Path=[^\]\n]*?fuentes\/(?=\s*,)/g;
-
-const README = `CANTORAL - Grupo San Francisco (Granada)
-
-Este archivo es un ZIP con todo lo necesario para editar y compilar el cantoral.
-
-- Para editarlo: abre el .cgsf con el Editor de cantorales de SF_songs
-  (https://github.com/jesusmuve18/SF_songs): node admin/server.js
-- Para compilarlo sin el editor: descomprímelo y ejecuta dos veces, dentro de la carpeta,
-  lualatex cantoral.tex
-`;
 
 function docDir(id) {
     const dir = /^[0-9a-f-]{36}$/.test(String(id)) ? path.join(DOCS_DIR, id) : '';
@@ -61,13 +46,10 @@ function cleanOldDocs() {
     }
 }
 
-/** Imagen con la que se ve en pantalla una portada propia: un PDF lleva al lado su primera página en PNG. */
-const coverView = (file) => file.replace(/\.pdf$/, '-vista.png');
-
 /** Archivos de una portada recién elegida, para meterlos en un cantoral nuevo. */
 function readCoverFiles(cover) {
     const files = new Map();
-    for (const name of cover ? new Set([cover.file, coverView(cover.file)]) : []) {
+    for (const name of cover ? new Set([cover.file, format.coverView(cover.file)]) : []) {
         const full = path.join(COVERS_DIR, name);
         if (fs.existsSync(full)) files.set(`portadas/${name}`, fs.readFileSync(full));
     }
@@ -83,17 +65,14 @@ function addCover(dir, cover) {
     }
 }
 
-const listAssets = (tex) => Array.from(new Set(Array.from(tex.matchAll(ASSET_RE), (m) => m[1])));
-const missingAssets = (dir, tex) => listAssets(tex).filter((file) => !fs.existsSync(path.join(dir, file)));
+const missingAssets = (dir, tex) => format.listAssets(tex).filter((file) => !fs.existsSync(path.join(dir, file)));
 
 /**
  * Deja un .tex sin rutas de ningún ordenador: fuentes, portadas e imágenes pasan a rutas relativas y
  * se copian a la carpeta del documento desde el generador (sin tocar las que el documento ya traiga).
  */
 function makePortable(tex, dir) {
-    const out = tex
-        .replace(FONT_PATH_RE, 'Path=fuentes/')
-        .replace(/\{(?:[A-Za-z]:)?\/[^{}]*\/([^{}/]+\.(?:png|jpe?g))\}/gi, '{portadas/$1}');
+    const out = format.portableTex(tex);
 
     const copy = (from, rel) => {
         const to = path.join(dir, rel);
@@ -106,7 +85,7 @@ function makePortable(tex, dir) {
     for (const file of fs.readdirSync(fontsDir)) {
         if (file.startsWith(family) || file === 'OFL.txt') copy(path.join(fontsDir, file), `fuentes/${file}`);
     }
-    for (const rel of listAssets(out)) {
+    for (const rel of format.listAssets(out)) {
         copy(path.join(GENERATOR_DIR, rel), rel);
         copy(path.join(ROOT_DIR, 'images', path.basename(rel)), rel);
     }
@@ -122,11 +101,7 @@ const readChords = (file) => {
 };
 
 /** Diagramas de este ordenador más los que solo tenga el documento, para no perder hojas de acordes. */
-function mergedChords(dir) {
-    const local = readChords(CHORDS_FILE);
-    const own = readChords(path.join(dir, 'acordes.json'));
-    return { ...local, chords: { ...own.chords, ...local.chords } };
-}
+const mergedChords = (dir) => format.mergeChords(readChords(CHORDS_FILE), readChords(path.join(dir, 'acordes.json')));
 
 /** Guarda el texto en la carpeta de trabajo. layout es la maquetación extraída de ese mismo texto. */
 function writeDoc(dir, tex, layout) {
@@ -137,46 +112,19 @@ function writeDoc(dir, tex, layout) {
 
 /** Empaqueta la carpeta de trabajo; solo entran las imágenes que el cantoral usa. */
 function packDoc(dir) {
-    const tex = fs.readFileSync(path.join(dir, 'cantoral.tex'), 'utf8');
-    const entries = [
-        { name: 'cantoral.json', data: Buffer.from(JSON.stringify({ format: FORMAT, version: FORMAT_VERSION }, null, 2) + '\n') },
-        { name: 'LEEME.txt', data: Buffer.from(README) },
-    ];
-    const fonts = fs.existsSync(path.join(dir, 'fuentes')) ? fs.readdirSync(path.join(dir, 'fuentes')).map((f) => `fuentes/${f}`) : [];
-    const assets = new Set(listAssets(tex).flatMap((file) => [file, coverView(file)]));
-    for (const name of ['cantoral.tex', 'cantoral.layout.json', 'acordes.json', ...fonts, ...assets]) {
-        const full = path.join(dir, name);
-        if (fs.existsSync(full)) entries.push({ name, data: fs.readFileSync(full) });
-    }
-    return writeZip(entries);
+    const read = (name) => fs.readFileSync(path.join(dir, name), 'utf8');
+    const fontsDir = path.join(dir, 'fuentes');
+    return writeZip(format.documentEntries({
+        tex: read('cantoral.tex'),
+        layout: JSON.parse(read('cantoral.layout.json')),
+        chords: JSON.parse(read('acordes.json')),
+        fonts: fs.existsSync(fontsDir) ? fs.readdirSync(fontsDir).map((f) => `fuentes/${f}`) : [],
+        getFile: (name) => (fs.existsSync(path.join(dir, name)) ? fs.readFileSync(path.join(dir, name)) : null),
+    }));
 }
 
 /** Lee un .cgsf, o un .tex suelto de los de antes, sin escribir nada todavía. */
-function parseDoc(data) {
-    if (!isZip(data)) {
-        const tex = data.toString('utf8').replace(/\r\n/g, '\n');
-        if (!tex.includes('\\begin{document}')) throw new Error('El archivo no es un cantoral (.cgsf o .tex).');
-        return { tex, files: new Map(), imported: true };
-    }
-    const all = readZip(data);
-    // Si alguien lo ha vuelto a comprimir, puede venir todo dentro de una carpeta
-    const manifestName = Array.from(all.keys()).find((n) => /^(?:[^/]+\/)?cantoral\.json$/.test(n));
-    let manifest = null;
-    try {
-        manifest = JSON.parse(all.get(manifestName).toString('utf8'));
-    } catch { /* se comprueba debajo */ }
-    if (!manifest || manifest.format !== FORMAT) throw new Error('El archivo no es un cantoral de SF_songs.');
-    if (!(manifest.version <= FORMAT_VERSION)) throw new Error('Este cantoral se hizo con una versión más nueva del editor. Actualiza el proyecto para abrirlo.');
-    const prefix = manifestName.slice(0, -'cantoral.json'.length);
-    const files = new Map();
-    for (const [name, content] of all) {
-        if (name.startsWith(prefix) && ENTRY_RE.test(name.slice(prefix.length))) files.set(name.slice(prefix.length), content);
-    }
-    const texFile = files.get('cantoral.tex');
-    if (!texFile) throw new Error('Al archivo le falta el texto del cantoral.');
-    files.delete('cantoral.tex');
-    return { tex: texFile.toString('utf8').replace(/\r\n/g, '\n'), files, imported: false };
-}
+const parseDoc = (data) => (isZip(data) ? format.readEntries(readZip(data)) : format.readLooseTex(data));
 
 function createDoc({ tex, files }, extractLayout) {
     const id = crypto.randomUUID();
@@ -208,7 +156,7 @@ const BODY_COMMANDS = new Set((
 function trustKey(tex) {
     const at = tex.indexOf('\\begin{document}');
     const preamble = tex.slice(0, at)
-        .replace(FONT_PATH_RE, 'Path=')
+        .replace(format.FONT_PATH_RE, 'Path=')
         .replace(/(\\definecolor\{acorde\}\{HTML\})\{[0-9A-Fa-f]{6}\}/, '$1');
     const strange = tex.slice(at + '\\begin{document}'.length).split('\n').filter((raw) => {
         const line = raw
@@ -240,5 +188,5 @@ function trust(tex) {
 }
 
 module.exports = {
-    CACHE_DIR, COVERS_DIR, coverView, readCoverFiles, addCover, docDir, cleanOldDocs, missingAssets, makePortable, mergedChords, writeDoc, packDoc, parseDoc, createDoc, isTrusted, trust,
+    ready, CACHE_DIR, COVERS_DIR, readCoverFiles, addCover, docDir, cleanOldDocs, missingAssets, makePortable, mergedChords, writeDoc, packDoc, parseDoc, createDoc, isTrusted, trust,
 };

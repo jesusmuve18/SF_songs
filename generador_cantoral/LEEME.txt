@@ -6,6 +6,7 @@ Esta carpeta contiene solo el generador:
     cantoral_oficial.py   genera el cantoral: el oficial (General y Oración juntas,
                           y los discos) o el que se le indique con --estructura
     cantoral.py           lee las canciones
+    plantillas/           partes fijas del LaTeX: preámbulo y portada del grupo
     fuentes/              tipografías DM Sans y Fira Sans (licencia libre OFL)
     portadas/             logo de la portada y portadas de los discos
 
@@ -21,8 +22,13 @@ Qué hace falta (una sola vez)
    - Linux: texlive-luatex, texlive-latex-extra y texlive-pictures
 4. La carpeta del proyecto SF_songs (el ZIP de GitHub descomprimido).
 
-Con el panel (recomendado)
---------------------------
+En el navegador, sin instalar nada
+----------------------------------
+La página cantorales.html es el mismo editor. El PDF lo hace el navegador al
+imprimir, así que no necesita LaTeX.
+
+Con el panel (recomendado para la edición oficial)
+--------------------------------------------------
 En la carpeta del proyecto ejecuta:
 
     node admin/server.js

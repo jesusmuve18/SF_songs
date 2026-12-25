@@ -152,7 +152,7 @@ export function inkDrawing({ data, width, height }) {
 export async function coverToBn(file, url) {
     const isLogo = /^portadas\/(logo_|cubierta-)/.test(file);
     if (!isLogo) {
-        const drawing = await fetch(`/images/portadas-bn/${encodeURIComponent(bnName(file).split('/').pop())}`);
+        const drawing = await fetch(new URL(`../images/portadas-bn/${encodeURIComponent(bnName(file).split('/').pop())}`, import.meta.url));
         if (drawing.ok) return drawing.blob();
     }
     const res = await fetch(url);

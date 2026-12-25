@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
+<!-- De este archivo sale también la página pública, cantorales.html (scripts/build-cantorales-page.js):
+     lo que hay entre las marcas «solo panel» no pasa a ella, y lo de «solo web» solo aparece allí. -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,7 +13,12 @@
     <!-- CABECERA: MENÚS · DOCUMENTO · ACCIONES PRINCIPALES -->
     <header class="mb-bar">
         <div class="mb-left">
+            <!-- solo panel -->
             <a href="/" class="mb-home" title="Volver al panel de administración"><img src="/images/logo_sf.png" alt="Panel de administración"></a>
+            <!-- fin -->
+            <!-- solo web
+            <a href="./index.html" class="mb-home" title="Volver a la web"><img src="/images/logo_sf.png" alt="Grupo San Francisco"></a>
+            fin -->
             <nav class="mb-menus" id="menubar" role="menubar" aria-label="Menú principal">
                 <div class="mb-menu">
                     <button type="button" class="mb-title" role="menuitem" aria-haspopup="true" aria-expanded="false">Archivo</button>
@@ -23,10 +30,20 @@
                         <hr>
                         <button type="button" role="menuitem" id="btn-link-images">Enlazar carpeta de imágenes…</button>
                         <hr>
+                        <!-- solo panel -->
                         <button type="button" role="menuitem" data-proxy="btn-save-compile">Compilar PDF</button>
+                        <!-- fin -->
+                        <!-- solo web
+                        <button type="button" role="menuitem" data-proxy="btn-save-compile">Imprimir o guardar PDF…</button>
+                        fin -->
                         <button type="button" role="menuitem" id="btn-show-log" class="hidden">Registro de compilación</button>
                         <hr>
+                        <!-- solo panel -->
                         <a role="menuitem" href="/">Volver al panel</a>
+                        <!-- fin -->
+                        <!-- solo web
+                        <a role="menuitem" href="./index.html">Volver a la web</a>
+                        fin -->
                     </div>
                 </div>
                 <div class="mb-menu">
@@ -80,7 +97,12 @@
             <button type="button" id="btn-tutorial" class="btn-solo btn btn-ghost btn-sm" title="Tutorial del editor"><i class="ico i-help" aria-hidden="true"></i></button>
             <a id="btn-open-pdf" href="#" target="_blank" class="btn-solo btn btn-ghost btn-sm hidden" title="Abrir el último PDF compilado en una pestaña nueva"><i class="ico i-pdf" aria-hidden="true"></i></a>
             <button type="button" id="btn-save-tex" class="btn-solo btn btn-ghost btn-sm" disabled title="Guardar (Ctrl+S)"><i class="ico i-save" aria-hidden="true"></i></button>
+            <!-- solo panel -->
             <button type="button" id="btn-save-compile" class="btn btn-primary btn-sm" disabled title="Generar el PDF y descargarlo; si el cantoral ya tiene archivo, también lo guarda"><i class="ico i-play" aria-hidden="true"></i>Compilar PDF</button>
+            <!-- fin -->
+            <!-- solo web
+            <button type="button" id="btn-save-compile" class="btn btn-primary btn-sm" disabled title="Preparar las páginas para imprimirlas o guardarlas como PDF"><i class="ico i-pdf" aria-hidden="true"></i>PDF</button>
+            fin -->
         </div>
         <input type="file" id="input-local-file" accept=".cgsf,.cantoral,.tex" class="hidden">
         <input type="file" id="input-image-folder" webkitdirectory multiple class="hidden">
@@ -126,6 +148,10 @@
                     <span>Un <code>.cgsf</code> de tu ordenador, o un <code>.tex</code></span>
                 </button>
             </div>
+            <!-- solo web
+            <p class="wy-web-note">Tu cantoral no se envía a ningún sitio: guárdalo en tu ordenador como archivo <code>.cgsf</code> y ábrelo aquí cuando quieras seguir.</p>
+            <p class="wy-web-note wy-small-note">Esta página está pensada para un ordenador: en una pantalla pequeña cuesta maquetar.</p>
+            fin -->
         </div>
 
         <button type="button" id="btn-prev-spread" class="wy-nav-arrow wy-nav-prev hidden" title="Páginas anteriores (←)" aria-label="Páginas anteriores">‹</button>
@@ -200,7 +226,9 @@
         <div id="pdf-overlay" class="pdf-overlay hidden">
             <div class="spinner"></div>
             <div id="pdf-overlay-text">Compilando cantoral con LuaLaTeX...</div>
+            <!-- solo panel -->
             <small>2 pasadas para actualizar todos los números de página del índice.</small>
+            <!-- fin -->
         </div>
     </main>
 
@@ -325,6 +353,29 @@
             </div>
         </div>
     </div>
+
+    <!-- solo web
+    <div id="print-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="print-title">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="print-title">Imprimir o guardar PDF</h3>
+                <button type="button" id="btn-close-print" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body wy-print-help">
+                <p>Se abrirá la ventana de impresión del navegador. Para obtener el PDF:</p>
+                <ol>
+                    <li>En <strong>Destino</strong> (o Impresora), elige <strong>Guardar como PDF</strong>.</li>
+                    <li>Si te lo pregunta: tamaño <strong>A5</strong>, márgenes <strong>ninguno</strong> y <strong>gráficos de fondo</strong> activados.</li>
+                </ol>
+                <p id="print-warning" class="cb-warning" role="status"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btn-cancel-print" class="btn btn-ghost btn-sm">Cancelar</button>
+                <button type="button" id="btn-print" class="btn btn-primary btn-sm">Continuar</button>
+            </div>
+        </div>
+    </div>
+    fin -->
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 

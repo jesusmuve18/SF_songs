@@ -10,6 +10,8 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_SONGS_DIR = path.join(ROOT_DIR, 'data', 'songs');
 const SECTIONS_FILE = path.join(ROOT_DIR, 'data', 'sections.json');
 const OUT_DB_FILE = path.join(ROOT_DIR, 'data', 'db.json');
+const OUT_CANTORAL_FILE = path.join(ROOT_DIR, 'data', 'cantoral-db.json');
+const COVERS_DIR = path.join(ROOT_DIR, 'generador_cantoral', 'portadas');
 
 const RESERVED_TOKENS = new Set([
     'Intro:', 'Final:', 'Estribillo:', 'Puente:',
@@ -238,11 +240,35 @@ function loadSectionsConfig() {
     return { defaultTags: config.defaultTags || [], sections: orderedSections };
 }
 
+/** Lo que necesita la página pública de cantorales: el texto de cada canción en la versión que va al libro impreso. */
+function writeCantoralDb(sections) {
+    const covers = {};
+    for (const { id } of sections) {
+        const ext = ['.jpg', '.jpeg', '.png'].find((e) => fs.existsSync(path.join(COVERS_DIR, id + e)));
+        if (ext) covers[id] = id + ext;
+    }
+    fs.writeFileSync(OUT_CANTORAL_FILE, JSON.stringify({ sections, covers }), 'utf8');
+}
+
+function cantoralSong(slug, data) {
+    const reduced = typeof data.reducedContent === 'string' && data.reducedContent.trim() ? data.reducedContent : null;
+    return {
+        slug,
+        title: data.title || slug,
+        author: data.author || '',
+        order: data.order ?? null,
+        capo: Number(data.capo) || 0,
+        transpose: Number(data.baseTranspose) || 0,
+        text: reduced && data.defaultCantoralVersion !== 'full' ? reduced : String(data.content || ''),
+    };
+}
+
 function buildDb() {
     const t0 = Date.now();
     const { defaultTags, sections } = loadSectionsConfig();
 
     const activeSections = [];
+    const cantoralSections = [];
     const allSongs = [];
     const usedTags = new Set();
 
@@ -256,6 +282,7 @@ function buildDb() {
 
         if (files.length === 0) continue;
 
+        const cantoralSongs = new Map();
         const secSongs = files.map((filename) => {
             const id = filename.replace(/\.json$/i, '');
             const data = JSON.parse(fs.readFileSync(path.join(secDir, filename), 'utf8'));
@@ -267,6 +294,8 @@ function buildDb() {
             const reducedHtml = reducedRaw
                 ? processSongBody(reducedRaw, baseTranspose, data.tone || '').html
                 : null;
+
+            cantoralSongs.set(id, cantoralSong(id, data));
 
             const tags = Array.isArray(data.tags) ? data.tags : [];
             if (!sec.hidden) {
@@ -318,6 +347,7 @@ function buildDb() {
                 sort: sec.sort,
                 count: secSongs.length,
             });
+            cantoralSections.push({ id: sec.id, name: sec.name, sort: sec.sort, songs: secSongs.map(({ id }) => cantoralSongs.get(id)) });
         }
     }
 
@@ -332,6 +362,7 @@ function buildDb() {
 
     fs.mkdirSync(path.dirname(OUT_DB_FILE), { recursive: true });
     fs.writeFileSync(OUT_DB_FILE, JSON.stringify(db), 'utf8');
+    writeCantoralDb(cantoralSections);
 
     const elapsed = Date.now() - t0;
     const sizeKb = (fs.statSync(OUT_DB_FILE).size / 1024).toFixed(1);

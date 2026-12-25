@@ -13,9 +13,12 @@ It is plain HTML/CSS/ES modules, dependency-free Node scripts and standard-libra
 ## Commands
 
 ```bash
-node scripts/build-db.js             # data/songs/**/*.json + data/sections.json -> data/db.json
+node scripts/build-db.js             # data/songs/**/*.json + data/sections.json -> data/db.json and data/cantoral-db.json
 node scripts/build-salmos-db.js      # data/salmos/*.json -> data/salmos-db.json
 node scripts/bump-cache.js           # rewrites ?v=... on CSS/JS links in the root HTML pages
+node scripts/build-cantorales-page.js # admin/cantoral-editor.html -> cantorales.html (also run by bump-cache)
+node scripts/measure-cantoral.mjs    # LuaLaTeX line measures -> data/cantoral-medidas.json (only measures new lines)
+node scripts/check-generator.mjs     # Python and JS generators must write the same .tex; optional: a book's cantoral.tex
 node admin/server.js                 # admin panel on http://localhost:3456 (override with PORT)
 ./admin/start.sh                     # same, but first runs git pull --rebase --autostash and opens a browser
 python3 -m http.server               # serves the public site (pages use fetch and ES modules, so file:// fails)
@@ -33,15 +36,15 @@ To check markup or rendering changes, use `data/songs/test/prueba-marcas.json`. 
 
 ## Data flow
 
-The individual JSON files are the source of truth; `data/db.json` and `data/salmos-db.json` are generated but committed, because the site reads them directly. Never edit them by hand.
+The individual JSON files are the source of truth; `data/db.json`, `data/salmos-db.json`, `data/cantoral-db.json`, `data/cantoral-medidas.json` and `cantorales.html` are generated but committed, because the site reads them directly. Never edit them by hand.
 
 There are three ways content changes:
 
-1. **Local admin panel** (`admin/server.js`): writes the JSON file and rebuilds the database in-process. Its publish action (`/api/git/push`) runs `bump-cache`, `git add -A`, commit, pull with rebase, and push, so it publishes everything in the working tree.
+1. **Local admin panel** (`admin/server.js`): writes the JSON file and rebuilds the database in-process. Its publish action (`/api/git/push`) runs `bump-cache`, updates the cantoral measures if LuaLaTeX is installed, then `git add -A`, commit, pull with rebase, and push, so it publishes everything in the working tree.
 2. **Mobile editors** (`editar.html`, `editar-salmos.html`): commit source JSON straight to `main` through the GitHub contents API, with a token kept in `localStorage` (`sf_gh_token`). They do not touch the generated databases.
 3. **Direct edits**: run the matching build script afterwards.
 
-`.github/workflows/build-db.yml` rebuilds both databases when song, section or psalm sources are pushed to `main`, and commits the result with `[skip-db]`, which prevents the job from running again. The remote can therefore be ahead of a local clone.
+`.github/workflows/build-db.yml` rebuilds the databases (not the measures, which need LuaLaTeX) when song, section or psalm sources are pushed to `main`, and commits the result with `[skip-db]`, which prevents the job from running again. The remote can therefore be ahead of a local clone.
 
 The database `version` is a hash of the content, so rebuilding unchanged sources should produce no diff. Keep the builds deterministic.
 
@@ -54,7 +57,7 @@ The database `version` is a hash of the content, so rebuilding unchanged sources
 - Block tags are `[Estribillo]`, `[Puente]`, `[Fijo]` and `[Comentario]`, each closed by `[Fin…]`; only `Fijo` can contain other blocks. `[CambioTono{+2}]` changes key mid-song.
 - `reducedContent` is an optional short version. `defaultWebVersion` and `defaultCantoralVersion` choose which version the website and the printed book use.
 
-**Chord and markup parsing is duplicated.** `scripts/markup.js` and `scripts/build-db.js` are the reference, but a change to tags, chord syntax or reserved words also has to be considered in `admin/app.js`, `javascript/editar_movil.js` and `generador_cantoral/cantoral.py`. Psalms have their own chord parsers in `scripts/build-salmos-db.js`, `admin/salmos-admin.js` and `javascript/editar_salmos_movil.js`.
+**Chord and markup parsing is duplicated.** `scripts/markup.js` and `scripts/build-db.js` are the reference, but a change to tags, chord syntax or reserved words also has to be considered in `admin/app.js`, `javascript/editar_movil.js`, `generador_cantoral/cantoral.py` and `admin/generador-cantoral.mjs`. Psalms have their own chord parsers in `scripts/build-salmos-db.js`, `admin/salmos-admin.js` and `javascript/editar_salmos_movil.js`.
 
 ## Public site
 
@@ -72,6 +75,21 @@ All admin pages share `admin/style.css` (served as `/editor.css`). Icons are CSS
 
 ## Cantoral (printed book)
 
+### One editor, two hosts
+
+`admin/cantoral-editor.js` runs in the panel (`/cantorales`, talking to `admin/server.js`) and in the public page `cantorales.html` (`<html data-web>`, `isWeb` in the code), where `editorApi()` calls `admin/servidor-web.mjs` instead: same routes and answers, everything in the visitor's browser, no server, no admin functions.
+
+- `cantorales.html` is generated from `admin/cantoral-editor.html`; never edit it. `<!-- solo panel -->…<!-- fin -->` is removed from it and `<!-- solo web … fin -->` is uncommented. Rebuild it after changing the HTML.
+- All URLs in editor modules must be relative (`import('./x.mjs')`, `new URL('../…', import.meta.url)`): the site lives under `/SF_songs/`, the panel at the root.
+- Shared by server and browser, so free of Node and DOM APIs: `maquetacion-cantoral.mjs` (layout extraction, restructure, refresh lyrics), `formato-cantoral.mjs` (contents of a `.cgsf`), `estructura-cantoral.mjs`, `generador-cantoral.mjs`. `server.js` loads them before listening.
+- `admin/generador-cantoral.mjs` is a port of `cantoral.py` + `cantoral_oficial.py`; the panel still uses Python. Any change to one goes in the other: run `check-generator.mjs`. The fixed LaTeX (preamble, cover) is shared, in `generador_cantoral/plantillas/`.
+- Without LuaLaTeX the page reads line measures from `data/cantoral-medidas.json`, keyed by `lineKey()`. Lines missing there are estimated, so page breaks near them may differ until the next publish from the panel. Its index layout is approximate (`index: null`) and can split columns differently from LaTeX.
+- The PDF is the browser's own print: `preparePrint()` lays out every page in `#wy-print`; the print rules are at the end of `admin/style.css`. Own covers can only be PNG/JPG there.
+- Security: the page shares its origin with the mobile editors' GitHub token, and `.cgsf` files come from strangers. Document text must only reach the DOM through `textContent` or coerced numbers; the CSP in the generated page is the second barrier.
+- Tutorial steps that differ on the public page carry a `web: {…}` variant in `tutorial-escenas.mjs`.
+
+### Generator, documents and editor
+
 - `cantoral_oficial.py` generates every songbook; `cantoral.py` is only the song parser it imports. Without `--estructura` it produces the official edition: General and Oración merged alphabetically, followed by the albums.
 - The panel has a single page, `/cantorales` (`admin/cantoral-editor.html/.js`; the old routes redirect to it), with "Nuevo" and "Abrir". `admin/compositor-cantoral.mjs` is the window that chooses songs, blocks, cover and options, both for a new book (`POST create`) and for the open one (`POST restructure`, which keeps the text already in the document).
 - The structure of a book travels in its `.tex` as comments: `% [sf:book:{…}]` after `\begin{document}` (thumbs, comments, own cover, title) and `% [sf:block:{name,sections,sort,disc,skip}]` before each block; the song list is the `% [sf:song:slug]` marks that follow. `admin/estructura-cantoral.mjs` (shared by server and browser) reads it, and deduces it for documents that predate the marks. `sections` are followed whole, so "Actualizar letras" asks about their new songs; the ones rejected go to `skip`. `OFFICIAL_BOOK` in Python and `officialBlocks()` must agree.
@@ -84,6 +102,7 @@ All admin pages share `admin/style.css` (served as `/editor.css`). Icons are CSS
 - Layout edits are re-anchored to changed lyrics by `find_edit_target()` (Python), using the neighbouring-line context stored by `annotateEditsContext()` (`admin/server.js`).
 - Optional chord sheets at the end of the book come from `admin/hojas-acordes.mjs`, shared by the browser (editor and `admin/selector-acordes.mjs`, the picker) and Python (`cantoral_oficial.py` runs `scripts/hojas-acordes.mjs` with Node). It lays out diagrams from `data/chords.json` in mm and translates the SVG of `renderChordSvg()` to TikZ, so new SVG element types there need support in `diagramToTikz()`. The block sits before `\end{document}` between `% [sf:chords:{config}]` and `% [sf:chords-end]`; each row carries its own data in `% [sf:chordrow:…]`, which is what the editor draws. The config is saved as `chords` in the layout; `--acordes` overrides it (`null` = none), and `SF_CHORDS` replaces `data/chords.json` (a document may carry diagrams this machine lacks).
 - The editor's page view reproduces TeX column breaking (`breakIntoColumns`) from real line measurements made by LuaLaTeX (`/api/cantoral-editor/metrics`). Pixel constants are only a fallback until those arrive.
+- `.a5-page` font sizes are the real LaTeX ones (pt × 96/72.27) and `font-optical-sizing: none` keeps DM Sans in the variant LaTeX uses; without it text comes out about 4 % narrower. `TEXT_BASELINE` maps each kind of line to its CSS baseline: recalibrate it if those sizes or paddings change.
 - `SECTION_TITLE_H` in the editor and `.wy-section-heading` in the CSS reproduce `\cabeceraseccion`; the size steps of long cover titles are duplicated in `renderCoverPage()` and `cantoral_oficial.py`.
 - Index rows are placed from positions LuaLaTeX measures by compiling only the index (`measureIndex()` in `admin/server.js`, returned by `/metrics` as `index`); `INDEX_BASELINE` in `admin/cantoral-editor.js` maps each baseline to its CSS row, so changing font sizes or padding of `.wy-idx-*` means recalibrating it.
 - Black-and-white mode is part of the document: a block between `% [sf:bn]` and `% [sf:bn-end]` at the end of the preamble (`admin/estilo-bn.mjs`) that redefines colours and ornaments, plus `portadas/*-bn.png` covers: line drawings from `images/portadas-bn/` when the album has one, otherwise derived from the colour cover in the browser. It must not change any measurement: the server strips it before measuring (`withoutBnStyle()`). The editor mirrors it with the `.a5-bn` rules in `admin/style.css`; new colours in the preamble need both.

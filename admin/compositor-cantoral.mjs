@@ -32,7 +32,7 @@ const TEMPLATE = `
             <div class="cb-drop" data-ref="drop">
                 <button type="button" class="btn btn-ghost btn-sm" data-ref="pick"><i class="ico i-upload" aria-hidden="true"></i><span class="btn-label">Elegir archivo</span></button>
                 <span data-ref="coverName">o arrástralo aquí</span>
-                <small>PDF de tamaño A5 vertical (148 × 210 mm): es lo que mejor se imprime. También vale una imagen PNG o JPG.</small>
+                <small data-ref="coverHelp">PDF de tamaño A5 vertical (148 × 210 mm): es lo que mejor se imprime. También vale una imagen PNG o JPG.</small>
                 <small class="cb-warning" data-ref="coverNote" role="status"></small>
                 <input type="file" class="hidden" data-ref="file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*">
             </div>
@@ -95,16 +95,21 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  *   book, options estructura y textos de partida (estructura-cantoral.mjs)
  *   docSongs      canciones del cantoral abierto, por si alguna no está en este ordenador: { slug: { title, author } }
  *   isNew         false al cambiar un cantoral abierto: sus hojas de acordes tienen ventana propia
+ *   onlyImages    la portada propia no puede ser un PDF (en la página pública no hay con qué leerlo)
  *   uploadCover   async (File) -> { file, fill, url, notes }
  *   paint         { cover(node, { title, cover, url }), text(node, { edicion, presentacion }) }
  * Devuelve { getResult, isChanged, destroy }.
  */
 export function createComposer(root, {
     library, book, options, docSongs = {}, isNew = true, tab = 'songs', focusSlug = '', coverUrl = null,
-    uploadCover, paint, createChordPicker, chords = null, onChange = () => {}, onError = () => {},
+    onlyImages = false, uploadCover, paint, createChordPicker, chords = null, onChange = () => {}, onError = () => {},
 }) {
     root.innerHTML = TEMPLATE;
     const ref = Object.fromEntries([...root.querySelectorAll('[data-ref]')].map((node) => [node.dataset.ref, node]));
+    if (onlyImages) {
+        ref.coverHelp.textContent = 'Imagen PNG o JPG con la forma de un A5 vertical (148 × 210 mm). Para que se imprima nítida, de unos 1750 × 2480 píxeles.';
+        ref.file.accept = '.png,.jpg,.jpeg,.webp,image/*';
+    }
     const field = { titulo: root.querySelector('#cb-titulo'), edicion: root.querySelector('#cb-edicion'), presentacion: root.querySelector('#cb-presentacion') };
 
     const songs = new Map(Object.entries(docSongs).map(([slug, s]) => [slug, { slug, order: null, section: null, ...s }]));

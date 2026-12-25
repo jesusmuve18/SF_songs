@@ -192,8 +192,10 @@ const escapeXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const diagramSvg = (el, colors) => renderChordSvg({ notes: el.n, fingers: el.f, barres: el.b }, colors);
 
 /** SVG de una fila, con 1 unidad = 1 mm. */
-export function rowToSvg(row) {
-    const body = row.els.map((el) => {
+export function rowToSvg({ h: rowH, els }) {
+    const body = els.map((raw) => {
+        // Las filas salen del cantoral, que puede ser de otra persona: los números, solo números
+        const el = { ...raw, ...Object.fromEntries(['x', 'y', 'w', 'h', 's'].map((key) => [key, Number(raw[key]) || 0])) };
         if (el.k === 't') {
             return `<text x="${el.x}" y="${el.y}" font-size="${round(el.s * PT)}" font-weight="700" fill="${CSS_COLORS[el.c]}"`
                 + ` text-anchor="${el.a === 'm' ? 'middle' : 'start'}">${escapeXml(el.t)}</text>`;
@@ -203,7 +205,7 @@ export function rowToSvg(row) {
         const [, w, h] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
         return svg.replace('<svg ', `<svg x="${el.x}" y="${el.y}" width="${round(w * el.s)}" height="${round(h * el.s)}" `);
     }).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" class="wy-chord-row" viewBox="0 0 ${TEXT_W} ${row.h}">${body}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="wy-chord-row" viewBox="0 0 ${TEXT_W} ${Number(rowH) || 0}">${body}</svg>`;
 }
 
 // ---------------------------------------------------------------------------

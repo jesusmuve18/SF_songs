@@ -1,6 +1,6 @@
 'use strict';
 
-// Lectura y escritura de archivos ZIP con lo que trae Node (los .cgsf son un ZIP).
+// Lectura y escritura de archivos ZIP con lo que trae Node (los .cgsf son un ZIP). El del navegador es zip-web.mjs.
 
 const zlib = require('zlib');
 

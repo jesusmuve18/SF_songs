@@ -73,7 +73,7 @@ export const CHAPTERS = [
                     await t.point(PAGES, 'Las dos páginas del libro: se edita directamente sobre ellas.');
                     await t.point('#menubar', 'Los menús, con todas las opciones.');
                     await t.point('.mb-doc', 'El nombre del cantoral.');
-                    await t.point('.mb-actions', 'Este tutorial, guardar y compilar el PDF.');
+                    await t.point('.mb-actions', 'Este tutorial, guardar y hacer el PDF.');
                     await t.point('.wy-toolbar-left', 'Lo que se puede insertar en la página.');
                     await t.point('.wy-toolbar-right', 'Canciones, deshacer, blanco y negro, marcas y buscador.');
                     await t.point('.wy-page-indicator', 'La página en la que estás.');
@@ -391,6 +391,7 @@ export const CHAPTERS = [
                 title: 'Portada y textos',
                 text: 'Elige la portada del grupo con tu título, o una propia. Ahí mismo se cambian la edición y el texto de presentación, y ves cómo quedan.',
                 tips: ['Para una portada propia, lo mejor es un PDF A5 vertical (148 × 210 mm). También vale PNG o JPG.'],
+                web: { tips: ['La portada propia es una imagen PNG o JPG con la forma de un A5 vertical (148 × 210 mm).'] },
                 async play(t) {
                     await t.click(EDIT, 'Abre el menú Edición');
                     await t.click('#btn-cover', 'Pulsa «Portada y opciones»');
@@ -432,6 +433,10 @@ export const CHAPTERS = [
                 title: 'Actualizar letras',
                 text: 'Si corriges una canción en el panel, tráela al cantoral sin perder la maquetación. Antes de aplicar nada ves qué cambia, y te pregunta por las canciones nuevas de las secciones enteras.',
                 tips: ['Si dejas una canción nueva sin marcar, no volverá a preguntarte por ella.', 'También te avisa de las que ya no están en tu ordenador.'],
+                web: {
+                    text: 'Si se corrige una canción en la web, tráela a tu cantoral sin perder la maquetación. Antes de aplicar nada ves qué cambia, y te pregunta por las canciones nuevas de las secciones enteras.',
+                    tips: ['Si dejas una canción nueva sin marcar, no volverá a preguntarte por ella.', 'También te avisa de las que ya no están en la web.'],
+                },
                 async play(t) {
                     await t.click(EDIT, 'Abre el menú Edición');
                     await t.click('#btn-refresh-lyrics', 'Pulsa «Actualizar letras»');
@@ -480,6 +485,17 @@ export const CHAPTERS = [
                     await t.until('#btn-open-pdf');
                     await t.point('#btn-open-pdf', 'Este icono abre el último PDF en otra pestaña.');
                 },
+                web: {
+                    title: 'Imprimir o guardar el PDF',
+                    text: 'Prepara todas las páginas y abre la ventana de impresión del navegador. Desde ahí puedes imprimir el cantoral o guardarlo como PDF.',
+                    tips: ['Lo que ves en el editor es lo que sale en el papel, sin las marcas.', 'Guarda también el .cgsf: el PDF no se puede volver a editar.'],
+                    async play(t) {
+                        await t.click('#btn-save-compile', 'Pulsa «PDF»');
+                        await t.until('#print-modal:not(.hidden)');
+                        await t.point('#print-modal ol', 'Así se guarda como PDF.');
+                        await t.click('#btn-print', 'Pulsa «Continuar»');
+                    },
+                },
             },
             {
                 title: 'Todos los atajos',
@@ -494,3 +510,8 @@ export const CHAPTERS = [
         ],
     },
 ];
+
+// En la página pública algunos pasos son distintos
+if (document.documentElement.hasAttribute('data-web')) {
+    for (const step of CHAPTERS.flatMap((chapter) => chapter.steps)) Object.assign(step, step.web);
+}

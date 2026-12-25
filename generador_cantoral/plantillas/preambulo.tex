@@ -1,0 +1,227 @@
+\documentclass[9pt,twoside]{extarticle}
+\usepackage[a5paper,top=13mm,bottom=14mm,inner=10mm,outer=9mm,headsep=4mm,footskip=7mm,columnsep=6mm]{geometry}
+\usepackage{fontspec}
+FONTSETUP
+\hyphenpenalty=10000\exhyphenpenalty=10000
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage{needspace}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+
+% Paleta SF_songs (estilo moderno basado en la app)
+\definecolor{navy}{HTML}{1E2D3D}
+\definecolor{ink}{HTML}{263038}
+\definecolor{gris}{HTML}{7A8694}
+\definecolor{numidx}{HTML}{3A4B5C}
+\definecolor{linea}{HTML}{C6D6E6}
+\definecolor{sfblue}{HTML}{AEC4DB}
+\definecolor{sfcoral}{HTML}{E99469}
+\definecolor{sfpeach}{HTML}{F2B476}
+\definecolor{sfgold}{HTML}{ECD189}
+\definecolor{acorde}{HTML}{CHORDCOLOR}
+
+\color{ink}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnseprule}{0pt}
+\raggedcolumns
+% Si un bloque termina con un salto de columna, multicol reparte mal lo anterior: tras el salto se pone algo vacío
+\makeatletter
+\AddToHook{env/multicols*/end}{\par\ifdim\pagegoal=\maxdimen\ifvoid\colbreak@box\else\null\fi\fi}
+\makeatother
+\setlength{\emergencystretch}{3em}
+
+% ---------- acordes y letra (letra continua; si dos acordes chocan, el siguiente se desplaza a la derecha)
+\newcommand{\chordfont}{\normalfont\fontseries{b}\selectfont\fontsize{8.3}{9.5}\selectfont\color{acorde}}
+\newcommand{\reservedfont}{\normalfont\fontseries{sb}\selectfont\fontsize{8.3}{9.5}\selectfont\color{gris}}
+\newcommand{\parenfont}{\normalfont\fontsize{8.3}{9.5}\selectfont\color{ink}}
+\newlength{\chordh}\setlength{\chordh}{1.00em}
+\newdimen\lyricx
+\newdimen\chordx
+\newdimen\chshift
+\newsavebox{\chbox}\newsavebox{\segbox}
+\newcommand{\textoletra}[1]{#1}
+\newcommand{\chpre}[1]{%
+  \sbox{\segbox}{#1}\global\advance\lyricx by \wd\segbox\textoletra{#1}}
+\newcommand{\ch}[2]{%
+  \sbox{\chbox}{#1\hspace{0.35em}}%
+  \ifdim\chordx>\lyricx
+    \chshift=\dimexpr\chordx-\lyricx\relax
+    \global\advance\chordx by \wd\chbox
+  \else
+    \chshift=0pt
+    \global\chordx=\dimexpr\lyricx+\wd\chbox\relax
+  \fi
+  \rlap{\hspace*{\chshift}\raisebox{\chordh}{#1}}%
+  \sbox{\segbox}{#2}\global\advance\lyricx by \wd\segbox\textoletra{#2}}
+% línea con acordes (interlineado 100% uniforme independiente de descendentes/acentos)
+\newcommand{\lc}[1]{\par\nointerlineskip\hangindent=1em\hangafter=1\noindent\rule[-0.30em]{0pt}{2.06em}\global\lyricx=0pt\global\chordx=0pt#1\par}
+% línea sin acordes
+\newcommand{\lt}[1]{\par\nointerlineskip\hangindent=1em\hangafter=1\noindent\rule[-0.28em]{0pt}{1.02em}#1\par}
+% línea solo de acordes (intro, final...)
+\newcommand{\soloacordes}[1]{\par\nointerlineskip\noindent\rule[-0.25em]{0pt}{1.35em}#1\par}
+% acordes anclados a la letra de más abajo, que aquí solo ocupa su ancho
+\newcommand{\sobreletra}[1]{\rlap{\let\textoletra\hphantom\chordh=0pt\global\lyricx=0pt\global\chordx=0pt#1}}
+% comentario editorial
+\newcommand{\comentario}[1]{\par\nointerlineskip\noindent\rule[-0.25em]{0pt}{1.05em}{\footnotesize\itshape\color{gris}#1}\par}
+\newcommand{\estrofa}{\par\vspace{1.05em}}
+
+% ---------- encabezado de canción: número alineado con la letra, título ExtraBold y autor alineado al inicio del título
+% Args: #1=uid único (label/bookmark), #2=número visible, #3=título, #4=autor, #5=cejilla
+\newlength{\songnumw}
+\newcommand{\songtitlefont}{\fontseries{eb}\selectfont\fontsize{10.2}{12}\selectfont\color{navy}}
+\newcommand{\songnumfont}{\fontseries{eb}\selectfont\fontsize{10.2}{12}\selectfont\color{navy}}
+\newcommand{\cancion}[5]{%
+  \par\penalty-100\vspace{1.55em}%
+  \phantomsection\label{c#1}%
+  \pdfbookmark[2]{#2. #3}{bm#1}%
+  \settowidth{\songnumw}{\songnumfont #2.\hspace{1.2mm}}%
+  \vbox{%
+    {\noindent\hangindent=\songnumw\hangafter=1{\songnumfont #2.\hspace{1.2mm}}{\songtitlefont #3}\par}%
+    \if\relax\detokenize{#4#5}\relax\else
+      \nointerlineskip\vspace{1.8pt}%
+      {\noindent\hspace*{\songnumw}%
+        \parbox[t]{\dimexpr\linewidth-\songnumw\relax}{%
+          \footnotesize%
+          \if\relax\detokenize{#4}\relax\else{\color{gris}\textit{#4}}\fi
+          \if\relax\detokenize{#5}\relax\else\hfill\mbox{\normalfont\footnotesize\color{ink}#5}\fi
+        }\par}%
+    \fi}%
+  \nobreak\vskip 0.58em\nobreak}
+\newcommand{\fincancion}{\par\vspace{0.75em}}
+
+% ---------- secciones (Índice y Discos)
+\newcommand{\seccionactual}{}
+\newcommand{\cabeceraindice}[1]{%
+  \clearpage
+  \renewcommand{\seccionactual}{#1}%
+  \pdfbookmark[1]{#1}{sec#1}%
+  \phantomsection\label{sec:#1}%
+  \vspace*{1mm}%
+  {\noindent\color{navy}\fontseries{b}\selectfont\huge #1\par}%
+  \vspace{5mm}}
+
+\newcommand{\cabeceraseccion}[1]{%
+  \clearpage
+  \renewcommand{\seccionactual}{#1}%
+  \pdfbookmark[1]{#1}{sec#1}%
+  \phantomsection\label{sec:#1}%
+  \vspace*{1mm}%
+  {\noindent\color{navy}\fontseries{b}\selectfont\LARGE #1\par}%
+  \vspace{2mm}%
+  {\noindent\color{sfblue}\rule{26mm}{1.8pt}\par}%
+  \vspace{5mm}}
+
+\newcommand{\cabeceradiscoimg}[2]{%
+  \clearpage
+  \thispagestyle{discostart}%
+  \renewcommand{\seccionactual}{#1}%
+  \pdfbookmark[1]{#1}{sec#1}%
+  \phantomsection\label{sec:#1}%
+  \begin{tikzpicture}[remember picture,overlay]
+    % Banner azul SF liso a ancho completo
+    \fill[sfblue] (current page.north west) rectangle ([yshift=-36mm]current page.north east);
+    % Portada cuadrada completa a la izquierda (ocupando casi todo el alto del banner)
+    \begin{scope}
+      \clip[rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
+        rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
+      \node[anchor=center,inner sep=0pt] at ([xshift=29.5mm,yshift=-18mm]current page.north west)
+        {\includegraphics[width=28mm,height=28mm,keepaspectratio]{#2}};
+    \end{scope}
+    \draw[white,line width=0.8pt,rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
+      rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
+    % Título del disco a la derecha de la portada
+    \node[anchor=west,align=left,text width=86mm,text=navy]
+      at ([xshift=48.5mm,yshift=-18mm]current page.north west) {%
+        {\fontseries{sb}\selectfont\fontsize{7.5}{9}\selectfont\color{navy!70}\MakeUppercase{Disco \textperiodcentered\ Grupo San Francisco}\par}\vspace{1.2mm}%
+        {\fontseries{eb}\selectfont\fontsize{19}{22}\selectfont\color{navy}#1\par}%
+      };
+  \end{tikzpicture}%
+  \vspace*{25mm}}
+
+% ---------- índice de uñero (thumb index) en el canto exterior para la bolsa alfabética
+\newif\ifthumbactive
+\thumbactivefalse
+\newcommand{\thumbletter}{}
+\newcommand{\thumby}{18}
+\newcommand{\setthumb}[2]{\gdef\thumbletter{#1}\gdef\thumby{#2}}
+
+\newcommand{\drawthumbright}{%
+  \ifthumbactive
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[sfblue] ([xshift=-5.6mm,yshift=-\thumby mm]current page.north east)
+        [rounded corners=2.2pt] -- ([xshift=-5.6mm,yshift=-\thumby mm-7.0mm]current page.north east)
+        [sharp corners] -- ([yshift=-\thumby mm-7.0mm]current page.north east)
+        -- ([yshift=-\thumby mm]current page.north east) -- cycle;
+      \node[text=navy,font=\fontseries{b}\selectfont\scriptsize]
+        at ([xshift=-2.8mm,yshift=-\thumby mm-3.5mm]current page.north east) {\thumbletter};
+    \end{tikzpicture}%
+  \fi}
+
+\newcommand{\drawthumbleft}{%
+  \ifthumbactive
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[sfblue] ([yshift=-\thumby mm]current page.north west)
+        -- ([yshift=-\thumby mm-7.0mm]current page.north west)
+        [rounded corners=2.2pt] -- ([xshift=5.6mm,yshift=-\thumby mm-7.0mm]current page.north west)
+        -- ([xshift=5.6mm,yshift=-\thumby mm]current page.north west)
+        [sharp corners] -- cycle;
+      \node[text=navy,font=\fontseries{b}\selectfont\scriptsize]
+        at ([xshift=2.8mm,yshift=-\thumby mm-3.5mm]current page.north west) {\thumbletter};
+    \end{tikzpicture}%
+  \fi}
+
+% ---------- cabecera y pie
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[LE]{\drawthumbleft{\scriptsize\color{gris}Cantoral Grupo San Francisco Granada}}
+\fancyhead[RO]{\drawthumbright{\scriptsize\color{gris}\seccionactual}}
+\fancyfoot[C]{\footnotesize\color{navy}\thepage}
+
+\fancypagestyle{discostart}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\footnotesize\color{navy}\thepage}%
+}
+
+% ---------- índice estilo SF_songs (badge circular azul + barra horizontal + "N. Título ... pág")
+\newcommand{\letra}[1]{%
+  \par\needspace{5\baselineskip}\vspace{0.85em}%
+  \noindent\begin{tikzpicture}
+    \node[circle,fill=sfblue,text=navy,font=\fontseries{b}\selectfont\footnotesize,minimum size=5.6mm,inner sep=0pt] (c) at (2.8mm,0) {#1};
+    \draw[linea,line width=0.9pt] (8.2mm,0) -- (\linewidth,0);
+  \end{tikzpicture}\par\vspace{0.3em}}
+
+\newcommand{\subseccionindice}[1]{%
+  \par\needspace{5\baselineskip}\vspace{0.85em}%
+  {\noindent\color{navy}\fontseries{b}\selectfont\small #1\par}%
+  \vspace{0.18em}{\noindent\color{linea}\rule{\linewidth}{0.85pt}\par}\vspace{0.3em}}
+
+\newlength{\idxnumcolw}
+\newlength{\idxpagew}
+\setlength{\idxnumcolw}{8.5mm}
+\setlength{\idxpagew}{8mm}
+\newcommand{\entrada}[3]{%
+  \par\nointerlineskip\vspace{2.6pt}\noindent\hyperref[c#1]{%
+    \parbox[c]{\dimexpr\linewidth-\idxpagew\relax}{%
+      \raggedright\hangindent=\idxnumcolw\hangafter=1%
+      \strut\makebox[\idxnumcolw][r]{\color{ink}#2.\hspace{1.4mm}}{\color{ink}#3}\strut%
+    }%
+    \parbox[c]{\idxpagew}{%
+      \raggedleft\fontseries{sb}\selectfont\color{numidx}\pageref{c#1}%
+    }%
+  }\par}
+
+\newcommand{\entradadisco}[2]{%
+  \par\nointerlineskip\vspace{3pt}\noindent\hyperref[sec:#1]{%
+    \parbox[c]{\dimexpr\linewidth-\idxpagew\relax}{%
+      \raggedright\strut{\fontseries{sb}\selectfont\color{navy}#2}\strut%
+    }%
+    \parbox[c]{\idxpagew}{%
+      \raggedleft\fontseries{sb}\selectfont\color{numidx}\pageref{sec:#1}%
+    }%
+  }\par}
