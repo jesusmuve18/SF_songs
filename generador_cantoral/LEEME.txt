@@ -3,8 +3,9 @@ GENERADOR DEL CANTORAL - Grupo de San Francisco de Granada
 
 Esta carpeta contiene solo el generador:
 
-    cantoral_oficial.py   Cantoral Oficial (General y Oración juntas, y los discos)
-    cantoral.py           cantoral a medida, eligiendo secciones
+    cantoral_oficial.py   genera el cantoral: el oficial (General y Oración juntas,
+                          y los discos) o el que se le indique con --estructura
+    cantoral.py           lee las canciones
     fuentes/              tipografías DM Sans y Fira Sans (licencia libre OFL)
     portadas/             logo de la portada y portadas de los discos
 
@@ -26,8 +27,11 @@ En la carpeta del proyecto ejecuta:
 
     node admin/server.js
 
-y abre http://localhost:3456. Desde ahí se genera el cantoral, se maqueta en el
-Editor de cantorales y se guarda como .cgsf.
+y abre http://localhost:3456. En «Cantorales» se crea uno nuevo o se abre uno
+guardado, se maqueta y se guarda como .cgsf.
+
+Para una portada propia, lo mejor es un PDF de tamaño A5 vertical (148 x 210 mm).
+También vale una imagen PNG o JPG.
 
 Qué es un .cgsf
 ---------------
@@ -46,4 +50,4 @@ Sin el panel
     lualatex cantoral_oficial.tex
     lualatex cantoral_oficial.tex
 
-Con --help se ven todas las opciones de cada programa.
+Con --help se ven todas las opciones.

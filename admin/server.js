@@ -2,6 +2,7 @@
 'use strict';
 
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -9,6 +10,7 @@ const { execFile } = require('child_process');
 const { buildDb, processSongBody, loadSectionsConfig, slugify, makeSlug, validateMarkup, isMarkupTagLine } = require('../scripts/build-db.js');
 const { buildSalmosDb } = require('../scripts/build-salmos-db.js');
 const docs = require('./cantoral-docs.js');
+const loadStructure = () => import('./estructura-cantoral.mjs'); // compartido con el navegador
 
 const PORT = Number(process.env.PORT) || 3456;
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -16,20 +18,17 @@ const DATA_SONGS_DIR = path.join(ROOT_DIR, 'data', 'songs');
 const DATA_SALMOS_DIR = path.join(ROOT_DIR, 'data', 'salmos');
 const SALMOS_DB_FILE = path.join(ROOT_DIR, 'data', 'salmos-db.json');
 const CANTORAL_DIR = path.join(ROOT_DIR, 'generador_cantoral');
-const CANTORAL_SCRIPT = path.join(CANTORAL_DIR, 'cantoral.py');
 const CANTORAL_OFICIAL_SCRIPT = path.join(CANTORAL_DIR, 'cantoral_oficial.py');
-// Lo que se genera va fuera del proyecto: generador_cantoral/ contiene solo el generador
-const CANTORAL_OUT = path.join(docs.CACHE_DIR, 'generico');
-const CANTORAL_OFICIAL_OUT = path.join(docs.CACHE_DIR, 'oficial');
 const MAX_DOC_BYTES = 300 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 60 * 1024 * 1024;
 const IMAGE_MARKER_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
-const OFFICIAL_POOL_IDS = ['general', 'oracion'];
-const OFFICIAL_ALBUM_IDS = ['dios-mio-y-todas-mis-cosas', 'que-noche-tan-grande', 'te-llena-de-vida'];
 const MAX_LINE_LENGTH = 39;
+const OTHER_DESIGN = 'Este cantoral se hizo con el generador genérico, que ya no existe: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.';
 process.env.SF_NODE = process.execPath; // cantoral_oficial.py llama a Node para las hojas de acordes
 process.env.PYTHONDONTWRITEBYTECODE = '1'; // sin __pycache__ en generador_cantoral/
 process.env.PYTHONUTF8 = '1';
+
+const SHARED_MODULES = ['/hojas-acordes.mjs', '/estilo-bn.mjs', '/selector-acordes.mjs', '/estructura-cantoral.mjs', '/compositor-cantoral.mjs', '/tutorial-cantoral.mjs', '/tutorial-escenas.mjs'];
 
 const MIME_TYPES = {
     '.html': 'text/html; charset=utf-8',
@@ -335,26 +334,6 @@ function fileInfo(filePath) {
     return { exists: true, sizeMb: (st.size / (1024 * 1024)).toFixed(2), mtime: st.mtimeMs };
 }
 
-const cantoralFiles = (dir) => ({
-    pdf: fileInfo(path.join(dir, 'cantoral.pdf')),
-    cantoral: fileInfo(path.join(dir, 'cantoral.tex')),
-});
-
-/** Genera un cantoral nuevo en outDir (pyArgs = script y opciones, sin --salida) y, si se pide, lo compila. */
-async function generateCantoral(outDir, pyArgs, compilePdf) {
-    fs.rmSync(outDir, { recursive: true, force: true });
-    fs.mkdirSync(outDir, { recursive: true });
-    const t0 = Date.now();
-    const texPath = path.join(outDir, 'cantoral.tex');
-    const pyRes = await runPython([...pyArgs, '--salida', texPath], 60000);
-    const logs = [`$ python3 ${path.basename(pyArgs[0])} ...\n${pyRes.stdout || ''}${pyRes.stderr || ''}`.trim()];
-    const tex = docs.makePortable(fs.readFileSync(texPath, 'utf8').replace(/\r\n/g, '\n'), outDir);
-    docs.writeDoc(outDir, tex, extractLayoutFromTex(tex));
-    docs.trust(tex); // lo acaba de hacer este ordenador
-    if (compilePdf) logs.push(...await compileCantoral(outDir));
-    return { log: logs.join('\n\n'), elapsedSec: ((Date.now() - t0) / 1000).toFixed(1) };
-}
-
 function sendCantoral(res, dir) {
     if (!fs.existsSync(path.join(dir, 'cantoral.tex'))) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -363,23 +342,6 @@ function sendCantoral(res, dir) {
     const data = docs.packDoc(dir);
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': data.length, 'Cache-Control': 'no-store' });
     return res.end(data);
-}
-
-async function getCantoralStatus() {
-    const { sections: cfgSections } = loadSectionsConfig();
-    const sections = [];
-    for (const s of cfgSections) {
-        if (s.hidden) continue;
-        const dir = path.join(DATA_SONGS_DIR, s.id);
-        if (!fs.existsSync(dir)) continue;
-        const count = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).length;
-        if (count > 0) {
-            sections.push({ id: s.id, name: s.name, count });
-        }
-    }
-
-    const hasLualatex = await checkHasLualatex();
-    return { sections, ...cantoralFiles(CANTORAL_OUT), hasLualatex };
 }
 
 // ---------------------------------------------------------------------------
@@ -504,28 +466,151 @@ async function measureTexLines(fullTex, docPath) {
     return { page: cache.page, lines: Object.fromEntries(Array.from(wanted, (l) => [l, cache.lines.get(l)])) };
 }
 
-async function getOfficialCantoralStatus() {
-    const { sections: cfgSections } = loadSectionsConfig();
-    const nameMap = Object.fromEntries(cfgSections.map((s) => [s.id, s.name]));
+/** Canciones de este ordenador por secciones, para componer cantorales. */
+function cantoralLibrary() {
+    const { sections } = loadSectionsConfig();
+    const songs = listSongs();
+    return sections.filter((s) => !s.hidden).map(({ id, name, sort }) => ({
+        id,
+        name,
+        sort,
+        songs: songs.filter((s) => s.section === id).map(({ base, title, author, order }) => ({ slug: base, title, author, order })),
+    })).filter((s) => s.songs.length > 0);
+}
 
-    let poolCount = 0;
-    for (const id of OFFICIAL_POOL_IDS) {
-        const dir = path.join(DATA_SONGS_DIR, id);
-        if (fs.existsSync(dir)) {
-            poolCount += fs.readdirSync(dir).filter((f) => f.endsWith('.json')).length;
+/** Canciones tal como están en un cantoral: { slug: { title, author, tex } }. */
+function readDocSongs(tex) {
+    const songs = {};
+    let slug = null;
+    let song = null;
+    for (const raw of tex.slice(tex.indexOf('\\begin{document}')).split('\n')) {
+        const line = raw.trim();
+        const mark = line.match(/^% \[sf:song:([^\]]+)\]/);
+        if (mark) {
+            slug = mark[1];
+        } else if (line.startsWith('\\cancion{')) {
+            const [, , title = '', author = ''] = readMacroArgsSimple(line, '\\cancion', 5) || [];
+            song = slug ? { title: unescapeTexSimple(title), author: unescapeTexSimple(author), lines: [line] } : null;
+        } else if (song) {
+            song.lines.push(line);
+            if (line === '\\fincancion' || line === '\\par % [sf:del-fincancion]') {
+                songs[slug] = { title: song.title, author: song.author, tex: song.lines.join('\n') };
+                slug = song = null;
+            }
         }
     }
+    return songs;
+}
 
-    const albums = [];
-    for (const id of OFFICIAL_ALBUM_IDS) {
-        const dir = path.join(DATA_SONGS_DIR, id);
-        if (!fs.existsSync(dir)) continue;
-        const count = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).length;
-        if (count > 0) albums.push({ id, name: nameMap[id] || id, count });
+/** Texto en una línea para la portada y los títulos. */
+const oneLine = (value, max = 200) => String(value ?? '').replace(/[\x00-\x1f\u2028\u2029]+/g, ' ').trim().slice(0, max);
+
+/** Opciones de un cantoral tal como llegan del navegador. */
+const cleanOptions = (o = {}) => ({
+    titulo: oneLine(o.titulo) || 'Cantoral',
+    edicion: oneLine(o.edicion),
+    presentacion: String(o.presentacion ?? '').slice(0, 4000),
+    color: /^#?[0-9A-Fa-f]{6}$/.test(o.color) ? o.color.replace('#', '') : 'C0392B',
+    indice: o.indice !== false,
+    demo: Boolean(o.demo),
+});
+
+/**
+ * Compone el .tex de un cantoral. `dir` es la carpeta del documento, si ya existe: sus portadas y diagramas
+ * tienen prioridad. `docSongs` son las canciones que conservan el texto que ya tenían.
+ */
+async function composeCantoral({ dir = null, book, options, layout = null, docSongs = {}, chords }) {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-cantoral-'));
+    try {
+        const write = (name, data) => {
+            const file = path.join(tmp, name);
+            fs.writeFileSync(file, JSON.stringify(data), 'utf8');
+            return file;
+        };
+        const texFile = path.join(tmp, 'cantoral.tex');
+        const pyArgs = [
+            CANTORAL_OFICIAL_SCRIPT, ROOT_DIR,
+            '--salida', texFile,
+            '--estructura', write('estructura.json', book),
+            '--canciones-doc', write('canciones.json', docSongs),
+            '--color-acordes', options.color,
+            `--titulo=${options.titulo}`,
+            `--edicion=${options.edicion}`,
+            `--presentacion=${options.presentacion}`,
+        ];
+        if (layout) {
+            // Los ajustes de una canción que se quita se van con ella
+            const inBook = new Set(book.blocks.flatMap((b) => b.songs));
+            const songs = Object.fromEntries(Object.entries(layout.songs).filter(([slug]) => inBook.has(slug)));
+            pyArgs.push('--layout', write('layout.json', { ...layout, songs }));
+        }
+        if (dir) pyArgs.push('--portadas', path.join(dir, 'portadas'));
+        if (chords !== undefined) pyArgs.push('--acordes', JSON.stringify(chords));
+        if (!options.indice) pyArgs.push('--sin-indice');
+        if (options.demo) pyArgs.push('--demo');
+        const env = dir ? { SF_CHORDS: write('acordes.json', docs.mergedChords(dir)) } : {};
+        const { stdout } = await runPython(pyArgs, 120000, env);
+        return { tex: fs.readFileSync(texFile, 'utf8').replace(/\r\n/g, '\n'), message: (stdout || '').trim() };
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
     }
+}
 
-    const hasLualatex = await checkHasLualatex();
-    return { poolCount, albums, ...cantoralFiles(CANTORAL_OFICIAL_OUT), hasLualatex };
+/** Tamaño (mm) y número de páginas de una portada, vistos por LuaLaTeX; null si no está instalado. */
+async function measureCover(file) {
+    if (!await checkHasLualatex()) return null;
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-portada-'));
+    try {
+        const name = `portada${path.extname(file)}`;
+        fs.copyFileSync(file, path.join(tmp, name));
+        fs.writeFileSync(path.join(tmp, 'medir.tex'), String.raw`\directlua{local i=img.scan{filename="${name}"} local f=io.open("medida.txt","w") f:write(i.width/65536," ",i.height/65536," ",i.pages or 1) f:close()}\csname @@end\endcsname`, 'utf8');
+        await runExec('lualatex', ['-interaction=nonstopmode', '-halt-on-error', 'medir.tex'], tmp, 60000);
+        const [w, h, pages] = fs.readFileSync(path.join(tmp, 'medida.txt'), 'utf8').split(' ').map(Number);
+        const mm = (pt) => Math.round((pt / 72.27) * 254) / 10;
+        return { w: mm(w), h: mm(h), pages };
+    } catch {
+        throw new Error('No se puede usar ese archivo como portada: está dañado o protegido con contraseña.');
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
+}
+
+/** Imagen de la primera página de un PDF, para verla en pantalla. Sin ninguno de estos programas no hay vista. */
+async function renderPdfCover(file, png) {
+    const attempts = [
+        ['pdftoppm', ['-png', '-singlefile', '-f', '1', '-r', '200', file, png.replace(/\.png$/, '')]],
+        ...['gs', 'gswin64c'].map((cmd) => [cmd, ['-dSAFER', '-dBATCH', '-dNOPAUSE', '-dLastPage=1', '-sDEVICE=png16m', '-r200', `-sOutputFile=${png}`, file]]),
+        ['mutool', ['draw', '-r', '200', '-o', png, file, '1']],
+    ];
+    for (const [cmd, args] of attempts) {
+        try {
+            await runExec(cmd, args, path.dirname(file), 60000);
+            if (fs.existsSync(png)) return true;
+        } catch { /* se prueba con el siguiente */ }
+    }
+    return false;
+}
+
+/** Guarda una portada elegida por el usuario, a la espera de que la use un cantoral. */
+async function storeCover(data) {
+    const magic = data.subarray(0, 1024).toString('latin1');
+    const ext = magic.includes('%PDF-') ? 'pdf' : magic.startsWith('\x89PNG') ? 'png' : magic.startsWith('\xff\xd8\xff') ? 'jpg' : null;
+    if (!ext) throw new Error('La portada tiene que ser un PDF o una imagen PNG o JPG.');
+    const file = `cubierta-${crypto.createHash('sha256').update(data).digest('hex').slice(0, 12)}.${ext}`;
+    const full = path.join(docs.COVERS_DIR, file);
+    fs.mkdirSync(docs.COVERS_DIR, { recursive: true });
+    fs.writeFileSync(full, data);
+    try {
+        const size = await measureCover(full);
+        const view = docs.coverView(file);
+        const hasView = ext !== 'pdf' || await renderPdfCover(full, path.join(docs.COVERS_DIR, view));
+        // Casi A5 (o A4, que tiene la misma proporción): se ajusta al borde para que no quede un hilo blanco
+        const fill = !size || Math.abs((size.h / size.w) / (210 / 148) - 1) < 0.02;
+        return { file, fill, size, view: hasView ? view : null };
+    } catch (err) {
+        fs.rmSync(full, { force: true });
+        throw err;
+    }
 }
 
 function unescapeTexSimple(s) {
@@ -635,60 +720,17 @@ function annotateEditsContext(edits, hints) {
     }
 }
 
-/** Opciones con las que se generó un cantoral oficial, leídas de su propio texto; null si no es el oficial. */
-function readOfficialOptions(tex) {
-    if (!tex.includes('\\newcommand{\\cabeceradiscoimg}')) return null;
-    const argAfter = (marker) => {
-        const at = tex.indexOf(marker, tex.indexOf('\\begin{document}'));
-        if (at === -1) return '';
-        let depth = 0;
-        for (let i = at + marker.length; i < tex.length; i++) {
-            if (tex[i] === '\\') {
-                if (depth === 0 && tex.startsWith('\\par}', i)) return tex.slice(at + marker.length, i);
-                i++;
-            } else if (tex[i] === '{') depth++;
-            else if (tex[i] === '}' && --depth < 0) return tex.slice(at + marker.length, i);
-        }
-        return '';
+/** Títulos de las canciones cuya letra, acordes o cejilla son distintos en `after`. */
+function changedSongs(before, after) {
+    const text = (song) => {
+        const lines = song.tex.split('\n');
+        const capo = (readMacroArgsSimple(lines[0], '\\cancion', 5) || [])[4];
+        return [capo, ...lines.filter((l) => !l.startsWith('\\cancion{') && MEASURED_PREFIXES.some((p) => l.startsWith(p)))].join('\n');
     };
-    const plain = (s) => s.replace(/\\(textbackslash|textasciitilde|textasciicircum)\{\}|\\([&%$#_{}])/g,
-        (_, name, ch) => ch || { textbackslash: '\\', textasciitilde: '~', textasciicircum: '^' }[name]);
-    const color = tex.match(/\\definecolor\{acorde\}\{HTML\}\{([0-9A-Fa-f]{6})\}/);
-    return {
-        titulo: plain(argAfter('\\addfontfeature{LetterSpace=10}\\MakeUppercase{')) || 'Cantoral',
-        edicion: plain(argAfter('\\begin{center}{\\fontseries{sb}\\selectfont\\color{navy}')),
-        presentacion: argAfter('{\\centering\\itshape\\color{navy}\\large ').split('\\\\ ').map(plain).join('\n'),
-        color: color ? color[1] : 'C0392B',
-        indice: tex.includes('\n\\cabeceraindice{'),
-        demo: tex.includes('VERSIÓN DE PRUEBA DE DISEÑO'),
-    };
-}
-
-/** Qué canciones cambian entre dos versiones del cantoral, sin contar los ajustes de maquetación. */
-function diffCantoralSongs(before, after) {
-    const read = (tex) => {
-        const songs = new Map();
-        let song = null;
-        for (const raw of tex.split('\n')) {
-            const t = raw.trim();
-            if (t.startsWith('\\cancion{')) {
-                const [, , title, author, capo] = readMacroArgsSimple(t, '\\cancion', 5) || [];
-                song = { title: unescapeTexSimple(title), text: `${capo}\n` };
-                songs.set(`${title}|${author}`, song);
-            } else if (song && MEASURED_PREFIXES.some((p) => t.startsWith(p))) {
-                song.text += `${t}\n`;
-            }
-        }
-        return songs;
-    };
-    const old = read(before);
-    const now = read(after);
-    const titles = (from, keep) => Array.from(from).filter(keep).map(([, s]) => s.title);
-    return {
-        added: titles(now, ([key]) => !old.has(key)),
-        removed: titles(old, ([key]) => !now.has(key)),
-        changed: titles(now, ([key, s]) => old.has(key) && old.get(key).text !== s.text),
-    };
+    const old = readDocSongs(before);
+    return Object.entries(readDocSongs(after))
+        .filter(([slug, song]) => old[slug] && text(old[slug]) !== text(song))
+        .map(([, song]) => song.title);
 }
 
 function extractLayoutFromTex(texContent) {
@@ -1117,8 +1159,8 @@ const server = http.createServer(async (req, res) => {
         }
 
         if (pathname === '/api/admin/summary' && req.method === 'GET') {
-            const cantoralInfo = await getCantoralStatus();
-            const songCount = cantoralInfo.sections.reduce((acc, s) => acc + s.count, 0);
+            const sections = cantoralLibrary();
+            const songCount = sections.reduce((acc, s) => acc + s.songs.length, 0);
             let git = { count: 0 };
             try {
                 const { stdout: status } = await runGit(['status', '--short']);
@@ -1128,102 +1170,9 @@ const server = http.createServer(async (req, res) => {
             }
             return sendJson(res, 200, {
                 songCount,
-                sectionCount: cantoralInfo.sections.length,
-                pdf: cantoralInfo.pdf,
+                sectionCount: sections.length,
                 git,
             });
-        }
-
-        if (pathname === '/api/cantoral/status' && req.method === 'GET') {
-            const info = await getCantoralStatus();
-            return sendJson(res, 200, info);
-        }
-
-        if (pathname === '/api/cantoral/build' && req.method === 'POST') {
-            const body = await readJsonBody(req);
-            const titulo = String(body.titulo || 'Cantoral').trim() || 'Cantoral';
-            const edicion = String(body.edicion || '').trim();
-            const presentacion = String(body.presentacion || '');
-            const secciones = Array.isArray(body.secciones) ? body.secciones.map(String).filter(Boolean) : [];
-            const compilePdf = body.compilePdf !== false;
-
-            if (secciones.length === 0) {
-                return sendJson(res, 400, { error: 'Debes seleccionar al menos una sección.' });
-            }
-
-            const pyArgs = [
-                CANTORAL_SCRIPT,
-                ROOT_DIR,
-                '--titulo', titulo,
-                '--edicion', edicion,
-                '--secciones', secciones.join(','),
-            ];
-            if (presentacion.trim()) pyArgs.push('--presentacion', presentacion);
-            if (body.incluirComentarios) pyArgs.push('--incluir-comentarios');
-            if (body.demo) pyArgs.push('--demo');
-            if (body.incluirIndiceAlfabetico === false) pyArgs.push('--sin-indice-alfabetico');
-            if (body.incluirIndiceSecciones === false) pyArgs.push('--sin-indice-secciones');
-
-            const { log, elapsedSec } = await generateCantoral(CANTORAL_OUT, pyArgs, compilePdf);
-            return sendJson(res, 200, {
-                ok: true,
-                message: compilePdf
-                    ? `Cantoral generado y compilado en ${elapsedSec} s.`
-                    : `Cantoral generado en ${elapsedSec} s, sin PDF.`,
-                log,
-                ...cantoralFiles(CANTORAL_OUT),
-            });
-        }
-
-        if (pathname === '/api/cantoral/pdf' && req.method === 'GET') {
-            return serveStaticFile(res, path.join(CANTORAL_OUT, 'cantoral.pdf'));
-        }
-
-        if (pathname === '/api/cantoral/archivo' && req.method === 'GET') {
-            return sendCantoral(res, CANTORAL_OUT);
-        }
-
-        if (pathname === '/api/cantoral-oficial/status' && req.method === 'GET') {
-            const info = await getOfficialCantoralStatus();
-            return sendJson(res, 200, info);
-        }
-
-        if (pathname === '/api/cantoral-oficial/build' && req.method === 'POST') {
-            const body = await readJsonBody(req);
-            const titulo = String(body.titulo || 'Cantoral').trim() || 'Cantoral';
-            const edicion = String(body.edicion || '').trim();
-            const presentacion = String(body.presentacion || '');
-            const compilePdf = body.compilePdf !== false;
-
-            const pyArgs = [
-                CANTORAL_OFICIAL_SCRIPT,
-                ROOT_DIR,
-                '--titulo', titulo,
-                '--edicion', edicion,
-            ];
-            if (body.colorAcordes) pyArgs.push('--color-acordes', String(body.colorAcordes));
-            if (presentacion.trim()) pyArgs.push('--presentacion', presentacion);
-            if (body.incluirComentarios) pyArgs.push('--incluir-comentarios');
-            if (body.demo) pyArgs.push('--demo');
-            if (body.incluirIndice === false) pyArgs.push('--sin-indice');
-            pyArgs.push('--acordes', JSON.stringify(body.acordes || null));
-            const { log, elapsedSec } = await generateCantoral(CANTORAL_OFICIAL_OUT, pyArgs, compilePdf);
-            return sendJson(res, 200, {
-                ok: true,
-                message: compilePdf
-                    ? `Cantoral Oficial generado y compilado en ${elapsedSec} s.`
-                    : `Cantoral Oficial generado en ${elapsedSec} s, sin PDF.`,
-                log,
-                ...cantoralFiles(CANTORAL_OFICIAL_OUT),
-            });
-        }
-
-        if (pathname === '/api/cantoral-oficial/pdf' && req.method === 'GET') {
-            return serveStaticFile(res, path.join(CANTORAL_OFICIAL_OUT, 'cantoral.pdf'));
-        }
-
-        if (pathname === '/api/cantoral-oficial/archivo' && req.method === 'GET') {
-            return sendCantoral(res, CANTORAL_OFICIAL_OUT);
         }
 
         if (pathname === '/api/cantoral-editor/status' && req.method === 'GET') {
@@ -1290,42 +1239,108 @@ const server = http.createServer(async (req, res) => {
             return sendCantoral(res, docs.docDir(urlObj.searchParams.get('id')));
         }
 
-        // Propone el cantoral con las letras de data/songs/; no guarda nada hasta que el editor lo acepte
+        if (pathname === '/api/cantoral-editor/library' && req.method === 'GET') {
+            return sendJson(res, 200, { sections: cantoralLibrary() });
+        }
+
+        // Portada propia: se sube antes de crear el cantoral o de aplicar los cambios
+        if (pathname === '/api/cantoral-editor/cover' && req.method === 'POST') {
+            try {
+                return sendJson(res, 200, await storeCover(await readRawBody(req, MAX_IMAGE_BYTES)));
+            } catch (err) {
+                return sendJson(res, 400, { error: err.message });
+            }
+        }
+        const coverFile = pathname.match(/^\/api\/cantoral-editor\/cover\/(cubierta-[0-9a-f]+(?:-vista)?\.(?:png|jpg))$/);
+        if (coverFile && req.method === 'GET') {
+            return serveStaticFile(res, path.join(docs.COVERS_DIR, coverFile[1]));
+        }
+
+        // Cantoral nuevo, con la estructura elegida en «Nuevo»
+        if (pathname === '/api/cantoral-editor/create' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const { normalizeBook } = await loadStructure();
+            const book = normalizeBook(body.book || {});
+            if (book.blocks.length === 0) return sendJson(res, 400, { error: 'Añade al menos una canción.' });
+            const { tex } = await composeCantoral({ book, options: cleanOptions(body.options), chords: body.chords || null });
+            const doc = docs.createDoc({ tex, files: docs.readCoverFiles(book.cover) }, extractLayoutFromTex);
+            docs.trust(doc.tex); // lo acaba de hacer este ordenador
+            return sendJson(res, 200, { id: doc.id, content: doc.tex, missing: docs.missingAssets(doc.dir, doc.tex) });
+        }
+
+        // Cambia los apartados, las canciones o la portada. Las canciones que siguen no tocan su letra; no guarda nada
+        if (pathname === '/api/cantoral-editor/restructure' && req.method === 'POST') {
+            const body = await readJsonBody(req);
+            const dir = docs.docDir(body.id);
+            const currentTex = String(body.content || '').replace(/\r\n/g, '\n');
+            const { normalizeBook, readOptions } = await loadStructure();
+            const current = readOptions(currentTex);
+            if (!current) return sendJson(res, 400, { error: OTHER_DESIGN });
+            const book = normalizeBook(body.book || {});
+            if (book.blocks.length === 0) return sendJson(res, 400, { error: 'El cantoral se quedaría sin canciones.' });
+            docs.addCover(dir, book.cover);
+            const { tex, message } = await composeCantoral({
+                dir,
+                book,
+                options: cleanOptions({ ...current, ...body.options }),
+                layout: extractLayoutFromTex(currentTex),
+                docSongs: readDocSongs(currentTex),
+            });
+            return sendJson(res, 200, { content: docs.makePortable(tex, dir), message });
+        }
+
+        /*
+         * Propone el cantoral con las letras de data/songs/; no guarda nada hasta que el editor lo acepte.
+         * La primera vez informa de las canciones nuevas en las secciones que sigue (`fresh`) y de las que ya no
+         * están en este ordenador (`missing`), sin tocarlas; con `decisions` hace lo que se haya elegido.
+         */
         if (pathname === '/api/cantoral-editor/refresh-lyrics' && req.method === 'POST') {
             const body = await readJsonBody(req);
             const dir = docs.docDir(body.id);
             const currentTex = String(body.content || '').replace(/\r\n/g, '\n');
-            const options = readOfficialOptions(currentTex);
-            if (!options) return sendJson(res, 400, { error: 'Solo se pueden actualizar las letras del Cantoral Oficial. Genera de nuevo el genérico desde su página.' });
+            const { normalizeBook, readOptions, readBook, withoutTags } = await loadStructure();
+            const options = readOptions(currentTex);
+            if (!options) return sendJson(res, 400, { error: OTHER_DESIGN });
 
-            const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-letras-'));
-            try {
-                const layoutFile = path.join(tmp, 'layout.json');
-                const chordsFile = path.join(tmp, 'acordes.json');
-                const texFile = path.join(tmp, 'cantoral.tex');
-                fs.writeFileSync(layoutFile, JSON.stringify(extractLayoutFromTex(currentTex)), 'utf8');
-                fs.writeFileSync(chordsFile, JSON.stringify(docs.mergedChords(dir)), 'utf8');
-                const pyArgs = [
-                    CANTORAL_OFICIAL_SCRIPT, ROOT_DIR,
-                    '--salida', texFile,
-                    '--layout', layoutFile,
-                    '--color-acordes', options.color,
-                    `--titulo=${options.titulo}`,
-                    `--edicion=${options.edicion}`,
-                    `--presentacion=${options.presentacion}`,
-                ];
-                if (!options.indice) pyArgs.push('--sin-indice');
-                if (options.demo) pyArgs.push('--demo');
-                const pyRes = await runPython(pyArgs, 120000, { SF_CHORDS: chordsFile });
-                const tex = docs.makePortable(fs.readFileSync(texFile, 'utf8').replace(/\r\n/g, '\n'), dir);
-                return sendJson(res, 200, {
-                    content: tex,
-                    message: (pyRes.stdout || '').trim(),
-                    ...diffCantoralSongs(currentTex, tex),
-                });
-            } finally {
-                fs.rmSync(tmp, { recursive: true, force: true });
+            const book = readBook(currentTex.split('\n'));
+            const library = cantoralLibrary();
+            const local = new Set(listSongs().map((s) => s.base));
+            const docSongs = readDocSongs(currentTex);
+            const layout = extractLayoutFromTex(currentTex);
+            const included = new Set(book.blocks.flatMap((b) => b.songs));
+            const fresh = [];
+            for (const section of library) {
+                const index = book.blocks.findIndex((b) => b.sections.includes(section.id));
+                if (index === -1) continue;
+                for (const { slug, title, author } of section.songs) {
+                    if (!included.has(slug) && !book.blocks[index].skip.includes(slug)) {
+                        fresh.push({ slug, title, author, section: section.name, block: index });
+                    }
+                }
             }
+            const missing = [...included].filter((slug) => !local.has(slug)).map((slug) => ({
+                slug,
+                title: docSongs[slug]?.title || slug,
+                author: docSongs[slug]?.author || '',
+                hasLayout: Boolean(layout.songs[slug]),
+            }));
+
+            const { add = [], drop = [] } = body.decisions || {};
+            if (body.decisions) {
+                for (const { slug, block } of fresh) book.blocks[block][add.includes(slug) ? 'songs' : 'skip'].push(slug);
+                for (const block of book.blocks) block.songs = block.songs.filter((slug) => !drop.includes(slug));
+            }
+            const kept = Object.fromEntries(missing.filter(({ slug }) => docSongs[slug]).map(({ slug }) => [slug, docSongs[slug]]));
+            const { tex, message } = await composeCantoral({ dir, book: normalizeBook(book), options, layout, docSongs: kept });
+            const content = docs.makePortable(tex, dir);
+            return sendJson(res, 200, {
+                content,
+                message,
+                fresh,
+                missing,
+                changed: changedSongs(currentTex, content),
+                isSame: withoutTags(content) === withoutTags(currentTex),
+            });
         }
 
         if (pathname === '/api/cantoral-editor/pdf' && req.method === 'GET') {
@@ -1562,14 +1577,13 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/editor') {
             return serveStaticFile(res, path.join(__dirname, 'index.html'));
         }
-        if (pathname === '/cantoral') {
-            return serveStaticFile(res, path.join(__dirname, 'cantoral.html'));
-        }
-        if (pathname === '/cantoral-oficial') {
-            return serveStaticFile(res, path.join(__dirname, 'cantoral-oficial.html'));
-        }
-        if (pathname === '/cantoral-editor') {
+        if (pathname === '/cantorales') {
             return serveStaticFile(res, path.join(__dirname, 'cantoral-editor.html'));
+        }
+        // Direcciones de las tres páginas de antes
+        if (['/cantoral', '/cantoral-oficial', '/cantoral-editor'].includes(pathname)) {
+            res.writeHead(302, { Location: '/cantorales' });
+            return res.end();
         }
         if (pathname === '/acordes-admin') {
             return serveStaticFile(res, path.join(__dirname, 'acordes-admin.html'));
@@ -1583,12 +1597,6 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/editor.js') {
             return serveStaticFile(res, path.join(__dirname, 'app.js'));
         }
-        if (pathname === '/cantoral.js') {
-            return serveStaticFile(res, path.join(__dirname, 'cantoral.js'));
-        }
-        if (pathname === '/cantoral-oficial.js') {
-            return serveStaticFile(res, path.join(__dirname, 'cantoral-oficial.js'));
-        }
         if (pathname === '/cantoral-editor.js') {
             return serveStaticFile(res, path.join(__dirname, 'cantoral-editor.js'));
         }
@@ -1599,7 +1607,7 @@ const server = http.createServer(async (req, res) => {
             return serveStaticFile(res, path.join(__dirname, 'salmos-admin.js'));
         }
 
-        if (pathname === '/hojas-acordes.mjs' || pathname === '/estilo-bn.mjs' || pathname === '/selector-acordes.mjs') {
+        if (SHARED_MODULES.includes(pathname)) {
             return serveStaticFile(res, path.join(__dirname, pathname));
         }
 
@@ -1623,5 +1631,5 @@ docs.cleanOldDocs();
 server.listen(PORT, '127.0.0.1', () => {
     console.log(`\n  Panel de Administración SF_songs activo en: http://localhost:${PORT}`);
     console.log(`    · Editor de canciones:    http://localhost:${PORT}/editor`);
-    console.log(`    · Generador de cantoral:  http://localhost:${PORT}/cantoral\n`);
+    console.log(`    · Cantorales:             http://localhost:${PORT}/cantorales\n`);
 });

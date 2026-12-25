@@ -22,11 +22,12 @@ const CACHE_DIR = path.join(
     'sf_songs_cantorales'
 );
 const DOCS_DIR = path.join(CACHE_DIR, 'abiertos');
+const COVERS_DIR = path.join(CACHE_DIR, 'portadas'); // portadas propias recién elegidas
 const TRUSTED_FILE = path.join(CACHE_DIR, 'de-confianza.json');
 
 // Lo único que se saca de un .cgsf; cualquier otra cosa que contenga se ignora
-const ENTRY_RE = /^(?:cantoral\.(?:json|tex)|acordes\.json|(?:imagenes|portadas)\/[^\\/:*?"<>|\x00-\x1f]+\.(?:png|jpe?g)|fuentes\/[A-Za-z0-9_.-]+\.(?:ttf|otf|txt))$/i;
-const ASSET_RE = /\{((?:imagenes|portadas)\/[^{}\\/]+\.(?:png|jpe?g))\}/gi;
+const ENTRY_RE = /^(?:cantoral\.(?:json|tex)|acordes\.json|(?:imagenes|portadas)\/[^\\/:*?"<>|\x00-\x1f]+\.(?:png|jpe?g)|portadas\/cubierta-[0-9a-f]+\.pdf|fuentes\/[A-Za-z0-9_.-]+\.(?:ttf|otf|txt))$/i;
+const ASSET_RE = /\{((?:imagenes|portadas)\/[^{}\\/]+\.(?:png|jpe?g)|portadas\/cubierta-[0-9a-f]+\.pdf)\}/gi;
 const FONT_PATH_RE = /Path=[^\]\n]*?fuentes\/(?=\s*,)/g;
 
 const README = `CANTORAL - Grupo San Francisco (Granada)
@@ -47,15 +48,38 @@ function docDir(id) {
     return dir;
 }
 
-/** Borra las carpetas de trabajo que llevan un mes sin usarse. */
+/** Borra las carpetas de trabajo y las portadas sueltas que llevan un mes sin usarse. */
 function cleanOldDocs() {
-    if (!fs.existsSync(DOCS_DIR)) return;
     const limit = Date.now() - KEEP_DAYS * 24 * 3600 * 1000;
-    for (const name of fs.readdirSync(DOCS_DIR)) {
-        const dir = path.join(DOCS_DIR, name);
-        try {
-            if (/^[0-9a-f-]{36}$/.test(name) && fs.statSync(dir).mtimeMs < limit) fs.rmSync(dir, { recursive: true, force: true });
-        } catch { /* se intentará la próxima vez */ }
+    for (const [folder, pattern] of [[DOCS_DIR, /^[0-9a-f-]{36}$/], [COVERS_DIR, /^cubierta-/]]) {
+        for (const name of fs.existsSync(folder) ? fs.readdirSync(folder) : []) {
+            const full = path.join(folder, name);
+            try {
+                if (pattern.test(name) && fs.statSync(full).mtimeMs < limit) fs.rmSync(full, { recursive: true, force: true });
+            } catch { /* se intentará la próxima vez */ }
+        }
+    }
+}
+
+/** Imagen con la que se ve en pantalla una portada propia: un PDF lleva al lado su primera página en PNG. */
+const coverView = (file) => file.replace(/\.pdf$/, '-vista.png');
+
+/** Archivos de una portada recién elegida, para meterlos en un cantoral nuevo. */
+function readCoverFiles(cover) {
+    const files = new Map();
+    for (const name of cover ? new Set([cover.file, coverView(cover.file)]) : []) {
+        const full = path.join(COVERS_DIR, name);
+        if (fs.existsSync(full)) files.set(`portadas/${name}`, fs.readFileSync(full));
+    }
+    return files;
+}
+
+/** Añade a un cantoral abierto la portada recién elegida, si no la tenía ya. */
+function addCover(dir, cover) {
+    for (const [name, data] of readCoverFiles(cover)) {
+        const to = path.join(dir, name);
+        fs.mkdirSync(path.dirname(to), { recursive: true });
+        if (!fs.existsSync(to)) fs.writeFileSync(to, data);
     }
 }
 
@@ -119,7 +143,8 @@ function packDoc(dir) {
         { name: 'LEEME.txt', data: Buffer.from(README) },
     ];
     const fonts = fs.existsSync(path.join(dir, 'fuentes')) ? fs.readdirSync(path.join(dir, 'fuentes')).map((f) => `fuentes/${f}`) : [];
-    for (const name of ['cantoral.tex', 'cantoral.layout.json', 'acordes.json', ...fonts, ...listAssets(tex)]) {
+    const assets = new Set(listAssets(tex).flatMap((file) => [file, coverView(file)]));
+    for (const name of ['cantoral.tex', 'cantoral.layout.json', 'acordes.json', ...fonts, ...assets]) {
         const full = path.join(dir, name);
         if (fs.existsSync(full)) entries.push({ name, data: fs.readFileSync(full) });
     }
@@ -215,5 +240,5 @@ function trust(tex) {
 }
 
 module.exports = {
-    CACHE_DIR, docDir, cleanOldDocs, missingAssets, makePortable, mergedChords, writeDoc, packDoc, parseDoc, createDoc, isTrusted, trust,
+    CACHE_DIR, COVERS_DIR, coverView, readCoverFiles, addCover, docDir, cleanOldDocs, missingAssets, makePortable, mergedChords, writeDoc, packDoc, parseDoc, createDoc, isTrusted, trust,
 };

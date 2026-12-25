@@ -1,4 +1,4 @@
-/** Selector de las hojas de acordes: lo comparten la página del cantoral oficial y el editor de cantorales. */
+/** Selector de las hojas de acordes: lo comparten la ventana de cantoral nuevo y la de hojas de acordes del editor. */
 import { DEFAULT_CONFIG, chordName, isCovered, layoutSheets, listDiagrams, listVariations } from './hojas-acordes.mjs';
 import { renderChordSvg } from '../javascript/modules/chord_svg.mjs';
 

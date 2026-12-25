@@ -34,7 +34,8 @@ const STYLE = String.raw`% Cantoral en blanco y negro: para volver a color, borr
   \else
     \sbox{\sfimagencaja}{\sfimagen[#1]{#2}}\leavevmode\usebox{\sfimagencaja}%
     \llap{\begin{tikzpicture}[blend mode=saturation]
-      \fill[fill=sfblanco] (0,0) rectangle (\wd\sfimagencaja,\ht\sfimagencaja);
+      \useasboundingbox (0,0) rectangle (\wd\sfimagencaja,\ht\sfimagencaja);
+      \fill[fill=sfblanco] (-0.5pt,-0.5pt) rectangle ([shift={(0.5pt,0.5pt)}]\wd\sfimagencaja,\ht\sfimagencaja);
     \end{tikzpicture}}%
   \fi}
 \ifdefined\cabeceradiscoimg
@@ -149,7 +150,7 @@ export function inkDrawing({ data, width, height }) {
  * images/portadas-bn/; los demás se convierten solos. El logotipo del libro se queda en grises.
  */
 export async function coverToBn(file, url) {
-    const isLogo = /^portadas\/logo_/.test(file);
+    const isLogo = /^portadas\/(logo_|cubierta-)/.test(file);
     if (!isLogo) {
         const drawing = await fetch(`/images/portadas-bn/${encodeURIComponent(bnName(file).split('/').pop())}`);
         if (drawing.ok) return drawing.blob();

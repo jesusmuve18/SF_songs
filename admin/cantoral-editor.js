@@ -11,6 +11,7 @@ const A5_W = 559.4;
 const A5_H = 793.7;
 const COL_USABLE_H = 695;          // 183mm (518.74pt = 691.65px) + \maxdepth (~3.3px) exacto de LuaLaTeX
 const COL_USABLE_H_BANNER = 567;   // Descontando el banner de disco (36mm) + hueco
+const SECTION_TITLE_H = 93.9;      // Lo que baja las columnas un título de apartado (\cabeceraseccion)
 const COL_USABLE_H_INDEX_1 = 588;  // Página 3 (primera del índice, con título "Índice")
 const COL_USABLE_H_INDEX = 664;    // Páginas 4..10 del índice
 
@@ -95,6 +96,23 @@ const el = {
     imgZoomRange: document.getElementById('img-zoom-range'),
     imgZoomValue: document.getElementById('img-zoom-value'),
     btnCloseImage: document.getElementById('btn-close-image'),
+    btnTutorial: document.getElementById('btn-tutorial'),
+    btnNew: document.getElementById('btn-new'),
+    btnEmptyNew: document.getElementById('btn-empty-new'),
+    btnSongs: document.getElementById('btn-songs'),
+    btnCover: document.getElementById('btn-cover'),
+    composerModal: document.getElementById('composer-modal'),
+    composerTitle: document.getElementById('composer-title'),
+    composer: document.getElementById('composer'),
+    composerCount: document.getElementById('composer-count'),
+    btnCloseComposer: document.getElementById('btn-close-composer'),
+    btnCancelComposer: document.getElementById('btn-cancel-composer'),
+    btnApplyComposer: document.getElementById('btn-apply-composer'),
+    lyricsModal: document.getElementById('lyrics-modal'),
+    lyricsBody: document.getElementById('lyrics-body'),
+    btnCloseLyrics: document.getElementById('btn-close-lyrics'),
+    btnCancelLyrics: document.getElementById('btn-cancel-lyrics'),
+    btnApplyLyrics: document.getElementById('btn-apply-lyrics'),
     btnOpenFile: document.getElementById('btn-open-file'),
     btnEmptyOpenFile: document.getElementById('btn-empty-open-file'),
     inputLocalFile: document.getElementById('input-local-file'),
@@ -160,6 +178,8 @@ const state = {
     fileHandle: null,     // archivo .cgsf del disco en el que se guarda (null: aún no se ha elegido)
     lines: [],
     pages: [],            // Array de páginas A5 paginadas en memoria
+    texts: { titulo: 'Cantoral', edicion: '', presentacion: '' }, // los de la portada y la presentación
+    cover: null,          // portada propia: { file, fill }
     songs: [],            // [{ uid, num, title, author, section, pageNum, lineIdx }]
     sectionPages: {},     // { cover, index, songs, albums, chords }
     lineToMulticol: {},   // lineIdx -> \begin{multicols}... activo en esa línea
@@ -555,7 +575,7 @@ function paginateDocument(lines, metrics = null) {
     const songs = [];
     const lineToMulticol = {};
     const lineToPage = {};
-    const sectionPages = { cover: 1, index: 3, songs: 0, albums: 0, chords: 0 };
+    const sectionPages = { cover: 1, index: 0, songs: 0, albums: 0, chords: 0 };
     const songPageByUid = {};
     const sectionPageByName = {};
     let totalManual = 0;
@@ -931,7 +951,7 @@ function paginateDocument(lines, metrics = null) {
         };
         pages.push(curPage);
         col = 0;
-        maxH = opts.banner ? COL_USABLE_H_BANNER : opts.sectionTitle ? COL_USABLE_H_INDEX : fullH;
+        maxH = opts.banner ? COL_USABLE_H_BANNER : opts.sectionTitle ? fullH - SECTION_TITLE_H : fullH;
         curPage.colHeight = maxH;
     }
 
@@ -983,7 +1003,7 @@ function paginateDocument(lines, metrics = null) {
     for (const item of songStream) {
         if (item.kind === 'startSongsPool') {
             flushPending();
-            newSongPage({ sectionHeader: item.section, thumb: { letter: 'A', y: 16 } });
+            newSongPage({ sectionHeader: item.section });
             if (!sectionPages.songs) sectionPages.songs = curPage.pageNum;
             continue;
         }
@@ -995,7 +1015,8 @@ function paginateDocument(lines, metrics = null) {
                 sectionTitle: item.kind === 'sectionHeader' ? item.title : null,
             });
             sectionPageByName[item.title] = curPage.pageNum;
-            if (!sectionPages.albums) sectionPages.albums = curPage.pageNum;
+            if (item.kind === 'albumBanner') sectionPages.albums ||= curPage.pageNum;
+            sectionPages.songs ||= curPage.pageNum;
             continue;
         }
 
@@ -1344,6 +1365,85 @@ function buildRemovedMark({ lineIdx, y }) {
     return mark;
 }
 
+/** Portada (página 1). `cover` es la propia, { file }, con la dirección de su imagen en `url`; null, la del grupo. */
+function renderCoverPage(container, { title, cover = null, url = null, logoUrl = '/images/logo_sf.png' }) {
+    container.classList.add('a5-page', 'a5-cover');
+    if (cover) {
+        container.innerHTML = '';
+        const view = document.createElement(url ? 'img' : 'p');
+        view.className = url ? 'wy-cover-own' : 'wy-cover-missing';
+        if (url) {
+            view.src = url;
+            view.alt = '';
+            view.classList.toggle('is-whole', !cover.fill);
+        } else {
+            view.textContent = cover.file ? 'Portada propia en PDF. Este ordenador no puede mostrarla aquí, pero saldrá al compilar.' : 'Elige el archivo de la portada';
+        }
+        container.appendChild(view);
+        return;
+    }
+    container.innerHTML = `
+        <svg class="wy-cover-svg" viewBox="0 0 148 210" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="0,14 17,46 0,88" fill="#E99469"/>
+            <polygon points="0,0 17,0 17,46 0,14" fill="#1E2D3D"/>
+            <polygon points="17,0 34,0 17,46" fill="#E99469"/>
+            <polygon points="29,13 52,48 25,22" fill="#1E2D3D"/>
+            <polygon points="34,0 52,0 52,48" fill="#F2B476"/>
+            <polygon points="52,0 62,0 52,48" fill="#1E2D3D"/>
+            <polygon points="62,0 88,0 52,48" fill="#E99469"/>
+            <polygon points="88,0 102,0 52,48" fill="#AEC4DB"/>
+            <polygon points="86,15 148,0 148,13" fill="#1E2D3D"/>
+            <polygon points="102,0 148,0 86,15" fill="#CFDDED"/>
+            <polygon points="98,156 0,174 0,179" fill="#1E2D3D"/>
+            <polygon points="98,156 0,179 0,184" fill="#E99469"/>
+            <polygon points="98,156 0,184 0,202" fill="#1E2D3D"/>
+            <polygon points="98,156 16,210 52,210" fill="#AEC4DB"/>
+            <polygon points="98,156 52,210 63,210" fill="#F2B476"/>
+            <polygon points="98,156 63,210 94,210" fill="#1E2D3D"/>
+            <polygon points="98,156 106,210 115,210" fill="#1E2D3D"/>
+            <polygon points="98,156 132,210 148,210 148,200" fill="#E99469"/>
+            <polygon points="98,156 148,200 148,188" fill="#1E2D3D"/>
+            <polygon points="98,156 148,188 148,184" fill="#ECD189"/>
+        </svg>
+        <div class="wy-cover-inner">
+            <div class="wy-cover-badge">
+                <img alt="Logo SF" onerror="this.onerror=null;this.src='/images/logo_sf.png'">
+            </div>
+            <div class="wy-cover-title"></div>
+            <div class="wy-cover-sub">GRUPO SAN FRANCISCO</div>
+            <div class="wy-cover-city">GRANADA</div>
+        </div>
+    `;
+    container.querySelector('.wy-cover-badge img').src = logoUrl;
+    const heading = container.querySelector('.wy-cover-title');
+    heading.textContent = title.toUpperCase();
+    if (title.length > 16) heading.classList.add(title.length <= 36 ? 'is-long' : 'is-longer'); // como en cantoral_oficial.py
+}
+
+/** Presentación y datos de la edición (página 2). */
+function renderPresentationPage(container, { edicion, presentacion }) {
+    container.classList.add('a5-page', 'a5-presentation');
+    container.innerHTML = `
+        <div class="wy-pres-center">
+            <div class="wy-pres-rule"></div>
+            <div class="wy-pres-quote"></div>
+            <div class="wy-pres-rule"></div>
+        </div>
+        <div class="wy-pres-footer">
+            <strong></strong>
+            <span>Grupo San Francisco · Camino de Ronda 65, 18004, Granada</span>
+            <span>www.gruposanfrancisco.org</span>
+        </div>
+    `;
+    container.querySelector('.wy-pres-quote').textContent = presentacion.trim() || '¡Señor, hazme instrumento de tu Paz!';
+    container.querySelector('strong').textContent = edicion;
+}
+
+/** Dirección de la imagen con la que se ve una portada propia del cantoral abierto. */
+function ownCoverUrl(cover) {
+    return cover ? `${docUrl()}/portadas/${cover.file.replace(/\.pdf$/, '-vista.png')}` : null;
+}
+
 function renderPageInto(container, page, isOdd) {
     container.innerHTML = '';
     container.className = `a5-page ${isOdd ? 'a5-odd' : 'a5-even'}`;
@@ -1356,56 +1456,20 @@ function renderPageInto(container, page, isOdd) {
     container.style.setProperty('--wy-chord', state.isBn ? '#757575' : state.chordColor);
 
     if (page.kind === 'cover') {
-        container.classList.add('a5-cover');
-        container.innerHTML = `
-            <svg class="wy-cover-svg" viewBox="0 0 148 210" preserveAspectRatio="none" aria-hidden="true">
-                <polygon points="0,14 17,46 0,88" fill="#E99469"/>
-                <polygon points="0,0 17,0 17,46 0,14" fill="#1E2D3D"/>
-                <polygon points="17,0 34,0 17,46" fill="#E99469"/>
-                <polygon points="29,13 52,48 25,22" fill="#1E2D3D"/>
-                <polygon points="34,0 52,0 52,48" fill="#F2B476"/>
-                <polygon points="52,0 62,0 52,48" fill="#1E2D3D"/>
-                <polygon points="62,0 88,0 52,48" fill="#E99469"/>
-                <polygon points="88,0 102,0 52,48" fill="#AEC4DB"/>
-                <polygon points="86,15 148,0 148,13" fill="#1E2D3D"/>
-                <polygon points="102,0 148,0 86,15" fill="#CFDDED"/>
-                <polygon points="98,156 0,174 0,179" fill="#1E2D3D"/>
-                <polygon points="98,156 0,179 0,184" fill="#E99469"/>
-                <polygon points="98,156 0,184 0,202" fill="#1E2D3D"/>
-                <polygon points="98,156 16,210 52,210" fill="#AEC4DB"/>
-                <polygon points="98,156 52,210 63,210" fill="#F2B476"/>
-                <polygon points="98,156 63,210 94,210" fill="#1E2D3D"/>
-                <polygon points="98,156 106,210 115,210" fill="#1E2D3D"/>
-                <polygon points="98,156 132,210 148,210 148,200" fill="#E99469"/>
-                <polygon points="98,156 148,200 148,188" fill="#1E2D3D"/>
-                <polygon points="98,156 148,188 148,184" fill="#ECD189"/>
-            </svg>
-            <div class="wy-cover-inner">
-                <div class="wy-cover-badge">
-                    <img src="${docUrl()}/portadas/logo_portada${state.isBn ? '-bn' : ''}.png" alt="Logo SF" onerror="this.src='/images/logo_sf.png'">
-                </div>
-                <div class="wy-cover-title">CANTORAL</div>
-                <div class="wy-cover-sub">GRUPO SAN FRANCISCO</div>
-                <div class="wy-cover-city">GRANADA</div>
-            </div>
-        `;
+        renderCoverPage(container, {
+            title: state.texts.titulo,
+            cover: state.cover,
+            url: ownCoverUrl(state.cover),
+            logoUrl: `${docUrl()}/portadas/logo_portada${state.isBn ? '-bn' : ''}.png`,
+        });
+        // Sin programa que dibuje el PDF no hay imagen: se dice en vez de dejar la página rota
+        const view = container.querySelector('.wy-cover-own');
+        if (view) view.onerror = () => renderCoverPage(container, { title: '', cover: state.cover });
         return;
     }
 
     if (page.kind === 'presentation') {
-        container.classList.add('a5-presentation');
-        container.innerHTML = `
-            <div class="wy-pres-center">
-                <div class="wy-pres-rule"></div>
-                <div class="wy-pres-quote">¡Señor, hazme instrumento de tu Paz!</div>
-                <div class="wy-pres-rule"></div>
-            </div>
-            <div class="wy-pres-footer">
-                <strong>Edición 2027</strong>
-                <span>Grupo San Francisco · Camino de Ronda 65, 18004, Granada</span>
-                <span>www.gruposanfrancisco.org</span>
-            </div>
-        `;
+        renderPresentationPage(container, state.texts);
         return;
     }
 
@@ -1789,12 +1853,20 @@ function pushUndo() {
     state.redoStack = []; // un cambio nuevo descarta lo que se podía rehacer
 }
 
+/** Textos y portada del cantoral: están al principio del documento. */
+function readTexts() {
+    const head = state.lines.slice(0, state.lines.indexOf('\\begin{document}') + 260);
+    state.texts = structure.readOptions(head.join('\n')) || { titulo: 'Cantoral', edicion: '', presentacion: '' };
+    state.cover = structure.readCover(head);
+}
+
 function repaginate(keepSpread = true) {
     const res = paginateDocument(state.lines, state.metrics);
     state.pages = res.pages;
     state.songs = res.songs;
     state.sectionPages = res.sectionPages;
-    el.quickJumps.querySelector('[data-jump="chords"]').classList.toggle('hidden', !res.sectionPages.chords);
+    for (const key of ['index', 'albums', 'chords']) el.quickJumps.querySelector(`[data-jump="${key}"]`).classList.toggle('hidden', !res.sectionPages[key]);
+    readTexts();
     state.lineToMulticol = res.lineToMulticol;
     state.lineToPage = res.lineToPage;
     state.overlaps = findOverlaps(res.pages);
@@ -1823,11 +1895,13 @@ function repaginate(keepSpread = true) {
 
 let askedIndexText = null;
 let metricsRequest = 0;
+let isMeasuring = false;
 
 /** Pide a LuaLaTeX las medidas reales de las líneas y vuelve a repartir las columnas con ellas. */
 async function loadMetrics() {
     const id = ++metricsRequest;
-    if (!state.hasLualatex) return;
+    if (!state.hasLualatex || practice) return; // las del cantoral de prácticas las pide startPractice()
+    isMeasuring = true;
     try {
         const res = await fetch('/api/cantoral-editor/metrics', {
             method: 'POST',
@@ -1843,6 +1917,8 @@ async function loadMetrics() {
         if (state.lineToPage[anchorLine]) goToPage(state.lineToPage[anchorLine]);
     } catch {
         if (id === metricsRequest) showToast('No se han podido medir las líneas con LuaLaTeX: la vista es aproximada.', 'error');
+    } finally {
+        if (id === metricsRequest) isMeasuring = false;
     }
 }
 
@@ -2105,6 +2181,11 @@ let openModalAfterLink = false;
 
 /** thenInsert: abrir después el selector de imágenes (cuando se pulsa Imagen sin carpeta enlazada). */
 async function linkImageFolder(thenInsert = false) {
+    if (practice) {
+        linkPracticeFolder();
+        showToast(`Carpeta "${state.imageFolderName}" enlazada.`, 'ok');
+        return;
+    }
     openModalAfterLink = thenInsert;
     if (typeof window.showDirectoryPicker !== 'function') {
         el.inputImageFolder.value = '';
@@ -2410,6 +2491,7 @@ let isInsertingImage = false;
 async function insertImage(image) {
     if (isInsertingImage) return;
     isInsertingImage = true;
+    const turn = practiceTurn;
     try {
         const { blob, width, height } = await prepareImage(await image.getFile());
         const res = await fetch(`/api/cantoral-editor/image?id=${state.docId}&name=${encodeURIComponent(image.path.split('/').pop())}`, {
@@ -2419,6 +2501,7 @@ async function insertImage(image) {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'No se pudo copiar la imagen');
+        if (turn !== practiceTurn) return;
         closeImageModal();
         if (state.selectedLineIdx < 0) return;
 
@@ -2721,6 +2804,8 @@ function setDocumentLoadedUI(loaded) {
     el.btnJumpSong.disabled = !loaded;
     el.btnRefreshLyrics.disabled = !loaded;
     el.btnChordSheets.disabled = !loaded;
+    el.btnSongs.disabled = !loaded;
+    el.btnCover.disabled = !loaded;
     el.btnBn.disabled = !loaded;
     el.chkBn.disabled = !loaded;
     el.btnSaveTex.disabled = !loaded;
@@ -2744,8 +2829,16 @@ async function editorApi(path, body) {
 }
 
 function confirmDiscard() {
-    return !(state.docId && state.dirty) || confirm('Tienes cambios sin guardar en el documento actual. ¿Abrir otro cantoral igualmente?');
+    return !(state.docId && state.dirty) || confirm('Tienes cambios sin guardar en el documento actual. Se perderán. ¿Continuar?');
 }
+
+// Al cerrar, recargar o volver al panel. El texto del aviso lo pone el navegador
+window.addEventListener('beforeunload', (ev) => {
+    const doc = practice ? practice.kept : state; // lo del cantoral de prácticas no se pierde
+    if (!(doc.docId && doc.dirty) && (practice || !composer?.isChanged())) return;
+    ev.preventDefault();
+    ev.returnValue = '';
+});
 
 /** Abre un .cgsf, o importa un .tex o un .cantoral (la extensión que tenía antes). handle: dónde guardar después, si el navegador lo permite. */
 async function openDocument(file, handle = null) {
@@ -2756,22 +2849,12 @@ async function openDocument(file, handle = null) {
         if (!ok) return;
         data = await editorApi('open?confiar=1', file);
     }
-    state.docId = data.id;
-    showFileName(`${file.name.replace(/\.(cgsf|cantoral|tex|zip)$/i, '')}.cgsf`);
     const isOldExtension = /\.cantoral$/i.test(file.name);
-    state.fileHandle = data.imported || isOldExtension ? null : handle;
-    state.lines = await refreshBnStyle(upgradeLegacyLayoutTex(data.content).split('\n'));
-    state.imageRatios = {};
-    state.selectedLineIdx = -1;
-    state.undoStack = [];
-    state.redoStack = [];
-    setDirty(data.imported || isOldExtension);
-    setDocumentLoadedUI(true);
-    updatePdfLink(null);
-
-    state.metrics = null;
-    repaginate(false);
-    loadMetrics();
+    await loadDocument(data, {
+        name: `${file.name.replace(/\.(cgsf|cantoral|tex|zip)$/i, '')}.cgsf`,
+        handle: data.imported || isOldExtension ? null : handle,
+        dirty: data.imported || isOldExtension,
+    });
     if (data.missing.length > 0) {
         showToast(`Al cantoral le faltan imágenes: ${data.missing.map((f) => f.split('/').pop()).join(', ')}.`, 'error');
     } else if (data.imported) {
@@ -2781,8 +2864,27 @@ async function openDocument(file, handle = null) {
     }
 }
 
+/** Pone en pantalla un documento que el servidor ya tiene en su carpeta de trabajo. */
+async function loadDocument({ id, content }, { name, handle = null, dirty = false }) {
+    state.docId = id;
+    showFileName(name);
+    state.fileHandle = handle;
+    state.lines = await refreshBnStyle(upgradeLegacyLayoutTex(content).split('\n'));
+    state.imageRatios = {};
+    state.selectedLineIdx = -1;
+    state.undoStack = [];
+    state.redoStack = [];
+    setDirty(dirty);
+    setDocumentLoadedUI(true);
+    updatePdfLink(null);
+
+    state.metrics = null;
+    repaginate(false);
+    loadMetrics();
+}
+
 async function pickDocument() {
-    if (state.isSaving || !confirmDiscard()) return;
+    if (practice || state.isSaving || !confirmDiscard()) return;
     if (typeof window.showOpenFilePicker !== 'function') {
         el.inputLocalFile.value = '';
         el.inputLocalFile.click();
@@ -2798,32 +2900,19 @@ async function pickDocument() {
     }
 }
 
-/** Al llegar desde la página del Cantoral Oficial, abre el que se acaba de generar. */
-async function openGenerated() {
-    if (new URLSearchParams(location.search).get('abrir') !== 'oficial') return;
-    history.replaceState(null, '', location.pathname);
-    try {
-        const res = await fetch('/api/cantoral-oficial/archivo');
-        if (!res.ok) throw new Error(await res.text());
-        await openDocument(new File([await res.blob()], 'Cantoral.cgsf'));
-        setDirty(true); // todavía no está en ningún archivo
-    } catch (err) {
-        showToast(err.message, 'error');
-    }
-}
+let structure = null; // módulo admin/estructura-cantoral.mjs
 
 async function loadEditorStatus() {
     setDocumentLoadedUI(false);
     try {
+        structure = await import('/estructura-cantoral.mjs');
         const res = await fetch('/api/cantoral-editor/status');
         if (!res.ok) throw new Error();
         state.hasLualatex = (await res.json()).hasLualatex;
         if (!state.hasLualatex) el.btnSaveCompile.title = 'LuaLaTeX no está instalado en este ordenador';
     } catch {
         showToast(`El panel no está actualizado. ${RESTART_HINT}`, 'error');
-        return;
     }
-    await openGenerated();
 }
 
 const MULTICOL_FIX = String.raw`\raggedcolumns
@@ -2950,6 +3039,8 @@ function setSaving(active) {
     el.btnSaveTex.disabled = active;
     el.btnSaveAs.disabled = active;
     el.btnRefreshLyrics.disabled = active;
+    el.btnSongs.disabled = active;
+    el.btnCover.disabled = active;
     el.btnSaveCompile.disabled = active || !state.hasLualatex;
 }
 
@@ -2964,6 +3055,11 @@ async function syncDocument() {
 /** Devuelve true si ha quedado guardado. */
 async function saveDocument(saveAs = false) {
     if (state.isSaving || !state.docId) return false;
+    if (practice) {
+        setDirty(false);
+        showToast(`${state.currentFile} guardado (es una demostración: no se crea ningún archivo).`, 'ok');
+        return true;
+    }
     setSaving(true);
     try {
         // Lo primero, los permisos: el navegador solo los concede justo después de la pulsación
@@ -3029,6 +3125,16 @@ async function compileDocument() {
     setSaving(true);
     el.pdfOverlayText.textContent = 'Compilando el PDF con LuaLaTeX...';
     el.pdfOverlay.classList.remove('hidden');
+    if (practice) {
+        const turn = practiceTurn;
+        await new Promise((done) => { setTimeout(done, 1800); });
+        if (turn !== practiceTurn) return;
+        setSaving(false);
+        el.pdfOverlay.classList.add('hidden');
+        el.btnOpenPdf.classList.remove('hidden');
+        showToast(`${state.currentFile.replace(/\.cgsf$/i, '.pdf')} descargado (es una demostración: no se crea ningún archivo).`, 'ok');
+        return;
+    }
     try {
         const target = { handle: state.fileHandle, name: state.currentFile };
         if (target.handle && await target.handle.requestPermission({ mode: 'readwrite' }) !== 'granted') target.handle = null;
@@ -3106,8 +3212,18 @@ function openJumpModal() {
 // EVENTOS
 // ============================================================================
 
+el.btnTutorial.addEventListener('click', async () => {
+    try {
+        const { openTutorial } = await import('/tutorial-cantoral.mjs');
+        if (!state.isSaving && !practice) await openTutorial(practiceEditor);
+    } catch {
+        showToast(`No se ha podido abrir el tutorial. ${RESTART_HINT}`, 'error');
+    }
+});
+el.btnNew.addEventListener('click', () => openComposer({ isNew: true }));
+el.btnEmptyNew.addEventListener('click', () => openComposer({ isNew: true }));
 el.btnOpenFile.addEventListener('click', pickDocument);
-if (el.btnEmptyOpenFile) el.btnEmptyOpenFile.addEventListener('click', pickDocument);
+el.btnEmptyOpenFile.addEventListener('click', pickDocument);
 el.inputLocalFile.addEventListener('change', async () => {
     const file = el.inputLocalFile.files[0];
     if (!file) return;
@@ -3120,15 +3236,13 @@ el.inputLocalFile.addEventListener('change', async () => {
 
 el.btnPosAfter.addEventListener('click', () => {
     state.insertPos = 'after';
-    el.btnPosAfter.classList.add('active');
-    el.btnPosBefore.classList.remove('active');
+    showInsertPos();
     renderSpread();
 });
 
 el.btnPosBefore.addEventListener('click', () => {
     state.insertPos = 'before';
-    el.btnPosBefore.classList.add('active');
-    el.btnPosAfter.classList.remove('active');
+    showInsertPos();
     renderSpread();
 });
 
@@ -3278,10 +3392,12 @@ async function refreshBnStyle(lines) {
 async function toggleBn() {
     if (state.isSaving || !state.docId) return;
     const wantBn = !state.isBn;
+    const turn = practiceTurn;
     setSaving(true);
     try {
         if (wantBn) await saveBnCovers(state.lines);
         else bnStyle ||= await import('/estilo-bn.mjs');
+        if (turn !== practiceTurn) return;
         const lines = bnStyle.setBn(state.lines, wantBn);
         pushUndo();
         // La selección apunta a una línea del cuerpo, que se desplaza con el preámbulo
@@ -3290,10 +3406,11 @@ async function toggleBn() {
         setDirty(true);
         repaginate(true);
     } catch (err) {
+        if (turn !== practiceTurn) return;
         showBnState(state.isBn);
         showToast(`No se ha podido cambiar el modo: ${err.message}`, 'error');
     } finally {
-        setSaving(false);
+        if (turn === practiceTurn) setSaving(false);
     }
 }
 
@@ -3355,6 +3472,7 @@ import('/hojas-acordes.mjs').then((module) => {
 
 async function openChordsModal() {
     if (!state.currentFile) return;
+    const turn = practiceTurn;
     try {
         if (!chordSheets) chordSheets = await import('/hojas-acordes.mjs');
         const { createChordPicker } = await import('/selector-acordes.mjs');
@@ -3364,6 +3482,10 @@ async function openChordsModal() {
             config: current,
             onChange: ({ count }) => { el.btnApplyChords.disabled = count === 0; },
         });
+        if (turn !== practiceTurn) {
+            closeChordsModal();
+            return;
+        }
         el.btnRemoveChords.classList.toggle('hidden', !current);
         el.chordsModal.classList.remove('hidden');
     } catch {
@@ -3402,44 +3524,253 @@ el.chordsModal.addEventListener('click', (ev) => {
     if (ev.target === el.chordsModal) closeChordsModal();
 });
 
-/** Resumen de lo que cambiaría al traer las letras de este ordenador. */
-function describeLyricsChanges({ added, removed, changed, message }) {
-    const list = (label, titles) => (titles.length === 0 ? '' : `${label} (${titles.length}): ${titles.slice(0, 8).join(', ')}${titles.length > 8 ? '…' : ''}\n\n`);
-    const lost = message.match(/AVISO: (.*?)\.?$/);
-    return `Las canciones de este ordenador no son iguales que las del cantoral abierto:\n\n${
-        list('Cambian', changed)}${list('Se añaden', added)}${list('Se quitan', removed)}${
-        lost ? `Atención: ${lost[1]}.\n\n` : ''}`
-        + 'Tus saltos, espacios e imágenes se conservan. ¿Usar las letras de este ordenador? Si cancelas, se quedan las del cantoral.';
+// ============================================================================
+// COMPOSITOR: CANTORAL NUEVO, O CANCIONES Y PORTADA DEL ABIERTO (admin/compositor-cantoral.mjs)
+// ============================================================================
+
+const CHORDS_KEY = 'sf_hojas_acordes'; // la última selección de acordes, para el siguiente cantoral
+const NEW_BOOK = { thumbs: true, comments: true, cover: null, blocks: [] };
+let composer = null;        // compositor abierto
+let composerIsNew = false;
+
+/** Slug de la canción a la que pertenece la línea seleccionada. */
+function selectedSlug() {
+    for (let i = state.selectedLineIdx; i >= 0; i--) {
+        const m = state.lines[i].match(/^% \[sf:song:([^\]]+)\]/);
+        if (m) return m[1];
+    }
+    return '';
+}
+
+/** Sube la portada elegida: { file, fill, url, notes }. Las imágenes pasan antes por prepareImage(). */
+async function uploadCover(file) {
+    const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+    const image = isPdf ? null : await prepareImage(file);
+    const data = await editorApi('cover', isPdf ? file : image.blob);
+    const notes = [];
+    if (data.size?.pages > 1) notes.push(`El PDF tiene ${data.size.pages} páginas: solo se usa la primera.`);
+    if (!data.fill) notes.push('No tiene la proporción de un A5: se verá entera, con márgenes blancos.');
+    if (image && image.width < 1200) notes.push('La imagen es pequeña y puede salir borrosa al imprimir.');
+    if (!data.view) notes.push('Este ordenador no puede mostrarla aquí, pero saldrá al compilar.');
+    return { file: data.file, fill: data.fill, url: data.view && `/api/cantoral-editor/cover/${data.view}`, notes };
+}
+
+async function openComposer({ isNew = false, tab = 'songs' } = {}) {
+    if (state.isSaving || composer || (!isNew && !state.docId)) return;
+    const turn = practiceTurn;
+    try {
+        const options = isNew
+            ? { titulo: 'Cantoral', edicion: `Edición ${new Date().getFullYear() + (new Date().getMonth() >= 8 ? 1 : 0)}`, presentacion: '', color: 'C0392B', indice: true }
+            : structure.readOptions(state.lines.join('\n'));
+        if (!options) {
+            showToast('Este cantoral se hizo con el generador genérico de antes: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.', 'error');
+            return;
+        }
+        const [{ createComposer }, { createChordPicker }, res] = await Promise.all([
+            import('/compositor-cantoral.mjs'), import('/selector-acordes.mjs'), fetch('/api/cantoral-editor/library'),
+        ]);
+        if (!res.ok) throw new Error('No se han podido leer las canciones.');
+        const { sections } = await res.json();
+        const book = isNew ? NEW_BOOK : structure.readBook(state.lines);
+        const docSongs = {};
+        if (!isNew) {
+            const slugs = book.blocks.flatMap((b) => b.songs); // en el mismo orden que state.songs
+            state.songs.forEach((s, i) => { if (slugs[i]) docSongs[slugs[i]] = { title: s.title, author: s.author }; });
+        }
+        const canDraw = (url) => new Promise((done) => {
+            const img = new Image();
+            img.onload = () => done(url);
+            img.onerror = () => done(null);
+            img.src = url;
+        });
+        let savedChords = null;
+        try {
+            savedChords = JSON.parse(localStorage.getItem(CHORDS_KEY))?.config || null;
+        } catch { /* sin selección guardada */ }
+
+        const coverUrl = book.cover ? await canDraw(ownCoverUrl(book.cover)) : null;
+        if (turn !== practiceTurn) return;
+        composerIsNew = isNew;
+        el.composerTitle.textContent = isNew ? 'Nuevo cantoral' : 'Canciones y portada';
+        el.btnApplyComposer.textContent = isNew ? 'Crear cantoral' : 'Aplicar';
+        el.composerModal.classList.remove('hidden');
+        composer = createComposer(el.composer, {
+            library: sections,
+            book,
+            options,
+            docSongs,
+            isNew,
+            tab,
+            focusSlug: isNew ? '' : selectedSlug(),
+            coverUrl,
+            uploadCover,
+            createChordPicker,
+            chords: savedChords,
+            paint: { cover: renderCoverPage, text: renderPresentationPage },
+            onChange: ({ count, blocks }) => {
+                el.composerCount.textContent = count === 0 ? 'Ninguna canción' : `${count} ${count === 1 ? 'canción' : 'canciones'} en ${blocks} ${blocks === 1 ? 'apartado' : 'apartados'}`;
+                el.btnApplyComposer.disabled = count === 0;
+            },
+            onError: (msg) => showToast(msg, 'error'),
+        });
+    } catch (err) {
+        el.composerModal.classList.add('hidden');
+        showToast(err.message, 'error');
+    }
+}
+
+function closeComposer(ask = false) {
+    if (!composer || state.isSaving) return;
+    if (ask && composer.isChanged() && !confirm('¿Descartar lo que has cambiado en esta ventana?')) return;
+    composer.destroy();
+    composer = null;
+    el.composerModal.classList.add('hidden');
+}
+
+/** Sustituye el contenido del cantoral abierto por el que ha compuesto el servidor. Se deshace de una vez. */
+function adoptLines(lines) {
+    pushUndo();
+    state.lines = lines;
+    state.selectedLineIdx = -1;
+    setDirty(true);
+    repaginate(true);
+    loadMetrics();
+}
+
+/** El texto que llega del servidor, con el modo blanco y negro si el cantoral lo tiene. */
+async function prepareContent(content) {
+    const lines = upgradeLegacyLayoutTex(content).split('\n');
+    if (!state.isBn) return lines;
+    await saveBnCovers(lines);
+    return bnStyle.setBn(lines, true);
+}
+
+async function applyComposer() {
+    if (!composer || state.isSaving) return;
+    if (composer.lacksCover()) {
+        composer.showTab('cover');
+        showToast('Elige el archivo de la portada, o usa la del grupo.', 'error');
+        return;
+    }
+    if (!composerIsNew && !composer.isChanged()) {
+        closeComposer();
+        return;
+    }
+    if (composerIsNew && !confirmDiscard()) return;
+    const result = composer.getResult();
+    setSaving(true);
+    el.btnApplyComposer.disabled = true;
+    try {
+        if (composerIsNew) {
+            const data = await editorApi('create', result);
+            if (result.chords) localStorage.setItem(CHORDS_KEY, JSON.stringify({ config: result.chords }));
+            const stem = (result.options.titulo || 'Cantoral').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-').replace(/^[\s.]+|[\s.]+$/g, '') || 'Cantoral';
+            await loadDocument(data, { name: `${stem}.cgsf`, dirty: true });
+            goToPage(1);
+            showToast(`Cantoral creado con ${state.songs.length} ${state.songs.length === 1 ? 'canción' : 'canciones'}. Falta guardarlo.`, 'ok');
+        } else {
+            const content = upgradeLegacyLayoutTex(state.lines.join('\n'));
+            const data = await editorApi('restructure', { id: state.docId, content, ...result });
+            const coverChanged = JSON.stringify(result.book.cover) !== JSON.stringify(state.cover) || result.options.titulo !== state.texts.titulo;
+            adoptLines(await prepareContent(data.content));
+            if (coverChanged) goToPage(1);
+            showToast('Cambios aplicados. Falta guardar.', 'ok');
+        }
+        setSaving(false);
+        closeComposer();
+    } catch (err) {
+        showToast(err.message, 'error');
+    } finally {
+        setSaving(false);
+        el.btnApplyComposer.disabled = false;
+    }
+}
+
+el.btnSongs.addEventListener('click', () => openComposer());
+el.btnCover.addEventListener('click', () => openComposer({ tab: 'cover' }));
+el.btnCloseComposer.addEventListener('click', () => closeComposer(true));
+el.btnCancelComposer.addEventListener('click', () => closeComposer(true));
+el.btnApplyComposer.addEventListener('click', applyComposer);
+
+// ============================================================================
+// ACTUALIZAR LETRAS
+// ============================================================================
+
+let answerLyrics = null; // resuelve la ventana abierta
+
+/**
+ * Enseña lo que cambiaría y pregunta por las canciones nuevas y por las que ya no están.
+ * Devuelve { add, drop } con lo elegido, o null si se cancela.
+ */
+function askLyrics({ changed, fresh, missing }) {
+    const group = (title, help, rows) => {
+        const box = document.createElement('section');
+        box.className = 'cb-lyrics-group';
+        box.innerHTML = '<h4></h4><p></p><div></div>';
+        box.querySelector('h4').textContent = title;
+        box.querySelector('p').textContent = help;
+        box.querySelector('div').append(...rows);
+        return box;
+    };
+    const check = (name, song, detail) => {
+        const row = document.createElement('label');
+        row.className = 'check-row';
+        row.innerHTML = '<input type="checkbox" checked><span></span><small></small>';
+        row.firstChild.name = name;
+        row.firstChild.value = song.slug;
+        row.children[1].textContent = song.title;
+        row.children[2].textContent = detail;
+        return row;
+    };
+    const plain = (title) => Object.assign(document.createElement('div'), { className: 'cb-lyrics-row', textContent: title });
+    const groups = [];
+    if (fresh.length) groups.push(group(`Nuevas (${fresh.length})`, 'Marca las que quieras añadir. Por las demás no se volverá a preguntar; podrás añadirlas desde «Canciones».', fresh.map((s) => check('add', s, s.section))));
+    if (missing.length) groups.push(group(`Ya no están en este ordenador (${missing.length})`, 'Se han borrado, o han cambiado de título o autor. Las que desmarques se quedan como están.', missing.map((s) => check('drop', s, s.hasLayout ? 'quitar, con sus ajustes' : 'quitar'))));
+    if (changed.length) groups.push(group(`Cambian (${changed.length})`, 'Conservan tus saltos, espacios e imágenes.', changed.map(plain)));
+    if (!groups.length) groups.push(group('Diseño', 'Las letras ya están al día, pero han cambiado los diagramas de acordes o algún detalle del diseño.', []));
+    el.lyricsBody.replaceChildren(...groups);
+    el.lyricsModal.classList.remove('hidden');
+    el.btnApplyLyrics.focus();
+    return new Promise((done) => {
+        answerLyrics = (accepted) => {
+            answerLyrics = null;
+            el.lyricsModal.classList.add('hidden');
+            const chosen = (name) => Array.from(el.lyricsBody.querySelectorAll(`[name="${name}"]:checked`), (box) => box.value);
+            done(accepted ? { add: chosen('add'), drop: chosen('drop') } : null);
+        };
+    });
 }
 
 async function refreshLyricsKeepingLayout() {
     if (state.isSaving || !state.docId) return;
+    if (practice) {
+        const [first, second, third] = state.songs;
+        const decisions = await askLyrics({
+            changed: [first.title, second.title],
+            fresh: [{ slug: 'nueva', title: 'Canción nueva de ejemplo', section: 'General' }],
+            missing: [{ slug: 'borrada', title: third.title, hasLayout: true }],
+        });
+        if (decisions) showToast('Letras actualizadas · 3 ajustes conservados. Falta guardar.', 'ok');
+        return;
+    }
     setSaving(true);
     try {
         const content = upgradeLegacyLayoutTex(state.lines.join('\n'));
-        const data = await editorApi('refresh-lyrics', { id: state.docId, content });
-        let updated = upgradeLegacyLayoutTex(data.content);
-        if (state.isBn) {
-            const bnLines = updated.split('\n');
-            await saveBnCovers(bnLines);
-            updated = bnStyle.setBn(bnLines, true).join('\n');
+        let data = await editorApi('refresh-lyrics', { id: state.docId, content });
+        const hasQuestions = data.fresh.length + data.missing.length > 0;
+        // El estilo en blanco y negro no llega del servidor: no cuenta como cambio
+        if (!hasQuestions && data.changed.length === 0 && (data.isSame || state.isBn)) {
+            const lines = await prepareContent(data.content);
+            if (data.isSame || structure.withoutTags(lines.join('\n')) === structure.withoutTags(content)) {
+                showToast('Las letras ya estaban al día.', 'ok');
+                return;
+            }
         }
-        if (updated === content) {
-            showToast('Las letras ya estaban al día.', 'ok');
-            return;
-        }
-        const sameSongs = data.added.length + data.removed.length + data.changed.length === 0;
-        const question = sameSongs
-            ? 'Las letras ya están al día, pero el generador ha cambiado algo del diseño o de los diagramas de acordes. ¿Aplicarlo?'
-            : describeLyricsChanges(data);
-        if (!confirm(question)) return;
+        const decisions = await askLyrics(data);
+        if (!decisions) return;
+        if (hasQuestions) data = await editorApi('refresh-lyrics', { id: state.docId, content, decisions });
 
-        pushUndo();
-        state.lines = updated.split('\n');
-        state.selectedLineIdx = -1;
-        setDirty(true);
-        repaginate(true);
-        loadMetrics();
+        adoptLines(await prepareContent(data.content));
         const kept = data.message.match(/(\d+) ajustes de maquetación/);
         showToast(`Letras actualizadas${kept ? ` · ${kept[1]} ajustes conservados` : ''}. Falta guardar.`, 'ok');
     } catch (err) {
@@ -3448,6 +3779,10 @@ async function refreshLyricsKeepingLayout() {
         setSaving(false);
     }
 }
+
+el.btnApplyLyrics.addEventListener('click', () => answerLyrics?.(true));
+el.btnCancelLyrics.addEventListener('click', () => answerLyrics?.(false));
+el.btnCloseLyrics.addEventListener('click', () => answerLyrics?.(false));
 
 el.fileName.addEventListener('focus', () => el.fileName.select());
 el.fileName.addEventListener('blur', applyFileName);
@@ -3493,6 +3828,13 @@ document.addEventListener('keydown', (ev) => {
     const active = document.activeElement;
     // Deslizadores y casillas no son campos de texto: Ctrl+Z, Supr o las teclas de insertar siguen valiendo
     const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(active?.tagName) && !['range', 'checkbox'].includes(active.type);
+    if (composer || answerLyrics) { // con estas ventanas abiertas no valen los atajos del documento
+        if (ev.key === 'Escape') {
+            if (composer) closeComposer(true);
+            else answerLyrics(false);
+        } else if ((ev.ctrlKey || ev.metaKey) && ['s', 'k'].includes(ev.key.toLowerCase())) ev.preventDefault();
+        return;
+    }
     if (state.crop) {
         // Durante el recorte solo valen Intro (aplicar), Esc o Ctrl+Z (cancelar), guardar y el zoom
         const ctrl = ev.ctrlKey || ev.metaKey;
@@ -3632,6 +3974,161 @@ el.menubar.addEventListener('keydown', (ev) => {
         menu.title.focus();
     }
 });
+
+// ============================================================================
+// CANTORAL DE PRÁCTICAS: el tutorial (admin/tutorial-cantoral.mjs) hace sus demostraciones en el propio editor con
+// un cantoral pequeño. El que estuviera abierto se guarda aparte y vuelve igual al salir
+// ============================================================================
+
+const PRACTICE_NAME = 'Cantoral de prácticas.cgsf';
+const PRACTICE_IMAGES = [
+    ['/images/Logo Tau sin fondo.png', 'Tau.png'],
+    ['/images/logo_sf.png', 'Logo del grupo.png'],
+    ['/images/portadas-bn/que-noche-tan-grande-bn.png', 'Dibujos/Qué noche tan grande.png'],
+    ['/images/portadas-bn/te-llena-de-vida-bn.png', 'Dibujos/Te llena de vida.png'],
+];
+let practice = null;     // mientras dura el tutorial: { kept, ui }
+let practiceTurn = 0;    // cambia en cada paso: lo que quedara a medias del anterior ya no se aplica
+let practiceBook = null; // promesa de { id, lines, metrics, images, image }; se hace una vez por visita
+
+async function createPracticeBook() {
+    const get = async (url) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('No se ha podido preparar el tutorial.');
+        return res;
+    };
+    const { sections } = await (await get('/api/cantoral-editor/library')).json();
+    const first = sections.find((s) => s.songs.length >= 6) || sections.find((s) => s.songs.length > 0);
+    if (!first) throw new Error('El tutorial necesita alguna canción en el panel.');
+    const disc = sections.find((s) => s !== first && s.sort === 'order' && s.songs.length > 0);
+    const start = structure.sectionBlock({ ...first, songs: first.songs.slice(0, 10) });
+    const book = { ...NEW_BOOK, blocks: [{ ...start, sections: [] }, ...(disc ? [structure.sectionBlock(disc)] : [])] };
+    const [{ id, content }, images] = await Promise.all([
+        editorApi('create', { book, options: { titulo: 'Cantoral', edicion: 'Edición de prácticas', presentacion: '', color: 'C0392B', indice: true } }),
+        Promise.all(PRACTICE_IMAGES.map(async ([url, name]) => {
+            const file = new File([await (await get(url)).blob()], name.split('/').pop(), { type: 'image/png' });
+            Object.defineProperty(file, 'webkitRelativePath', { value: `Imágenes/${name}` });
+            return file;
+        })),
+    ]);
+    const { blob, width, height } = await prepareImage(images[2]);
+    const image = await editorApi(`image?id=${id}&name=dibujo.png`, blob);
+    const doc = { id, lines: upgradeLegacyLayoutTex(content).split('\n'), metrics: null, images, image: { file: image.file, ratio: height / width } };
+    // Las medidas exactas tardan unos segundos: se usan desde el primer paso que empiece cuando hayan llegado
+    if (state.hasLualatex) editorApi('metrics', { id, content: doc.lines.join('\n') }).then((metrics) => { doc.metrics = metrics; }).catch(() => {});
+    return doc;
+}
+
+function linkPracticeFolder() {
+    setImageFolder({ files: practice.doc.images, name: 'Imágenes' });
+}
+
+function closeWindows() {
+    openMenu(null);
+    endDrag();
+    closeImageModal();
+    closeChordsModal();
+    state.isSaving = false;
+    closeComposer();
+    answerLyrics?.(false);
+    for (const node of [el.jumpModal, el.logModal, el.pdfOverlay, el.toast]) node.classList.add('hidden');
+}
+
+function showInsertPos() {
+    el.btnPosAfter.classList.toggle('active', state.insertPos === 'after');
+    el.btnPosBefore.classList.toggle('active', state.insertPos === 'before');
+}
+
+/** Lo que el tutorial puede hacer con el editor. */
+const practiceEditor = {
+    state,
+    openComposer,
+    closeWindows,
+    linkFolder: linkPracticeFolder,
+    insert: insertElement,
+    goToPage,
+
+    /** Aparta el cantoral abierto y pone el de prácticas. */
+    async start() {
+        practiceBook ||= createPracticeBook().catch((err) => {
+            practiceBook = null;
+            throw err;
+        });
+        const doc = await practiceBook;
+        if (state.crop) endCrop();
+        closeWindows();
+        practice = {
+            doc,
+            kept: { ...state },
+            ui: {
+                askedIndexText, wasMeasuring: isMeasuring,
+                pdf: [el.btnOpenPdf.href, el.btnOpenPdf.classList.contains('hidden')],
+                folder: [el.btnLinkImages.textContent, el.btnLinkImages.title],
+                scroll: [el.viewport.scrollLeft, el.viewport.scrollTop],
+            },
+        };
+        metricsRequest++; // si se estaba midiendo el otro, se vuelve a pedir al salir
+    },
+
+    /** Cantoral de prácticas recién abierto, por la primera página de canciones. */
+    reset() {
+        const { doc, ui } = practice;
+        practiceTurn++;
+        closeWindows();
+        Object.assign(state, {
+            docId: doc.id, fileHandle: null, lines: doc.lines.slice(), metrics: doc.metrics, imageRatios: { [doc.image.file]: doc.image.ratio },
+            selectedLineIdx: -1, insertPos: 'after', undoStack: [], redoStack: [], crop: null, zoomMode: 'fit', hasLualatex: true,
+            imageDirHandle: null, imageFiles: null, imageFolderName: '', imagePath: '',
+        });
+        [el.btnLinkImages.textContent] = ui.folder;
+        showFileName(PRACTICE_NAME);
+        setDirty(false);
+        updatePdfLink(null);
+        setDocumentLoadedUI(true);
+        showInsertPos();
+        setShowMarkers(true);
+        repaginate(true);
+        goToPage(state.sectionPages.songs);
+    },
+
+    select(lineIdx) {
+        state.selectedLineIdx = lineIdx;
+        renderSpread();
+        updateToolbar();
+    },
+
+    /** Pone el dibujo de ejemplo debajo de una línea. */
+    insertImage(lineIdx) {
+        const { file, ratio } = practice.doc.image;
+        state.lines.splice(lineIdx + 1, 0, buildImageLine({ file, ...fitImageSize(48, ratio), lock: true }));
+        repaginate(true);
+    },
+
+    /** Vuelve a lo que había antes de empezar. */
+    stop() {
+        const { kept, ui } = practice;
+        practiceTurn++;
+        closeWindows();
+        practice = null;
+        Object.assign(state, kept);
+        [el.btnLinkImages.textContent, el.btnLinkImages.title] = ui.folder;
+        askedIndexText = ui.askedIndexText;
+        setDocumentLoadedUI(Boolean(state.docId));
+        showFileName(state.currentFile);
+        setDirty(state.dirty);
+        showInsertPos();
+        setShowMarkers(state.showMarkers);
+        if (state.docId) repaginate(true);
+        else {
+            showBnState(false);
+            updateToolbar();
+        }
+        [el.btnOpenPdf.href] = ui.pdf;
+        el.btnOpenPdf.classList.toggle('hidden', ui.pdf[1]);
+        [el.viewport.scrollLeft, el.viewport.scrollTop] = ui.scroll;
+        if (ui.wasMeasuring) loadMetrics();
+    },
+};
 
 loadEditorStatus();
 restoreImageFolder();

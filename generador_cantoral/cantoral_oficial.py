@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
 r"""
-Generador del Cantoral Oficial del Grupo San Francisco de Granada.
+Generador de los cantorales del Grupo San Francisco de Granada.
 
-Diseño limpio estilo SF_songs (A5 a dos columnas, doble cara):
-- Bolsa única alfabética de General + Oración, numerada correlativamente,
-  con índice de uñero azul en el canto exterior (A-Z).
-- Discos (Dios mío y todas mis cosas, Qué noche tan grande, Te llena de vida)
-  en secciones separadas respetando el orden definido en cada canción.
-- Excluye Hakuna, Otras y secciones ocultas (Test).
-- Índice alfabético limpio estilo SF_songs (badges circulares con barra
-  horizontal, "N. Título" y número de página real a la derecha).
-- Encabezado de canción "N. Título" con el autor alineado exactamente al título
-  y "(Cejilla t.X)" en negro normal pegado al margen derecho.
-- Estribillos en negrita sin barra lateral ni sangría extra.
-- Color de acordes configurable (rojo por defecto).
+Diseño limpio estilo SF_songs (A5 a dos columnas, doble cara). El libro se compone de apartados
+(--estructura): cada uno reúne secciones enteras o canciones sueltas, en orden alfabético, en el del
+disco o en uno elegido a mano. Sin --estructura sale el Cantoral Oficial:
+- Bolsa única alfabética de General + Oración, numerada correlativamente, con índice de uñero azul en
+  el canto exterior (A-Z).
+- Discos en apartados propios, con su portada y el orden definido en cada canción.
+
+Índice alfabético único con el número de página, y encabezado de canción "N. Título" con el autor
+alineado al título y "(Cejilla t.X)" pegado al margen derecho.
 """
 import argparse
 import json
@@ -38,12 +35,15 @@ from cantoral import (
     wrap_style,
 )
 
-POOL_SECTION_IDS = ['general', 'oracion']
-ALBUM_SECTION_IDS = [
-    'dios-mio-y-todas-mis-cosas',
-    'que-noche-tan-grande',
-    'te-llena-de-vida',
-]
+# Estructura del Cantoral Oficial. Debe coincidir con OFFICIAL_BLOCKS de admin/estructura-cantoral.mjs
+OFFICIAL_BOOK = {
+    'blocks': [
+        {'name': '', 'sections': ['general', 'oracion'], 'sort': 'alpha'},
+        {'sections': ['dios-mio-y-todas-mis-cosas'], 'sort': 'order', 'disc': True},
+        {'sections': ['que-noche-tan-grande'], 'sort': 'order', 'disc': True},
+        {'sections': ['te-llena-de-vida'], 'sort': 'order', 'disc': True},
+    ],
+}
 
 
 def sanitize_hex_color(raw, default='C0392B'):
@@ -208,7 +208,7 @@ def find_edit_target(ed, hints):
     return min(candidates, key=lambda i: abs(i - want_idx))
 
 
-def render_song_official(uid, display_num, title, author, song, demo, slug='', layout_entry=None, stats=None):
+def render_song_official(uid, display_num, title, author, song, demo, slug='', layout_entry=None, stats=None, doc_tex=None):
     o = []
     le = layout_entry if isinstance(layout_entry, dict) else {}
     applied = 0
@@ -218,6 +218,11 @@ def render_song_official(uid, display_num, title, author, song, demo, slug='', l
 
     if slug:
         o.append(f'% [sf:song:{slug}]')
+
+    if doc_tex:  # el texto de la canción tal como está en el cantoral; solo cambia su número
+        o.append(re.sub(r'^\\cancion\{[^{}]*\}\{[^{}]*\}', lambda _: r'\cancion{%d}{%s}' % (uid, esc(str(display_num))), doc_tex))
+        stats['applied'] += doc_tex.count('% [sf:') + emit_layout_ops(o, le.get('afterSong'))
+        return '\n'.join(o)
 
     capo_str = '(Cejilla t.%d)' % song['capo'] if song['capo'] else ''
     o.append(r'\cancion{%d}{%s}{%s}{%s}{%s}' % (
@@ -536,22 +541,61 @@ def load_section_names(root):
     return names
 
 
-def read_songs_from_dir(songs_dir, sec_id):
-    p = os.path.join(songs_dir, sec_id)
-    if not os.path.isdir(p):
-        return []
-    items = []
-    for fn in sorted(os.listdir(p)):
-        if not fn.endswith('.json'):
+def read_library(songs_dir):
+    """Canciones de este ordenador: { slug: {title, author, order, path, section} }."""
+    library = {}
+    for section in sorted(os.listdir(songs_dir)):
+        folder = os.path.join(songs_dir, section)
+        if not os.path.isdir(folder):
             continue
-        full = os.path.join(p, fn)
-        with open(full, encoding='utf-8') as f:
-            data = json.load(f)
-        title = data.get('title', fn[:-5])
-        author = data.get('author', '')
-        order = data.get('order')
-        items.append((title, author, order, full))
-    return items
+        for fn in sorted(os.listdir(folder)):
+            if not fn.endswith('.json'):
+                continue
+            path = os.path.join(folder, fn)
+            with open(path, encoding='utf-8') as f:
+                data = json.load(f)
+            slug = fn[:-5]
+            library.setdefault(slug, {
+                'slug': slug, 'section': section, 'path': path,
+                'title': data.get('title', slug), 'author': data.get('author', ''), 'order': data.get('order'),
+            })
+    return library
+
+
+def block_songs(block, library, doc_songs):
+    """Canciones de un apartado, ya ordenadas. Sin lista propia lleva las secciones enteras."""
+    slugs = block.get('songs')
+    if slugs is None:
+        slugs = [s['slug'] for sec in block.get('sections', []) for s in library.values() if s['section'] == sec]
+    songs = []
+    for slug in slugs:
+        song = dict(library.get(slug) or {})
+        if slug in doc_songs:  # se queda con el texto que ya tenía en el cantoral
+            song = {'order': None, **song, 'slug': slug, **doc_songs[slug]}
+        if song:
+            songs.append(song)
+    if block.get('sort') == 'alpha':
+        songs.sort(key=lambda s: sort_key(s['title']))
+    elif block.get('sort') == 'order':
+        songs.sort(key=lambda s: (s['order'] is None, s['order'] or 0, sort_key(s['title'])))
+    return songs
+
+
+def first_letter(title):
+    return sort_key(title)[:1].upper() or '#'
+
+
+def find_cover(section, dirs):
+    for folder in dirs:
+        for ext in ('.jpg', '.jpeg', '.png'):
+            path = os.path.join(folder, section + ext)
+            if os.path.isfile(path):
+                return path.replace(os.sep, '/')
+    return None
+
+
+def tag(name, data):
+    return '%% [sf:%s:%s]' % (name, json.dumps(data, ensure_ascii=False, separators=(',', ':')))
 
 
 def chord_sheets(root, config):
@@ -570,129 +614,10 @@ def chord_sheets(root, config):
     return json.loads(res.stdout)
 
 
-def build_official(root, outfile, demo, titulo, edicion, fontdir,
-                   presentacion='', incluir_comentarios=True,
-                   incluir_indice=True, color_acordes='C0392B', layout_path='', acordes=None):
-    root = os.path.abspath(root)
-    fontdir = os.path.abspath(fontdir)
-    chord_hex = sanitize_hex_color(color_acordes, default='C0392B')
-    songs_dir = os.path.join(root, 'data', 'songs')
-
-    # Cargar capa de maquetación (.layout.json) si existe
-    layout_songs = {}
-    layout_chords = None
-    resolved_layout = layout_path
-    if not resolved_layout:
-        cand = os.path.splitext(outfile)[0] + '.layout.json'
-        if os.path.isfile(cand):
-            resolved_layout = cand
-    if resolved_layout and os.path.isfile(resolved_layout):
-        try:
-            with open(resolved_layout, encoding='utf-8') as lf:
-                layout = json.load(lf)
-            layout_songs = layout.get('songs', {})
-            layout_chords = layout.get('chords')
-        except Exception as exc:
-            print(f'Aviso: no se pudo leer {resolved_layout}: {exc}')
-    layout_stats = {'applied': 0}
-    seen_slugs = set()
-    if not os.path.isdir(songs_dir):
-        sys.exit('No encuentro %s' % songs_dir)
-
-    # Hojas de acordes: las pedidas (acordes = JSON, 'null' para ninguna) o, si no se dice nada, las de la maquetación
-    sheets = chord_sheets(root, json.loads(acordes) if acordes else layout_chords)
-
-    sec_names = load_section_names(root)
-
-    # 1. Bolsa única alfabética: General + Oración
-    pool_raw = []
-    for sec_id in POOL_SECTION_IDS:
-        pool_raw.extend(read_songs_from_dir(songs_dir, sec_id))
-    pool_raw.sort(key=lambda x: sort_key(x[0]))
-
-    # 2. Discos en secciones separadas con orden propio
-    albums = []  # (sec_id, album_name, [(title, author, order, path), ...])
-    for sec_id in ALBUM_SECTION_IDS:
-        items = read_songs_from_dir(songs_dir, sec_id)
-        if not items:
-            continue
-        items.sort(key=lambda x: (0 if x[2] is not None else 1, x[2] if x[2] is not None else 0, sort_key(x[0])))
-        albums.append((sec_id, sec_names.get(sec_id, sec_id.replace('_', ' ')), items))
-
-    # Numeración: bolsa alfabética 1..N; cada disco se resetea desde 1 (en el índice salen como "D.1", "D.2"...).
-    # Cada canción lleva además un uid único (1..total) para \label/\pageref sin colisiones.
-    pool_entries = []   # (uid, display_num, idx_label, title, author, path)
-    album_entries = []  # (sec_id, album_name_titlecase, [(uid, display_num, idx_label, title, author, path), ...])
-    uid = 0
-    for idx_p, (t, a, _, p) in enumerate(pool_raw, start=1):
-        uid += 1
-        pool_entries.append((uid, str(idx_p), str(idx_p), t, a, p))
-
-    for sec_id, alb_name, items in albums:
-        alb_title = title_case_es(alb_name)
-        alb_list = []
-        for idx_a, (t, a, order, p) in enumerate(items, start=1):
-            uid += 1
-            display_num = int(order) if order is not None else idx_a
-            alb_list.append((uid, str(display_num), 'D.%d' % display_num, t, a, p))
-        album_entries.append((sec_id, alb_title, alb_list))
-
-    all_entries = list(pool_entries)
-    for _, _, alb_list in album_entries:
-        all_entries.extend(alb_list)
-
-    if not all_entries:
-        sys.exit('No se encontraron canciones para el cantoral oficial.')
-
-    # Calcular posiciones verticales (mm) de los uñeros según las letras presentes en la bolsa
-    pool_letters = []
-    for _, _, _, t, _, _ in pool_entries:
-        L = sort_key(t)[:1].upper() or '#'
-        if L not in pool_letters:
-            pool_letters.append(L)
-
-    top_y = 16.0
-    bottom_y = 188.0  # A5 alto = 210mm, altura uñero = 7.2mm
-    step_y = (bottom_y - top_y) / max(1, len(pool_letters) - 1) if len(pool_letters) > 1 else 0.0
-    letter_y = {L: round(top_y + idx * step_y, 2) for idx, L in enumerate(pool_letters)}
-
-    # Tipografía: DM Sans (idéntica a la referencia) si está disponible, con respaldo a FiraSans
-    dm_sans_path = os.path.join(fontdir, 'DMSans.ttf')
-    if os.path.isfile(dm_sans_path):
-        dm_dir = fontdir.replace(os.sep, '/') + '/'
-        font_setup = (
-            r'\setmainfont{DMSans.ttf}['
-            r'Path=' + dm_dir + r', '
-            r'Renderer=HarfBuzz, '
-            r'UprightFont=DMSans.ttf, '
-            r'BoldFont=DMSans.ttf, '
-            r'ItalicFont=DMSans.ttf, '
-            r'BoldItalicFont=DMSans.ttf, '
-            r'UprightFeatures={RawAxis={wght=400}}, '
-            r'BoldFeatures={RawAxis={wght=700}}, '
-            r'ItalicFeatures={RawAxis={wght=400},FakeSlant=0.16}, '
-            r'BoldItalicFeatures={RawAxis={wght=700},FakeSlant=0.16}, '
-            r'FontFace={sb}{n}{Font=DMSans.ttf,RawAxis={wght=600}}, '
-            r'FontFace={eb}{n}{Font=DMSans.ttf,RawAxis={wght=850}}, '
-            r'FontFace={l}{n}{Font=DMSans.ttf,RawAxis={wght=300}}'
-            r']'
-        )
-    else:
-        font_setup = (
-            r'\setmainfont{FiraSans}[Path=' + fontdir.replace(os.sep, '/') + r'/, Extension=.ttf, '
-            r'UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic, '
-            r'FontFace={sb}{n}{*-SemiBold}, FontFace={eb}{n}{*-Bold}, FontFace={l}{n}{*-Light}]'
-        )
-
-    preamble = (
-        PREAMBLE_OFFICIAL
-        .replace('FONTSETUP', font_setup)
-        .replace('CHORDCOLOR', chord_hex)
-    )
-    o = [preamble, r'\begin{document}']
+def group_cover(root, titulo, demo):
+    """Portada del grupo: geometría radial con la paleta SF_songs, el logotipo y el título."""
+    o = []
     logo = os.path.join(root, 'images', 'logo_sf.png')
-
-    # ---------------- PORTADA (geometría radial estilo referencia con paleta SF_songs) ----------------
     o.append(r"""\thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay]
   % Fondo blanco limpio
@@ -825,9 +750,11 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
     else:
         o.append(r'\vspace*{44mm}')
 
+    # Los títulos largos, más pequeños, para no pisar el adorno de abajo (igual en renderCoverPage() del editor)
+    size = '{33}{37}' if len(titulo) <= 16 else '{24}{28}' if len(titulo) <= 36 else '{19}{23}'
     o.append(
-        r'{\color{navy}\fontseries{eb}\selectfont\fontsize{33}{37}\selectfont'
-        r'\addfontfeature{LetterSpace=10}\MakeUppercase{%s}\par}\vspace{3.5mm}' % esc(titulo)
+        r'{\color{navy}\fontseries{eb}\selectfont\fontsize%s\selectfont'
+        r'\addfontfeature{LetterSpace=10}\MakeUppercase{%s}\par}\vspace{3.5mm}' % (size, esc(titulo))
     )
     o.append(
         r'{\color{navy}\fontseries{sb}\selectfont\fontsize{11}{14}\selectfont'
@@ -842,6 +769,132 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
                  r'\textbf{VERSIÓN DE PRUEBA DE DISEÑO.} La letra se ha sustituido por texto de relleno; '
                  r'títulos, autores, acordes, cejillas y estructura son los reales.}}\end{center}')
     o.append(r'\end{center}')
+    return o
+
+
+def build_official(root, outfile, demo, titulo, edicion, fontdir,
+                   presentacion='', incluir_indice=True, color_acordes='C0392B', layout_path='', acordes=None,
+                   book=None, doc_songs=None, covers_dir=''):
+    root = os.path.abspath(root)
+    fontdir = os.path.abspath(fontdir)
+    chord_hex = sanitize_hex_color(color_acordes, default='C0392B')
+    songs_dir = os.path.join(root, 'data', 'songs')
+
+    # Cargar capa de maquetación (.layout.json) si existe
+    layout_songs = {}
+    layout_chords = None
+    resolved_layout = layout_path
+    if not resolved_layout:
+        cand = os.path.splitext(outfile)[0] + '.layout.json'
+        if os.path.isfile(cand):
+            resolved_layout = cand
+    if resolved_layout and os.path.isfile(resolved_layout):
+        try:
+            with open(resolved_layout, encoding='utf-8') as lf:
+                layout = json.load(lf)
+            layout_songs = layout.get('songs', {})
+            layout_chords = layout.get('chords')
+        except Exception as exc:
+            print(f'Aviso: no se pudo leer {resolved_layout}: {exc}')
+    layout_stats = {'applied': 0}
+    seen_slugs = set()
+    if not os.path.isdir(songs_dir):
+        sys.exit('No encuentro %s' % songs_dir)
+
+    # Hojas de acordes: las pedidas (acordes = JSON, 'null' para ninguna) o, si no se dice nada, las de la maquetación
+    sheets = chord_sheets(root, json.loads(acordes) if acordes else layout_chords)
+
+    sec_names = load_section_names(root)
+    library = read_library(songs_dir)
+    book = book or OFFICIAL_BOOK
+    doc_songs = doc_songs or {}
+    with_thumbs = book.get('thumbs', True)
+    incluir_comentarios = book.get('comments', True)
+
+    # Numeración: las canciones, seguidas de un apartado a otro; cada disco empieza en 1 (en el índice salen
+    # como "D.1", "D.2"...). Cada canción lleva además un uid único para \label/\pageref sin colisiones.
+    blocks = []
+    uid = num = 0
+    for block in book['blocks']:
+        songs = block_songs(block, library, doc_songs)
+        if not songs:
+            continue
+        disc = bool(block.get('disc'))
+        name = block.get('name')
+        if name is None:
+            name = ' y '.join(sec_names.get(sec, sec) for sec in block['sections'])
+            name = title_case_es(name) if disc else name
+        for idx, song in enumerate(songs, start=1):
+            uid += 1
+            if disc:
+                order = song['order'] if block.get('sort') == 'order' else None
+                shown = int(order) if order is not None else idx
+                song.update(uid=uid, num=str(shown), label='D.%d' % shown)
+            else:
+                num += 1
+                song.update(uid=uid, num=str(num), label=str(num))
+        blocks.append({**block, 'name': name, 'disc': disc, 'songs': songs,
+                       'thumbs': with_thumbs and block.get('sort') == 'alpha'})
+
+    all_songs = [song for block in blocks for song in block['songs']]
+    if not all_songs:
+        sys.exit('El cantoral no tiene ninguna canción.')
+
+    def thumb_positions(songs):
+        """Altura (mm) de la pestaña de cada letra presente en el apartado."""
+        letters = list(dict.fromkeys(first_letter(s['title']) for s in songs))
+        top_y = 16.0
+        bottom_y = 188.0  # A5 alto = 210mm, altura uñero = 7.2mm
+        step_y = (bottom_y - top_y) / (len(letters) - 1) if len(letters) > 1 else 0.0
+        return {L: round(top_y + idx * step_y, 2) for idx, L in enumerate(letters)}
+
+    # Tipografía: DM Sans (idéntica a la referencia) si está disponible, con respaldo a FiraSans
+    dm_sans_path = os.path.join(fontdir, 'DMSans.ttf')
+    if os.path.isfile(dm_sans_path):
+        dm_dir = fontdir.replace(os.sep, '/') + '/'
+        font_setup = (
+            r'\setmainfont{DMSans.ttf}['
+            r'Path=' + dm_dir + r', '
+            r'Renderer=HarfBuzz, '
+            r'UprightFont=DMSans.ttf, '
+            r'BoldFont=DMSans.ttf, '
+            r'ItalicFont=DMSans.ttf, '
+            r'BoldItalicFont=DMSans.ttf, '
+            r'UprightFeatures={RawAxis={wght=400}}, '
+            r'BoldFeatures={RawAxis={wght=700}}, '
+            r'ItalicFeatures={RawAxis={wght=400},FakeSlant=0.16}, '
+            r'BoldItalicFeatures={RawAxis={wght=700},FakeSlant=0.16}, '
+            r'FontFace={sb}{n}{Font=DMSans.ttf,RawAxis={wght=600}}, '
+            r'FontFace={eb}{n}{Font=DMSans.ttf,RawAxis={wght=850}}, '
+            r'FontFace={l}{n}{Font=DMSans.ttf,RawAxis={wght=300}}'
+            r']'
+        )
+    else:
+        font_setup = (
+            r'\setmainfont{FiraSans}[Path=' + fontdir.replace(os.sep, '/') + r'/, Extension=.ttf, '
+            r'UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Italic, BoldItalicFont=*-BoldItalic, '
+            r'FontFace={sb}{n}{*-SemiBold}, FontFace={eb}{n}{*-Bold}, FontFace={l}{n}{*-Light}]'
+        )
+
+    preamble = (
+        PREAMBLE_OFFICIAL
+        .replace('FONTSETUP', font_setup)
+        .replace('CHORDCOLOR', chord_hex)
+    )
+    cover = book.get('cover')
+    book_tag = {'thumbs': with_thumbs, 'comments': incluir_comentarios}
+    if cover:
+        book_tag.update(cover=cover, title=titulo)  # con portada propia, el título no sale en ninguna página
+    o = [preamble, r'\begin{document}', tag('book', book_tag)]
+
+    # ---------------- PORTADA ----------------
+    if cover:
+        size = r'width=148mm,height=210mm' + ('' if cover.get('fill') else ',keepaspectratio')
+        o.append(r'\thispagestyle{empty}\begin{tikzpicture}[remember picture,overlay]'
+                 r'\node[inner sep=0pt] at (current page.center) {\includegraphics[%s]{portadas/%s}};'
+                 r'\end{tikzpicture}' % (size, cover['file']))
+    else:
+        o.extend(group_cover(root, titulo, demo))
 
     # ---------------- PÁGINA 2: PRESENTACIÓN Y DATOS DE EDICIÓN ----------------
     pres_txt = presentacion.strip() if presentacion and presentacion.strip() else '¡Señor, hazme instrumento de tu Paz!'
@@ -868,65 +921,62 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
     if incluir_indice:
         o.append(r'\cabeceraindice{Índice}')
         o.append(r'\setlength{\columnsep}{9mm}')
-        o.append(r'\begin{multicols}{2}\fontsize{8.2}{10.5}\selectfont')
+        o.append(r'\begin{multicols*}{2}\fontsize{8.2}{10.5}\selectfont')
         letter = None
-        for u, _, idx_lbl, t, _, _ in sorted(all_entries, key=lambda e: sort_key(e[3])):
-            L = sort_key(t)[:1].upper() or '#'
+        for song in sorted(all_songs, key=lambda s: sort_key(s['title'])):
+            L = first_letter(song['title'])
             if L != letter:
                 letter = L
                 o.append(r'\letra{%s}' % esc(L))
-            o.append(r'\entrada{%d}{%s}{%s}' % (u, esc(idx_lbl), esc(t)))
-        if album_entries:
-            o.append(r'\subseccionindice{Discos}')
-            for _, alb_name, _ in album_entries:
-                o.append(r'\entradadisco{%s}{%s}' % (esc(alb_name), esc(alb_name)))
+            o.append(r'\entrada{%d}{%s}{%s}' % (song['uid'], esc(song['label']), esc(song['title'])))
+        parts = [b['name'] for b in blocks if b['name'] and not b['disc']] if len(blocks) > 1 else []
+        discs = [b['name'] for b in blocks if b['disc']]
+        for heading, names in (('Apartados', parts), ('Discos', discs)):
+            if names:
+                o.append(r'\subseccionindice{%s}' % heading)
+                o.extend(r'\entradadisco{%s}{%s}' % (esc(name), esc(name)) for name in names)
         o.extend(sheets['index'])
-        o.append(r'\end{multicols}')
+        o.append(r'\end{multicols*}')
         o.append(r'\setlength{\columnsep}{6mm}')
 
-    # ---------------- CANCIONES: BOLSA ÚNICA ALFABÉTICA (CON UÑERO AZUL) ----------------
-    first_L = pool_letters[0] if pool_letters else 'A'
-    o.append(r'\clearpage\renewcommand{\seccionactual}{}')
-    o.append(r'\pdfbookmark[1]{Canciones}{secCanciones}')
-    o.append(r'\setthumb{%s}{%.2f}\thumbactivetrue' % (esc(first_L), letter_y.get(first_L, top_y)))
-    o.append(r'\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont')
-    cur_L = first_L
-    for u, n, _, t, a, p in pool_entries:
-        L = sort_key(t)[:1].upper() or '#'
-        if L != cur_L:
-            cur_L = L
-            o.append(r'\setthumb{%s}{%.2f}' % (esc(L), letter_y.get(L, top_y)))
-        slug = os.path.splitext(os.path.basename(p))[0]
-        seen_slugs.add(slug)
-        o.append(render_song_official(
-            u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo,
-            slug=slug, layout_entry=layout_songs.get(slug), stats=layout_stats,
-        ))
-    o.append(r'\end{multicols*}')
-    o.append(r'\clearpage\thumbactivefalse')
-
-    # ---------------- DISCOS EN SECCIONES SEPARADAS (SIN UÑERO) ----------------
-    covers_dir = os.path.join(SCRIPT_DIR, 'portadas')
-    for sec_id, alb_name, alb_list in album_entries:
-        cover_path = None
-        for ext in ('.jpg', '.jpeg', '.png'):
-            cand = os.path.join(covers_dir, sec_id + ext)
-            if os.path.isfile(cand):
-                cover_path = cand.replace(os.sep, '/')
-                break
+    # ---------------- APARTADOS ----------------
+    cover_dirs = [d for d in (covers_dir, os.path.join(SCRIPT_DIR, 'portadas')) if d]
+    untitled = 0
+    for block in blocks:
+        o.append(tag('block', {
+            'name': block['name'], 'sections': block.get('sections', []), 'sort': block.get('sort', 'manual'),
+            'disc': block['disc'], 'skip': block.get('skip', []),
+        }))
+        cover_path = find_cover(block['sections'][0], cover_dirs) if block['disc'] and block.get('sections') else None
         if cover_path:
-            o.append(r'\cabeceradiscoimg{%s}{%s}' % (esc(alb_name), cover_path))
+            o.append(r'\cabeceradiscoimg{%s}{%s}' % (esc(block['name']), cover_path))
+        elif block['name']:
+            o.append(r'\cabeceraseccion{%s}' % esc(block['name']))
         else:
-            o.append(r'\cabeceraseccion{%s}' % esc(alb_name))
+            untitled += 1
+            o.append(r'\clearpage\renewcommand{\seccionactual}{}')
+            o.append(r'\pdfbookmark[1]{Canciones}{secCanciones%s}' % (untitled if untitled > 1 else ''))
+
+        letter_y = thumb_positions(block['songs']) if block['thumbs'] else {}
+        letter = first_letter(block['songs'][0]['title'])
+        if letter_y:
+            o.append(r'\setthumb{%s}{%.2f}\thumbactivetrue' % (esc(letter), letter_y[letter]))
         o.append(r'\begin{multicols*}{2}\fontsize{8.7}{9.9}\selectfont')
-        for u, n, _, t, a, p in alb_list:
-            slug = os.path.splitext(os.path.basename(p))[0]
+        for song in block['songs']:
+            L = first_letter(song['title'])
+            if letter_y and L != letter:
+                letter = L
+                o.append(r'\setthumb{%s}{%.2f}' % (esc(L), letter_y[L]))
+            slug = song['slug']
             seen_slugs.add(slug)
+            parsed = None if song.get('tex') else parse_song(song['path'], incluir_comentarios=incluir_comentarios)
             o.append(render_song_official(
-                u, n, t, a, parse_song(p, incluir_comentarios=incluir_comentarios), demo,
-                slug=slug, layout_entry=layout_songs.get(slug), stats=layout_stats,
+                song['uid'], song['num'], song['title'], song['author'], parsed, demo,
+                slug=slug, layout_entry=layout_songs.get(slug), stats=layout_stats, doc_tex=song.get('tex'),
             ))
         o.append(r'\end{multicols*}')
+        if letter_y:
+            o.append(r'\clearpage\thumbactivefalse')
 
     o.extend(sheets['block'])
     o.append(r'\end{document}')
@@ -940,10 +990,14 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
     if orphans:
         shown = ', '.join(orphans[:4]) + ('…' if len(orphans) > 4 else '')
         extra += f' · AVISO: ajustes no aplicados de {len(orphans)} canciones que ya no existen o han cambiado de título/autor ({shown})'
-    print(
-        'Generado Cantoral Oficial %s con %d canciones (%d en bolsa alfabética + %d en %d discos, acordes #%s)%s.'
-        % (outfile, len(all_entries), len(pool_entries), len(all_entries) - len(pool_entries), len(album_entries), chord_hex, extra)
-    )
+    print('Generado %s con %d canciones en %d apartados (acordes #%s)%s.' % (outfile, len(all_songs), len(blocks), chord_hex, extra))
+
+
+def read_json_file(path):
+    if not path:
+        return None
+    with open(path, encoding='utf-8') as f:
+        return json.load(f)
 
 
 if __name__ == '__main__':
@@ -955,18 +1009,22 @@ if __name__ == '__main__':
     ap.add_argument('--edicion', default='Edición 2027')
     ap.add_argument('--presentacion', default='')
     ap.add_argument('--color-acordes', default='C0392B', help='Color hex de los acordes (ej. C0392B)')
-    ap.add_argument('--incluir-comentarios', action='store_true')
     ap.add_argument('--sin-indice', action='store_true')
     ap.add_argument('--layout', default='', help='Ruta al archivo .layout.json con ajustes de maquetación')
     ap.add_argument('--acordes', default='', help='Hojas de acordes finales en JSON: {"v": ["M", "m"], "x": ["G_B|G_B_1"]}; null = ninguna')
+    ap.add_argument('--estructura', default='', help='JSON con los apartados y la portada (ver OFFICIAL_BOOK); sin él, el Cantoral Oficial')
+    ap.add_argument('--canciones-doc', default='', help='JSON { slug: {title, author, tex} } de canciones que conservan su texto')
+    ap.add_argument('--portadas', default='', help='Carpeta con portadas de discos que tiene prioridad sobre la del generador')
     ap.add_argument('--fuentes', default=os.path.join(SCRIPT_DIR, 'fuentes'))
     a = ap.parse_args()
     build_official(
         a.raiz, a.salida, a.demo, a.titulo, a.edicion, a.fuentes,
         presentacion=a.presentacion,
-        incluir_comentarios=True,
         incluir_indice=not a.sin_indice,
         color_acordes=a.color_acordes,
         layout_path=a.layout,
         acordes=a.acordes,
+        book=read_json_file(a.estructura),
+        doc_songs=read_json_file(a.canciones_doc),
+        covers_dir=a.portadas,
     )

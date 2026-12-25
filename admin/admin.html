@@ -27,11 +27,10 @@
         <div class="admin-container">
             <section class="admin-hero">
                 <h2>¿Qué quieres hacer hoy?</h2>
-                <p>Gestiona el repertorio de canciones de la web o compila el cantoral en PDF desde un mismo lugar.</p>
+                <p>Gestiona el repertorio de canciones de la web o prepara los cantorales para imprimir desde un mismo lugar.</p>
                 <div class="admin-stats" id="admin-stats">
                     <div class="stat-chip"><strong id="stat-songs">—</strong><span>Canciones</span></div>
                     <div class="stat-chip"><strong id="stat-sections">—</strong><span>Secciones activas</span></div>
-                    <div class="stat-chip"><strong id="stat-pdf">—</strong><span>Último cantoral PDF</span></div>
                 </div>
             </section>
 
@@ -51,22 +50,7 @@
                     <span class="admin-card-cta">Abrir editor →</span>
                 </a>
 
-                <a href="/cantoral-oficial" class="admin-card admin-card-coral">
-                    <div class="admin-card-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                            <path d="M12 6l1.2 2.4 2.6.4-1.9 1.8.4 2.6L12 12l-2.3 1.2.4-2.6-1.9-1.8 2.6-.4z"/>
-                        </svg>
-                    </div>
-                    <div class="admin-card-body">
-                        <h3>Cantoral Oficial</h3>
-                        <p>Compila la edición oficial del Grupo San Francisco: bolsa alfabética (General + Oración), los 3 discos en su orden y diseño oficial.</p>
-                    </div>
-                    <span class="admin-card-cta">Abrir cantoral oficial →</span>
-                </a>
-
-                <a href="/cantoral" class="admin-card admin-card-peach">
+                <a href="/cantorales" class="admin-card admin-card-coral">
                     <div class="admin-card-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
@@ -76,26 +60,10 @@
                         </svg>
                     </div>
                     <div class="admin-card-body">
-                        <h3>Cantoral Genérico</h3>
-                        <p>Genera cantorales a medida eligiendo cualquier combinación de secciones, portada, índices y formato para eventos o convivencias.</p>
+                        <h3>Cantorales</h3>
+                        <p>Crea un cantoral con las secciones y canciones que elijas, o abre uno guardado. Ajusta la maquetación página a página y compila el PDF.</p>
                     </div>
-                    <span class="admin-card-cta">Abrir generador genérico →</span>
-                </a>
-
-                <a href="/cantoral-editor" class="admin-card admin-card-gold">
-                    <div class="admin-card-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="18" height="18" rx="2"/>
-                            <line x1="12" y1="3" x2="12" y2="21"/>
-                            <line x1="6" y1="9" x2="9" y2="9"/>
-                            <line x1="15" y1="15" x2="18" y2="15"/>
-                        </svg>
-                    </div>
-                    <div class="admin-card-body">
-                        <h3>Editor de cantorales</h3>
-                        <p>Abre un archivo .cgsf, ajusta la maquetación línea a línea (líneas en blanco, saltos de columna y de página), guarda y compila.</p>
-                    </div>
-                    <span class="admin-card-cta">Abrir editor de cantorales →</span>
+                    <span class="admin-card-cta">Abrir cantorales →</span>
                 </a>
 
                 <a href="/acordes-admin" class="admin-card admin-card-blue">
@@ -145,13 +113,6 @@
                 const data = await res.json();
                 document.getElementById('stat-songs').textContent = data.songCount;
                 document.getElementById('stat-sections').textContent = data.sectionCount;
-                if (data.pdf && data.pdf.exists) {
-                    const dt = new Date(data.pdf.mtime);
-                    document.getElementById('stat-pdf').textContent =
-                        `${data.pdf.sizeMb} MB · ${dt.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })}`;
-                } else {
-                    document.getElementById('stat-pdf').textContent = 'Sin generar';
-                }
                 const gitPill = document.getElementById('admin-git-pill');
                 if (data.git && data.git.count > 0) {
                     gitPill.textContent = `${data.git.count} cambio${data.git.count === 1 ? '' : 's'} sin subir`;
