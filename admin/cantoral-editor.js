@@ -118,6 +118,8 @@ const el = {
     selectionHint: document.getElementById('wy-selection-hint'),
     chkShowMarkers: document.getElementById('chk-show-markers'),
     btnMarkers: document.getElementById('btn-markers'),
+    chkBn: document.getElementById('chk-bn'),
+    btnBn: document.getElementById('btn-bn'),
     btnZoomOut: document.getElementById('btn-zoom-out'),
     btnZoomFit: document.getElementById('btn-zoom-fit'),
     btnZoomIn: document.getElementById('btn-zoom-in'),
@@ -167,6 +169,7 @@ const state = {
     selectedLineIdx: -1,
     insertPos: 'after',   // 'after' | 'before'
     showMarkers: true,
+    isBn: false,          // cantoral en blanco y negro (bloque [sf:bn] del preámbulo)
     zoomMode: 'fit',      // 'fit' | 'manual'
     zoomScale: 1,
     dirty: false,
@@ -1349,7 +1352,8 @@ function renderPageInto(container, page, isOdd) {
         return;
     }
 
-    container.style.setProperty('--wy-chord', state.chordColor);
+    container.classList.toggle('a5-bn', state.isBn);
+    container.style.setProperty('--wy-chord', state.isBn ? '#757575' : state.chordColor);
 
     if (page.kind === 'cover') {
         container.classList.add('a5-cover');
@@ -1378,7 +1382,7 @@ function renderPageInto(container, page, isOdd) {
             </svg>
             <div class="wy-cover-inner">
                 <div class="wy-cover-badge">
-                    <img src="${docUrl()}/portadas/logo_portada.png" alt="Logo SF" onerror="this.src='/images/logo_sf.png'">
+                    <img src="${docUrl()}/portadas/logo_portada${state.isBn ? '-bn' : ''}.png" alt="Logo SF" onerror="this.src='/images/logo_sf.png'">
                 </div>
                 <div class="wy-cover-title">CANTORAL</div>
                 <div class="wy-cover-sub">GRUPO SAN FRANCISCO</div>
@@ -1415,7 +1419,7 @@ function renderPageInto(container, page, isOdd) {
                 <div class="wy-album-title"></div>
             </div>
         `;
-        const cover = poolImage(page.banner.imgUrl);
+        const cover = poolImage(state.isBn ? bnUrl(page.banner.imgUrl) : page.banner.imgUrl);
         cover.className = 'wy-album-cover';
         cover.alt = '';
         banner.prepend(cover);
@@ -1795,6 +1799,7 @@ function repaginate(keepSpread = true) {
     state.lineToPage = res.lineToPage;
     state.overlaps = findOverlaps(res.pages);
     state.chordColor = res.chordColor;
+    showBnState(state.lines.includes('% [sf:bn]'));
     el.fileName.title = `Cambiar el nombre · ${res.totalManual} ajuste${res.totalManual === 1 ? '' : 's'} de maquetación`;
 
     if (!keepSpread) {
@@ -2716,6 +2721,8 @@ function setDocumentLoadedUI(loaded) {
     el.btnJumpSong.disabled = !loaded;
     el.btnRefreshLyrics.disabled = !loaded;
     el.btnChordSheets.disabled = !loaded;
+    el.btnBn.disabled = !loaded;
+    el.chkBn.disabled = !loaded;
     el.btnSaveTex.disabled = !loaded;
     el.btnSaveAs.disabled = !loaded;
     el.btnSaveCompile.disabled = !loaded || !state.hasLualatex;
@@ -2753,7 +2760,7 @@ async function openDocument(file, handle = null) {
     showFileName(`${file.name.replace(/\.(cgsf|cantoral|tex|zip)$/i, '')}.cgsf`);
     const isOldExtension = /\.cantoral$/i.test(file.name);
     state.fileHandle = data.imported || isOldExtension ? null : handle;
-    state.lines = data.content.split('\n');
+    state.lines = await refreshBnStyle(upgradeLegacyLayoutTex(data.content).split('\n'));
     state.imageRatios = {};
     state.selectedLineIdx = -1;
     state.undoStack = [];
@@ -2818,6 +2825,13 @@ async function loadEditorStatus() {
     }
     await openGenerated();
 }
+
+const MULTICOL_FIX = String.raw`\raggedcolumns
+% Si un bloque termina con un salto de columna, multicol reparte mal lo anterior: tras el salto se pone algo vacío
+\makeatletter
+\AddToHook{env/multicols*/end}{\par\ifdim\pagegoal=\maxdimen\ifvoid\colbreak@box\else\null\fi\fi}
+\makeatother
+`;
 
 function upgradeLegacyLayoutTex(tex) {
     let out = tex;
@@ -2884,6 +2898,8 @@ function upgradeLegacyLayoutTex(tex) {
         'inner=10mm,outer=9mm,headsep=4mm,footskip=7mm,columnsep=6mm'
     );
     out = out.replace(/\\setlength\{\\columnsep\}\{8mm\}/g, '\\setlength{\\columnsep}{6mm}');
+    // 5. Un salto de columna al final de un bloque descolocaba la última página (igual que en cantoral_oficial.py)
+    if (!out.includes('env/multicols*/end')) out = out.replace('\\raggedcolumns\n', () => MULTICOL_FIX);
     return out;
 }
 
@@ -3222,6 +3238,68 @@ function setShowMarkers(show) {
 el.chkShowMarkers.addEventListener('change', () => setShowMarkers(el.chkShowMarkers.checked));
 el.btnMarkers.addEventListener('click', () => setShowMarkers(!state.showMarkers));
 
+// ============================================================================
+// BLANCO Y NEGRO: se guarda en el propio cantoral y vale para la vista y para el PDF (admin/estilo-bn.mjs)
+// ============================================================================
+
+let bnStyle = null; // módulo admin/estilo-bn.mjs
+
+const bnUrl = (url) => url.replace(/\.[^.]*$/, '-bn.png');
+
+function showBnState(isBn) {
+    state.isBn = isBn;
+    el.chkBn.checked = isBn;
+    el.btnBn.setAttribute('aria-pressed', String(isBn));
+    el.btnBn.title = isBn ? 'Volver a color' : 'Pasar a blanco y negro para imprimir';
+}
+
+/** Prepara las portadas en blanco y negro que usan esas líneas y las guarda en el cantoral. */
+async function saveBnCovers(lines) {
+    bnStyle ||= await import('/estilo-bn.mjs');
+    const id = state.docId;
+    await Promise.all(bnStyle.listCovers(lines).map(async (file) => {
+        const name = file.split('/').pop();
+        const png = await bnStyle.coverToBn(file, `/api/cantoral-editor/doc/${id}/portadas/${encodeURIComponent(name)}`);
+        await editorApi(`cover-bn?id=${id}&name=${encodeURIComponent(bnStyle.bnName(name))}`, png);
+    }));
+}
+
+/** Un cantoral guardado en blanco y negro recibe al abrirlo el estilo actual. */
+async function refreshBnStyle(lines) {
+    if (!lines.includes('% [sf:bn]')) return lines;
+    try {
+        await saveBnCovers(lines);
+        return bnStyle.setBn(lines, true);
+    } catch {
+        return lines; // se queda con el que traía
+    }
+}
+
+async function toggleBn() {
+    if (state.isSaving || !state.docId) return;
+    const wantBn = !state.isBn;
+    setSaving(true);
+    try {
+        if (wantBn) await saveBnCovers(state.lines);
+        else bnStyle ||= await import('/estilo-bn.mjs');
+        const lines = bnStyle.setBn(state.lines, wantBn);
+        pushUndo();
+        // La selección apunta a una línea del cuerpo, que se desplaza con el preámbulo
+        if (state.selectedLineIdx >= 0) state.selectedLineIdx += lines.length - state.lines.length;
+        state.lines = lines;
+        setDirty(true);
+        repaginate(true);
+    } catch (err) {
+        showBnState(state.isBn);
+        showToast(`No se ha podido cambiar el modo: ${err.message}`, 'error');
+    } finally {
+        setSaving(false);
+    }
+}
+
+el.chkBn.addEventListener('change', toggleBn);
+el.btnBn.addEventListener('click', toggleBn);
+
 el.btnZoomFit.addEventListener('click', () => { state.zoomMode = 'fit'; applyZoom(); });
 el.btnZoomIn.addEventListener('click', () => setManualZoom(state.zoomScale + 0.14));
 el.btnZoomOut.addEventListener('click', () => setManualZoom(state.zoomScale - 0.14));
@@ -3340,7 +3418,12 @@ async function refreshLyricsKeepingLayout() {
     try {
         const content = upgradeLegacyLayoutTex(state.lines.join('\n'));
         const data = await editorApi('refresh-lyrics', { id: state.docId, content });
-        const updated = upgradeLegacyLayoutTex(data.content);
+        let updated = upgradeLegacyLayoutTex(data.content);
+        if (state.isBn) {
+            const bnLines = updated.split('\n');
+            await saveBnCovers(bnLines);
+            updated = bnStyle.setBn(bnLines, true).join('\n');
+        }
         if (updated === content) {
             showToast('Las letras ya estaban al día.', 'ok');
             return;

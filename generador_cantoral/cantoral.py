@@ -434,6 +434,10 @@ PREAMBLE = r"""\documentclass[9pt]{extarticle}
 \setlength{\columnseprule}{0.3pt}
 \def\columnseprulecolor{\color{gris!40}}
 \raggedcolumns
+% Si un bloque termina con un salto de columna, multicol reparte mal lo anterior: tras el salto se pone algo vacío
+\makeatletter
+\AddToHook{env/multicols*/end}{\par\ifdim\pagegoal=\maxdimen\ifvoid\colbreak@box\else\null\fi\fi}
+\makeatother
 \setlength{\emergencystretch}{3em}
 
 % ---------- acordes

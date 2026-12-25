@@ -417,6 +417,9 @@ const MEASURE_SETUP = String.raw`\begin{document}
 \fontsize{8.7}{9.9}\selectfont`;
 
 // Índice: cada entrada anota, al componerse la página, dónde ha quedado (página, x e y desde abajo, en sp)
+/** El estilo en blanco y negro (admin/estilo-bn.mjs) no cambia ninguna medida: sin él se aprovecha lo ya medido a color. */
+const withoutBnStyle = (tex) => tex.replace(/^% \[sf:bn\]\n[\s\S]*?^% \[sf:bn-end\]\n/m, '');
+
 const INDEX_SETUP = String.raw`\begin{document}
 \directlua{sfindice=io.open("indice.txt","w")}
 \newcommand{\sfpos}{\latelua{local x,y=pdf.getpos() sfindice:write(tex.count[0]," ",x," ",y,"\string\n")}}
@@ -425,7 +428,8 @@ const INDEX_ENTRIES = [['\\letra', 1, 0], ['\\subseccionindice', 1, 0], ['\\entr
 let indexMetrics = { source: null, result: null };
 
 /** Posición real de cada entrada del índice: { lines, positions: [[página, x, y]] } en puntos TeX, con y desde arriba. */
-async function measureIndex(tex, docPath) {
+async function measureIndex(fullTex, docPath) {
+    const tex = withoutBnStyle(fullTex);
     const docStart = tex.indexOf('\\begin{document}');
     const start = tex.indexOf('\n\\cabeceraindice{', docStart);
     const end = tex.indexOf('\n\\end{multicols', start);
@@ -464,7 +468,8 @@ async function measureIndex(tex, docPath) {
     return result;
 }
 
-async function measureTexLines(tex, docPath) {
+async function measureTexLines(fullTex, docPath) {
+    const tex = withoutBnStyle(fullTex);
     const docStart = tex.indexOf('\\begin{document}');
     if (docStart === -1) throw new Error('El documento no tiene \\begin{document}.');
     const preamble = tex.slice(0, docStart);
@@ -1341,6 +1346,19 @@ const server = http.createServer(async (req, res) => {
             return sendJson(res, 200, { ok: true, file: storeCantoralImage(dir, urlObj.searchParams.get('name') || '', data) });
         }
 
+        // Versión en blanco y negro de una portada, hecha por el editor: portadas/<nombre>-bn.png
+        if (pathname === '/api/cantoral-editor/cover-bn' && req.method === 'POST') {
+            const dir = docs.docDir(urlObj.searchParams.get('id'));
+            const name = urlObj.searchParams.get('name') || '';
+            const data = await readRawBody(req, MAX_IMAGE_BYTES);
+            if (!/^[^\\/:*?"<>|\x00-\x1f]+-bn\.png$/.test(name) || data.subarray(0, 4).toString('latin1') !== '\x89PNG') {
+                return sendJson(res, 400, { error: 'Portada no válida.' });
+            }
+            fs.mkdirSync(path.join(dir, 'portadas'), { recursive: true });
+            fs.writeFileSync(path.join(dir, 'portadas', name), data);
+            return sendJson(res, 200, { ok: true });
+        }
+
         // Imágenes y portadas del documento abierto: /api/cantoral-editor/doc/<id>/imagenes/<archivo>
         const docAsset = pathname.match(/^\/api\/cantoral-editor\/doc\/([0-9a-f-]+)\/((?:imagenes|portadas)\/[^/\\]+)$/);
         if (docAsset && req.method === 'GET') {
@@ -1581,7 +1599,7 @@ const server = http.createServer(async (req, res) => {
             return serveStaticFile(res, path.join(__dirname, 'salmos-admin.js'));
         }
 
-        if (pathname === '/hojas-acordes.mjs' || pathname === '/selector-acordes.mjs') {
+        if (pathname === '/hojas-acordes.mjs' || pathname === '/estilo-bn.mjs' || pathname === '/selector-acordes.mjs') {
             return serveStaticFile(res, path.join(__dirname, pathname));
         }
 

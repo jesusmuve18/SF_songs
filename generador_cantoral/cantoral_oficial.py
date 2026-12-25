@@ -326,6 +326,10 @@ FONTSETUP
 \setlength{\parskip}{0pt}
 \setlength{\columnseprule}{0pt}
 \raggedcolumns
+% Si un bloque termina con un salto de columna, multicol reparte mal lo anterior: tras el salto se pone algo vacío
+\makeatletter
+\AddToHook{env/multicols*/end}{\par\ifdim\pagegoal=\maxdimen\ifvoid\colbreak@box\else\null\fi\fi}
+\makeatother
 \setlength{\emergencystretch}{3em}
 
 % ---------- acordes y letra (letra continua; si dos acordes chocan, el siguiente se desplaza a la derecha)
