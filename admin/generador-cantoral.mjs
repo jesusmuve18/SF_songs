@@ -1,9 +1,9 @@
 /**
- * Generador de cantorales para el navegador (página pública). Es la versión en JavaScript de cantoral.py y
- * cantoral_oficial.py y debe dar el mismo .tex, letra por letra: `node scripts/check-generator.mjs` lo comprueba.
- * Los trozos fijos de LaTeX son los mismos archivos: generador_cantoral/plantillas/.
+ * Generador de cantorales: compone el .tex a partir de las canciones. Lo usan el panel (server.js) y la página
+ * pública (servidor-web.mjs), así que no puede depender ni de Node ni del navegador: todo lo recibe composeBook().
+ * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
-import { FIRST_LINES_TITLE, INDEX_TITLE, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { FIRST_LINES_TITLE, INDEX_TITLE, songSettings, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -64,7 +64,7 @@ const transposeLine = (line, shift) => (shift ? line.replace(/\S+/g, (t) => (isC
 // ---------------------------------------------------------------- lectura de una canción
 
 /**
- * song: { text, capo, transpose } de data/cantoral-db.json. Devuelve sus líneas:
+ * song: { text, capo, transpose } de data/cantoral-db.json; text ya es el de la versión elegida. Devuelve sus líneas:
  *   { kind: 'pair', chords, lyric, bold, italic } | { kind: 'chords', text, bold, italic, over? } | { kind: 'text', text, bold, italic }
  *   | { kind: 'comment', text } | { kind: 'blank' }
  * `over` ({ chords, lyric }) alinea una línea solo de acordes con la letra de más abajo.
@@ -179,7 +179,7 @@ function wrapStyle(body, { bold, italic }) {
     return italic ? `\\textit{${inner}}` : inner;
 }
 
-/** Acordes de una línea anclados a la letra que tienen debajo. Las posiciones cuentan caracteres, como en Python. */
+/** Acordes de una línea anclados a la letra que tienen debajo. Las posiciones cuentan caracteres, no unidades UTF-16. */
 function chordsOverLyric(chords, rawLyric, style, demo) {
     const lyric = demo ? mask(rawLyric) : rawLyric;
     const text = Array.from(lyric.trimStart());
@@ -211,7 +211,7 @@ const LAYOUT_OP_TEX = {
 const WIDE_BEFORE = String.raw`\latelua{pdf.print("origin","q 1 0 0 1 "..(pdf.getpos()>tex.dimen.paperwidth/2 and -191.339 or 0).." 0 cm ")}\hbox to0pt{\hbox to129mm{\hss`;
 const WIDE_AFTER = String.raw`\hss}\hss}\latelua{pdf.print("origin","Q ")}\hss`;
 
-/** Línea LaTeX de una imagen insertada. Debe coincidir con image_op_tex() y con buildImageLine() del editor. */
+/** Línea LaTeX de una imagen insertada. Debe coincidir con buildImageLine() del editor. */
 function imageTex({ file, w, h, lock, crop, wide }) {
     if (!/^[A-Za-z0-9_-]+\.(?:png|jpe?g)$/.test(file) || !(w > 0) || !(h > 0)) return null;
     const mm = (v) => `${v.toFixed(2)}mm`;
@@ -240,7 +240,7 @@ function opTex(op) {
 /** Huella de una línea vecina; las separaciones de estrofa cuentan todas igual (su número cambia al editar). */
 const contextHint = (hints, i) => (i < 0 ? '^' : i >= hints.length ? '$' : hints[i].replace(/^estrofa \d+$/, 'estrofa'));
 
-/** Índice de la línea tras la que va un ajuste, aunque la letra haya cambiado. Mismo criterio que find_edit_target(). */
+/** Índice de la línea tras la que va un ajuste, aunque la letra haya cambiado. */
 function findEditTarget(edit, hints) {
     if (hints.length === 0) return null;
     const wantHint = normalizeHint(edit.textHint);
@@ -323,7 +323,7 @@ const tag = (name, data) => `% [sf:${name}:${JSON.stringify(data)}]`;
 
 const FIRST_LINE_MIN = 14;
 
-/** Cómo empieza una canción, leído de su LaTeX; '' si no tiene letra. Mismo criterio que first_line() de cantoral_oficial.py. */
+/** Cómo empieza una canción, leído de su LaTeX; '' si no tiene letra. */
 function firstLine(songLines) {
     const lines = songLines.join('\n').split('\n');
     // Lo que va antes de «Intro:» son notas para tocarla, no letra
@@ -392,8 +392,10 @@ function groupCover(title, demo, template) {
 
 /**
  * Compone un cantoral. book viene de normalizeBook() y options de cleanOptions().
- *   library    { slug: { title, author, order, text, capo, transpose } }
+ *   library    { slug: { title, author, order, text, short, usual, capo, transpose } } (cantoralSong() de build-db.js)
  *   docSongs   { slug: { title, author, tex } }: canciones que conservan el texto que ya tenían
+ *   previous   el cantoral antes de cambiarlo: las canciones que pasan a otra versión, tono o cejilla no
+ *              conservan su texto
  *   layout     ajustes de maquetación (extractLayoutFromTex)
  *   sheets     configuración de las hojas de acordes; si no se indica, la de la maquetación
  *   diagrams   diagramas de acordes
@@ -401,13 +403,28 @@ function groupCover(title, demo, template) {
  *   templates  { preamble, cover }: los archivos de generador_cantoral/plantillas/
  * Devuelve { tex, applied }: applied es el número de ajustes de maquetación conservados.
  */
-export function composeBook({ book, options, library, docSongs = {}, layout = null, sheets, diagrams, findCover, templates }) {
+export function composeBook({ book, options, library, docSongs = {}, previous = null, layout = null, sheets, diagrams, findCover, templates }) {
     let uid = 0;
     let num = 0;
+    const isSwitched = (slug) => Boolean(previous && docSongs[slug] && library[slug]) && songSettings(previous, library[slug]) !== songSettings(book, library[slug]);
+    const songOf = (slug) => {
+        const song = library[slug];
+        const own = song && {
+            text: songVersion(book, song) === 'short' ? song.short : song.text,
+            transpose: song.transpose + (book.tones[slug] || 0),
+            capo: book.capos[slug] ?? song.capo,
+        };
+        return { order: null, ...song, ...own, ...(isSwitched(slug) ? {} : docSongs[slug]), slug };
+    };
+    const layoutOf = (slug) => {
+        const own = layout?.songs[slug];
+        const isOther = isSwitched(slug) && songVersion(previous, library[slug]) !== songVersion(book, library[slug]);
+        return own && isOther ? { ...own, removedEstrofas: [] } : own; // sus estrofas ya no son las mismas
+    };
     const blocks = book.blocks.map((block) => {
         const songs = sortSongs(block.songs
             .filter((slug) => library[slug] || docSongs[slug]) // las que conservan su texto, con el título que tenían
-            .map((slug) => ({ order: null, ...library[slug], ...docSongs[slug], slug })), block.sort);
+            .map(songOf), block.sort);
         songs.forEach((song, i) => {
             song.uid = ++uid;
             const shown = block.disc ? (block.sort === 'order' ? song.order ?? i + 1 : i + 1) : ++num;
@@ -421,7 +438,7 @@ export function composeBook({ book, options, library, docSongs = {}, layout = nu
 
     let applied = 0;
     for (const song of allSongs) {
-        const rendered = renderSong(song, { layout: layout?.songs[song.slug], withComments: book.comments, demo: options.demo });
+        const rendered = renderSong(song, { layout: layoutOf(song.slug), withComments: book.comments, demo: options.demo });
         song.body = rendered.lines;
         applied += rendered.applied;
     }
@@ -432,7 +449,13 @@ export function composeBook({ book, options, library, docSongs = {}, layout = nu
     const out = [
         templates.preamble.replace('FONTSETUP', () => FONT_SETUP).replace('CHORDCOLOR', options.color.toUpperCase()),
         '\\begin{document}',
-        tag('book', { thumbs: book.thumbs, comments: book.comments, ...(cover ? { cover, title: options.titulo } : {}) }),
+        tag('book', {
+            thumbs: book.thumbs,
+            comments: book.comments,
+            ...(cover ? { cover, title: options.titulo } : {}),
+            ...(book.version === 'full' ? { version: 'full' } : {}),
+            ...Object.fromEntries(['versions', 'tones', 'capos'].filter((key) => Object.keys(book[key]).length > 0).map((key) => [key, book[key]])),
+        }),
     ];
 
     // Portada
@@ -517,9 +540,11 @@ export function lineKey(line) {
     return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
-/** Líneas que hay que medir de una canción, con y sin comentarios y con números de una a tres cifras. */
+/** Líneas que hay que medir de una canción, en sus dos versiones y con números de una a tres cifras. */
 export function linesToMeasure(song) {
     const capo = song.capo ? `(Cejilla t.${song.capo})` : '';
     const heading = (num) => `\\cancion{0}{${num}}{${esc(song.title)}}{${esc(song.author)}}{${esc(capo)}}`;
-    return [heading('8'), heading('88'), heading('888'), ...parseSong(song, true).filter((l) => l.kind !== 'blank').map((l) => lineTex(l, false))];
+    const texts = song.short ? [song.text, song.short] : [song.text];
+    const lines = texts.flatMap((text) => parseSong({ ...song, text }, true)).filter((l) => l.kind !== 'blank');
+    return [heading('8'), heading('88'), heading('888'), ...lines.map((l) => lineTex(l, false))];
 }

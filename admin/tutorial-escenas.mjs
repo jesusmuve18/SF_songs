@@ -83,12 +83,12 @@ export const CHAPTERS = [
             },
             {
                 title: 'Crear un cantoral nuevo',
-                text: '«Nuevo» abre una ventana para elegir las canciones, la portada y las opciones. Puedes partir del cantoral oficial y cambiar lo que quieras.',
+                text: '«Nuevo» abre una ventana para elegir las canciones, la portada y las opciones. Puedes empezar con todas las secciones y quitar lo que no quieras, o añadirlas una a una.',
                 tips: ['También está en la pantalla de inicio.', 'Todo lo que elijas se puede cambiar después. El capítulo «La ventana “Canciones y portada”» explica cada opción.'],
                 async play(t) {
                     await t.click(FILE, 'Abre el menú Archivo');
                     await t.click('#btn-new', 'Pulsa «Nuevo»');
-                    await t.click('#composer [data-act="official"]', 'Empieza con el cantoral oficial');
+                    await t.click('#composer [data-act="all"]', 'Empieza con todas las secciones');
                     await t.point('#composer [data-ref="blocks"]', 'Ya lleva sus canciones, repartidas en apartados.');
                     await t.click('#composer [data-tab="cover"]', 'Mira la portada y los textos');
                     await t.point('#btn-apply-composer', '«Crear cantoral» lo abre en el editor.');
@@ -97,7 +97,7 @@ export const CHAPTERS = [
             {
                 title: 'Abrir un cantoral',
                 text: 'Los cantorales se guardan en archivos .cgsf, que llevan dentro todo: letras, maquetación, imágenes y portada. Puedes tenerlos donde quieras y pasárselos a otra persona.',
-                tips: ['También abre archivos .tex y los antiguos .cantoral.', 'Con un archivo de otra persona pide confirmación antes de abrirlo.'],
+                tips: ['La pantalla de inicio tiene una lista con los últimos que has abierto o guardado (en Chrome y Edge).', 'También abre archivos .tex y los antiguos .cantoral.', 'Con un archivo de otra persona pide confirmación antes de abrirlo.'],
                 async play(t) {
                     await t.click(FILE, 'Abre el menú Archivo');
                     await t.point('#btn-open-file', '«Abrir» te deja elegir el archivo .cgsf en tu ordenador.');
@@ -433,7 +433,7 @@ export const CHAPTERS = [
                 text: 'El libro se divide en apartados, y cada uno empieza en página nueva. Si tiene título, sale en la página y en el índice; si lo dejas vacío, las canciones empiezan sin más.',
                 tips: [
                     'Arrástralos por los puntos, o usa sus flechas, para cambiarlos de orden. La papelera quita el apartado con sus canciones.',
-                    '«Unir con el de arriba» mezcla sus canciones, como General y Oración en el cantoral oficial. «Separar por secciones» lo deshace.',
+                    '«Unir con el de arriba» mezcla sus canciones, por ejemplo General y Oración, en un solo orden alfabético. «Separar por secciones» lo deshace.',
                     'Los discos llevan su portada y su propia numeración. Al unirlos con otro apartado la pierden.',
                 ],
                 setup: openSongs,
@@ -463,6 +463,49 @@ export const CHAPTERS = [
                     await t.key('Alt', '↓', 'O muévela con el teclado', { on: row(1) });
                     await t.click(row(2, '[data-act="remove-song"]'), 'La × quita una canción');
                     await t.choose(block(1, 'select'), 'alpha', 'Vuelve al orden alfabético');
+                },
+            },
+            {
+                title: 'Canciones: versión corta o larga',
+                text: 'Algunas canciones tienen dos versiones: la larga, entera, y la corta, que ocupa menos. Aquí eliges cuál lleva cada una. Las que tienen una sola no muestran el botón.',
+                tips: [
+                    'Para cambiarlas todas a la vez, ve a «Opciones».',
+                    'Al cambiar de versión se conservan tus saltos e imágenes, pero conviene repasar esa canción.',
+                ],
+                look: [PAGES],
+                setup: openFirstBlock,
+                async play(t) {
+                    const button = '#composer .cb-version';
+                    await t.point(button, 'Esta canción tiene dos versiones, y ahora lleva la corta.');
+                    await t.click(button, 'Pulsa para poner la larga');
+                    await t.point(button, 'En naranja, las que llevan la larga.');
+                    await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
+                    await t.until(isComposerClosed);
+                    await t.point(PAGES, 'La canción ya sale entera.');
+                },
+            },
+            {
+                title: 'El panel de una canción',
+                text: 'Al seleccionar cualquier línea de una canción sale a la derecha un panel con sus ajustes. Solo cambian esa canción en este cantoral.',
+                tips: [
+                    '«Tono» sube o baja los acordes; «Cejilla» cambia el traste escrito junto al título.',
+                    '«Empieza» la lleva a otra columna o a otra página, sin tener que insertar el salto a mano.',
+                    'También puedes quitar de golpe sus saltos y espacios, buscarla en la lista o quitarla del cantoral.',
+                    'Si te estorba, pulsa «Canción» para plegarlo.',
+                ],
+                look: [songPage, '#song-panel'],
+                async play(t) {
+                    const chosen = () => t.editor.state.lines[t.editor.state.selectedLineIdx]?.startsWith('\\cancion{');
+                    if (document.querySelector('#song-fields').classList.contains('hidden')) document.querySelector('#btn-fold-song').click();
+                    await t.click(() => songPage()?.parentElement.querySelectorAll('.wy-cancion-title')[1], 'Pulsa el título de una canción, o cualquier línea suya');
+                    await t.until('#song-version-field');
+                    await t.click('#song-version-field [data-version="full"]', 'Pon la versión larga, si tiene dos');
+                    await t.until(chosen);
+                    await t.click('#song-tone-field [data-tone="1"]', 'Sube el tono un semitono');
+                    await t.until(chosen);
+                    await t.point('#song-first-chord', 'Aquí ves en qué acorde empieza ahora.');
+                    await t.choose('#song-start', 'pagebreak', 'Haz que empiece en otra página');
+                    await t.click('#btn-reset-song', 'Y vuelve a la versión y al tono habituales');
                 },
             },
             {
@@ -523,6 +566,22 @@ export const CHAPTERS = [
                     await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
                     await t.until(isComposerClosed);
                     await t.point(inPage('.wy-lc'), 'Los acordes han cambiado de color.');
+                },
+            },
+            {
+                title: 'Opciones: la versión de las canciones',
+                text: 'Decide qué versión llevan las canciones que tienen dos. «La habitual» es casi siempre la corta, para que el libro ocupe menos; «La larga» las pone enteras.',
+                tips: [
+                    'Las que hayas elegido a mano en «Canciones» no cambian. Aquí ves cuántas son, y puedes hacer que sigan a las demás.',
+                    'Con la larga el cantoral tiene más páginas.',
+                ],
+                setup: (t) => openSongs(t, { tab: 'options' }),
+                async play(t) {
+                    await t.point('#composer [data-ref="versionHelp"]', 'Aquí pone cuántas canciones tienen las dos.');
+                    await t.click('#composer .field label:has([name="cb-version"][value="full"])', 'Elige «La larga»');
+                    await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
+                    await t.until(isComposerClosed);
+                    await t.point(PAGES, 'Todas salen enteras.');
                 },
             },
             {

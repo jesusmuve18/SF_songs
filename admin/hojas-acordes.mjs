@@ -1,8 +1,7 @@
 /**
- * Hojas de acordes del final del cantoral oficial.
+ * Hojas de acordes del final de un cantoral.
  *
- * Lo usan el navegador (editor de cantorales y panel de selección) y Node (scripts/hojas-acordes.mjs, al que
- * llama cantoral_oficial.py). Los diagramas los dibuja siempre renderChordSvg(): para el PDF, su SVG se traduce a TikZ.
+ * Lo usan el editor de cantorales, el panel de selección y el generador. Los diagramas los dibuja siempre renderChordSvg(): para el PDF, su SVG se traduce a TikZ.
  *
  * Configuración: { v: ['M', 'm', ...], x: ['G_B|G_B_1', ...] }
  *   v = variaciones, las mismas para las 12 notas · x = acordes sueltos («clave|id del diagrama»)

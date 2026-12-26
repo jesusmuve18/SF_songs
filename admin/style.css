@@ -1721,8 +1721,11 @@ body.resizing-panels iframe {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center;
+    max-height: 100%;
     padding: 32px;
+    box-sizing: border-box;
+    overflow-y: auto;
     text-align: center;
 }
 
@@ -2844,6 +2847,47 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
     z-index: 20;
 }
 
+/* Panel de la canción */
+.wy-song-panel { width: 212px; }
+.wy-song-panel.is-busy .wy-img-fields { opacity: 0.6; pointer-events: none; }
+.wy-song-panel .wy-img-fields { display: flex; flex-direction: column; gap: 12px; }
+.wy-song-panel .cb-fold { margin-left: -6px; }
+
+.wy-song-field {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.wy-song-field.is-stacked { grid-template-columns: 1fr; }
+.wy-song-field small { grid-column: 1 / -1; color: var(--text-muted); }
+
+.wy-song-field select {
+    width: 100%;
+    padding: 5px 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface-alt);
+    color: var(--text);
+    font: inherit;
+}
+
+.wy-stepper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.wy-stepper output {
+    min-width: 56px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.wy-song-panel .link-btn { align-self: flex-start; }
+.has-song-panel .wy-nav-next { right: 228px; }
+
 .wy-img-head {
     display: flex;
     align-items: center;
@@ -3631,6 +3675,79 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
     color: var(--text-muted);
 }
 
+/* RECIENTES */
+.wy-recent {
+    width: 100%;
+    max-width: 476px; /* las dos tarjetas de arriba */
+    margin-top: 26px;
+    text-align: left;
+}
+
+.wy-recent h3 {
+    margin: 0 0 8px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.wy-recent ul {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    list-style: none;
+    overflow: hidden;
+}
+
+.wy-recent ul.is-busy {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.wy-recent li {
+    display: flex;
+    align-items: center;
+}
+
+.wy-recent li + li { border-top: 1px solid var(--border); }
+
+.wy-recent-open {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+    padding: 11px 6px 11px 16px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.wy-recent-open strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wy-recent-open small {
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.wy-recent li:hover { background: var(--surface-hover); }
+
+.wy-recent .btn-icon {
+    padding: 4px 14px 6px 8px;
+    font-size: 1.15rem;
+}
+
 /* PORTADA PROPIA */
 .wy-cover-own {
     position: absolute;
@@ -3963,6 +4080,35 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
 .cb-chip button:hover,
 .cb-row button:hover {
     color: var(--danger);
+}
+
+.cb-form .field .check-row {
+    font-size: inherit;
+    font-weight: 400;
+    color: var(--text);
+}
+
+.cb-form [data-ref="versionHelp"] { color: var(--text-muted); }
+
+.cb-row button.cb-version {
+    margin-left: auto;
+    padding: 1px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.cb-row button.cb-version:hover {
+    border-color: var(--blue);
+    color: var(--text);
+}
+
+.cb-row button.cb-version.is-full {
+    border-color: var(--peach);
+    background: var(--peach);
+    color: var(--peach-ink);
 }
 
 .cb-rows {

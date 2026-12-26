@@ -18,7 +18,8 @@ const KEYS = {
     Ctrl: null, Alt: null, Esc: 'Escape', Supr: 'Delete', Intro: 'Enter', '←': 'ArrowLeft', '→': 'ArrowRight', '↑': 'ArrowUp', '↓': 'ArrowDown',
 };
 // Lo que se abre durante una demostración también se ilumina
-const OPEN_PARTS = '.mb-drop:not(.hidden), .wy-img-panel:not(.hidden), #toast:not(.hidden)';
+// (el panel de la canción sale con cualquier línea: solo se ilumina en su paso)
+const OPEN_PARTS = '.mb-drop:not(.hidden), .wy-img-panel:not(.hidden, .wy-song-panel), #toast:not(.hidden)';
 const OPEN_WINDOW = '.modal-backdrop:not(.hidden) > .modal';
 
 // Dentro de una ventana, la ficha procura no tapar esto

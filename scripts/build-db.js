@@ -259,7 +259,9 @@ function cantoralSong(slug, data) {
         order: data.order ?? null,
         capo: Number(data.capo) || 0,
         transpose: Number(data.baseTranspose) || 0,
-        text: reduced && data.defaultCantoralVersion !== 'full' ? reduced : String(data.content || ''),
+        text: String(data.content || ''),
+        // Si tiene versión corta: su texto y cuál de las dos se imprime cuando no se elige otra
+        ...(reduced ? { short: reduced, usual: data.defaultCantoralVersion === 'full' ? 'full' : 'short' } : {}),
     };
 }
 
@@ -376,6 +378,7 @@ if (require.main === module) {
 
 module.exports = {
     buildDb,
+    cantoralSong,
     processSongBody,
     loadSectionsConfig,
     slugify,

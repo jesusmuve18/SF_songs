@@ -1,7 +1,7 @@
 /**
  * Estructura de un cantoral: los apartados de que consta, qué secciones sigue cada uno, y la portada.
  *
- * Va dentro del propio .tex, en comentarios que escribe cantoral_oficial.py: `% [sf:book:{…}]` tras
+ * Va dentro del propio .tex, en comentarios que escribe generador-cantoral.mjs: `% [sf:book:{…}]` tras
  * \begin{document} y `% [sf:block:{…}]` delante de cada apartado. Las canciones no se repiten ahí: son las que
  * hay detrás de cada apartado (`% [sf:song:slug]`). Lo usan el servidor y el navegador.
  *
@@ -12,13 +12,12 @@
  *   skip      canciones de esas secciones que no se quieren, para no volver a preguntar
  */
 
-// Deben coincidir con OFFICIAL_BOOK de generador_cantoral/cantoral_oficial.py
-const OFFICIAL_POOL = ['general', 'oracion'];
-const OFFICIAL_DISCS = ['dios-mio-y-todas-mis-cosas', 'que-noche-tan-grande', 'te-llena-de-vida'];
+// Secciones del apartado sin título en los cantorales anteriores a las marcas de estructura
+const OLD_POOL = ['general', 'oracion'];
 
 const BOOK_RE = /^% \[sf:book:(\{.*\})\]$/;
 const BLOCK_RE = /^% \[sf:block:(\{.*\})\]$/;
-// Título de cada índice. Deben coincidir con los de generador_cantoral/cantoral_oficial.py
+// Título de cada índice
 export const INDEX_TITLE = 'Índice';
 export const FIRST_LINES_TITLE = 'Índice de comienzo de canción';
 const RESERVED_NAMES = [INDEX_TITLE.toLowerCase(), FIRST_LINES_TITLE.toLowerCase(), 'acordes de guitarra']; // ya son títulos de otras páginas
@@ -27,12 +26,12 @@ const LOWER_WORDS = new Set(('a al ante bajo con contra de del desde en entre ha
 
 export const MAX_NAME = 40; // más no cabe en una línea
 
-/** Mismo criterio que sort_key() de cantoral.py. */
+/** Clave para ordenar títulos: sin tildes, mayúsculas ni signos al principio. */
 export const sortKey = (title) => String(title).normalize('NFD').replace(/\p{Mn}/gu, '').replace(/^[^A-Za-z0-9]+/, '').toLowerCase();
 
 const compareKeys = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Mayúsculas de los títulos de disco, como title_case_es() de cantoral_oficial.py. */
+/** Mayúsculas de los títulos de disco: todas las palabras salvo las menores. */
 function titleCase(text) {
     return String(text).split(/\s+/).map((word, i) => {
         const [, pre, rest] = word.match(/^([^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]*)(.*)$/);
@@ -63,17 +62,14 @@ export function sectionBlock(section) {
     };
 }
 
-/** Apartados del Cantoral Oficial: General y Oración juntas, y los discos. */
-export function officialBlocks(sections) {
-    const find = (ids) => ids.map((id) => sections.find((s) => s.id === id)).filter(Boolean);
-    const pool = find(OFFICIAL_POOL);
-    return [
-        ...(pool.length ? [{
-            name: '', sections: pool.map((s) => s.id), sort: 'alpha', disc: false, skip: [], songs: pool.flatMap((s) => s.songs.map((x) => x.slug)),
-        }] : []),
-        ...find(OFFICIAL_DISCS).map(sectionBlock),
-    ];
-}
+/**
+ * Versión de una canción que sale en el cantoral: 'full' (larga), 'short' (corta), o null si solo tiene una.
+ * `song.usual` es la que se imprime si no se elige otra. book.versions son las elegidas canción a canción.
+ */
+export const songVersion = (book, song) => (song?.usual ? book?.versions?.[song.slug] || (book?.version === 'full' ? 'full' : song.usual) : null);
+
+/** Lo que un cantoral cambia en una canción, para saber si hay que volver a componerla. tones: semitonos que sube. */
+export const songSettings = (book, song) => JSON.stringify([songVersion(book, song), book?.tones?.[song.slug] || 0, book?.capos?.[song.slug] ?? song.capo]);
 
 /** Título de apartado válido: va a un \label de LaTeX, que no admite ciertos signos. */
 export const cleanName = (name) => String(name || '').replace(/&/g, 'y').replace(/[\\{}%#$_^~\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
@@ -99,7 +95,13 @@ export function normalizeBook(book) {
     }).filter((block) => block.songs.length > 0);
     for (const block of blocks) block.skip = block.skip.filter((slug) => !seen.has(slug));
     const cover = book.cover && /^cubierta-[0-9a-f]+\.(?:pdf|png|jpg)$/.test(book.cover.file) ? { file: book.cover.file, fill: Boolean(book.cover.fill) } : null;
-    return { thumbs: book.thumbs !== false, comments: book.comments !== false, cover, blocks };
+    const bySong = (map, isValid) => Object.fromEntries(Object.entries(map || {}).filter(([slug, v]) => seen.has(slug) && isValid(v)));
+    return {
+        thumbs: book.thumbs !== false, comments: book.comments !== false, cover, blocks, version: book.version === 'full' ? 'full' : 'usual',
+        versions: bySong(book.versions, (v) => ['full', 'short'].includes(v)),
+        tones: bySong(book.tones, (n) => Number.isInteger(n) && n !== 0 && Math.abs(n) < 12),
+        capos: bySong(book.capos, (n) => Number.isInteger(n) && n >= 0 && n < 12),
+    };
 }
 
 const unescapeTex = (s) => s.replace(/\\(textbackslash|textasciitilde|textasciicircum)\{\}|\\([&%$#_{}])/g,
@@ -148,7 +150,7 @@ export const readCover = (lines) => readBookTag(lines).cover || null;
  * alfabética sigue a General y Oración, y cada disco a su sección.
  */
 export function readBook(lines) {
-    const { thumbs = true, comments = true, cover = null } = readBookTag(lines);
+    const { thumbs = true, comments = true, cover = null, version = 'usual', versions = {}, tones = {}, capos = {} } = readBookTag(lines);
     const blocks = [];
     let tagged = false;
     for (const raw of lines.slice(lines.indexOf('\\begin{document}'))) {
@@ -166,10 +168,10 @@ export function readBook(lines) {
             const base = { sections: [], sort: 'manual', disc: false, skip: [], songs: [] };
             if (disc) blocks.push({ ...base, name: unescapeTex(disc[1]), sections: [disc[2]], sort: 'order', disc: true });
             else if (plain) blocks.push({ ...base, name: unescapeTex(plain[1]) });
-            else if (line.startsWith('\\clearpage\\renewcommand{\\seccionactual}{}')) blocks.push({ ...base, name: '', sections: OFFICIAL_POOL.slice(), sort: 'alpha' });
+            else if (line.startsWith('\\clearpage\\renewcommand{\\seccionactual}{}')) blocks.push({ ...base, name: '', sections: OLD_POOL.slice(), sort: 'alpha' });
         }
     }
-    return { thumbs, comments, cover, blocks };
+    return { thumbs, comments, cover, blocks, version, versions, tones, capos };
 }
 
 /** El texto sin las marcas de estructura, para saber si algo ha cambiado de verdad. */

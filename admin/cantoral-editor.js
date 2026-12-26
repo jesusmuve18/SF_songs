@@ -45,7 +45,7 @@ const IMG_MAX_W_MM = 61.5;         // Ancho exacto de columna
 const IMG_MAX_WIDE_MM = 129;       // Las dos columnas y el hueco entre ellas
 const COL_STEP_MM = 67.5;          // Distancia entre el inicio de una columna y el de la otra
 // Imagen a dos columnas: reserva su alto en su columna y se extiende sobre la otra. TeX mira al componer la
-// página en qué columna ha caído. Deben coincidir con los de generador_cantoral/cantoral_oficial.py
+// página en qué columna ha caído. Deben coincidir con los de generador-cantoral.mjs
 const WIDE_BEFORE = String.raw`\latelua{pdf.print("origin","q 1 0 0 1 "..(pdf.getpos()>tex.dimen.paperwidth/2 and -191.339 or 0).." 0 cm ")}\hbox to0pt{\hbox to129mm{\hss`;
 const WIDE_AFTER = String.raw`\hss}\hss}\latelua{pdf.print("origin","Q ")}\hss`;
 const IMG_MAX_H_MM = 180;          // 183 mm de columna menos los márgenes
@@ -115,6 +115,24 @@ const el = {
     blankHeight: document.getElementById('blank-height'),
     blankHeightRange: document.getElementById('blank-height-range'),
     btnCloseBlankPanel: document.getElementById('btn-close-blank-panel'),
+    songPanel: document.getElementById('song-panel'),
+    songName: document.getElementById('song-name'),
+    btnFoldSong: document.getElementById('btn-fold-song'),
+    songFields: document.getElementById('song-fields'),
+    btnCloseSongPanel: document.getElementById('btn-close-song-panel'),
+    songVersionField: document.getElementById('song-version-field'),
+    songToneField: document.getElementById('song-tone-field'),
+    songTone: document.getElementById('song-tone'),
+    songFirstChord: document.getElementById('song-first-chord'),
+    songCapoField: document.getElementById('song-capo-field'),
+    songCapo: document.getElementById('song-capo'),
+    btnResetSong: document.getElementById('btn-reset-song'),
+    songStartField: document.getElementById('song-start-field'),
+    songStart: document.getElementById('song-start'),
+    songMissing: document.getElementById('song-missing'),
+    btnCleanSong: document.getElementById('btn-clean-song'),
+    btnFindSong: document.getElementById('btn-find-song'),
+    btnRemoveSong: document.getElementById('btn-remove-song'),
     imgZoomField: document.getElementById('img-zoom-field'),
     imgZoomRange: document.getElementById('img-zoom-range'),
     imgZoomValue: document.getElementById('img-zoom-value'),
@@ -140,6 +158,8 @@ const el = {
     btnEmptyOpenFile: document.getElementById('btn-empty-open-file'),
     inputLocalFile: document.getElementById('input-local-file'),
     emptyState: document.getElementById('wy-empty-state'),
+    recent: document.getElementById('wy-recent'),
+    recentList: document.getElementById('wy-recent-list'),
     fileName: document.getElementById('file-name'),
     dirtyPill: document.getElementById('dirty-pill'),
     btnJumpSong: document.getElementById('btn-jump-song'),
@@ -308,7 +328,7 @@ function parseBlankHeight(line) {
     return m ? Number(m[1]) : null;
 }
 
-/** Línea LaTeX de un espacio en blanco. Debe coincidir con op_tex() de cantoral_oficial.py. */
+/** Línea LaTeX de un espacio en blanco. Debe coincidir con opTex() de generador-cantoral.mjs. */
 function buildBlankLine(h = BLANK_DEFAULT_MM) {
     if (h === BLANK_DEFAULT_MM) return `\\par\\vspace*{1.05em} ${MARKERS.blank.tag}`;
     return `\\par\\vspace*{${h.toFixed(2)}mm} % [sf:blank:${h.toFixed(2)}]`;
@@ -336,7 +356,7 @@ function visibleRatio(image) {
     return original ? original * (1 - c.t - c.b) / (1 - c.l - c.r) : image.h / image.w;
 }
 
-// Debe coincidir con image_op_tex() de generador_cantoral/cantoral_oficial.py
+// Debe coincidir con imageTex() de generador-cantoral.mjs
 const maxImageWidth = (image) => (image.wide ? IMG_MAX_WIDE_MM : IMG_MAX_W_MM);
 
 function buildImageLine({ file, w, h, lock, crop, wide }) {
@@ -1491,7 +1511,7 @@ function renderCoverPage(container, { title, cover = null, url = null, logoUrl =
     logo.src = logoUrl;
     const heading = container.querySelector('.wy-cover-title');
     heading.textContent = title.toUpperCase();
-    if (title.length > 16) heading.classList.add(title.length <= 36 ? 'is-long' : 'is-longer'); // como en cantoral_oficial.py
+    if (title.length > 16) heading.classList.add(title.length <= 36 ? 'is-long' : 'is-longer'); // como en groupCover() de generador-cantoral.mjs
 }
 
 /** Presentación y datos de la edición (página 2). */
@@ -1803,7 +1823,9 @@ function updateToolbar() {
     el.btnInsImage.disabled = !hasSel;
     const selImage = hasSel ? parseImageLine(state.lines[state.selectedLineIdx]) : null;
     updateImagePanel(selImage);
-    updateBlankPanel(hasSel ? parseBlankHeight(state.lines[state.selectedLineIdx]) : null);
+    const blankHeight = hasSel ? parseBlankHeight(state.lines[state.selectedLineIdx]) : null;
+    updateBlankPanel(blankHeight);
+    updateSongPanel(hasSel && !selImage && blankHeight === null ? selectedSlug() : '');
     el.btnMoveUp.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, -1) === null;
     el.btnMoveDown.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, 1) === null;
     el.btnUndo.disabled = state.undoStack.length === 0;
@@ -1981,7 +2003,8 @@ async function loadMetrics() {
         await document.fonts.load('400 11px DMSansPrint').catch(() => {}); // para contar los renglones del índice
         if (id !== metricsRequest) return;
         const anchorLine = state.selectedLineIdx >= 0 ? state.selectedLineIdx : firstVisibleLine();
-        state.metrics = data;
+        // Se conservan las de antes: hacen falta si se deshace un cambio de canciones
+        state.metrics = { ...data, lines: { ...state.metrics?.lines, ...data.lines } };
         repaginate(true);
         if (state.lineToPage[anchorLine]) goToPage(state.lineToPage[anchorLine]);
     } catch {
@@ -2222,8 +2245,8 @@ document.addEventListener('pointerdown', (ev) => {
     }
 }, true);
 
-// El navegador permite guardar en IndexedDB el acceso a la carpeta para recordarla en la próxima visita
-function imageFolderStore(mode, action) {
+// El navegador permite guardar en IndexedDB el acceso a carpetas y archivos: la de imágenes y los cantorales recientes
+function handleStore(mode, action) {
     return new Promise((resolve, reject) => {
         const open = indexedDB.open('sf-cantoral-editor', 1);
         open.onupgradeneeded = () => open.result.createObjectStore('handles');
@@ -2265,7 +2288,7 @@ async function linkImageFolder(thenInsert = false) {
         const handle = await window.showDirectoryPicker({ id: 'sf-imagenes', mode: 'read' });
         setImageFolder({ handle, name: handle.name });
         showToast(`Carpeta "${handle.name}" enlazada.`, 'ok');
-        await imageFolderStore('readwrite', (st) => st.put(handle, 'images')).catch(() => {});
+        await handleStore('readwrite', (st) => st.put(handle, 'images')).catch(() => {});
         if (thenInsert) await openImageModal();
     } catch (err) {
         if (err && err.name !== 'AbortError') showToast(err.message || 'No se pudo abrir la carpeta', 'error');
@@ -2275,7 +2298,7 @@ async function linkImageFolder(thenInsert = false) {
 async function restoreImageFolder() {
     if (typeof window.showDirectoryPicker !== 'function') return;
     try {
-        const handle = await imageFolderStore('readonly', (st) => st.get('images'));
+        const handle = await handleStore('readonly', (st) => st.get('images'));
         if (handle && !state.imageDirHandle) setImageFolder({ handle, name: handle.name });
     } catch { /* sin carpeta recordada */ }
 }
@@ -3006,6 +3029,7 @@ async function openDocument(file, handle = null) {
         handle: data.imported || isOldExtension ? null : handle,
         dirty: data.imported || isOldExtension,
     });
+    rememberRecent(state.fileHandle);
     if (data.missing.length > 0) {
         showToast(`Al cantoral le faltan imágenes: ${data.missing.map((f) => f.split('/').pop()).join(', ')}.`, 'error');
     } else if (data.imported) {
@@ -3016,6 +3040,89 @@ async function openDocument(file, handle = null) {
 }
 
 /** Pone en pantalla un documento que el servidor ya tiene en su carpeta de trabajo. */
+// ============================================================================
+// RECIENTES
+// ============================================================================
+// El navegador guarda el permiso sobre cada archivo, no una copia: siempre se abre lo que haya en el disco. Solo se
+// puede en Chrome y Edge; en los demás el editor no sabe de qué archivo viene un cantoral y la lista no sale.
+
+const MAX_RECENT = 6;
+let recentQueue = Promise.resolve(); // los cambios de la lista, de uno en uno
+
+const readRecent = async () => await handleStore('readonly', (st) => st.get('recent')).catch(() => null) || [];
+
+/** Cambia la lista con edit(lista sin ese archivo) y la vuelve a pintar. */
+function changeRecent(handle, edit) {
+    recentQueue = recentQueue.then(async () => {
+        const list = await readRecent();
+        const isSame = await Promise.all(list.map((item) => item.handle.isSameEntry(handle).catch(() => false)));
+        const next = edit(list.filter((_, i) => !isSame[i])).slice(0, MAX_RECENT);
+        await handleStore('readwrite', (st) => st.put(next, 'recent'));
+        renderRecent(next);
+    }).catch(() => {}); // sin lista se puede seguir trabajando
+    return recentQueue;
+}
+
+/** Pone un archivo el primero de la lista, al abrirlo o guardarlo. */
+function rememberRecent(handle) {
+    if (handle && !practice) changeRecent(handle, (others) => [{ handle, at: Date.now() }, ...others]);
+}
+
+function recentDate(at) {
+    const day = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const date = new Date(at);
+    const days = Math.round((day(new Date()) - day(date)) / 86400000);
+    if (days <= 1) return `${days <= 0 ? 'Hoy' : 'Ayer'}, ${date.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}`;
+    return date.toLocaleDateString('es', { day: 'numeric', month: 'long', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+}
+
+function renderRecent(list) {
+    el.recent.classList.toggle('hidden', list.length === 0);
+    el.recentList.replaceChildren(...list.map(({ handle, at }) => {
+        const name = handle.name.replace(/\.cgsf$/i, '');
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'wy-recent-open';
+        open.title = `Abrir ${handle.name}`;
+        const title = document.createElement('strong');
+        title.textContent = name;
+        const when = document.createElement('small');
+        when.textContent = recentDate(at);
+        open.append(title, when);
+        open.addEventListener('click', () => openRecent(handle));
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn-icon';
+        remove.textContent = '×';
+        remove.title = 'Quitar de la lista. El archivo no se borra';
+        remove.setAttribute('aria-label', `Quitar ${name} de la lista`);
+        remove.addEventListener('click', () => changeRecent(handle, (others) => others));
+        const row = document.createElement('li');
+        row.append(open, remove);
+        return row;
+    }));
+}
+
+let isOpeningRecent = false;
+
+async function openRecent(handle) {
+    if (isOpeningRecent || !confirmDiscard()) return;
+    isOpeningRecent = true;
+    el.recentList.classList.add('is-busy');
+    try {
+        if (await handle.requestPermission({ mode: 'read' }) !== 'granted') throw new Error('Falta el permiso para leer el archivo. Vuelve a pulsarlo y acepta, o usa «Abrir».');
+        await openDocument(await handle.getFile(), handle);
+    } catch (err) {
+        if (err.name === 'NotFoundError') {
+            changeRecent(handle, (others) => others);
+            showToast(`No se encuentra «${handle.name}»: se ha borrado, o ha cambiado de nombre o de carpeta. Ábrelo con «Abrir».`, 'error');
+        } else showToast(err.message, 'error');
+    } finally {
+        isOpeningRecent = false;
+        el.recentList.classList.remove('is-busy');
+    }
+}
+
 async function loadDocument({ id, content }, { name, handle = null, dirty = false }) {
     web?.closeDoc(state.docId); // el que había, para no llenar la memoria
     state.docId = id;
@@ -3137,7 +3244,7 @@ function upgradeLegacyLayoutTex(tex) {
         'inner=10mm,outer=9mm,headsep=4mm,footskip=7mm,columnsep=6mm'
     );
     out = out.replace(/\\setlength\{\\columnsep\}\{8mm\}/g, '\\setlength{\\columnsep}{6mm}');
-    // 5. Un salto de columna al final de un bloque descolocaba la última página (igual que en cantoral_oficial.py)
+    // 5. Un salto de columna al final de un bloque descolocaba la última página (corregido también en plantillas/preambulo.tex)
     if (!out.includes('env/multicols*/end')) out = out.replace('\\raggedcolumns\n', () => MULTICOL_FIX);
     return out;
 }
@@ -3222,6 +3329,7 @@ async function saveDocument(saveAs = false) {
         const content = await syncDocument();
         await writeArchive(target);
         state.fileHandle = target.handle;
+        rememberRecent(target.handle);
         showFileName(target.name);
         if (state.lines.join('\n') === content) setDirty(false);
         const overlapPages = [...new Set(state.overlaps.values())];
@@ -3264,6 +3372,7 @@ async function applyFileName() {
     if (!confirm(`Guardado como «${state.currentFile}».\n\n¿Borrar el archivo anterior, «${previous}»?`)) return;
     try {
         await oldHandle.remove();
+        changeRecent(oldHandle, (others) => others);
         showToast(`El cantoral ahora se llama ${state.currentFile}.`, 'ok');
     } catch {
         showToast(`No se ha podido borrar ${previous}: puedes borrarlo tú desde su carpeta.`, 'error');
@@ -3563,6 +3672,208 @@ el.zoomRange.addEventListener('input', () => {
 });
 el.btnCloseImgPanel.addEventListener('click', clearSelection);
 el.btnCloseBlankPanel.addEventListener('click', clearSelection);
+
+// ============================================================================
+// PANEL DE LA CANCIÓN
+// ============================================================================
+// Versión, tono y cejilla se guardan en la estructura del cantoral (estructura-cantoral.mjs) y la canción se vuelve a
+// componer; dónde empieza y las marcas son líneas del documento, como las que se insertan a mano.
+
+const SONG_FOLD_KEY = 'sf_cantoral_panel_cancion';
+let songPanel = null; // { slug, song }: la canción del panel; song es su ficha en la biblioteca, si se ha encontrado
+let isChangingSong = false;
+let librarySongs = []; // las de la última vez, para pintar el panel sin esperar
+
+/** Líneas de una canción: { mark, title, end }, y prevEnd, el final de la anterior (null si abre su apartado). */
+function songRange(slug) {
+    const mark = state.lines.indexOf(`% [sf:song:${slug}]`);
+    const title = state.lines.findIndex((line, i) => i > mark && line.startsWith('\\cancion{'));
+    const end = state.lines.findIndex((line, i) => i > title && isSongEnd(line));
+    if (mark === -1 || title === -1 || end === -1) return null;
+    let prevEnd = mark - 1;
+    while (prevEnd >= 0 && !isSongEnd(state.lines[prevEnd]) && !/^% \[sf:block:|^\\begin\{document\}|^\\cabecera/.test(state.lines[prevEnd])) prevEnd--;
+    return { mark, title, end, prevEnd: isSongEnd(state.lines[prevEnd]) ? prevEnd : null };
+}
+
+const isBreak = (line) => ['colbreak', 'pagebreak'].includes(getManualMarkerType(line));
+/** Saltos, líneas en blanco y huecos quitados dentro de una canción; las imágenes no cuentan. */
+const isSongTweak = (line) => isBreak(line) || getManualMarkerType(line) === 'blank' || Object.values(REMOVED_SPACE).includes(line.trim());
+
+async function updateSongPanel(slug) {
+    const range = slug ? songRange(slug) : null;
+    el.songPanel.classList.toggle('hidden', !range);
+    el.viewport.parentElement.classList.toggle('has-song-panel', Boolean(range));
+    if (!range) {
+        songPanel = null;
+        return;
+    }
+    if (songPanel?.slug !== slug) {
+        const panel = { slug, song: librarySongs.find((song) => song.slug === slug) };
+        songPanel = panel;
+        editorApi('library').then(({ sections }) => {
+            librarySongs = sections.flatMap((s) => s.songs);
+            panel.song = librarySongs.find((song) => song.slug === slug) || null;
+        }).catch(() => { panel.song ||= null; }).then(() => { if (songPanel === panel) renderSongPanel(); });
+    }
+    renderSongPanel();
+}
+
+function renderSongPanel() {
+    const { slug, song } = songPanel;
+    const range = songRange(slug);
+    if (!range) return;
+    const args = readMacroArgs(state.lines[range.title], '\\cancion', 5) || [];
+    el.songName.textContent = `${unescapeTex(args[1] || '')}. ${unescapeTex(args[2] || '')}`;
+    el.songName.title = el.songName.textContent;
+
+    const book = structure.readBook(state.lines);
+    const version = song ? structure.songVersion(book, song) : null;
+    el.songVersionField.classList.toggle('hidden', !version);
+    for (const btn of el.songVersionField.querySelectorAll('[data-version]')) {
+        btn.classList.toggle('active', btn.dataset.version === version);
+        btn.setAttribute('aria-pressed', String(btn.dataset.version === version));
+    }
+    const tone = book.tones[slug] || 0;
+    const capo = song ? book.capos[slug] ?? song.capo : 0;
+    const chord = state.lines.slice(range.title, range.end).join('\n').match(/\{\\chordfont ([^{}]+)\}/);
+    el.songTone.textContent = tone > 0 ? `+${tone}` : String(tone).replace('-', '−');
+    el.songFirstChord.textContent = chord ? `Primer acorde: ${unescapeTex(chord[1])}` : '';
+    el.songCapo.textContent = capo ? `Traste ${capo}` : 'Sin';
+    el.songCapoField.querySelector('[data-capo="-1"]').disabled = capo === 0;
+    el.songCapoField.querySelector('[data-capo="1"]').disabled = capo === 11;
+    for (const node of [el.songToneField, el.songCapoField]) node.classList.toggle('hidden', !song);
+    el.btnResetSong.classList.toggle('hidden', !song || (!tone && book.capos[slug] === undefined && !book.versions[slug]));
+    el.songMissing.classList.toggle('hidden', song !== null);
+    el.songMissing.textContent = `Ya no está en ${isWeb ? 'la web' : 'este ordenador'}: no se puede cambiar su versión ni su tono.`;
+
+    el.songStartField.classList.toggle('hidden', range.prevEnd === null); // la primera de un apartado ya estrena página
+    const start = state.lines.slice((range.prevEnd ?? range.mark) + 1, range.mark).map(getManualMarkerType).find((type) => ['colbreak', 'pagebreak'].includes(type));
+    el.songStart.value = start || 'flow';
+    const tweaks = state.lines.slice(range.mark, range.end + 1).filter(isSongTweak).length;
+    el.btnCleanSong.classList.toggle('hidden', tweaks === 0);
+    el.btnCleanSong.querySelector('.btn-label').textContent = `Quitar ${tweaks === 1 ? 'su ajuste' : `sus ${tweaks} ajustes`}`;
+    el.btnCleanSong.title = 'Quita los saltos y las líneas en blanco de dentro de la canción y recupera los huecos. Las imágenes se quedan';
+}
+
+/** Vuelve a marcar el título de una canción después de rehacer el documento. */
+function selectSong(slug) {
+    const range = songRange(slug);
+    if (!range) return;
+    state.selectedLineIdx = range.title;
+    renderSpread();
+    updateToolbar();
+    showLine(range.title);
+}
+
+/** Cambia la estructura del cantoral con edit(book) y rehace el documento. Devuelve true si ha salido bien. */
+async function changeBook(edit) {
+    if (isChangingSong || state.isSaving) return false;
+    isChangingSong = true;
+    el.songPanel.classList.add('is-busy');
+    const turn = practiceTurn;
+    const { docId } = state;
+    const isStale = () => turn !== practiceTurn || docId !== state.docId;
+    try {
+        const before = state.lines.join('\n');
+        const book = structure.readBook(state.lines);
+        edit(book);
+        const { content } = await editorApi('restructure', { id: docId, content: upgradeLegacyLayoutTex(before), book });
+        if (isStale()) return false;
+        const lines = await prepareContent(content);
+        if (isStale() || state.lines.join('\n') !== before) return false; // se ha tocado algo mientras tanto
+        adoptLines(lines);
+        return true;
+    } catch (err) {
+        if (!isStale()) showToast(err.message, 'error');
+        return false;
+    } finally {
+        isChangingSong = false;
+        el.songPanel.classList.remove('is-busy');
+    }
+}
+
+async function changeSong(edit) {
+    if (!songPanel?.song) return;
+    const { slug, song } = songPanel;
+    if (await changeBook((book) => edit(book, song))) selectSong(slug);
+}
+
+el.songVersionField.addEventListener('click', (ev) => {
+    const wanted = ev.target.closest('[data-version]')?.dataset.version;
+    if (!wanted || ev.target.closest('.active')) return;
+    changeSong((book, song) => {
+        delete book.versions[song.slug];
+        if (structure.songVersion(book, song) !== wanted) book.versions[song.slug] = wanted;
+    });
+});
+el.songToneField.addEventListener('click', (ev) => {
+    const step = Number(ev.target.closest('[data-tone]')?.dataset.tone);
+    if (step) changeSong((book, { slug }) => { book.tones[slug] = ((book.tones[slug] || 0) + step) % 12; }); // tras 11 vuelve al original
+});
+el.songCapoField.addEventListener('click', (ev) => {
+    const step = Number(ev.target.closest('[data-capo]')?.dataset.capo);
+    if (!step) return;
+    changeSong((book, { slug, capo }) => {
+        const next = (book.capos[slug] ?? capo) + step;
+        if (next === capo) delete book.capos[slug];
+        else book.capos[slug] = next;
+    });
+});
+el.btnResetSong.addEventListener('click', () => changeSong((book, { slug }) => {
+    for (const map of [book.versions, book.tones, book.capos]) delete map[slug];
+}));
+el.songStart.addEventListener('change', () => {
+    const { slug } = songPanel;
+    const { prevEnd, mark } = songRange(slug);
+    pushUndo();
+    const between = state.lines.slice(prevEnd + 1, mark).filter((line) => !isBreak(line));
+    if (el.songStart.value !== 'flow') {
+        // Detrás de lo que cuelgue de la canción anterior (imágenes, líneas en blanco)
+        const at = between.findLastIndex((line) => getManualMarkerType(line)) + 1;
+        between.splice(at, 0, buildMarkerLine(el.songStart.value, prevEnd));
+    }
+    state.lines.splice(prevEnd + 1, mark - prevEnd - 1, ...between);
+    setDirty(true);
+    repaginate(true);
+    selectSong(slug);
+});
+el.btnCleanSong.addEventListener('click', () => {
+    const { slug } = songPanel;
+    const { mark, end } = songRange(slug);
+    const original = Object.fromEntries(Object.entries(REMOVED_SPACE).map(([line, removed]) => [removed, line]));
+    pushUndo();
+    const lines = state.lines.slice(mark, end + 1).filter((line) => !isSongTweak(line) || original[line.trim()]).map((line) => original[line.trim()] || line);
+    state.lines.splice(mark, end - mark + 1, ...lines);
+    setDirty(true);
+    repaginate(true);
+    selectSong(slug);
+});
+el.btnFindSong.addEventListener('click', () => openComposer());
+el.btnRemoveSong.addEventListener('click', async () => {
+    const { slug } = songPanel;
+    const name = el.songName.textContent;
+    const isRemoved = await changeBook((book) => {
+        const block = book.blocks.find((b) => b.songs.includes(slug));
+        block.songs = block.songs.filter((s) => s !== slug);
+        if (block.sections.length > 0) block.skip.push(slug); // que «Actualizar letras» no la proponga como nueva
+    });
+    if (isRemoved) showToast(`«${name}» ya no está en el cantoral. Puedes deshacerlo con Ctrl+Z.`, 'ok');
+});
+
+function foldSongPanel(isFolded) {
+    el.songFields.classList.toggle('hidden', isFolded);
+    el.btnFoldSong.classList.toggle('is-open', !isFolded);
+    el.btnFoldSong.setAttribute('aria-expanded', String(!isFolded));
+    el.btnFoldSong.title = isFolded ? 'Ver los ajustes de la canción' : 'Plegar el panel';
+}
+// En una ventana estrecha taparía la página: empieza plegado
+foldSongPanel((localStorage.getItem(SONG_FOLD_KEY) ?? String(window.innerWidth < 1200)) === 'true');
+el.btnFoldSong.addEventListener('click', () => {
+    const isFolded = !el.songFields.classList.contains('hidden');
+    foldSongPanel(isFolded);
+    localStorage.setItem(SONG_FOLD_KEY, String(isFolded));
+});
+el.btnCloseSongPanel.addEventListener('click', clearSelection);
 el.blankHeight.addEventListener('change', () => updateSelectedBlank(parseFloat(el.blankHeight.value)));
 el.toast.addEventListener('click', () => el.toast.classList.add('hidden'));
 el.imgLock.addEventListener('click', () => updateSelectedImage({ lock: el.imgLock.getAttribute('aria-pressed') !== 'true' }));
@@ -3763,7 +4074,7 @@ el.chordsModal.addEventListener('click', (ev) => {
 // ============================================================================
 
 const CHORDS_KEY = 'sf_hojas_acordes'; // la última selección de acordes, para el siguiente cantoral
-const NEW_BOOK = { thumbs: true, comments: true, cover: null, blocks: [] };
+const NEW_BOOK = { thumbs: true, comments: true, cover: null, blocks: [], version: 'usual', versions: {} };
 let composer = null;        // compositor abierto
 let composerIsNew = false;
 
@@ -4392,3 +4703,4 @@ const practiceEditor = {
 
 loadEditorStatus();
 restoreImageFolder();
+if (typeof window.showOpenFilePicker === 'function') readRecent().then(renderRecent);

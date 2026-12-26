@@ -85,7 +85,7 @@ const docChords = async (doc) => {
 };
 
 /** Compositor para un cantoral (o para uno nuevo, sin `doc`): sus portadas y diagramas tienen prioridad. */
-const composeFor = (doc, sheets) => async ({ book, options, layout, docSongs }) => {
+const composeFor = (doc, sheets) => async ({ book, options, layout, docSongs, previous }) => {
     const [{ sections, covers: byDisc }, chords, preamble, cover] = await Promise.all([
         readLibrary(), doc ? docChords(doc) : readChords(),
         readText('generador_cantoral/plantillas/preambulo.tex'), readText('generador_cantoral/plantillas/portada.tex'),
@@ -93,7 +93,7 @@ const composeFor = (doc, sheets) => async ({ book, options, layout, docSongs }) 
     if (doc) addOwnCover(doc, book.cover);
     const own = (section) => ['.jpg', '.jpeg', '.png'].map((ext) => `portadas/${section}${ext}`).find((file) => doc?.files.has(file));
     const { tex, applied } = composeBook({
-        book, options, layout, docSongs, sheets,
+        book, options, layout, docSongs, previous, sheets,
         library: Object.fromEntries(sections.flatMap((s) => s.songs.map((song) => [song.slug, song]))),
         diagrams: chords.chords,
         templates: { preamble, cover },

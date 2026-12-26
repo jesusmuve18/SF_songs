@@ -100,8 +100,8 @@ const readChords = (file) => {
     }
 };
 
-/** Diagramas de este ordenador más los que solo tenga el documento, para no perder hojas de acordes. */
-const mergedChords = (dir) => format.mergeChords(readChords(CHORDS_FILE), readChords(path.join(dir, 'acordes.json')));
+/** Diagramas de este ordenador más los que solo tenga el documento (si se indica), para no perder hojas de acordes. */
+const mergedChords = (dir) => format.mergeChords(readChords(CHORDS_FILE), dir ? readChords(path.join(dir, 'acordes.json')) : null);
 
 /** Guarda el texto en la carpeta de trabajo. layout es la maquetación extraída de ese mismo texto. */
 function writeDoc(dir, tex, layout) {

@@ -2,7 +2,7 @@
  * Compositor de cantorales: elige canciones, apartados, portada y opciones. Es la misma ventana para crear un
  * cantoral y para cambiar el que está abierto. No habla con el servidor salvo a través de lo que se le pasa.
  */
-import { MAX_NAME, cleanName, officialBlocks, sectionBlock, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { MAX_NAME, cleanName, sectionBlock, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
 
 const TABS = { songs: 'Canciones', cover: 'Portada y textos', options: 'Opciones' };
 const SORTS = { alpha: 'Alfabético', order: 'El del disco', manual: 'A mano' };
@@ -62,6 +62,12 @@ const TEMPLATE = `
                     <input type="color" data-ref="color" aria-label="Color de los acordes">
                     <div class="color-swatches" data-ref="swatches"></div>
                 </div>
+            </div>
+            <div class="field" role="radiogroup" aria-labelledby="cb-version-label">
+                <span class="chp-label" id="cb-version-label">Versión de las canciones</span>
+                <label class="check-row"><input type="radio" name="cb-version" value="usual"> <span>La habitual: la corta, en las que la tienen</span></label>
+                <label class="check-row"><input type="radio" name="cb-version" value="full"> <span>La larga</span></label>
+                <small data-ref="versionHelp"></small>
             </div>
             <label class="check-row"><input type="checkbox" data-ref="indice"> <span>Índice alfabético</span></label>
             <label class="check-row"><input type="checkbox" data-ref="primeras"> <span>Índice de comienzo de canción, para buscarla por su primera frase</span></label>
@@ -124,6 +130,8 @@ export function createComposer(root, {
     const openSections = new Set();
     let cover = book.cover ? { ...book.cover, url: coverUrl, name: 'Portada del cantoral', notes: [] } : null;
     let ownCover = Boolean(cover);
+    let version = book.version || 'usual';
+    const versions = { ...book.versions }; // las elegidas canción a canción
     let chordPicker = null;
     let drag = null; // { slug } o { block }
 
@@ -294,6 +302,16 @@ export function createComposer(root, {
         ref.target.value = target;
     }
 
+    /** Botón que cambia entre la versión corta y la larga; solo en las canciones que tienen las dos. */
+    function versionButton(song) {
+        const now = songVersion({ version, versions }, song);
+        if (!now) return null;
+        const [name, other] = now === 'short' ? ['Corta', 'larga'] : ['Larga', 'corta'];
+        return h(`button.cb-version${now === 'full' ? '.is-full' : ''}`, {
+            type: 'button', 'data-act': 'version', title: `Lleva la versión ${name.toLowerCase()}. Pulsa para poner la ${other}`, 'aria-label': `Versión ${name.toLowerCase()}: cambiar a la ${other}`,
+        }, name);
+    }
+
     function renderBlock(block, index, firstNumber) {
         const button = (act, name, title, disabled = false) => h('button.btn-solo.btn-tool', { type: 'button', 'data-act': act, title, 'aria-label': title, disabled }, icon(name));
         const local = (slug) => songs.get(slug) || { slug, title: slug, author: '' };
@@ -317,6 +335,7 @@ export function createComposer(root, {
                 h('button', { type: 'button', 'data-act': 'unfollow', 'data-id': id, title: 'Dejar sus canciones, pero no preguntar por las nuevas', 'aria-label': 'Dejar de seguir la sección' }, '×')))),
             block.open && h('ol.cb-rows', {}, ...block.songs.map((slug, i) => h(`li.cb-row${slug === focusSlug ? '.is-focus' : ''}`, { draggable: 'true', tabindex: '0', 'data-slug': slug, title: 'Arrastra para moverla (Alt + ↑ ↓)' },
                 icon('grip'), h('span.cb-num', {}, `${number(slug, i)}.`), songText(local(slug)),
+                versionButton(local(slug)),
                 h('button', { type: 'button', 'data-act': 'remove-song', title: 'Quitar canción', 'aria-label': 'Quitar canción' }, '×')))));
     }
 
@@ -324,9 +343,8 @@ export function createComposer(root, {
         const top = ref.blocks.scrollTop;
         if (blocks.length === 0) {
             ref.blocks.replaceChildren(h('div.cb-start', {},
-                h('p', {}, 'Añade secciones enteras o canciones sueltas desde la izquierda, o empieza con una de estas:'),
+                h('p', {}, 'Añade secciones enteras o canciones sueltas desde la izquierda, o empieza con todas:'),
                 h('div', {},
-                    h('button.btn.btn-primary.btn-sm', { type: 'button', 'data-act': 'official' }, icon('star'), 'Cantoral oficial'),
                     h('button.btn.btn-ghost.btn-sm', { type: 'button', 'data-act': 'all' }, 'Todas las secciones'))));
             return;
         }
@@ -339,6 +357,16 @@ export function createComposer(root, {
         ref.blocks.scrollTop = top;
     }
 
+    function renderVersions() {
+        const both = blocks.flatMap((b) => b.songs).map((slug) => songs.get(slug)).filter((song) => song?.usual);
+        const own = both.filter((song) => versions[song.slug]);
+        for (const radio of root.querySelectorAll('[name="cb-version"]')) radio.checked = radio.value === version;
+        ref.versionHelp.replaceChildren(
+            both.length === 0 ? 'Ninguna canción del cantoral tiene dos versiones.'
+                : `${plural(both.length, 'canción tiene', 'canciones tienen')} las dos. En «Canciones» puedes cambiarla en cada una: despliega su apartado y pulsa «Corta» o «Larga».`,
+            ...(own.length ? [` Ahora hay ${plural(own.length, 'elegida', 'elegidas')} a mano. `, h('button.link-btn', { type: 'button', 'data-act': 'same-version' }, 'Que sigan a las demás')] : []));
+    }
+
     function report() {
         onChange({ count: blocks.reduce((n, b) => n + b.songs.length, 0), blocks: blocks.length });
     }
@@ -349,6 +377,7 @@ export function createComposer(root, {
         renderLibrary();
         ref.library.scrollTop = top;
         renderBlocks();
+        renderVersions();
         report();
     }
 
@@ -383,8 +412,7 @@ export function createComposer(root, {
         const { act, id } = button.dataset;
         const block = blockAt(button);
         const index = blocks.indexOf(block);
-        if (act === 'official') blocks = officialBlocks(library).map(withId);
-        else if (act === 'all') for (const s of library) addSection(s.id);
+        if (act === 'all') for (const s of library) addSection(s.id);
         else if (act === 'fold') block.open = !block.open;
         else if (act === 'up') moveBlock(block, index - 1);
         else if (act === 'down') moveBlock(block, index + 2);
@@ -392,9 +420,15 @@ export function createComposer(root, {
         else if (act === 'merge') merge(block);
         else if (act === 'split') split(block);
         else if (act === 'unfollow') block.sections = block.sections.filter((s) => s !== id);
-        else if (act === 'remove-song') removeSongs([button.closest('[data-slug]').dataset.slug]);
+        else if (act === 'version') {
+            const song = songs.get(button.closest('[data-slug]').dataset.slug);
+            const next = songVersion({ version, versions }, song) === 'short' ? 'full' : 'short';
+            delete versions[song.slug];
+            if (songVersion({ version, versions }, song) !== next) versions[song.slug] = next;
+        } else if (act === 'remove-song') removeSongs([button.closest('[data-slug]').dataset.slug]);
         render();
-        if (block) ref.blocks.querySelector(`[data-block="${block.id}"] [data-act="${act}"]`)?.focus({ preventScroll: true });
+        const row = act === 'version' ? `.cb-row[data-slug="${CSS.escape(button.closest('[data-slug]').dataset.slug)}"] ` : '';
+        if (block) ref.blocks.querySelector(`[data-block="${block.id}"] ${row}[data-act="${act}"]`)?.focus({ preventScroll: true });
     });
     ref.blocks.addEventListener('input', (ev) => {
         if (!ev.target.matches('.cb-name')) return;
@@ -556,6 +590,15 @@ export function createComposer(root, {
     }));
     ref.color.addEventListener('input', () => setColor(ref.color.value.slice(1)));
     setColor(options.color);
+    root.querySelectorAll('[name="cb-version"]').forEach((radio) => radio.addEventListener('change', () => {
+        version = radio.value;
+        render();
+    }));
+    ref.versionHelp.addEventListener('click', (ev) => {
+        if (!ev.target.closest('[data-act="same-version"]')) return;
+        for (const slug of Object.keys(versions)) delete versions[slug];
+        render();
+    });
     ref.indice.checked = options.indice;
     ref.primeras.checked = Boolean(options.primeras);
     ref.thumbs.checked = book.thumbs;
@@ -596,6 +639,10 @@ export function createComposer(root, {
             thumbs: ref.thumbs.checked,
             comments: ref.comments.checked,
             cover: activeCover(),
+            version,
+            versions: { ...versions },
+            tones: book.tones || {}, // estos se cambian en el panel de cada canción
+            capos: book.capos || {},
             blocks: blocks.map(({ name, sections, sort, disc, skip, songs: list }) => ({ name, sections, sort, disc, skip, songs: list })),
         },
         options: {

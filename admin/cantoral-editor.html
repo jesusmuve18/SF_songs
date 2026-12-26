@@ -149,6 +149,10 @@
                     <span>Un <code>.cgsf</code> de tu ordenador, o un <code>.tex</code></span>
                 </button>
             </div>
+            <section id="wy-recent" class="wy-recent hidden" aria-labelledby="wy-recent-title">
+                <h3 id="wy-recent-title">Recientes</h3>
+                <ul id="wy-recent-list"></ul>
+            </section>
             <!-- solo web
             <p class="wy-web-note">Tu cantoral no se envía a ningún sitio: guárdalo en tu ordenador como archivo <code>.cgsf</code> y ábrelo aquí cuando quieras seguir.</p>
             <p class="wy-web-note wy-small-note">Esta página está pensada para un ordenador: en una pantalla pequeña cuesta maquetar.</p>
@@ -206,6 +210,56 @@
                 <div class="wy-img-buttons">
                     <button type="button" id="btn-crop-ok" class="btn btn-primary btn-sm">Aplicar</button>
                     <button type="button" id="btn-crop-cancel" class="btn btn-ghost btn-sm">Cancelar</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- PANEL LATERAL DE LA CANCIÓN A LA QUE PERTENECE LO SELECCIONADO -->
+        <aside id="song-panel" class="wy-img-panel wy-song-panel hidden" aria-label="Ajustes de la canción">
+            <div class="wy-img-head">
+                <button type="button" id="btn-fold-song" class="cb-fold" aria-expanded="true" aria-controls="song-fields"><i class="ico i-chevron" aria-hidden="true"></i><strong>Canción</strong></button>
+                <button type="button" id="btn-close-song-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div id="song-name" class="wy-img-name"></div>
+            <div id="song-fields" class="wy-img-fields">
+                <div id="song-version-field" class="wy-song-field">
+                    <span>Versión</span>
+                    <div class="segmented" role="group" aria-label="Versión">
+                        <button type="button" class="seg-btn" data-version="short">Corta</button>
+                        <button type="button" class="seg-btn" data-version="full">Larga</button>
+                    </div>
+                </div>
+                <div id="song-tone-field" class="wy-song-field" title="Sube o baja los acordes, de semitono en semitono">
+                    <span>Tono</span>
+                    <div class="wy-stepper">
+                        <button type="button" class="btn-solo btn-tool" data-tone="-1" aria-label="Bajar un semitono"><i class="ico i-minus" aria-hidden="true"></i></button>
+                        <output id="song-tone"></output>
+                        <button type="button" class="btn-solo btn-tool" data-tone="1" aria-label="Subir un semitono"><i class="ico i-plus" aria-hidden="true"></i></button>
+                    </div>
+                    <small id="song-first-chord"></small>
+                </div>
+                <div id="song-capo-field" class="wy-song-field" title="Traste que se escribe junto al título. No cambia los acordes">
+                    <span>Cejilla</span>
+                    <div class="wy-stepper">
+                        <button type="button" class="btn-solo btn-tool" data-capo="-1" aria-label="Bajar la cejilla un traste"><i class="ico i-minus" aria-hidden="true"></i></button>
+                        <output id="song-capo"></output>
+                        <button type="button" class="btn-solo btn-tool" data-capo="1" aria-label="Subir la cejilla un traste"><i class="ico i-plus" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <button type="button" id="btn-reset-song" class="link-btn">Volver a lo habitual</button>
+                <div id="song-start-field" class="wy-song-field is-stacked">
+                    <label for="song-start">Empieza</label>
+                    <select id="song-start">
+                        <option value="flow">donde toque</option>
+                        <option value="colbreak">en otra columna</option>
+                        <option value="pagebreak">en otra página</option>
+                    </select>
+                </div>
+                <p id="song-missing" class="wy-img-help hidden"></p>
+                <div class="wy-img-buttons">
+                    <button type="button" id="btn-clean-song" class="btn-tool"><i class="ico i-refresh" aria-hidden="true"></i><span class="btn-label"></span></button>
+                    <button type="button" id="btn-find-song" class="btn-tool" title="Abre la lista de canciones por esta"><i class="ico i-music" aria-hidden="true"></i>Ver en la lista</button>
+                    <button type="button" id="btn-remove-song" class="btn-tool"><i class="ico i-trash" aria-hidden="true"></i>Quitar del cantoral</button>
                 </div>
             </div>
         </aside>

@@ -111,7 +111,7 @@ function extractPlainLyricFromLc(rawBody) {
 
 /**
  * Añade a cada ajuste interno las líneas vecinas y qué repetición de la línea es, para que
- * find_edit_target() (cantoral_oficial.py) lo recoloque bien aunque cambie la letra.
+ * findEditTarget() (generador-cantoral.mjs) lo recoloque bien aunque cambie la letra.
  */
 function annotateEditsContext(edits, hints) {
     const ctx = (i) => {
@@ -360,8 +360,9 @@ export const cleanOptions = (o = {}) => ({
 const fail = (message) => { throw Object.assign(new Error(message), { status: 400 }); };
 
 /**
- * Cambia los apartados, las canciones o la portada. Las canciones que siguen no tocan su letra.
- * compose({ book, options, layout, docSongs }) devuelve { tex, message }; así, también en refreshLyrics().
+ * Cambia los apartados, las canciones o la portada. Las canciones que siguen no tocan su letra, salvo que
+ * cambien de versión, de tono o de cejilla.
+ * compose({ book, options, layout, docSongs, previous }) devuelve { tex, message }; así, también en refreshLyrics().
  */
 export async function restructure({ content, book: wanted, options, compose }) {
     const tex = String(content || '').replace(/\r\n/g, '\n');
@@ -374,6 +375,7 @@ export async function restructure({ content, book: wanted, options, compose }) {
         options: cleanOptions({ ...current, ...options }),
         layout: extractLayoutFromTex(tex),
         docSongs: readDocSongs(tex),
+        previous: readBook(tex.split('\n')),
     });
     return { content: result.tex, message: result.message };
 }

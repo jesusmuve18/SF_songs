@@ -1,11 +1,8 @@
 GENERADOR DEL CANTORAL - Grupo de San Francisco de Granada
 ===========================================================
 
-Esta carpeta contiene solo el generador:
+Esta carpeta contiene lo que usa el generador (admin/generador-cantoral.mjs):
 
-    cantoral_oficial.py   genera el cantoral: el oficial (General y Oración juntas,
-                          y los discos) o el que se le indique con --estructura
-    cantoral.py           lee las canciones
     plantillas/           partes fijas del LaTeX: preámbulo y portada del grupo
     fuentes/              tipografías DM Sans y Fira Sans (licencia libre OFL)
     portadas/             logo de la portada y portadas de los discos
@@ -15,20 +12,19 @@ Los cantorales no se guardan aquí, sino en archivos .cgsf, donde tú quieras.
 Qué hace falta (una sola vez)
 -----------------------------
 1. Node.js (nodejs.org), para el panel.
-2. Python 3 (python.org), para generar cantorales y actualizar letras.
-3. Una distribución de LaTeX con LuaLaTeX, para compilar el PDF:
+2. Una distribución de LaTeX con LuaLaTeX, para compilar el PDF:
    - Windows: MiKTeX (miktex.org)
    - Mac: MacTeX (tug.org/mactex)
    - Linux: texlive-luatex, texlive-latex-extra y texlive-pictures
-4. La carpeta del proyecto SF_songs (el ZIP de GitHub descomprimido).
+3. La carpeta del proyecto SF_songs (el ZIP de GitHub descomprimido).
 
 En el navegador, sin instalar nada
 ----------------------------------
 La página cantorales.html es el mismo editor. El PDF lo hace el navegador al
 imprimir, así que no necesita LaTeX.
 
-Con el panel (recomendado para la edición oficial)
---------------------------------------------------
+Con el panel (recomendado para imprenta)
+----------------------------------------
 En la carpeta del proyecto ejecuta:
 
     node admin/server.js
@@ -49,11 +45,3 @@ descarga aparte al compilar.
 Es un ZIP: sin el panel, descomprímelo y ejecuta dos veces, dentro de la carpeta:
 
     lualatex cantoral.tex
-
-Sin el panel
-------------
-    python3 cantoral_oficial.py ..
-    lualatex cantoral_oficial.tex
-    lualatex cantoral_oficial.tex
-
-Con --help se ven todas las opciones.
