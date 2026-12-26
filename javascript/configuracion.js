@@ -1,3 +1,5 @@
+import { ask, isEnabled, isSupported } from './modules/sin_conexion.mjs';
+
 const EUROPE = 'europe';
 const AMERICAN = 'american';
 
@@ -206,3 +208,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
     syncTokenUI();
 });
+
+// SIN CONEXIÓN
+(async () => {
+    const status = document.getElementById('offline-status');
+    const button = document.getElementById('btn-offline-check');
+    if (!isEnabled) {
+        status.textContent = isSupported ? 'Solo se activa en la web publicada.' : 'Este navegador no permite usar la web sin conexión.';
+        return;
+    }
+    const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    document.getElementById('offline-iphone').classList.toggle('hidden', !isApple || navigator.standalone === true);
+    const when = (at) => new Date(at).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const show = ({ comprobado }) => {
+        status.textContent = `Todo guardado: puedes usar las canciones, los salmos y los acordes sin internet. Última comprobación: ${when(comprobado)}.`;
+        button.classList.remove('hidden');
+    };
+    status.textContent = 'Guardando las canciones en este dispositivo…';
+    show(await ask('estado'));
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        const result = await ask('comprobar');
+        button.disabled = false;
+        if (result.error) status.textContent = 'No hay conexión: se queda lo que ya estaba guardado.';
+        else {
+            show(result);
+            status.textContent += result.hayNovedades ? ' Había novedades y ya están guardadas.' : ' No había nada nuevo.';
+        }
+    });
+})();

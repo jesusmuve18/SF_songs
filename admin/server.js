@@ -40,6 +40,7 @@ const MIME_TYPES = {
     '.pdf': 'application/pdf',
     '.ttf': 'font/ttf',
     '.ico': 'image/x-icon',
+    '.webmanifest': 'application/manifest+json',
 };
 
 let latestPreviewHtml = '<!DOCTYPE html><html><body style="font-family:sans-serif;padding:2rem;color:#666;">Empieza a escribir una canción para ver la vista previa aquí.</body></html>';
@@ -1147,7 +1148,7 @@ const server = http.createServer(async (req, res) => {
 
         // admin/ y generador_cantoral/ los necesita la página pública de cantorales, para probarla desde aquí
         const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/', '/admin/', '/generador_cantoral/'];
-        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html', '/editar-salmos.html', '/salmos.html', '/salmo.html', '/cantorales.html'];
+        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html', '/editar-salmos.html', '/salmos.html', '/salmo.html', '/cantorales.html', '/manifest.webmanifest'];
         if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);
             if (resolved.startsWith(ROOT_DIR + path.sep)) {

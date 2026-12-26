@@ -19,6 +19,8 @@
     <script type="module" src="javascript/configuracion.js?v=1798291672"></script>
 
     <link rel="icon" href="./images/logo_sf.png">
+    <link rel="apple-touch-icon" href="./images/icono-180.png">
+    <link rel="manifest" href="./manifest.webmanifest">
 </head>
 <body>
     <div id="cabecera">
@@ -111,6 +113,18 @@
                 </div>
                 <div class="config-card-body">
                     <div id="vista-previa" class="config-preview-song"></div>
+                </div>
+            </section>
+
+            <!-- SIN CONEXIÓN -->
+            <section class="config-card">
+                <div class="config-card-head">
+                    <h2>Sin conexión</h2>
+                    <p id="offline-status">Comprobando…</p>
+                    <p id="offline-iphone" class="hidden">En iPhone y iPad, Safari borra lo guardado si pasas unos días sin entrar. Para evitarlo, pulsa <strong>Compartir</strong> y <strong>Añadir a pantalla de inicio</strong>.</p>
+                </div>
+                <div class="config-card-body">
+                    <button type="button" id="btn-offline-check" class="config-btn-primary hidden">Buscar novedades</button>
                 </div>
             </section>
 

@@ -477,3 +477,42 @@ input[type="search"]::-webkit-search-decoration {
     font-weight: 600;
     color: var(--chord);
 }
+
+/* AVISO DE CANCIONES NUEVAS (javascript/modules/sin_conexion.mjs) */
+#aviso-novedades {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 8px 8px 8px 16px;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    font-size: 0.86rem;
+}
+
+#aviso-novedades button {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 999px;
+    background: var(--blue);
+    color: var(--blue-ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#aviso-novedades button:last-child {
+    padding: 4px 10px;
+    background: transparent;
+    color: var(--text-secondary);
+}

@@ -17,6 +17,7 @@ node scripts/build-db.js             # data/songs/**/*.json + data/sections.json
 node scripts/build-salmos-db.js      # data/salmos/*.json -> data/salmos-db.json
 node scripts/bump-cache.js           # rewrites ?v=... on CSS/JS links in the root HTML pages
 node scripts/build-cantorales-page.js # admin/cantoral-editor.html -> cantorales.html (also run by bump-cache)
+node scripts/build-sw.js             # rewrites the file list in sw.js (also run by bump-cache)
 node scripts/measure-cantoral.mjs    # LuaLaTeX line measures -> data/cantoral-medidas.json (only measures new lines)
 node admin/server.js                 # admin panel on http://localhost:3456 (override with PORT)
 ./admin/start.sh                     # same, but first runs git pull --rebase --autostash and opens a browser
@@ -54,6 +55,8 @@ The database `version` is a hash of the content, so rebuilding unchanged sources
 
 - Each root HTML page loads its own script from `javascript/`; shared logic is in `javascript/modules/`. Song HTML is pre-rendered at build time into `db.json`, with chords stored in canonical American sharp notation inside `<b>` tags.
 - `javascript/modules/cancion.mjs` is the singleton holding key, capo and speed. It rewrites those `<b>` tags in the browser for transposition and the user's notation, and is used by both song and psalm pages. Changing the HTML emitted by the build scripts can break it.
+- `sw.js` is a service worker that makes the public pages work offline. Pages, styles, scripts and images are stored as one block, replaced whole when any of them changes (it compares ETags in the background, so publishing needs no version number); songs, psalms and chords are served from the device and checked on every request, and the page shows a notice if they changed. The editors (`SOLO_EN_LINEA`) always go to the network. A new public page has to be added to `PAGINAS`; the rest of the list is written by `scripts/build-sw.js`.
+- `javascript/modules/sin_conexion.mjs` registers it only on `github.io`, because locally it would hide the changes being made. To test it locally open any page with `?sin-conexion=probar`, and `?sin-conexion=quitar` to undo it. Emergency switch: publish `sw.js` with `ACTIVO = false`.
 - `javascript/modules/scroll.mjs` (automatic scrolling) moves the page by whole pixels and `#cuerpo` by the remaining fraction with a `transform`: without it, slow speeds look jerky. It yields to any manual scrolling and resumes when the page settles; while it moves the page, `<html>` has `is-autoscrolling`. Speeds are kept per song in `localStorage` (`scrollSpeeds`).
 - `javascript/db_client.js` loads `db.json` (with a `sessionStorage` fallback) and normalises old `songs/<slug>.html` links. The psalm pages fetch `salmos-db.json` themselves.
 - `javascript/modules/liturgia.mjs` computes the liturgical calendar for Spain and matches dates to psalms by cycle, season and day.

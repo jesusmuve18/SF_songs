@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { buildCantoralesPage } = require('./build-cantorales-page.js');
+const { buildSw } = require('./build-sw.js');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const ROOT_HTML_FILES = [
@@ -70,6 +71,7 @@ function bumpCache(version = String(Math.floor(Date.now() / 1000))) {
 
     buildCantoralesPage(version);
     updatedRoot++;
+    buildSw();
 
     return { updatedRoot, version };
 }

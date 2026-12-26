@@ -1,3 +1,4 @@
+import './modules/sin_conexion.mjs';
 import { showPrompt } from './modal.js';
 
 // Aplicar tema y color de acordes guardados antes de pintar

@@ -1,3 +1,4 @@
+import './modules/sin_conexion.mjs';
 // Aplicar tema y color de acordes guardados antes de pintar
 (function applySavedTheme() {
     const saved = localStorage.getItem('theme') || 'auto';

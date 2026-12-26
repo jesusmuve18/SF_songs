@@ -100,12 +100,12 @@ async function initSongPage() {
 
     // Pintado instantáneo si ya está en caché de sesión
     const cached = getCachedDbSync();
-    let renderedFromCache = false;
+    let renderedFromCache = null;
     if (cached && Array.isArray(cached.songs)) {
         const found = cached.songs.find((s) => s.id === id);
         if (found) {
             renderSong(found);
-            renderedFromCache = true;
+            renderedFromCache = JSON.stringify(found);
         }
     }
 
@@ -118,7 +118,7 @@ async function initSongPage() {
             document.getElementById('song-body').textContent = `No se ha encontrado ninguna canción con identificador "${id}".`;
             return;
         }
-        if (!renderedFromCache) {
+        if (renderedFromCache !== JSON.stringify(song)) { // también si ha cambiado desde la copia de la pestaña
             renderSong(song);
         }
     } catch (err) {
