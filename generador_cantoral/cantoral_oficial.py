@@ -46,6 +46,11 @@ OFFICIAL_BOOK = {
 }
 
 
+# Título de cada índice. Deben coincidir con los de admin/estructura-cantoral.mjs
+INDEX_TITLE = 'Índice'
+FIRST_LINES_TITLE = 'Índice de comienzo de canción'
+
+
 def sanitize_hex_color(raw, default='C0392B'):
     s = str(raw or '').strip().lstrip('#').upper()
     return s if re.fullmatch(r'[0-9A-F]{6}', s) else default
@@ -435,9 +440,56 @@ def group_cover(root, titulo, demo):
     return o
 
 
+def first_line(song_tex):
+    """Cómo empieza una canción, para el índice de comienzo de canción; '' si no tiene letra.
+
+    Se lee de su LaTeX, y así vale también para las que conservan el texto que ya tenían en el cantoral.
+    Debe coincidir con firstLine() de admin/generador-cantoral.mjs.
+    """
+    lines = song_tex.split('\n')
+    # Lo que va antes de «Intro:» son notas para tocarla, no letra
+    start = next((i for i, line in enumerate(lines) if line.startswith(r'\soloacordes{{\reservedfont Intro')), 0)
+    phrase = ''
+    for line in lines[start:]:
+        if not line.startswith((r'\lc{', r'\lt{')):
+            continue
+        text = re.sub(r'\\ch\{(?:\\.|[^{}\\]|\{(?:\\.|[^{}\\])*\})*\}', '', line)  # los acordes
+        text = re.sub(r'\\(?:lc|lt|chpre|textbf|textit)\{', '', text)
+        text = re.sub(r'\\text(?:backslash|asciitilde|asciicircum)\{\}|\\([&%$#_{}])|[{}]', lambda m: m.group(1) or '', text)
+        text = re.sub(r'\((?:\*+|bis|x ?\d+)\)|_+', '', text, flags=re.I)
+        text = ' '.join(text.split())
+        if not re.search(r'[^\W\d_]', text):
+            continue
+        phrase = f'{phrase} {text}'.strip()
+        if len(phrase) >= FIRST_LINE_MIN:  # un verso muy corto no basta para reconocerla
+            break
+    if phrase.startswith('('):
+        phrase = re.sub(r'[()]', '', phrase)
+    phrase = re.sub(r'[\s,;.:…-]+$', '', phrase)
+    if not phrase:
+        return ''
+    return phrase[0].upper() + phrase[1:] + ('' if phrase[-1] in '!?' else '...')
+
+
+FIRST_LINE_MIN = 14
+
+
+def index_tex(title, entries, tail):
+    """Índice alfabético a dos columnas. entries: [(texto, canción)]."""
+    o = [r'\cabeceraindice{%s}' % title, r'\setlength{\columnsep}{9mm}', r'\begin{multicols*}{2}\fontsize{8.2}{10.5}\selectfont']
+    letter = None
+    for text, song in sorted(entries, key=lambda e: sort_key(e[0])):
+        L = first_letter(text)
+        if L != letter:
+            letter = L
+            o.append(r'\letra{%s}' % esc(L))
+        o.append(r'\entrada{%d}{%s}{%s}' % (song['uid'], esc(song['label']), esc(text)))
+    return o + tail + [r'\end{multicols*}', r'\setlength{\columnsep}{6mm}']
+
+
 def build_official(root, outfile, demo, titulo, edicion, fontdir,
                    presentacion='', incluir_indice=True, color_acordes='C0392B', layout_path='', acordes=None,
-                   book=None, doc_songs=None, covers_dir=''):
+                   book=None, doc_songs=None, covers_dir='', primeras_frases=False):
     root = os.path.abspath(root)
     fontdir = os.path.abspath(fontdir)
     chord_hex = sanitize_hex_color(color_acordes, default='C0392B')
@@ -502,6 +554,15 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
     all_songs = [song for block in blocks for song in block['songs']]
     if not all_songs:
         sys.exit('El cantoral no tiene ninguna canción.')
+
+    for song in all_songs:
+        slug = song['slug']
+        seen_slugs.add(slug)
+        parsed = None if song.get('tex') else parse_song(song['path'], incluir_comentarios=incluir_comentarios)
+        song['body'] = render_song_official(
+            song['uid'], song['num'], song['title'], song['author'], parsed, demo,
+            slug=slug, layout_entry=layout_songs.get(slug), stats=layout_stats, doc_tex=song.get('tex'),
+        )
 
     def thumb_positions(songs):
         """Altura (mm) de la pestaña de cada letra presente en el apartado."""
@@ -580,27 +641,19 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
         r'\end{center}\vspace*{4mm}' % (pres_tex, edicion_tex)
     )
 
-    # ---------------- ÍNDICE ALFABÉTICO UNIFICADO (BOLSA + DISCOS) ----------------
+    # ---------------- ÍNDICES: POR TÍTULO (BOLSA + DISCOS) Y POR PRIMERA FRASE ----------------
     if incluir_indice:
-        o.append(r'\cabeceraindice{Índice}')
-        o.append(r'\setlength{\columnsep}{9mm}')
-        o.append(r'\begin{multicols*}{2}\fontsize{8.2}{10.5}\selectfont')
-        letter = None
-        for song in sorted(all_songs, key=lambda s: sort_key(s['title'])):
-            L = first_letter(song['title'])
-            if L != letter:
-                letter = L
-                o.append(r'\letra{%s}' % esc(L))
-            o.append(r'\entrada{%d}{%s}{%s}' % (song['uid'], esc(song['label']), esc(song['title'])))
+        tail = []
         parts = [b['name'] for b in blocks if b['name'] and not b['disc']] if len(blocks) > 1 else []
         discs = [b['name'] for b in blocks if b['disc']]
         for heading, names in (('Apartados', parts), ('Discos', discs)):
             if names:
-                o.append(r'\subseccionindice{%s}' % heading)
-                o.extend(r'\entradadisco{%s}{%s}' % (esc(name), esc(name)) for name in names)
-        o.extend(sheets['index'])
-        o.append(r'\end{multicols*}')
-        o.append(r'\setlength{\columnsep}{6mm}')
+                tail.append(r'\subseccionindice{%s}' % heading)
+                tail.extend(r'\entradadisco{%s}{%s}' % (esc(name), esc(name)) for name in names)
+        o.extend(index_tex(INDEX_TITLE, [(s['title'], s) for s in all_songs], tail + sheets['index']))
+    if primeras_frases:
+        phrases = [(first_line(s['body']), s) for s in all_songs]
+        o.extend(index_tex(FIRST_LINES_TITLE, [(text, s) for text, s in phrases if text], []))
 
     # ---------------- APARTADOS ----------------
     cover_dirs = [d for d in (covers_dir, os.path.join(SCRIPT_DIR, 'portadas')) if d]
@@ -630,13 +683,7 @@ def build_official(root, outfile, demo, titulo, edicion, fontdir,
             if letter_y and L != letter:
                 letter = L
                 o.append(r'\setthumb{%s}{%.2f}' % (esc(L), letter_y[L]))
-            slug = song['slug']
-            seen_slugs.add(slug)
-            parsed = None if song.get('tex') else parse_song(song['path'], incluir_comentarios=incluir_comentarios)
-            o.append(render_song_official(
-                song['uid'], song['num'], song['title'], song['author'], parsed, demo,
-                slug=slug, layout_entry=layout_songs.get(slug), stats=layout_stats, doc_tex=song.get('tex'),
-            ))
+            o.append(song['body'])
         o.append(r'\end{multicols*}')
         if letter_y:
             o.append(r'\clearpage\thumbactivefalse')
@@ -673,6 +720,7 @@ if __name__ == '__main__':
     ap.add_argument('--presentacion', default='')
     ap.add_argument('--color-acordes', default='C0392B', help='Color hex de los acordes (ej. C0392B)')
     ap.add_argument('--sin-indice', action='store_true')
+    ap.add_argument('--primeras-frases', action='store_true', help='Añade un índice con la primera frase de cada canción')
     ap.add_argument('--layout', default='', help='Ruta al archivo .layout.json con ajustes de maquetación')
     ap.add_argument('--acordes', default='', help='Hojas de acordes finales en JSON: {"v": ["M", "m"], "x": ["G_B|G_B_1"]}; null = ninguna')
     ap.add_argument('--estructura', default='', help='JSON con los apartados y la portada (ver OFFICIAL_BOOK); sin él, el Cantoral Oficial')
@@ -684,6 +732,7 @@ if __name__ == '__main__':
         a.raiz, a.salida, a.demo, a.titulo, a.edicion, a.fuentes,
         presentacion=a.presentacion,
         incluir_indice=not a.sin_indice,
+        primeras_frases=a.primeras_frases,
         color_acordes=a.color_acordes,
         layout_path=a.layout,
         acordes=a.acordes,

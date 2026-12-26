@@ -2104,17 +2104,14 @@ body.resizing-panels iframe {
     min-height: 0;
 }
 
+/* Cada fila del índice va en el sitio exacto que le da LuaLaTeX (INDEX_BASELINE en cantoral-editor.js) */
 .wy-cols-index {
+    position: absolute;
+    inset: 0;
     gap: 34px;
 }
 
-/* Con las posiciones medidas por LuaLaTeX: cada fila va en su sitio exacto (INDEX_BASELINE en cantoral-editor.js) */
-.wy-cols-index.is-measured {
-    position: absolute;
-    inset: 0;
-}
-
-.is-measured > .wy-col > * {
+.wy-cols-index > .wy-col > * {
     position: absolute;
     left: 0;
     right: 0;
@@ -3075,6 +3072,41 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* Ya están en el cantoral: en gris, pero se pueden mirar y volver a insertar tras un aviso */
+.wy-image-card.is-used {
+    background: var(--surface-hover);
+    color: var(--text-muted);
+}
+
+.wy-image-card.is-used img {
+    filter: grayscale(1);
+    opacity: 0.35;
+}
+
+.wy-image-card.is-used small { font-weight: 600; }
+
+.wy-image-preview .cb-warning { font-size: 0.82rem; color: var(--peach-outline); }
+
+.wy-repeat-modal { max-width: 440px; }
+
+.wy-repeat-modal .modal-body {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+}
+
+.wy-repeat-modal img {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+}
+
+.wy-repeat-modal p { margin: 0 0 6px; overflow-wrap: anywhere; }
 
 /* CABECERA CON MENÚS */
 .wysiwyg-body {

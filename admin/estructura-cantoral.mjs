@@ -18,7 +18,10 @@ const OFFICIAL_DISCS = ['dios-mio-y-todas-mis-cosas', 'que-noche-tan-grande', 't
 
 const BOOK_RE = /^% \[sf:book:(\{.*\})\]$/;
 const BLOCK_RE = /^% \[sf:block:(\{.*\})\]$/;
-const RESERVED_NAMES = ['índice', 'acordes de guitarra']; // ya son títulos de otras páginas
+// Título de cada índice. Deben coincidir con los de generador_cantoral/cantoral_oficial.py
+export const INDEX_TITLE = 'Índice';
+export const FIRST_LINES_TITLE = 'Índice de comienzo de canción';
+const RESERVED_NAMES = [INDEX_TITLE.toLowerCase(), FIRST_LINES_TITLE.toLowerCase(), 'acordes de guitarra']; // ya son títulos de otras páginas
 const LOWER_WORDS = new Set(('a al ante bajo con contra de del desde en entre hacia hasta para por según sin sobre tras el la los las '
     + 'un una unos unas y e o u ni mi mis tu tus su sus tan que').split(' '));
 
@@ -131,7 +134,8 @@ export function readOptions(tex) {
         edicion: unescapeTex(argAfter('\\begin{center}{\\fontseries{sb}\\selectfont\\color{navy}')),
         presentacion: argAfter('{\\centering\\itshape\\color{navy}\\large ').split('\\\\ ').map(unescapeTex).join('\n'),
         color: color ? color[1] : 'C0392B',
-        indice: tex.includes('\n\\cabeceraindice{'),
+        indice: tex.includes(`\n\\cabeceraindice{${INDEX_TITLE}}`),
+        primeras: tex.includes(`\n\\cabeceraindice{${FIRST_LINES_TITLE}}`),
         demo: tex.includes('VERSIÓN DE PRUEBA DE DISEÑO'),
     };
 }

@@ -19,8 +19,8 @@ const A5_H = 793.7;
 const COL_USABLE_H = 695;          // 183mm (518.74pt = 691.65px) + \maxdepth (~3.3px) exacto de LuaLaTeX
 const COL_USABLE_H_BANNER = 567;   // Descontando el banner de disco (36mm) + hueco
 const SECTION_TITLE_H = 93.9;      // Lo que baja las columnas un título de apartado (\cabeceraseccion)
-const COL_USABLE_H_INDEX_1 = 588;  // Página 3 (primera del índice, con título "Índice")
-const COL_USABLE_H_INDEX = 664;    // Páginas 4..10 del índice
+const COL_USABLE_H_INDEX = 693.4;  // Columnas de los índices
+const INDEX_TITLE_H = 77;          // Lo que baja las columnas el título de un índice, en su primera página
 
 // Alturas exactas en px calibradas contra pdftotext -bbox del PDF de LuaLaTeX
 const H_LC = 23.81;        // 17.86pt exactos por línea con acordes
@@ -51,6 +51,16 @@ const WIDE_AFTER = String.raw`\hss}\hss}\latelua{pdf.print("origin","Q ")}\hss`;
 const IMG_MAX_H_MM = 180;          // 183 mm de columna menos los márgenes
 // Del borde superior del cuerpo de página a la línea base de cada fila del índice colocada arriba del todo
 const INDEX_BASELINE = { letter: 49 + 14.2, subsec: 49 + 11.4, entry: 49 + 12.37, albumEntry: 49 + 12.37 };
+// Filas del índice tal como las coloca LuaLaTeX: alto, espacio de arriba que se pierde al empezar columna y
+// línea base si es la primera de la página. Son las que da measureIndex() en el servidor
+const INDEX_ROW = {
+    letter: { h: 35, gap: 12.85, base: 62.97 },
+    subsec: { h: 37.57, gap: 9.26, base: 60.61 },
+    entry: { h: 17.4, gap: 3.45, base: 61.22 },
+    albumEntry: { h: 17.93, gap: 3.98, base: 61.22 },
+};
+const INDEX_LINE_H = 13.95;        // Cada renglón de más de una entrada
+const INDEX_LETTER_SLACK = 310;    // \needspace: hasta este hueco, TeX prefiere cortar la columna delante de una letra
 const TEX_MAXDEPTH_PX = 3.3;       // Parte de COL_USABLE_H que solo pueden ocupar los descendentes
 const IMAGE_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
 const FOLDER_IMAGE_RE = /\.(?:png|jpe?g|webp|gif|bmp|avif)$/i;
@@ -95,6 +105,12 @@ const el = {
     imagePreviewName: document.getElementById('image-preview-name'),
     btnInsertImage: document.getElementById('btn-insert-image'),
     imageEmpty: document.getElementById('image-empty'),
+    imagePreviewUsed: document.getElementById('image-preview-used'),
+    repeatModal: document.getElementById('repeat-modal'),
+    repeatImage: document.getElementById('repeat-image'),
+    repeatText: document.getElementById('repeat-text'),
+    btnCancelRepeat: document.getElementById('btn-cancel-repeat'),
+    btnApplyRepeat: document.getElementById('btn-apply-repeat'),
     blankPanel: document.getElementById('blank-panel'),
     blankHeight: document.getElementById('blank-height'),
     blankHeightRange: document.getElementById('blank-height-range'),
@@ -194,7 +210,7 @@ const state = {
     texts: { titulo: 'Cantoral', edicion: '', presentacion: '' }, // los de la portada y la presentación
     cover: null,          // portada propia: { file, fill }
     songs: [],            // [{ uid, num, title, author, section, pageNum, lineIdx }]
-    sectionPages: {},     // { cover, index, songs, albums, chords }
+    sectionPages: {},     // { cover, index, firstLines, songs, albums, chords }
     lineToMulticol: {},   // lineIdx -> \begin{multicols}... activo en esa línea
     lineToPage: {},       // lineIdx -> pageNum (1-based)
     chordColor: '#C0392B',
@@ -573,6 +589,55 @@ function breakIntoColumns(entries, limitFor, topSkip, maxDepth) {
     }
 }
 
+const indexTitleLines = new Map(); // texto de una entrada del índice -> renglones que ocupa
+
+/** Cuántos renglones ocupa cada entrada del índice, según los parte el navegador con la misma letra y ancho. */
+function countIndexLines(items) {
+    const pending = items.filter((it) => it.kind === 'entry' && !indexTitleLines.has(it.title));
+    if (pending.length > 0) {
+        const sheet = document.createElement('div');
+        sheet.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden';
+        const node = document.createElement('div');
+        sheet.append(node);
+        document.body.append(sheet);
+        renderPageInto(node, { pageNum: 1, kind: 'index', cols: [pending.map((it) => ({ ...it, base: undefined })), []] }, true);
+        node.querySelectorAll('.wy-idx-title').forEach((title, i) => {
+            indexTitleLines.set(pending[i].title, Math.max(1, Math.round(title.offsetHeight / INDEX_LINE_H)));
+        });
+        sheet.remove();
+    }
+    return items.map((it) => (it.kind === 'entry' ? indexTitleLines.get(it.title) : 1));
+}
+
+/**
+ * Reparte un índice en columnas como TeX, para cuando no hay medidas de LuaLaTeX: si el hueco que queda no es muy
+ * grande, la columna se corta delante de la última letra que quepa. Devuelve [{ pageNum, col, base }].
+ */
+function layoutIndex(items, firstPage, canCount) {
+    const lines = canCount ? countIndexLines(items) : items.map((it) => (it.kind === 'entry' && it.title.length > 26 ? 2 : 1));
+    const placed = [];
+    for (let column = 0; placed.length < items.length; column++) {
+        const pageNum = firstPage + Math.floor(column / 2);
+        const titleH = pageNum === firstPage ? INDEX_TITLE_H : 0;
+        const limit = COL_USABLE_H_INDEX - titleH;
+        const from = placed.length;
+        let y = 0;
+        let cut = 0;
+        let i = from;
+        for (; i < items.length; i++) {
+            const row = INDEX_ROW[items[i].kind];
+            const gap = i === from ? 0 : row.gap;
+            if (i > from && ['letter', 'subsec'].includes(items[i].kind) && limit - y < INDEX_LETTER_SLACK) cut = i;
+            const h = row.h - row.gap + gap + (lines[i] - 1) * INDEX_LINE_H;
+            if (i > from && y + h > limit) break;
+            placed.push({ pageNum, col: column % 2, base: row.base + titleH + y + gap });
+            y += h;
+        }
+        if (i < items.length && cut) placed.length = cut;
+    }
+    return placed;
+}
+
 function paginateDocument(lines, metrics = null) {
     // 1. Detectar color de acordes en el preámbulo
     let chordColor = '#C0392B';
@@ -586,7 +651,7 @@ function paginateDocument(lines, metrics = null) {
     const songs = [];
     const lineToMulticol = {};
     const lineToPage = {};
-    const sectionPages = { cover: 1, index: 0, songs: 0, albums: 0, chords: 0 };
+    const sectionPages = { cover: 1, index: 0, firstLines: 0, songs: 0, albums: 0, chords: 0 };
     const songPageByUid = {};
     const sectionPageByName = {};
     let totalManual = 0;
@@ -597,8 +662,9 @@ function paginateDocument(lines, metrics = null) {
     // Página 2: Presentación
     pages.push({ pageNum: 2, kind: 'presentation' });
 
-    // Localizar el bloque del índice y los bloques de canciones
+    // Localizar los índices (por título y por primera frase) y los bloques de canciones
     const indexItems = [];
+    const indexes = []; // { title, start }: dónde empieza cada uno en indexItems
     let inIndex = false;
     let currentSection = '';
     let currentMulticol = '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
@@ -618,6 +684,8 @@ function paginateDocument(lines, metrics = null) {
 
         if (t.startsWith('\\cabeceraindice{') || t.startsWith('\\seccion{Índice')) {
             inIndex = true;
+            const title = t.match(/^\\cabeceraindice\{([^{}]*)\}/)?.[1] || 'Índice';
+            indexes.push({ title, start: indexItems.length });
             continue;
         }
         if (inIndex) {
@@ -880,64 +948,47 @@ function paginateDocument(lines, metrics = null) {
     const isIndexStale = Boolean(measured) && (measured.lines.length !== indexItems.length || indexItems.some((it, i) => it.src !== measured.lines[i]));
     const indexAt = measured && !isIndexStale ? measured.positions : null;
 
-    // 2. Paginar el Índice primero (con la posición real de cada entrada cuando LuaLaTeX ya la ha medido)
-    if (indexItems.length > 0) {
-        sectionPages.index = pages.length + 1;
+    // 2. Paginar primero los índices (con la posición real de cada entrada cuando LuaLaTeX ya la ha medido)
+    for (const [n, { title, start }] of indexes.entries()) {
+        const end = indexes[n + 1]?.start ?? indexItems.length;
+        if (start === end) continue;
+        sectionPages[title === structure?.FIRST_LINES_TITLE ? 'firstLines' : 'index'] = pages.length + 1;
         let idxPage = {
             pageNum: pages.length + 1,
             kind: 'index',
             isFirstIndex: true,
-            sectionHeader: 'Índice',
+            sectionHeader: title,
             cols: [[], []],
         };
         pages.push(idxPage);
         let col = 0;
-        let y = 0;
-        let maxH = COL_USABLE_H_INDEX_1;
 
         function nextIdxCol() {
             if (col === 0) {
                 col = 1;
-                y = 0;
             } else {
                 idxPage = {
                     pageNum: pages.length + 1,
                     kind: 'index',
                     isFirstIndex: false,
-                    sectionHeader: 'Índice',
+                    sectionHeader: title,
                     cols: [[], []],
                 };
                 pages.push(idxPage);
                 col = 0;
-                y = 0;
-                maxH = COL_USABLE_H_INDEX;
             }
         }
 
-        for (let idx = 0; idx < indexItems.length; idx++) {
-            const it = indexItems[idx];
-            if (indexAt) {
-                const [pageNum, x, base] = indexAt[idx];
-                const targetCol = x * PX_PER_TEXPT > A5_W / 2 ? 1 : 0;
-                while (idxPage.pageNum < pageNum || (idxPage.pageNum === pageNum && col < targetCol)) nextIdxCol();
-                it.base = base * PX_PER_TEXPT;
-            } else {
-                let h = 17.4;
-                if (it.kind === 'letter') h = 32;
-                else if (it.kind === 'subsec') h = 30;
-                else if (it.kind === 'entry' && it.title.length > 26) h = 31.4;
-                else if (it.kind === 'albumEntry') h = 18.5;
-
-                if (it.kind === 'letter' && y + 86 > maxH) nextIdxCol();
-                else if (y + h > maxH) nextIdxCol();
-                y += h;
-            }
-
+        const placed = indexAt
+            ? indexAt.slice(start, end).map(([pageNum, x, base]) => ({ pageNum, col: x * PX_PER_TEXPT > A5_W / 2 ? 1 : 0, base: base * PX_PER_TEXPT }))
+            : layoutIndex(indexItems.slice(start, end), idxPage.pageNum, Boolean(metrics));
+        placed.forEach(({ pageNum, col: targetCol, base }, i) => {
+            while (idxPage.pageNum < pageNum || (idxPage.pageNum === pageNum && col < targetCol)) nextIdxCol();
+            const it = indexItems[start + i];
+            it.base = base;
             idxPage.cols[col].push(it);
-        }
+        });
     }
-
-    if (indexAt) for (const p of pages) if (p.kind === 'index') p.isMeasured = true;
 
     // 3. Paginar las canciones y discos
     const page = metrics ? metrics.page : null;
@@ -1541,7 +1592,7 @@ function renderPageInto(container, page, isOdd) {
     if (page.kind === 'index' && page.isFirstIndex) {
         const h = document.createElement('div');
         h.className = 'wy-index-heading';
-        h.textContent = 'Índice';
+        h.textContent = page.sectionHeader;
         body.appendChild(h);
     } else if (page.sectionTitle) {
         const h = document.createElement('div');
@@ -1551,8 +1602,7 @@ function renderPageInto(container, page, isOdd) {
     }
 
     const colsWrap = document.createElement('div');
-    colsWrap.className = 'wy-cols' + (page.kind === 'index' ? ' wy-cols-index' : '')
-        + (page.isMeasured ? ' is-measured' : '');
+    colsWrap.className = 'wy-cols' + (page.kind === 'index' ? ' wy-cols-index' : '');
 
     for (let c = 0; c < 2; c++) {
         const colEl = document.createElement('div');
@@ -1889,7 +1939,7 @@ function repaginate(keepSpread = true) {
     state.pages = res.pages;
     state.songs = res.songs;
     state.sectionPages = res.sectionPages;
-    for (const key of ['index', 'albums', 'chords']) el.quickJumps.querySelector(`[data-jump="${key}"]`).classList.toggle('hidden', !res.sectionPages[key]);
+    for (const key of ['index', 'firstLines', 'albums', 'chords']) el.quickJumps.querySelector(`[data-jump="${key}"]`).classList.toggle('hidden', !res.sectionPages[key]);
     readTexts();
     state.lineToMulticol = res.lineToMulticol;
     state.lineToPage = res.lineToPage;
@@ -1928,6 +1978,7 @@ async function loadMetrics() {
     isMeasuring = true;
     try {
         const data = await editorApi('metrics', { id: state.docId, content: state.lines.join('\n') });
+        await document.fonts.load('400 11px DMSansPrint').catch(() => {}); // para contar los renglones del índice
         if (id !== metricsRequest) return;
         const anchorLine = state.selectedLineIdx >= 0 ? state.selectedLineIdx : firstVisibleLine();
         state.metrics = data;
@@ -2265,9 +2316,86 @@ let imageFolders = [];   // rutas de las subcarpetas que contienen imágenes
 let thumbObserver = null;
 let shownImages = [];    // las que se ven ahora, en orden: [{ image, card }]
 let chosenImage = null;  // la que está en la vista previa
+let usedCheck = Promise.resolve(); // termina cuando se sabe qué imágenes de la carpeta están ya en el cantoral
+let answerRepeat = null; // resuelve el aviso de imagen repetida
+
+/** Imágenes que hay ahora en las páginas del cantoral: archivo -> páginas en las que sale. */
+function placedImages() {
+    const placed = new Map();
+    state.lines.forEach((line, i) => {
+        const image = parseImageLine(line);
+        if (!image) return;
+        const pages = placed.get(image.file) || new Set();
+        placed.set(image.file, pages.add(state.lineToPage[i]));
+    });
+    return placed;
+}
+
+/**
+ * Apunta en image.usedIn las páginas de las imágenes de la carpeta que ya están en el cantoral. Se comparan por su
+ * contenido, así que da igual que se hayan renombrado. Las que hubo que convertir al insertarlas (WebP, fotos
+ * giradas…) ya no son iguales al original: esas se reconocen por el nombre.
+ */
+async function findUsedImages(images) {
+    const token = imageModalToken;
+    const placed = await Promise.all(Array.from(placedImages(), async ([file, pages]) => {
+        const data = await fetch(imageAssetUrl(file)).then((res) => (res.ok ? res.arrayBuffer() : null)).catch(() => null);
+        return { stem: file.replace(/(?:-\d+)?\.[a-z]+$/, ''), pages: [...pages].filter(Boolean), data: data && new Uint8Array(data) };
+    }));
+    if (placed.length === 0) return;
+    const stemOf = (path) => searchable(baseName(path).replace(/\.[^.]*$/, '')).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const isSame = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+    await Promise.all(images.map(async (image) => {
+        const file = await image.getFile().catch(() => null);
+        if (!file) return;
+        const named = placed.find((p) => p.stem === stemOf(image.path));
+        const equals = placed.filter((p) => p.data?.length === file.size);
+        if (!named && equals.length === 0) return;
+        const buffer = await file.arrayBuffer().catch(() => null);
+        if (!buffer || token !== imageModalToken) return;
+        const data = new Uint8Array(buffer);
+        const isPng = data[0] === 0x89 && data[1] === 0x50;
+        const isJpg = data[0] === 0xff && data[1] === 0xd8;
+        const isConverted = !isPng && !(isJpg && jpegOrientation(buffer) === 1); // igual que en prepareImage()
+        image.usedIn = (equals.find((p) => isSame(p.data, data)) || (isConverted ? named : null))?.pages || null;
+    }));
+    if (token !== imageModalToken) return;
+    shownImages.forEach(markUsed);
+    showUsedNote();
+}
+
+const pagesText = (pages) => (pages.length === 0 ? '' : pages.length === 1 ? `en la página ${pages[0]}` : `en las páginas ${pages.slice(0, -1).join(', ')} y ${pages.at(-1)}`);
+
+/** Pone en gris la miniatura de una imagen que ya está en el cantoral. */
+function markUsed({ image, card }) {
+    if (!image.usedIn || card.classList.contains('is-used')) return;
+    card.classList.add('is-used');
+    card.title = `${image.path} · Ya está en el cantoral, ${pagesText(image.usedIn)}`;
+    const note = document.createElement('small');
+    note.textContent = 'Ya insertada';
+    card.append(note);
+}
+
+function showUsedNote() {
+    el.imagePreviewUsed.textContent = chosenImage?.usedIn ? `Ya está en el cantoral, ${pagesText(chosenImage.usedIn)}.` : '';
+}
+
+/** Avisa de que la imagen ya está en el cantoral. Devuelve true si se quiere insertar otra vez. */
+async function confirmRepeat(image) {
+    el.repeatText.textContent = `«${baseName(image.path)}» ya está ${pagesText(image.usedIn)}.`;
+    el.repeatImage.src = await folderImageUrl(image) || '';
+    el.repeatModal.classList.remove('hidden');
+    el.btnCancelRepeat.focus();
+    const accepted = await new Promise((done) => { answerRepeat = done; });
+    answerRepeat = null;
+    el.repeatModal.classList.add('hidden');
+    if (!accepted && !el.imageModal.classList.contains('hidden')) el.imageSearch.focus();
+    return accepted;
+}
 
 function closeImageModal() {
     imageModalToken++;
+    answerRepeat?.(false);
     el.imageModal.classList.add('hidden');
     thumbObserver?.disconnect();
     el.imageFolders.innerHTML = '';
@@ -2312,6 +2440,7 @@ async function openImageModal() {
         el.imageSearch.value = '';
         el.imageModal.classList.remove('hidden');
         renderImageBrowser();
+        usedCheck = findUsedImages(images).catch(() => {}); // sin esto solo se pierde el aviso
         el.imageSearch.focus();
     } catch (err) {
         closeImageModal();
@@ -2366,6 +2495,7 @@ function renderImageBrowser() {
         card.addEventListener('dblclick', () => insertImage(image));
         pending.set(thumb, image);
         shownImages.push({ image, card });
+        markUsed({ image, card });
         return card;
     }));
     for (const thumb of pending.keys()) thumbObserver.observe(thumb);
@@ -2407,6 +2537,7 @@ async function chooseImage(image) {
         el.imagePreviewEmpty.classList.remove('hidden');
     };
     el.btnInsertImage.disabled = !chosenImage;
+    showUsedNote();
     el.imagePreviewName.textContent = chosenImage ? baseName(chosenImage.path) : '';
     if (!chosenImage) {
         showMessage('Ninguna imagen seleccionada.');
@@ -2510,7 +2641,11 @@ async function insertImage(image) {
     if (isInsertingImage) return;
     isInsertingImage = true;
     const turn = practiceTurn;
+    const token = imageModalToken;
     try {
+        await usedCheck;
+        if (image.usedIn && token === imageModalToken && !await confirmRepeat(image)) return;
+        if (token !== imageModalToken) return; // se ha cerrado el selector mientras tanto
         const { blob, width, height } = await prepareImage(await image.getFile());
         const data = await editorApi(`image?id=${state.docId}&name=${encodeURIComponent(image.path.split('/').pop())}`, blob);
         if (turn !== practiceTurn) return;
@@ -3353,6 +3488,11 @@ el.inputImageFolder.addEventListener('change', () => {
 });
 el.btnInsImage.addEventListener('click', openImageModal);
 el.btnCloseImage.addEventListener('click', closeImageModal);
+el.btnCancelRepeat.addEventListener('click', () => answerRepeat?.(false));
+el.btnApplyRepeat.addEventListener('click', () => answerRepeat?.(true));
+el.repeatModal.addEventListener('click', (ev) => {
+    if (ev.target === el.repeatModal) answerRepeat?.(false);
+});
 el.imageSearch.addEventListener('input', renderImageBrowser);
 el.btnInsertImage.addEventListener('click', () => insertImage(chosenImage));
 el.imageModal.addEventListener('keydown', (ev) => {
@@ -3654,7 +3794,7 @@ async function openComposer({ isNew = false, tab = 'songs' } = {}) {
     const turn = practiceTurn;
     try {
         const options = isNew
-            ? { titulo: 'Cantoral', edicion: `Edición ${new Date().getFullYear() + (new Date().getMonth() >= 8 ? 1 : 0)}`, presentacion: '', color: 'C0392B', indice: true }
+            ? { titulo: 'Cantoral', edicion: `Edición ${new Date().getFullYear() + (new Date().getMonth() >= 8 ? 1 : 0)}`, presentacion: '', color: 'C0392B', indice: true, primeras: false }
             : structure.readOptions(state.lines.join('\n'));
         if (!options) {
             showToast('Este cantoral se hizo con el generador genérico de antes: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.', 'error');
@@ -3751,11 +3891,13 @@ async function applyComposer() {
     }
     if (composerIsNew && !confirmDiscard()) return;
     const result = composer.getResult();
+    const turn = practiceTurn;
     setSaving(true);
     el.btnApplyComposer.disabled = true;
     try {
         if (composerIsNew) {
             const data = await editorApi('create', result);
+            if (turn !== practiceTurn) return;
             if (result.chords) localStorage.setItem(CHORDS_KEY, JSON.stringify({ config: result.chords }));
             const stem = (result.options.titulo || 'Cantoral').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-').replace(/^[\s.]+|[\s.]+$/g, '') || 'Cantoral';
             await loadDocument(data, { name: `${stem}.cgsf`, dirty: true });
@@ -3764,17 +3906,20 @@ async function applyComposer() {
         } else {
             const content = upgradeLegacyLayoutTex(state.lines.join('\n'));
             const data = await editorApi('restructure', { id: state.docId, content, ...result });
+            if (turn !== practiceTurn) return;
             const coverChanged = JSON.stringify(result.book.cover) !== JSON.stringify(state.cover) || result.options.titulo !== state.texts.titulo;
-            adoptLines(await prepareContent(data.content));
+            const lines = await prepareContent(data.content);
+            if (turn !== practiceTurn) return;
+            adoptLines(lines);
             if (coverChanged) goToPage(1);
             showToast('Cambios aplicados. Falta guardar.', 'ok');
         }
         setSaving(false);
         closeComposer();
     } catch (err) {
-        showToast(err.message, 'error');
+        if (turn === practiceTurn) showToast(err.message, 'error');
     } finally {
-        setSaving(false);
+        if (turn === practiceTurn) setSaving(false);
         el.btnApplyComposer.disabled = false;
     }
 }
@@ -3926,6 +4071,14 @@ document.addEventListener('keydown', (ev) => {
     const active = document.activeElement;
     // Deslizadores y casillas no son campos de texto: Ctrl+Z, Supr o las teclas de insertar siguen valiendo
     const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(active?.tagName) && !['range', 'checkbox'].includes(active.type);
+    if (answerRepeat) { // el aviso va encima del selector de imágenes
+        if (ev.key === 'Escape') answerRepeat(false);
+        else if (ev.key === 'Tab') { // el foco no sale de sus dos botones
+            ev.preventDefault();
+            (active === el.btnCancelRepeat ? el.btnApplyRepeat : el.btnCancelRepeat).focus();
+        } else if ((ev.ctrlKey || ev.metaKey) && ['s', 'k', 'p'].includes(ev.key.toLowerCase())) ev.preventDefault();
+        return;
+    }
     if (composer || answerLyrics) { // con estas ventanas abiertas no valen los atajos del documento
         if (ev.key === 'Escape') {
             if (composer) closeComposer(true);

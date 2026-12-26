@@ -8,6 +8,7 @@
  *   v = variaciones, las mismas para las 12 notas · x = acordes sueltos («clave|id del diagrama»)
  */
 import { renderChordSvg } from '../javascript/modules/chord_svg.mjs';
+import { INDEX_TITLE } from './estructura-cantoral.mjs';
 
 export const SHEETS_TITLE = 'Acordes de guitarra';
 export const DEFAULT_CONFIG = { v: ['M', 'm', '7'], x: [] };
@@ -299,7 +300,7 @@ export function replaceSheets(lines, config, chords) {
     const docEnd = out.findLastIndex((l) => l.trim() === '\\end{document}');
     if (docEnd === -1) throw new Error('El documento no tiene \\end{document}.');
     out.splice(docEnd, 0, ...block);
-    const idxStart = out.findIndex((l) => l.startsWith('\\cabeceraindice{'));
+    const idxStart = out.findIndex((l) => l.trim() === `\\cabeceraindice{${INDEX_TITLE}}`);
     const idxEnd = idxStart === -1 ? -1 : out.findIndex((l, i) => i > idxStart && /^\\end\{multicols\*?\}$/.test(l.trim()));
     if (idxEnd !== -1) out.splice(idxEnd, 0, ...index);
     return out;

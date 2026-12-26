@@ -27,7 +27,7 @@ function withPython({ book, options, layout, sheets }) {
         path.join(ROOT, 'generador_cantoral', 'cantoral_oficial.py'), ROOT, '--salida', out, '--estructura', write('book.json', book),
         ...(layout ? ['--layout', write('layout.json', layout)] : []), ...(sheets === undefined ? [] : ['--acordes', JSON.stringify(sheets)]),
         '--color-acordes', options.color, `--titulo=${options.titulo}`, `--edicion=${options.edicion}`, `--presentacion=${options.presentacion}`,
-        ...(options.indice ? [] : ['--sin-indice']), ...(options.demo ? ['--demo'] : []),
+        ...(options.indice ? [] : ['--sin-indice']), ...(options.primeras ? ['--primeras-frases'] : []), ...(options.demo ? ['--demo'] : []),
     ], { env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1' } });
     return fs.readFileSync(out, 'utf8')
         .replace(/Path=[^\]\n]*?fuentes\/(?=\s*,)/g, 'Path=fuentes/')
@@ -36,19 +36,19 @@ function withPython({ book, options, layout, sheets }) {
 
 const official = { blocks: officialBlocks(sections) };
 const cases = {
-    'edición oficial': { book: official, sheets: { v: ['M', 'm', '7'], x: ['G_B|G_B_1'] } },
+    'edición oficial, con índice de comienzo de canción': { book: official, options: { primeras: true }, sheets: { v: ['M', 'm', '7'], x: ['G_B|G_B_1'] } },
     'sin comentarios, índice ni uñeros': {
         book: { ...official, comments: false, thumbs: false },
-        options: { titulo: 'Un título largo & raro_100% {x} ~^\\', presentacion: 'Uno\n\ndos', edicion: '', indice: false, color: '#1a2b3c' },
+        options: { titulo: 'Un título largo & raro_100% {x} ~^\\', presentacion: 'Uno\n\ndos', edicion: '', indice: false, primeras: true, color: '#1a2b3c' },
     },
     'por secciones, a mano, con portada propia': {
         book: { cover: { file: 'cubierta-0123456789ab.png', fill: false }, blocks: sections.map((s) => ({ ...sectionBlock(s), sort: 'manual', songs: s.songs.map((x) => x.slug).reverse() })) },
     },
-    'versión de prueba': { book: official, options: { demo: true } },
+    'versión de prueba': { book: official, options: { demo: true, primeras: true } },
 };
 if (process.argv[2]) {
     const tex = fs.readFileSync(process.argv[2], 'utf8');
-    cases['con la maquetación indicada'] = { book: readBook(tex.split('\n')), layout: extractLayoutFromTex(tex) };
+    cases['con la maquetación indicada'] = { book: readBook(tex.split('\n')), options: { primeras: true }, layout: extractLayoutFromTex(tex) };
 }
 
 let failed = 0;

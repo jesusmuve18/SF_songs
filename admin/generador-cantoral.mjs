@@ -3,7 +3,7 @@
  * cantoral_oficial.py y debe dar el mismo .tex, letra por letra: `node scripts/check-generator.mjs` lo comprueba.
  * Los trozos fijos de LaTeX son los mismos archivos: generador_cantoral/plantillas/.
  */
-import { sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { FIRST_LINES_TITLE, INDEX_TITLE, sortKey, sortSongs } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -321,6 +321,43 @@ function renderSong(song, { layout = {}, withComments, demo }) {
 const firstLetter = (title) => sortKey(title).charAt(0).toUpperCase() || '#';
 const tag = (name, data) => `% [sf:${name}:${JSON.stringify(data)}]`;
 
+const FIRST_LINE_MIN = 14;
+
+/** Cómo empieza una canción, leído de su LaTeX; '' si no tiene letra. Mismo criterio que first_line() de cantoral_oficial.py. */
+function firstLine(songLines) {
+    const lines = songLines.join('\n').split('\n');
+    // Lo que va antes de «Intro:» son notas para tocarla, no letra
+    const start = Math.max(0, lines.findIndex((line) => line.startsWith('\\soloacordes{{\\reservedfont Intro')));
+    let phrase = '';
+    for (const line of lines.slice(start)) {
+        if (!line.startsWith('\\lc{') && !line.startsWith('\\lt{')) continue;
+        const text = words(line
+            .replace(/\\ch\{(?:\\.|[^{}\\]|\{(?:\\.|[^{}\\])*\})*\}/g, '') // los acordes
+            .replace(/\\(?:lc|lt|chpre|textbf|textit)\{/g, '')
+            .replace(/\\text(?:backslash|asciitilde|asciicircum)\{\}|\\([&%$#_{}])|[{}]/g, (_, char) => char || '')
+            .replace(/\((?:\*+|bis|x ?\d+)\)|_+/gi, '')).join(' ');
+        if (!/\p{L}/u.test(text)) continue;
+        phrase = `${phrase} ${text}`.trim();
+        if (phrase.length >= FIRST_LINE_MIN) break; // un verso muy corto no basta para reconocerla
+    }
+    if (phrase.startsWith('(')) phrase = phrase.replace(/[()]/g, '');
+    phrase = phrase.replace(/[\s,;.:…-]+$/, '');
+    return phrase && phrase[0].toUpperCase() + phrase.slice(1) + (/[!?]$/.test(phrase) ? '' : '...');
+}
+
+/** Índice alfabético a dos columnas. entries: [{ title, song }]. */
+function indexTex(title, entries, tail) {
+    const out = [`\\cabeceraindice{${title}}`, '\\setlength{\\columnsep}{9mm}', '\\begin{multicols*}{2}\\fontsize{8.2}{10.5}\\selectfont'];
+    let letter = null;
+    for (const { title: text, song } of sortSongs(entries, 'alpha')) {
+        const first = firstLetter(text);
+        if (first !== letter) out.push(`\\letra{${esc(first)}}`);
+        letter = first;
+        out.push(`\\entrada{${song.uid}}{${esc(song.label)}}{${esc(text)}}`);
+    }
+    return [...out, ...tail, '\\end{multicols*}', '\\setlength{\\columnsep}{6mm}'];
+}
+
 const FONT_SETUP = '\\setmainfont{DMSans.ttf}[Path=fuentes/, Renderer=HarfBuzz, UprightFont=DMSans.ttf, BoldFont=DMSans.ttf, '
     + 'ItalicFont=DMSans.ttf, BoldItalicFont=DMSans.ttf, UprightFeatures={RawAxis={wght=400}}, BoldFeatures={RawAxis={wght=700}}, '
     + 'ItalicFeatures={RawAxis={wght=400},FakeSlant=0.16}, BoldItalicFeatures={RawAxis={wght=700},FakeSlant=0.16}, '
@@ -382,6 +419,13 @@ export function composeBook({ book, options, library, docSongs = {}, layout = nu
     const allSongs = blocks.flatMap((block) => block.songs);
     if (allSongs.length === 0) throw new Error('El cantoral no tiene ninguna canción.');
 
+    let applied = 0;
+    for (const song of allSongs) {
+        const rendered = renderSong(song, { layout: layout?.songs[song.slug], withComments: book.comments, demo: options.demo });
+        song.body = rendered.lines;
+        applied += rendered.applied;
+    }
+
     const config = sheets === undefined ? layout?.chords : sheets;
     const chordPages = config ? sheetsToTex(config, diagrams) : { block: [], index: [] };
     const { cover } = book;
@@ -407,26 +451,21 @@ export function composeBook({ book, options, library, docSongs = {}, layout = nu
         + `\\vspace*{\\fill}\\begin{center}${edition}{\\footnotesize\\color{gris}Grupo San Francisco \\textperiodcentered\\ `
         + 'Camino de Ronda 65, 18004, Granada\\\\www.gruposanfrancisco.org\\par}\\end{center}\\vspace*{4mm}');
 
-    // Índice
+    // Índices: por título y por primera frase
     if (options.indice) {
-        out.push('\\cabeceraindice{Índice}', '\\setlength{\\columnsep}{9mm}', '\\begin{multicols*}{2}\\fontsize{8.2}{10.5}\\selectfont');
-        let letter = null;
-        for (const song of sortSongs(allSongs, 'alpha')) {
-            const first = firstLetter(song.title);
-            if (first !== letter) out.push(`\\letra{${esc(first)}}`);
-            letter = first;
-            out.push(`\\entrada{${song.uid}}{${esc(song.label)}}{${esc(song.title)}}`);
-        }
+        const tail = [];
         const parts = blocks.length > 1 ? blocks.filter((b) => b.name && !b.disc) : [];
         for (const [heading, list] of [['Apartados', parts], ['Discos', blocks.filter((b) => b.disc)]]) {
-            if (list.length > 0) out.push(`\\subseccionindice{${heading}}`, ...list.map(({ name }) => `\\entradadisco{${esc(name)}}{${esc(name)}}`));
+            if (list.length > 0) tail.push(`\\subseccionindice{${heading}}`, ...list.map(({ name }) => `\\entradadisco{${esc(name)}}{${esc(name)}}`));
         }
-        out.push(...chordPages.index, '\\end{multicols*}', '\\setlength{\\columnsep}{6mm}');
+        out.push(...indexTex(INDEX_TITLE, allSongs.map((song) => ({ title: song.title, song })), [...tail, ...chordPages.index]));
+    }
+    if (options.primeras) {
+        out.push(...indexTex(FIRST_LINES_TITLE, allSongs.map((song) => ({ title: firstLine(song.body), song })).filter((e) => e.title), []));
     }
 
     // Apartados
     let untitled = 0;
-    let applied = 0;
     for (const block of blocks) {
         const { name, sections, sort, disc, skip, songs } = block;
         out.push(tag('block', { name, sections, sort, disc, skip }));
@@ -447,9 +486,7 @@ export function composeBook({ book, options, library, docSongs = {}, layout = nu
             const first = firstLetter(song.title);
             if (thumbs && first !== letter) out.push(`\\setthumb{${esc(first)}}{${thumbs.get(first)}}`);
             letter = first;
-            const rendered = renderSong(song, { layout: layout?.songs[song.slug], withComments: book.comments, demo: options.demo });
-            out.push(...rendered.lines);
-            applied += rendered.applied;
+            out.push(...song.body);
         }
         out.push('\\end{multicols*}');
         if (thumbs) out.push('\\clearpage\\thumbactivefalse');

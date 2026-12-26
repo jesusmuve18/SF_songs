@@ -80,6 +80,7 @@
                         <hr>
                         <button type="button" role="menuitem" data-jump="cover">Portada</button>
                         <button type="button" role="menuitem" data-jump="index">Índice</button>
+                        <button type="button" role="menuitem" data-jump="firstLines" class="hidden">Índice de comienzo de canción</button>
                         <button type="button" role="menuitem" data-jump="songs">Canciones</button>
                         <button type="button" role="menuitem" data-jump="albums">Discos</button>
                         <button type="button" role="menuitem" data-jump="chords" class="hidden">Acordes</button>
@@ -284,12 +285,33 @@
                             <p id="image-preview-empty">Ninguna imagen seleccionada.</p>
                         </div>
                         <div id="image-preview-name" class="wy-image-preview-name"></div>
+                        <div id="image-preview-used" class="cb-warning" role="status"></div>
                         <div class="wy-image-preview-foot">
                             <small><kbd>←</kbd> <kbd>→</kbd> cambiar de imagen</small>
                             <button type="button" id="btn-insert-image" class="btn btn-primary btn-sm" disabled>Insertar <kbd>Intro</kbd></button>
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AVISO: LA IMAGEN YA ESTÁ EN EL CANTORAL -->
+    <div id="repeat-modal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="repeat-title" aria-describedby="repeat-text">
+        <div class="modal wy-repeat-modal">
+            <div class="modal-header">
+                <h3 id="repeat-title">Esta imagen ya está en el cantoral</h3>
+            </div>
+            <div class="modal-body">
+                <img id="repeat-image" alt="">
+                <div>
+                    <p id="repeat-text"></p>
+                    <p>¿Quieres insertarla otra vez?</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btn-cancel-repeat" class="btn btn-ghost btn-sm">Cancelar</button>
+                <button type="button" id="btn-apply-repeat" class="btn btn-primary btn-sm">Insertar otra vez</button>
             </div>
         </div>
     </div>

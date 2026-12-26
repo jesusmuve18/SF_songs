@@ -352,6 +352,7 @@ export const cleanOptions = (o = {}) => ({
     presentacion: String(o.presentacion ?? '').slice(0, 4000),
     color: /^#?[0-9A-Fa-f]{6}$/.test(o.color) ? o.color.replace('#', '') : 'C0392B',
     indice: o.indice !== false,
+    primeras: Boolean(o.primeras),
     demo: Boolean(o.demo),
 });
 

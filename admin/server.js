@@ -359,12 +359,12 @@ const INDEX_SETUP = String.raw`\begin{document}
 const INDEX_ENTRIES = [['\\letra', 1, 0], ['\\subseccionindice', 1, 0], ['\\entradadisco', 2, 1], ['\\entrada', 3, 1]]; // orden, argumentos, cuál se ve
 let indexMetrics = { source: null, result: null };
 
-/** Posición real de cada entrada del índice: { lines, positions: [[página, x, y]] } en puntos TeX, con y desde arriba. */
+/** Posición real de cada entrada de los índices, que van seguidos: { lines, positions: [[página, x, y]] } en puntos TeX, con y desde arriba. */
 async function measureIndex(fullTex, docPath) {
     const tex = cantorales.withoutBnStyle(fullTex);
     const docStart = tex.indexOf('\\begin{document}');
     const start = tex.indexOf('\n\\cabeceraindice{', docStart);
-    const end = tex.indexOf('\n\\end{multicols', start);
+    const end = tex.indexOf('\n\\end{multicols', tex.lastIndexOf('\n\\cabeceraindice{'));
     if (docStart === -1 || start === -1 || end === -1) return null;
     const block = tex.slice(start + 1, tex.indexOf('}', end) + 1);
     const source = tex.slice(0, docStart) + block;
@@ -466,6 +466,7 @@ async function composeCantoral({ dir = null, book, options, layout = null, docSo
         if (dir) pyArgs.push('--portadas', path.join(dir, 'portadas'));
         if (chords !== undefined) pyArgs.push('--acordes', JSON.stringify(chords));
         if (!options.indice) pyArgs.push('--sin-indice');
+        if (options.primeras) pyArgs.push('--primeras-frases');
         if (options.demo) pyArgs.push('--demo');
         const env = dir ? { SF_CHORDS: write('acordes.json', docs.mergedChords(dir)) } : {};
         const { stdout } = await runPython(pyArgs, 120000, env);
@@ -1183,7 +1184,8 @@ const server = http.createServer(async (req, res) => {
             return serveStaticFile(res, path.join(__dirname, pathname));
         }
 
-        const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/', '/generador_cantoral/fuentes/'];
+        // admin/ y generador_cantoral/ los necesita la página pública de cantorales, para probarla desde aquí
+        const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/', '/admin/', '/generador_cantoral/'];
         const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html', '/editar-salmos.html', '/salmos.html', '/salmo.html', '/cantorales.html'];
         if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);

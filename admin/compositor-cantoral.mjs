@@ -64,6 +64,7 @@ const TEMPLATE = `
                 </div>
             </div>
             <label class="check-row"><input type="checkbox" data-ref="indice"> <span>Índice alfabético</span></label>
+            <label class="check-row"><input type="checkbox" data-ref="primeras"> <span>Índice de comienzo de canción, para buscarla por su primera frase</span></label>
             <label class="check-row"><input type="checkbox" data-ref="thumbs"> <span>Pestañas con la letra en el canto de la página (apartados en orden alfabético)</span></label>
             <label class="check-row"><input type="checkbox" data-ref="comments"> <span data-ref="commentsLabel">Comentarios de las canciones</span></label>
         </div>
@@ -556,6 +557,7 @@ export function createComposer(root, {
     ref.color.addEventListener('input', () => setColor(ref.color.value.slice(1)));
     setColor(options.color);
     ref.indice.checked = options.indice;
+    ref.primeras.checked = Boolean(options.primeras);
     ref.thumbs.checked = book.thumbs;
     ref.comments.checked = book.comments;
     if (!isNew) ref.commentsLabel.textContent += ' (se nota al actualizar letras)';
@@ -602,6 +604,7 @@ export function createComposer(root, {
             presentacion: field.presentacion.value,
             color: ref.color.value.slice(1).toUpperCase(),
             indice: ref.indice.checked,
+            primeras: ref.primeras.checked,
         },
         chords: isNew && ref.chordsOn.checked && chordPicker ? chordPicker.getConfig() : null,
     });
