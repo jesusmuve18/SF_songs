@@ -59,6 +59,8 @@ const ARCHIVOS = [
     'javascript/modules/cancion.mjs',
     'javascript/modules/chord_svg.mjs',
     'javascript/modules/liturgia.mjs',
+    'javascript/modules/mesa.mjs',
+    'javascript/modules/mesa_panel.mjs',
     'javascript/modules/scroll.mjs',
     'javascript/modules/sin_conexion.mjs',
     'javascript/modules/tonalidades.mjs',

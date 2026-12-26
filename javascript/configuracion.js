@@ -1,3 +1,4 @@
+import { cleanHost, createMixer, forgetSettings, permissionState, readSettings, saveSettings } from './modules/mesa.mjs';
 import { ask, isEnabled, isSupported } from './modules/sin_conexion.mjs';
 
 const EUROPE = 'europe';
@@ -271,3 +272,52 @@ document.getElementById('btn-install').addEventListener('click', async () => {
         }
     });
 })();
+
+// MESA DE SONIDO
+{
+    const input = document.getElementById('mesa-host');
+    const status = document.getElementById('mesa-status');
+    const clear = document.getElementById('btn-mesa-clear');
+    let mixer = null;
+    const say = (text, kind = '') => {
+        status.textContent = text;
+        status.className = `admin-token-status ${kind}`;
+    };
+    input.value = readSettings().host;
+    clear.classList.toggle('hidden', !input.value);
+
+    async function connect() {
+        const host = cleanHost(input.value);
+        if (!host) {
+            say('Escribe una dirección de red local, como 192.168.1.50.', 'err');
+            return;
+        }
+        if (host !== readSettings().host) saveSettings({ host, channels: [], isKnown: false });
+        input.value = host;
+        clear.classList.remove('hidden');
+        mixer?.close();
+        const permission = await permissionState();
+        if (permission === 'unsupported') {
+            say('Este navegador no deja que una web se conecte a la mesa. Usa Chrome o Edge actualizados, en Android o en ordenador.', 'err');
+            return;
+        }
+        if (permission === 'denied') {
+            say('El navegador tiene bloqueado el acceso a tu red local. Actívalo en los ajustes de esta web, en el icono a la izquierda de la dirección.', 'err');
+            return;
+        }
+        say('Buscando la mesa… Si el navegador pregunta si puede acceder a tu red local, acepta.');
+        mixer = createMixer(host, () => {
+            if (mixer.getStatus() === 'open') say(`Conectada: ${mixer.list().filter((c) => c.id.startsWith('i.')).length} canales. Abre una canción y pulsa el micrófono, junto al engranaje.`, 'ok');
+            else if (mixer.getStatus() === 'error') say('No se encuentra. Comprueba la dirección y que estás en la wifi de la mesa. La dirección queda guardada.', 'err');
+        });
+    }
+    document.getElementById('btn-mesa-save').addEventListener('click', connect);
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') connect(); });
+    clear.addEventListener('click', () => {
+        mixer?.close();
+        forgetSettings();
+        input.value = '';
+        clear.classList.add('hidden');
+        say('Quitada. El micrófono ya no saldrá en las canciones.');
+    });
+}

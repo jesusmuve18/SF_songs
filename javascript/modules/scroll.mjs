@@ -235,7 +235,7 @@ function hasOpenModal() {
 }
 
 window.addEventListener('touchstart', (ev) => {
-    if (!scrolling || ev.target.closest?.('#controls, #contenedor-tools')) return;
+    if (!scrolling || ev.target.closest?.('#controls, #contenedor-tools, #mesa-panel, .mesa-boton')) return;
     isTouching = true;
 }, { passive: true });
 
@@ -258,6 +258,7 @@ document.addEventListener('visibilitychange', () => {
 document.addEventListener('click', (ev) => {
     if (
         ev.target.closest('#speed-bar') ||
+        ev.target.closest('.mesa-boton') ||
         ev.target.closest('#contenedor-tools') ||
         ev.target.closest('#song-topbar') ||
         ev.target.closest('.adv-modal-backdrop') ||

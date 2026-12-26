@@ -130,6 +130,22 @@
                 </div>
             </section>
 
+            <!-- MESA DE SONIDO -->
+            <section class="config-card">
+                <div class="config-card-head">
+                    <h2>Mesa de sonido</h2>
+                    <p>Si tocas con una mesa Soundcraft Ui, puedes silenciar tus micros y mover su volumen desde la canción. Escribe la dirección con la que abres la mesa, conectado a su wifi.</p>
+                </div>
+                <div class="config-card-body">
+                    <div class="admin-token-row">
+                        <input type="text" id="mesa-host" class="config-text-input" placeholder="192.168.…" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Dirección de la mesa">
+                        <button type="button" id="btn-mesa-save" class="config-btn-primary">Conectar</button>
+                        <button type="button" id="btn-mesa-clear" class="btn-reset-link hidden">Quitar</button>
+                    </div>
+                    <div id="mesa-status" class="admin-token-status" role="status"></div>
+                </div>
+            </section>
+
             <!-- CANTORALES -->
             <section class="config-card">
                 <div class="config-card-head">
