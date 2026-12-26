@@ -219,18 +219,5 @@
             </section>
         </div>
     </div>
-
-    <script>
-        (function () {
-            const backBtn = document.getElementById('btn-back-about');
-            if (!backBtn) return;
-            backBtn.addEventListener('click', (e) => {
-                if (window.history.length > 1 && document.referrer && document.referrer.startsWith(window.location.origin)) {
-                    e.preventDefault();
-                    window.history.back();
-                }
-            });
-        })();
-    </script>
 </body>
 </html>

@@ -52,17 +52,6 @@ function renderPreview() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Botón volver atrás
-    const backBtn = document.getElementById('btn-back-config');
-    if (backBtn) {
-        backBtn.addEventListener('click', (e) => {
-            if (window.history.length > 1 && document.referrer && document.referrer.startsWith(window.location.origin)) {
-                e.preventDefault();
-                window.history.back();
-            }
-        });
-    }
-
     // 1. TEMA (Automático / Claro / Oscuro)
     const themeBtns = document.querySelectorAll('#tema button[data-theme-choice]');
     function applyTheme(choice) {

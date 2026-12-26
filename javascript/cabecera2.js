@@ -23,6 +23,21 @@ const NAV_ICONS = {
     about: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><line x1="12" y1="16" x2="12" y2="11.5"/><circle cx="12" cy="8" r="0.8" fill="currentColor"/></svg>`,
 };
 
+// Flecha de volver: su enlace es la página de la que cuelga esta (editores → Configuración → Inicio)
+document.addEventListener('click', (ev) => {
+    const back = ev.target.closest?.('a.page-back-btn');
+    if (!back || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault();
+    const from = document.referrer ? new URL(document.referrer) : null;
+    const isEditor = /\/editar[\w-]*\.html$/;
+    // Se retrocede de verdad: abrir otra vez la página anterior dejaría esta detrás, y se entraría en bucle.
+    // Si se viene de un editor, lo de atrás es el editor: entonces se va a la página de la que cuelga
+    const canGoBack = from?.origin === location.origin && history.length > 1 && from.pathname !== location.pathname
+        && !(isEditor.test(from.pathname) && !isEditor.test(location.pathname));
+    if (canGoBack) history.back();
+    else location.replace(back.href);
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     const nav = document.querySelector('#cabecera nav');
     if (!nav) return;
