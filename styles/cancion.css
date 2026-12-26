@@ -518,18 +518,6 @@
 .mesa-boton[data-state="muted"] { background: #c62828; color: #fff; }
 #mesa-boton { margin-right: 4px; }
 
-#mesa-boton-flotante {
-    position: fixed;
-    left: 16px;
-    bottom: 16px;
-    z-index: 900;
-    width: 54px;
-    height: 54px;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
-}
-
-#mesa-boton-flotante[data-state="off"] { background: var(--blue); color: var(--blue-ink); opacity: 0.85; }
-
 #mesa-panel {
     position: fixed;
     left: 50%;

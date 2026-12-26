@@ -119,8 +119,9 @@ document.addEventListener('DOMContentLoaded', () => {
         topbar.appendChild(heading);
         topbar.appendChild(toolsBtn);
 
-        // Botón de la mesa de sonido, si se ha configurado
-        if (localStorage.getItem('mesaSonido')) import('./modules/mesa_panel.mjs').then(({ addMixerButton }) => addMixerButton(topbar, toolsBtn));
+        // Botón de la mesa de sonido, si está puesta y visible en Configuración
+        const mixer = JSON.parse(localStorage.getItem('mesaSonido') || 'null');
+        if (mixer?.host && mixer.isOn !== false) import('./modules/mesa_panel.mjs').then(({ addMixerButton }) => addMixerButton(topbar, toolsBtn));
     }
 
     // Menú de 3 puntitos junto a "Herramientas" (Compartir + Añadir a sesión) — canciones y salmos

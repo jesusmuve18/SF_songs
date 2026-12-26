@@ -2,7 +2,7 @@
  * Botón del micrófono en las canciones y su panel: silenciar y mover el volumen de los canales elegidos en la mesa de
  * sonido (mesa.mjs) sin salir de la canción. Solo aparece si se ha puesto la dirección de la mesa en Configuración.
  */
-import { createMixer, permissionState, readSettings, saveSettings } from './mesa.mjs';
+import { createMixer, isOnMobileData, permissionState, readSettings, saveSettings } from './mesa.mjs';
 
 const MIC = '<path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15z"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><line x1="12" y1="18" x2="12" y2="21.5"/>';
 const SLASH = '<line x1="4" y1="3.5" x2="20" y2="20.5"/>';
@@ -32,15 +32,15 @@ const chosen = () => {
 };
 const isSilent = (state) => state.isMuted || state.silencers.length > 0;
 
-// ---------------------------------------------------------------- botones
+// ---------------------------------------------------------------- botón
 
 const HOLD_MS = 550;
 
 /** Un toque abre el panel; manteniéndolo pulsado, activa o silencia todo lo elegido. */
-function makeButton(id) {
+function makeButton() {
     let timer = null;
     let wasHeld = false;
-    const button = h('button', { id, type: 'button', class: 'mesa-boton', onclick: () => {
+    const button = h('button', { id: 'mesa-boton', type: 'button', class: 'mesa-boton', onclick: () => {
         if (!wasHeld) togglePanel();
         wasHeld = false;
     } });
@@ -68,23 +68,17 @@ function toggleAll() {
     navigator.vibrate?.(40);
 }
 
-const topButton = makeButton('mesa-boton');
-const floatButton = makeButton('mesa-boton-flotante');
-floatButton.classList.add('hidden');
+const micButton = makeButton();
 
-function paintButtons() {
+function paintButton() {
     const states = mixer?.getStatus() === 'open' ? chosen().map((id) => mixer.get(id)).filter(Boolean) : [];
     const live = states.filter((s) => !isSilent(s)).length;
     const [kind, label] = states.length === 0 ? ['off', 'Mesa de sonido']
         : live === 0 ? ['muted', 'Mesa de sonido: en silencio'] : ['live', `Mesa de sonido: ${live} de ${states.length} sonando`];
-    for (const button of [topButton, floatButton]) {
-        button.dataset.state = kind;
-        button.title = label;
-        button.setAttribute('aria-label', label);
-        const icon = kind === 'muted' ? MIC + SLASH : MIC;
-        if (button.dataset.icon !== kind) button.innerHTML = svg(icon);
-        button.dataset.icon = kind;
-    }
+    if (micButton.dataset.state !== kind) micButton.innerHTML = svg(kind === 'muted' ? MIC + SLASH : MIC);
+    micButton.dataset.state = kind;
+    micButton.title = label;
+    micButton.setAttribute('aria-label', label);
 }
 
 // ---------------------------------------------------------------- panel
@@ -210,7 +204,7 @@ function buildChooser() {
                 if (box.checked) ids.add(id);
                 else ids.delete(id);
                 saveSettings({ channels: [...ids].sort((a, b) => order.indexOf(a) - order.indexOf(b)) });
-                paintButtons();
+                paintButton();
             });
             const members = mixer.members(id);
             return h('li', {}, h('label', {}, box, h('span', {}, mixer.nameOf(id), members.length > 0 && h('small', {}, names(members)))));
@@ -219,7 +213,7 @@ function buildChooser() {
 
 /** Pinta el panel. Solo se rehace si cambia lo que enseña; con los valores basta con actualizar las filas. */
 function paint(isForced = false) {
-    paintButtons();
+    paintButton();
     if (panel.classList.contains('hidden')) return;
     const state = problem ? 'problem' : mixer?.getStatus() || 'connecting';
     status.textContent = { open: 'Conectada', connecting: 'Conectando…', error: 'Sin conexión' }[state] || '';
@@ -242,12 +236,12 @@ function paint(isForced = false) {
 
 async function connect() {
     if (mixer) return;
-    const permission = await permissionState();
+    const permission = await permissionState(host);
     if (mixer) return;
     problem = {
         denied: 'El navegador tiene bloqueado el acceso a tu red local. Actívalo en los ajustes de esta web: pulsa el icono a la izquierda de la dirección y busca «Red local».',
         unsupported: 'Este navegador no deja que una web se conecte a la mesa. Funciona en Chrome y en Edge actualizados, en Android y en ordenador.',
-    }[permission] || '';
+    }[permission] || (isOnMobileData() ? 'Estás con datos móviles. Conéctate a la wifi de la mesa.' : '');
     if (!problem) mixer = createMixer(host, () => paint());
     paint();
 }
@@ -263,15 +257,18 @@ function togglePanel(isOpen = panel.classList.contains('hidden')) {
 // ---------------------------------------------------------------- puesta en marcha
 
 export function addMixerButton(topbar, before) {
-    topbar.insertBefore(topButton, before);
-    document.body.append(floatButton, panel);
-    paintButtons();
-    // Al bajar por la canción la barra desaparece: entonces el botón flota abajo
-    new IntersectionObserver(([entry]) => floatButton.classList.toggle('hidden', entry.isIntersecting)).observe(topButton);
+    topbar.insertBefore(micButton, before);
+    document.body.append(panel);
+    paintButton();
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') togglePanel(false); });
     // Con la mesa ya conocida se conecta sola, para que el botón diga si se está en silencio; el permiso no se pide aquí
-    const start = async () => { if (readSettings().isKnown && await permissionState() === 'granted') connect(); };
+    const start = async () => { if (readSettings().isKnown && !isOnMobileData() && await permissionState(host) === 'granted') connect(); };
     start();
+    // Al cambiar de red: se conecta al llegar a la wifi de la mesa
+    navigator.connection?.addEventListener?.('change', () => {
+        if (panel.classList.contains('hidden')) start();
+        else connect();
+    });
     // Con la pantalla apagada o en otra aplicación no se queda conectado
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {

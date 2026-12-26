@@ -1,4 +1,4 @@
-import { cleanHost, createMixer, forgetSettings, permissionState, readSettings, saveSettings } from './modules/mesa.mjs';
+import { cleanHost, createMixer, forgetSettings, isOnMobileData, permissionState, readSettings, saveSettings } from './modules/mesa.mjs';
 import { ask, isEnabled, isSupported } from './modules/sin_conexion.mjs';
 
 const EUROPE = 'europe';
@@ -283,8 +283,26 @@ document.getElementById('btn-install').addEventListener('click', async () => {
         status.textContent = text;
         status.className = `admin-token-status ${kind}`;
     };
-    input.value = readSettings().host;
-    clear.classList.toggle('hidden', !input.value);
+    const toggle = document.getElementById('mesa-switch');
+    const showSettings = () => {
+        const { host, isOn } = readSettings();
+        input.value = host;
+        clear.classList.toggle('hidden', !host);
+        document.getElementById('mesa-switch-row').classList.toggle('hidden', !host);
+        toggle.classList.toggle('is-right', isOn);
+        toggle.setAttribute('aria-checked', String(isOn));
+    };
+    showSettings();
+    toggle.addEventListener('click', () => {
+        const isOn = !readSettings().isOn;
+        saveSettings({ isOn });
+        showSettings();
+        if (!isOn) {
+            mixer?.close();
+            mixer = null;
+        }
+        say(isOn ? 'El micrófono saldrá en las canciones.' : 'Oculto. La dirección y vuestra selección se quedan guardadas.');
+    });
 
     const connectedText = () => {
         const groups = mixer.usedGroups().map((id) => mixer.nameOf(id));
@@ -298,16 +316,20 @@ document.getElementById('btn-install').addEventListener('click', async () => {
             return;
         }
         if (host !== readSettings().host) saveSettings({ host, channels: [], isKnown: false });
-        input.value = host;
-        clear.classList.remove('hidden');
+        saveSettings({ isOn: true });
+        showSettings();
         mixer?.close();
-        const permission = await permissionState();
+        const permission = await permissionState(host);
         if (permission === 'unsupported') {
             say('Este navegador no deja que una web se conecte a la mesa. Usa Chrome o Edge actualizados, en Android o en ordenador.', 'err');
             return;
         }
         if (permission === 'denied') {
             say('El navegador tiene bloqueado el acceso a tu red local. Actívalo en los ajustes de esta web, en el icono a la izquierda de la dirección.', 'err');
+            return;
+        }
+        if (isOnMobileData()) {
+            say('Dirección guardada. Ahora estás con datos móviles: conéctate a la wifi de la mesa para usarla.');
             return;
         }
         say('Buscando la mesa… Si el navegador pregunta si puede acceder a tu red local, acepta.');
@@ -321,8 +343,7 @@ document.getElementById('btn-install').addEventListener('click', async () => {
     clear.addEventListener('click', () => {
         mixer?.close();
         forgetSettings();
-        input.value = '';
-        clear.classList.add('hidden');
+        showSettings();
         say('Quitada. El micrófono ya no saldrá en las canciones.');
     });
 }

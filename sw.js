@@ -123,6 +123,19 @@ async function pedir(ruta) {
 
 const firma = (res) => (res.headers.get('etag') || res.headers.get('last-modified') || res.headers.get('content-length') || '').replace(/^W\//, '').replace(/-gzip(?="?$)/, '');
 
+/**
+ * ¿Es el mismo archivo? GitHub cambia la firma de todos en cada publicación, aunque no se hayan tocado: si difiere, se
+ * compara el contenido. Una copia más antigua que la guardada (un servidor que aún no se ha enterado) no es novedad.
+ */
+async function esElMismo(guardado, res) {
+    if (!guardado) return false;
+    if (firma(res) && firma(res) === firma(guardado)) return true;
+    const fecha = (r) => Date.parse(r.headers.get('last-modified')) || 0;
+    if (fecha(res) && fecha(res) < fecha(guardado)) return true;
+    const [a, b] = await Promise.all([guardado, res].map(async (r) => new Uint8Array(await r.clone().arrayBuffer())));
+    return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
 let actualizando = null;
 
 /** Comprueba el bloque de páginas y lo sustituye si algo ha cambiado. Devuelve true si había novedades. */
@@ -132,7 +145,7 @@ function actualizarWeb() {
         const anterior = web && await caches.has(web) ? await caches.open(web) : null;
         const nuevos = await Promise.all(ARCHIVOS.map(pedir));
         const guardados = anterior ? await Promise.all(ARCHIVOS.map((ruta) => anterior.match(url(ruta)))) : [];
-        const esIgual = anterior && nuevos.every((res, i) => guardados[i] && firma(res) && firma(res) === firma(guardados[i]));
+        const esIgual = anterior && (await Promise.all(nuevos.map((res, i) => esElMismo(guardados[i], res)))).every(Boolean);
         const ahora = Date.now();
         if (esIgual) {
             await guardarEstado({ comprobado: ahora });
@@ -152,7 +165,7 @@ function actualizarWeb() {
 async function actualizarDatos(ruta) {
     const cache = await caches.open(CACHE_DATOS);
     const [guardado, res] = await Promise.all([cache.match(url(ruta)), pedir(ruta)]);
-    const esIgual = guardado && firma(res) && firma(res) === firma(guardado);
+    const esIgual = await esElMismo(guardado, res);
     if (!esIgual) await cache.put(url(ruta), res.clone());
     return { res, esNuevo: Boolean(guardado) && !esIgual };
 }
@@ -254,8 +267,54 @@ self.addEventListener('fetch', (ev) => {
     ev.respondWith(servirArchivo(ev, ruta));
 });
 
+// ---------------------------------------------------------------- mesa de sonido
+
+// La conexión con la mesa (javascript/modules/mesa.mjs) va sin cifrar. Si la abre una página, Chrome la marca como no
+// segura hasta que se cierra, y la aplicación instalada pierde la pantalla completa. Abierta desde aquí, no.
+const mesas = new Map(); // id -> { socket, puerto, visto }
+
+function abrirMesa({ id, host }, puerto) {
+    const socket = new WebSocket(`ws://${host}`);
+    const mesa = { socket, puerto, visto: Date.now() };
+    mesas.set(id, mesa);
+    let ultimoNivel = 0;
+    const cerrar = () => {
+        clearInterval(guardia);
+        mesas.delete(id);
+        socket.close();
+        puerto.postMessage({ cerrada: true });
+    };
+    const guardia = setInterval(() => { if (Date.now() - mesa.visto > 15000) cerrar(); }, 5000); // la página ya no está
+    socket.onopen = () => puerto.postMessage({ abierta: true });
+    socket.onclose = cerrar;
+    socket.onerror = cerrar;
+    socket.onmessage = ({ data }) => {
+        if (/^3:::(?:VU|RTA)/.test(data)) { // niveles: decenas por segundo. Basta uno para saber que sigue ahí
+            if (Date.now() - ultimoNivel < 1000) return;
+            ultimoNivel = Date.now();
+        }
+        puerto.postMessage({ datos: data });
+    };
+    puerto.onmessage = ({ data }) => {
+        if (data.cerrar) cerrar();
+        else if (socket.readyState === WebSocket.OPEN) socket.send(data.enviar);
+    };
+}
+
 // Desde la página de configuración: 'estado', o 'comprobar' para buscar novedades ahora
 self.addEventListener('message', (ev) => {
+    if (ev.data?.tipo === 'mesa') {
+        abrirMesa(ev.data, ev.ports[0]);
+        return;
+    }
+    if (ev.data?.tipo === 'mesa-viva') { // recibirlo ya evita que el navegador duerma este programa
+        const mesa = mesas.get(ev.data.id);
+        if (mesa) {
+            mesa.visto = Date.now();
+            mesa.puerto.postMessage({ viva: true });
+        }
+        return;
+    }
     const responder = async () => {
         if (ev.data === 'comprobar') {
             const [hayWeb, ...datos] = await Promise.all([actualizarWeb(), ...DATOS.map(actualizarDatos)]);

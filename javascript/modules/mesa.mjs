@@ -4,7 +4,8 @@
  * y después cada cambio que hace cualquiera. Protocolo: https://fmalcher.github.io/soundcraft-ui/more/howitworks
  *
  * La web va por https y la mesa no. Chrome y Edge lo permiten solo con direcciones IP privadas y tras pedir permiso
- * («acceder a otros dispositivos de tu red local»); Safari y Firefox lo bloquean.
+ * («acceder a otros dispositivos de tu red local»); Safari y Firefox lo bloquean. Y si la conexión la abre la página, la
+ * marca como no segura; por eso, donde se puede, la abre sw.js y aquí solo se le mandan y reciben mensajes.
  */
 const SETTINGS_KEY = 'mesaSonido';
 const CONNECT_MS = 5000;
@@ -18,12 +19,14 @@ const ALL = 'mg.23';
 const FX = 'mg.22';
 const isMuteGroup = (id) => id.startsWith('mg.');
 
-/** { host, channels: ['i.0', 'mg.1', …], isKnown: si alguna vez se ha conectado } */
+const DEFAULTS = { host: '', channels: [], isKnown: false, isOn: true };
+
+/** { host, channels: ['i.0', 'mg.1', …], isKnown: si alguna vez se ha conectado, isOn: si sale en las canciones } */
 export function readSettings() {
     try {
-        return { host: '', channels: [], isKnown: false, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
+        return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) };
     } catch {
-        return { host: '', channels: [], isKnown: false };
+        return DEFAULTS;
     }
 }
 
@@ -40,8 +43,9 @@ export function cleanHost(text) {
 }
 
 /** 'granted' | 'prompt' | 'denied' | 'unsupported' */
-export async function permissionState() {
-    if (!window.isSecureContext) return 'granted'; // una página http no necesita permiso
+export async function permissionState(host) {
+    // No hace falta en una página http ni con el simulador (scripts/mesa-simulada.mjs), que sirve también la web
+    if (!window.isSecureContext || host === location.host) return 'granted';
     for (const name of ['local-network', 'local-network-access']) {
         try {
             return (await navigator.permissions.query({ name })).state;
@@ -49,6 +53,57 @@ export async function permissionState() {
     }
     return 'unsupported';
 }
+
+/** Con datos móviles seguro que no se llega a la mesa: ni se intenta. */
+export const isOnMobileData = () => navigator.connection?.type === 'cellular';
+
+/** Hace que el navegador pida el permiso, si puede llegar a la mesa. Con fetch no marca la página como no segura. */
+async function askPermission(host) {
+    await fetch(`http://${host}/`, { mode: 'no-cors', targetAddressSpace: 'local', signal: AbortSignal.timeout(20000) }).catch(() => {});
+    return permissionState(host);
+}
+
+/** Como un WebSocket, pero abierto por sw.js. */
+class WorkerSocket {
+    constructor(host, worker) {
+        const id = `${Date.now()}-${Math.random()}`;
+        const { port1, port2 } = new MessageChannel();
+        this.readyState = WebSocket.CONNECTING;
+        this.port = port1;
+        let lastAnswer = Date.now();
+        const close = () => {
+            if (this.readyState === WebSocket.CLOSED) return;
+            this.readyState = WebSocket.CLOSED;
+            clearInterval(this.timer);
+            port1.close();
+            this.onclose?.();
+        };
+        port1.onmessage = ({ data }) => {
+            lastAnswer = Date.now();
+            if (data.abierta) {
+                this.readyState = WebSocket.OPEN;
+                this.onopen?.();
+            } else if (data.datos !== undefined) this.onmessage?.({ data: data.datos });
+            else if (data.cerrada) close();
+        };
+        worker.postMessage({ tipo: 'mesa', id, host }, [port2]);
+        this.timer = setInterval(() => {
+            if (Date.now() - lastAnswer > 9000) close(); // sw.js se ha parado o se ha actualizado: se abrirá otra
+            else worker.postMessage({ tipo: 'mesa-viva', id });
+        }, 3000);
+    }
+
+    send(text) { this.port.postMessage({ enviar: text }); }
+
+    close() {
+        if (this.readyState === WebSocket.CLOSED) return;
+        this.port.postMessage({ cerrar: true });
+        this.readyState = WebSocket.CLOSED;
+        clearInterval(this.timer);
+    }
+}
+
+const getWorker = () => (location.protocol === 'https:' ? navigator.serviceWorker?.controller : null);
 
 /** Ganancia en dB de una posición del fader (0..1), con la misma curva que la mesa. */
 export function faderToDb(v) {
@@ -85,15 +140,17 @@ export function createMixer(host, onChange) {
         notify();
     }
 
-    function connect() {
+    async function connect() {
         clearTimeout(retry);
-        let ws;
-        try {
-            ws = new WebSocket(`ws://${host}`);
-        } catch {
+        const worker = getWorker();
+        if (worker && await permissionState(host) === 'prompt' && await askPermission(host) !== 'granted') {
+            if (isClosed) return;
             setStatus('error');
+            retry = setTimeout(connect, 2500);
             return;
         }
+        if (isClosed) return;
+        const ws = worker ? new WorkerSocket(host, worker) : new WebSocket(`ws://${host}`);
         socket = ws;
         let lastSeen = 0;
         let isTalkative = false; // manda mensajes sin que se le pregunte: entonces su silencio significa algo
@@ -199,7 +256,7 @@ export function createMixer(host, onChange) {
         nameOf(id) {
             if (id === ALL) return 'Silenciar toda la mesa';
             if (id === FX) return 'Silenciar los efectos';
-            if (isMuteGroup(id)) return values.get(`${id}.name`) || `Grupo de silencio ${Number(id.slice(3)) + 1}`;
+            if (isMuteGroup(id)) return values.get(`${id}.name`) || `Grupo ${Number(id.slice(3)) + 1}`; // como los botones MUTE GROUPS de la mesa
             const [kind, n] = id.split('.');
             return values.get(`${id}.name`) || `${KINDS[kind] || ''} ${Number(n) + 1}`;
         },

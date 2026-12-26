@@ -277,6 +277,19 @@
     filter: brightness(0.96);
 }
 
+.mesa-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 14px;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
+
+.mesa-switch-row.hidden { display: none; }
+
 .offline-actions {
     display: flex;
     flex-wrap: wrap;
