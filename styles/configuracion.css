@@ -276,3 +276,14 @@
 .config-btn-open-editor:hover {
     filter: brightness(0.96);
 }
+
+.offline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.offline-actions #install-help {
+    flex-basis: 100%;
+    margin: 0;
+}

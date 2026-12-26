@@ -209,6 +209,39 @@ document.addEventListener('DOMContentLoaded', () => {
     syncTokenUI();
 });
 
+// INSTALAR: el navegador avisa con este evento de que se puede, y prompt() abre su ventana. Vale una sola vez.
+let installEvent = null;
+const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+window.addEventListener('beforeinstallprompt', (ev) => {
+    ev.preventDefault(); // aquí ya está el botón
+    installEvent = ev;
+});
+window.addEventListener('appinstalled', () => {
+    installEvent = null;
+    document.getElementById('btn-install').classList.add('hidden');
+    showInstallHelp('Instalada: ya tienes el icono en este dispositivo.');
+});
+
+function showInstallHelp(text) {
+    const help = document.getElementById('install-help');
+    help.textContent = text;
+    help.classList.remove('hidden');
+}
+
+document.getElementById('btn-install').addEventListener('click', async () => {
+    document.getElementById('install-help').classList.add('hidden');
+    if (!installEvent) {
+        showInstallHelp('El navegador no ofrece instalarla ahora: puede que ya lo esté. Si no, abre su menú (⋮) y busca «Instalar» o «Añadir a pantalla de inicio».');
+        return;
+    }
+    const event = installEvent;
+    installEvent = null;
+    await event.prompt();
+    const { outcome } = await event.userChoice;
+    if (outcome === 'dismissed') showInstallHelp('No se ha instalado. Si cambias de idea, recarga esta página y vuelve a pulsar el botón.');
+});
+
 // SIN CONEXIÓN
 (async () => {
     const status = document.getElementById('offline-status');
@@ -219,6 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     document.getElementById('offline-iphone').classList.toggle('hidden', !isApple || navigator.standalone === true);
+    document.getElementById('btn-install').classList.toggle('hidden', isApple || isInstalled()); // en Apple se hace con «Compartir»
     const when = (at) => new Date(at).toLocaleString('es', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
     const show = ({ comprobado }) => {
         status.textContent = `Todo guardado: puedes usar las canciones, los salmos y los acordes sin internet. Última comprobación: ${when(comprobado)}.`;
