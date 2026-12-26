@@ -107,7 +107,7 @@ const server = http.createServer((req, res) => {
         if (isDown) for (const socket of clients) if (!socket.isConsole) socket.destroy();
         return res.end(JSON.stringify({ cortada: isDown }));
     }
-    const isPage = pathname === '/';
+    const isPage = pathname === '/' || pathname === '/phone.html'; // la vista móvil de la mesa real
     const file = path.join(ROOT, decodeURIComponent(pathname));
     if (isPage) return res.writeHead(200, { 'Content-Type': TYPES['.html'] }).end(PAGE.replace('<body>', `<body>${SETTINGS}`));
     if (!file.startsWith(ROOT + path.sep) || pathname.includes('/.') || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();

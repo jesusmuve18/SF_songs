@@ -89,7 +89,7 @@ const chooseButton = h('button', { type: 'button', class: 'mesa-enlace', onclick
 const panel = h('section', { id: 'mesa-panel', class: 'hidden', role: 'dialog', 'aria-label': 'Mesa de sonido' },
     h('header', {}, h('strong', {}, 'Mesa de sonido'), status, h('button', { type: 'button', class: 'mesa-cerrar', 'aria-label': 'Cerrar', onclick: () => togglePanel(false) }, '×')),
     body,
-    h('footer', {}, chooseButton, h('a', { class: 'mesa-enlace', href: `http://${host}/`, target: 'mesa', rel: 'noopener' }, 'Abrir la mesa completa')));
+    h('footer', {}, chooseButton, h('a', { class: 'mesa-enlace', href: `http://${host}/phone.html`, target: 'mesa', rel: 'noopener' }, 'Abrir la mesa completa')));
 // La canción sigue avanzando mientras se usa: ni los toques ni las teclas de aquí le llegan
 for (const type of ['click', 'keydown']) panel.addEventListener(type, (ev) => { if (ev.key !== 'Escape') ev.stopPropagation(); });
 
