@@ -102,6 +102,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         }
 
         Reload();
+        document.dispatchEvent(new Event('sf-ajuste')); // lo escucha sesion_en_curso.mjs
     }
     /**
      * Actualiza el número de traste en el que se debe colocar la cejilla en la información de la 
@@ -122,6 +123,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         }
 
         Reload();
+        document.dispatchEvent(new Event('sf-ajuste'));
     }
 
     /**

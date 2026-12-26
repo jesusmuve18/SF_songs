@@ -672,3 +672,77 @@
     .mesa-silencio { min-width: 88px; }
     .mesa-nivel { min-width: 52px; }
 }
+
+/* TOCAR UNA SESIÓN (javascript/modules/sesion_en_curso.mjs) */
+.sesion-franja {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: -6px 0 14px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--surface);
+}
+
+.sesion-flecha {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: none;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+}
+
+.sesion-flecha svg { width: 28px; height: 28px; display: block; margin: 0 auto; }
+.sesion-flecha:disabled { opacity: 0.22; cursor: default; }
+.sesion-flecha:not(:disabled):hover { background: var(--surface-hover); }
+
+.sesion-centro { flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y; }
+.sesion-pista { position: relative; }
+
+.sesion-hoja {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+}
+
+.sesion-hoja.es-anterior,
+.sesion-hoja.es-siguiente {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+}
+
+.sesion-hoja.es-anterior { right: 100%; }
+.sesion-hoja.es-siguiente { left: 100%; }
+
+.sesion-donde,
+.sesion-titulo,
+.sesion-lista {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sesion-donde { font-size: 0.78rem; color: var(--text-secondary); }
+
+.sesion-titulo { font-size: 0.92rem; font-weight: 600; }
+
+.sesion-lista {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: 600 0.92rem 'Open Sans', system-ui, sans-serif;
+    text-align: center;
+    text-align-last: center;
+    cursor: pointer;
+}
+
+.sesion-lista option { background: var(--bg); color: var(--text); }

@@ -1,6 +1,7 @@
 import { mountSongBrowser, songHref } from './search_engine.js';
-import { getDb, normalizeSongHref, extractSongId } from './db_client.js';
+import { getDb, extractSongId } from './db_client.js';
 import { showAlert, showConfirm, showPrompt } from './modal.js';
+import { cleanAdjustments, describeAdjustments, sessionHref } from './modules/sesion_en_curso.mjs';
 
 // MODELO
 const INICIAL = JSON.stringify([]);
@@ -152,6 +153,8 @@ function validarYNormalizarSesion(cruda, songsById = null) {
         } else {
             return null;
         }
+        const ajustes = cleanAdjustments(item.ajustes);
+        if (ajustes) resultado.at(-1).ajustes = ajustes;
     }
 
     return resultado;
@@ -164,13 +167,15 @@ function generarEnlaceSesion(id) {
     const compacta = [sesion[0]];
     for (let i = 1; i < sesion.length; i++) {
         const base = extraerBaseCancion(sesion[i].href);
-        if (base) {
+        const ajustes = cleanAdjustments(sesion[i].ajustes);
+        if (base && !ajustes) {
             compacta.push(base);
         } else {
             compacta.push({
                 titulo: sesion[i].titulo || '',
                 autor: sesion[i].autor || '',
                 href: sesion[i].href || '',
+                ...(ajustes ? { ajustes } : {}),
             });
         }
     }
@@ -313,6 +318,12 @@ function obtenerIconoSesion(titulo) {
     return DOVE_ICONS[obtenerClaveIconoSesion(titulo)] || DOVE_ICONS.default;
 }
 
+// AJUSTES DE CADA CANCIÓN (sesion_en_curso.mjs)
+function ajustesView(ajustes) {
+    const resumen = describeAdjustments(ajustes);
+    return resumen ? `<span class="cancion-ajustes">${escaparHtml(resumen)}</span>` : '';
+}
+
 // VISTAS
 function indexView(sesiones) {
     let res = `<div class="search-pill-wrap">
@@ -384,7 +395,7 @@ function editSesionView(id) {
     res += `<ol id="lista-canciones-edit" data-my-sesion="${id}">`;
 
     for (let i = 1; i < sesiones[id].length; i++) {
-        res += `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span><span id="list-number">${i}</span><span id="info-cancion"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span><span id="author">${escaparHtml(sesiones[id][i].autor || '')}</span></span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
+        res += `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span><span id="list-number">${i}</span><span id="info-cancion"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span><span id="author">${escaparHtml(sesiones[id][i].autor || '')}</span>${ajustesView(sesiones[id][i].ajustes)}</span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
     }
 
     res += `</ol>`;
@@ -428,7 +439,9 @@ function addSongView(id) {
 }
 
 function loadSesionView(id) {
+    const empezar = sesiones[id].length > 1 ? `<a class="empezar-sesion" href="${escaparHtml(sessionHref(sesiones[id][1].href, id, 1))}" title="Tocar la sesión" aria-label="Tocar la sesión desde el principio"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg></a>` : '';
     let res = `<div class="acciones-sesion">
+        ${empezar}
         <button id="editar-sesion" data-my-id="${id}"><span id="editar-sesion-icon" data-my-id="${id}">Editar</span></button>
         <button id="compartir-sesion" data-my-id="${id}" title="Compartir sesión"><svg id="share-sesion-icon" data-my-id="${id}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
     </div>`;
@@ -437,8 +450,8 @@ function loadSesionView(id) {
 
     if (sesiones[id].length > 1) {
         for (let i = 1; i < sesiones[id].length; i++) {
-            const safeHref = normalizeSongHref(sesiones[id][i].href);
-            res += `<li id="lista-canciones"><span id="list-number">${i}</span><a id="info-cancion" href="${safeHref}"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span> <span id="author">${escaparHtml(sesiones[id][i].autor || '')}</span></a></li>`;
+            const safeHref = escaparHtml(sessionHref(sesiones[id][i].href, id, i));
+            res += `<li id="lista-canciones"><span id="list-number">${i}</span><a id="info-cancion" href="${safeHref}"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span> <span id="author">${escaparHtml(sesiones[id][i].autor || '')}</span>${ajustesView(sesiones[id][i].ajustes)}</a></li>`;
         }
     } else {
         res += `<p class="sesiones-vacio">No hay canciones aún. Pulsa Editar para añadir.</p>`;
@@ -580,7 +593,13 @@ function activarDragAndDrop(sesionId) {
 }
 
 // CONTROLADORES
+/** Deja en la dirección la sesión abierta: al volver de una canción sale la misma lista. */
+function recordarVista(hash = '') {
+    history.replaceState(null, '', location.pathname + hash);
+}
+
 function indexContr() {
+    if (!location.hash.startsWith('#importar=')) recordarVista();
     document.getElementById("titulo").innerHTML = TITULO + `<button id="nueva-sesion">${ADD_SESION}</button>`;
     document.getElementById("main").innerHTML = indexView(sesiones);
     document.getElementById("boton-volver-pagina-principal").innerHTML = "";
@@ -672,6 +691,7 @@ async function removeSongContr(sesion, id) {
 }
 
 function loadSesionContr(id) {
+    recordarVista(`#sesion=${id}`);
     document.getElementById("titulo").innerHTML = `<h2>${escaparHtml(sesiones[id][0])}</h2>`;
     document.getElementById("main").innerHTML = loadSesionView(id);
 
@@ -752,10 +772,9 @@ document.addEventListener('input', ev => {
 });
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const matchAbrir = location.hash.match(/^#abrir=(\d+)$/);
+    const matchAbrir = location.hash.match(/^#(?:abrir|sesion)=(\d+)$/);
     if (matchAbrir) {
         const idx = Number(matchAbrir[1]);
-        history.replaceState(null, '', location.pathname);
         if (sesiones[idx]) {
             loadSesionContr(idx);
             const mapa = await cargarMapaCanciones();
@@ -769,4 +788,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         indexContr();
     }
     await importarSesionDesdeEnlace(mapa);
+});
+
+// Al volver de una canción, el navegador puede recuperar esta página tal como estaba: los ajustes de la sesión han
+// podido cambiar mientras tanto
+window.addEventListener('pageshow', (ev) => {
+    if (!ev.persisted) return;
+    sesiones = JSON.parse(localStorage.getItem('sesiones'));
+    const abierta = location.hash.match(/^#sesion=(\d+)$/);
+    if (abierta && sesiones[abierta[1]]) loadSesionContr(Number(abierta[1]));
+    else indexContr();
 });

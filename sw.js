@@ -63,6 +63,7 @@ const ARCHIVOS = [
     'javascript/modules/mesa.mjs',
     'javascript/modules/mesa_panel.mjs',
     'javascript/modules/scroll.mjs',
+    'javascript/modules/sesion_en_curso.mjs',
     'javascript/modules/sin_conexion.mjs',
     'javascript/modules/tonalidades.mjs',
     'javascript/modules/tools.mjs',

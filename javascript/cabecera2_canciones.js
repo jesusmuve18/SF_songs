@@ -1,5 +1,6 @@
 import './modules/color_barra.mjs';
 import './modules/sin_conexion.mjs';
+import { currentAdjustments } from './modules/sesion_en_curso.mjs';
 import { showPrompt } from './modal.js';
 
 // Aplicar tema y color de acordes guardados antes de pintar
@@ -96,7 +97,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.history.length > 1 && document.referrer) {
                 window.history.back();
             } else {
-                window.location.href = `${BASE}/indice.html`;
+                const session = new URLSearchParams(location.search).get('sesion');
+                window.location.href = session === null ? `${BASE}/indice.html` : `${BASE}/sesiones.html#sesion=${session}`;
             }
         });
 
@@ -188,7 +190,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const href = isSalmo
                     ? `./salmo.html?id=${encodeURIComponent(id)}`
                     : (id ? `./cancion.html?id=${encodeURIComponent(id)}` : location.pathname + location.search);
-                return { titulo, autor, href };
+                const ajustes = currentAdjustments(); // tal como está puesta ahora
+                return { titulo, autor, href, ...(ajustes ? { ajustes } : {}) };
             };
 
             const DOVE_PALETTE = {
@@ -334,7 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (btn.dataset.action === 'share') {
                     const item = getCurrentItemPayload();
-                    const url = window.location.href;
+                    const url = new URL(item.href, location.href).href; // sin la sesión, que es de este dispositivo
                     toggleTools(false);
                     if (navigator.share) {
                         try {

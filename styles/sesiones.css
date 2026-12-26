@@ -687,3 +687,27 @@ li.cancion-editable.dragging {
     border-bottom: 2px solid var(--blue);
     outline: none;
 }
+
+/* AJUSTES DE CADA CANCIÓN EN LA SESIÓN */
+.empezar-sesion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    order: -1;
+    padding: 8px 26px;
+    border-radius: 999px;
+    background-color: var(--peach);
+    color: var(--peach-ink);
+}
+
+.empezar-sesion svg { width: 24px; height: 24px; }
+
+.acciones-sesion { gap: 12px; }
+.acciones-sesion #compartir-sesion { margin-left: auto; }
+
+.cancion-ajustes {
+    margin-top: 2px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--peach-outline-text);
+}

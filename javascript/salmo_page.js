@@ -1,4 +1,5 @@
 import { cancion } from './modules/cancion.mjs';
+import { applySession, withoutSaving } from './modules/sesion_en_curso.mjs';
 
 let currentSalmo = null;
 let lastMeasuredCols = 0;
@@ -164,11 +165,14 @@ function renderSalmo(salmo, preserveAdjustments = false) {
     }
 
     cancion.setChordVariants({});
-    cancion.initialize();
-    if (preserveAdjustments && prevTone !== null && prevCapo !== null) {
-        cancion.setCapo(prevCapo);
-        cancion.setTone(prevTone);
-    }
+    withoutSaving(() => {
+        cancion.initialize();
+        if (preserveAdjustments && prevTone !== null && prevCapo !== null) {
+            cancion.setCapo(prevCapo);
+            cancion.setTone(prevTone);
+        }
+    });
+    if (!preserveAdjustments) applySession({ capo: salmo.capo || 0, version: 'full', getVersion: () => 'full', setVersion() {} });
 }
 
 async function initSalmoPage() {

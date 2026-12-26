@@ -1,5 +1,6 @@
 import { getDb, getCachedDbSync } from './db_client.js';
 import { cancion } from './modules/cancion.mjs';
+import { applySession, withoutSaving } from './modules/sesion_en_curso.mjs';
 
 let currentSongData = null;
 let currentVersion = 'full';
@@ -11,8 +12,10 @@ function hideSongLoader() {
     if (loader) loader.classList.add('hidden');
 }
 
-function applySongVersion(version) {
+/** isNew: canción recién abierta. Al cambiar de versión, en cambio, se conserva la cejilla que se haya puesto. */
+function applySongVersion(version, isNew = false) {
     if (!currentSongData) return;
+    const capo = cancion.getCapo();
     const useReduced = version === 'reduced' && Boolean(currentSongData.reducedHtml);
     currentVersion = useReduced ? 'reduced' : 'full';
 
@@ -43,7 +46,11 @@ function applySongVersion(version) {
         toggleEl.setAttribute('aria-checked', String(isRight));
     }
 
-    cancion.initialize();
+    withoutSaving(() => {
+        cancion.initialize();
+        if (!isNew) cancion.setCapo(capo);
+    });
+    document.dispatchEvent(new Event('sf-ajuste'));
 }
 
 function renderSong(song) {
@@ -68,7 +75,9 @@ function renderSong(song) {
     }
 
     cancion.setChordVariants(song.chordVariants || {});
-    applySongVersion(song.defaultWebVersion || 'full');
+    const version = song.defaultWebVersion || 'full';
+    withoutSaving(() => applySongVersion(version, true));
+    applySession({ capo: song.capo || 0, version, getVersion: () => currentVersion, setVersion: applySongVersion });
 
     // Guardar en Recientes
     try {
