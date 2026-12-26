@@ -9,14 +9,21 @@ const PLAY_ICON = `${IMG_BASE}/images/play_2.svg`;
 const OCULTO = 'hidden-fade-out';
 const VISIBLE = 'shown';
 
+const SPEEDS_KEY = 'scrollSpeeds'; // velocidad elegida en cada canción
+const SETTLE_MS = 140;              // tras mover la página a mano se sigue cuando lleva este tiempo quieta
+const EASE_S = 0.35;                // lo que tarda en coger velocidad
+
 let rafId = null;
 let scrolling = false;
 let lastTime = 0;
-let virtualY = 0;
-let lastAppliedY = 0;
-let currentPxPerSec = 0;
-let userTouching = false;
-let lastWheelTs = 0;
+let position = 0;       // posición exacta, con decimales
+let lastScrollY = 0;    // la última que se ha visto en la página
+let pxPerSec = 0;       // velocidad de ahora; se acerca poco a poco a targetPxPerSec
+let targetPxPerSec = 0;
+let isTouching = false;
+let quietSince = 0;     // desde cuándo está quieta la página después de moverla a mano; 0 = no se ha movido
+let wakeLock = null;
+let stickyBlocks = [];  // bloques [Fijo] de la canción
 
 /**
  * Convierte la velocidad (1..100) en píxeles por segundo con una curva progresiva
@@ -28,8 +35,60 @@ function speedToPxPerSec(speed) {
     return 3 + Math.pow((s - 1) / 99, 2.2) * 38;
 }
 
-function getMaxScrollY() {
-    return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+const getMaxScrollY = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+
+// El navegador solo desplaza la página a píxeles enteros, y tan despacio eso se ve a saltos. Lo que falta hasta la
+// posición exacta se añade moviendo el texto, que sí admite decimales.
+const content = () => document.getElementById('cuerpo');
+
+function moveTo(y) {
+    window.scrollTo({ top: Math.floor(y), left: window.scrollX, behavior: 'instant' });
+    lastScrollY = window.scrollY;
+    const node = content();
+    if (!node) return;
+    const shift = lastScrollY - y;
+    node.style.transform = `translate3d(0, ${shift.toFixed(3)}px, 0)`;
+    // Los bloques [Fijo] que ya están pegados arriba no se mueven con el resto
+    for (const block of stickyBlocks) {
+        block.style.transform = '';
+        if (block.getBoundingClientRect().top - shift < 0.5) block.style.transform = `translate3d(0, ${(-shift).toFixed(3)}px, 0)`;
+    }
+}
+
+/** La página se está moviendo sola (y no a mano). Lo consulta cancion.mjs para no cerrar los diagramas. */
+function setAutoMoving(isMoving) {
+    document.documentElement.classList.toggle('is-autoscrolling', isMoving);
+    const node = content();
+    if (!node) return;
+    node.style.willChange = isMoving ? 'transform' : '';
+    if (isMoving) stickyBlocks = [...node.querySelectorAll('.bloque-fijo')];
+    else for (const moved of [node, ...stickyBlocks]) moved.style.transform = '';
+}
+
+/** Cede el control a quien está moviendo la página; step() lo recupera cuando se queda quieta. */
+function yieldToUser() {
+    if (!scrolling) return;
+    if (!quietSince) setAutoMoving(false);
+    quietSince = performance.now();
+    lastScrollY = window.scrollY;
+}
+
+/** Mantiene la pantalla encendida mientras se desplaza, si el navegador lo permite. */
+async function keepScreenOn(isOn) {
+    if (!isOn) {
+        wakeLock?.release().catch(() => {});
+        wakeLock = null;
+        return;
+    }
+    if (wakeLock || !navigator.wakeLock) return;
+    try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (!scrolling || wakeLock) lock.release();
+        else {
+            wakeLock = lock;
+            lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+        }
+    } catch { /* poca batería o sin permiso: se apagará como siempre */ }
 }
 
 function setIcon(img) {
@@ -62,77 +121,70 @@ function syncSpeedControls() {
 }
 
 function stopScrolling() {
-    if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    rafId = null;
+    if (scrolling && !quietSince) {
+        const y = Math.round(position);
+        setAutoMoving(false);
+        window.scrollTo({ top: y, left: window.scrollX, behavior: 'instant' });
     }
     scrolling = false;
+    quietSince = 0;
+    setAutoMoving(false);
+    keepScreenOn(false);
     setIcon(PLAY_ICON);
     showIcon();
 }
 
 function step(now) {
     if (!scrolling) return;
-
-    const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.1) : 0;
+    rafId = requestAnimationFrame(step);
+    const dt = lastTime ? Math.min(Math.max(0, now - lastTime) / 1000, 0.1) : 0;
     lastTime = now;
 
+    // La han movido con el dedo, la rueda o la barra, o sigue con la inercia
+    if (Math.abs(window.scrollY - lastScrollY) > 1) yieldToUser();
+    if (isTouching) quietSince = performance.now();
+    if (quietSince) {
+        if (performance.now() - quietSince < SETTLE_MS) return;
+        quietSince = 0;
+        position = window.scrollY;
+        pxPerSec = 0;
+        setAutoMoving(true);
+    }
+
+    pxPerSec += (targetPxPerSec - pxPerSec) * Math.min(1, dt / EASE_S * 3);
+    position += pxPerSec * dt;
     const maxY = getMaxScrollY();
-    if (maxY <= 1) {
+    if (position >= maxY - 0.5) {
+        position = maxY;
         stopScrolling();
         return;
     }
-
-    // Si el usuario está deslizando con el dedo o moviendo la rueda, no luchamos contra él
-    if (userTouching || (now - lastWheelTs) < 160) {
-        virtualY = window.scrollY;
-        lastAppliedY = window.scrollY;
-        rafId = requestAnimationFrame(step);
-        return;
-    }
-
-    // Re-sincronizar si el usuario movió el scroll manualmente (barra o inercia)
-    if (Math.abs(window.scrollY - lastAppliedY) > 2.5) {
-        virtualY = window.scrollY;
-    }
-
-    if (currentPxPerSec > 0) {
-        virtualY += currentPxPerSec * dt;
-        if (virtualY >= maxY - 0.5) {
-            window.scrollTo({ top: maxY, left: window.scrollX, behavior: 'instant' });
-            stopScrolling();
-            return;
-        }
-        window.scrollTo({ top: virtualY, left: window.scrollX, behavior: 'instant' });
-        lastAppliedY = window.scrollY;
-    }
-
-    rafId = requestAnimationFrame(step);
+    moveTo(position);
 }
 
 function startScrolling(speed) {
-    if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-    }
-
     const maxY = getMaxScrollY();
-    if (maxY <= 1 || window.scrollY >= maxY - 2) {
-        stopScrolling();
-        return;
-    }
+    targetPxPerSec = speedToPxPerSec(speed);
+    if (maxY <= 1 || targetPxPerSec <= 0) return;
 
-    currentPxPerSec = speedToPxPerSec(speed);
-    if (currentPxPerSec <= 0) {
-        stopScrolling();
-        return;
-    }
-
+    if (rafId !== null) cancelAnimationFrame(rafId);
     scrolling = true;
-    virtualY = window.scrollY;
-    lastAppliedY = window.scrollY;
+    position = window.scrollY;
+    lastScrollY = window.scrollY;
     lastTime = 0;
+    pxPerSec = 0;
+    quietSince = 0;
+    if (window.scrollY >= maxY - 2) {
+        // Ya estaba al final: vuelve arriba y empieza de nuevo cuando llegue
+        quietSince = performance.now() + 200;
+        window.scrollTo({ top: 0, left: window.scrollX, behavior: 'smooth' });
+    } else {
+        setAutoMoving(true);
+    }
 
+    keepScreenOn(true);
     setIcon(PAUSE_ICON);
     fadeIcon();
     rafId = requestAnimationFrame(step);
@@ -146,13 +198,29 @@ function toggleScrolling() {
     }
 }
 
+/** Id de la canción o el salmo que se está viendo. */
+const pageId = () => new URLSearchParams(location.search).get('id') || '';
+
+function readSpeeds() {
+    try {
+        return JSON.parse(localStorage.getItem(SPEEDS_KEY)) || {};
+    } catch {
+        return {};
+    }
+}
+
+/** Aplica la velocidad que se acaba de elegir y la recuerda para la próxima vez que se abra esta canción. */
 function updateScroll() {
     syncSpeedControls();
-    if (!scrolling) return;
-    currentPxPerSec = speedToPxPerSec(cancion.getSpeed());
-    if (currentPxPerSec <= 0) {
-        stopScrolling();
-    }
+    const speed = cancion.getSpeed();
+    const speeds = readSpeeds();
+    if (speed === DEFAULT_SPEED) delete speeds[pageId()];
+    else speeds[pageId()] = speed;
+    try {
+        localStorage.setItem(SPEEDS_KEY, JSON.stringify(speeds));
+    } catch { /* sin espacio: solo vale para esta visita */ }
+    targetPxPerSec = speedToPxPerSec(speed);
+    if (scrolling && targetPxPerSec <= 0) stopScrolling();
 }
 
 function isEditableElement(el) {
@@ -166,40 +234,25 @@ function hasOpenModal() {
     return Boolean(document.querySelector('.adv-modal-backdrop:not(.hidden)'));
 }
 
-// Re-sincronizar suavemente cuando el usuario interactúa con toque o rueda
 window.addEventListener('touchstart', (ev) => {
-    if (!scrolling) return;
-    if (ev.target && (ev.target.closest('#pauseButton-frame') || ev.target.closest('#speed-bar') || ev.target.closest('#contenedor-tools'))) {
-        return;
-    }
-    userTouching = true;
+    if (!scrolling || ev.target.closest?.('#controls, #contenedor-tools')) return;
+    isTouching = true;
 }, { passive: true });
 
-window.addEventListener('touchend', () => {
-    if (userTouching) {
-        userTouching = false;
-        virtualY = window.scrollY;
-        lastAppliedY = window.scrollY;
-    }
-}, { passive: true });
+for (const type of ['touchend', 'touchcancel']) {
+    window.addEventListener(type, (ev) => {
+        if (ev.touches.length > 0) return; // queda otro dedo
+        isTouching = false;
+    }, { passive: true });
+}
 
-window.addEventListener('touchcancel', () => {
-    if (userTouching) {
-        userTouching = false;
-        virtualY = window.scrollY;
-        lastAppliedY = window.scrollY;
-    }
-}, { passive: true });
-
-window.addEventListener('wheel', () => {
-    if (!scrolling) return;
-    lastWheelTs = performance.now();
+window.addEventListener('wheel', (ev) => {
+    if (!ev.ctrlKey) yieldToUser();
 }, { passive: true });
 
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden && scrolling) {
-        lastTime = 0;
-    }
+    lastTime = 0;
+    if (!document.hidden && scrolling) keepScreenOn(true); // el navegador lo suelta al cambiar de aplicación
 });
 
 document.addEventListener('click', (ev) => {
@@ -229,17 +282,13 @@ document.addEventListener('keydown', (ev) => {
 
     if (ev.key === ' ') {
         ev.preventDefault();
-        toggleScrolling();
+        if (!ev.repeat) toggleScrolling();
     } else if (ev.key === '+') {
-        if (cancion.getSpeed() < 100) {
-            cancion.incSpeed(5);
-            updateScroll();
-        }
+        cancion.incSpeed(5);
+        updateScroll();
     } else if (ev.key === '-') {
-        if (cancion.getSpeed() > 1) {
-            cancion.incSpeed(-5);
-            updateScroll();
-        }
+        cancion.incSpeed(-5);
+        updateScroll();
     }
 });
 
@@ -247,5 +296,8 @@ document.addEventListener('DOMContentLoaded', () => {
     showIcon();
     syncSpeedControls();
 });
+
+const DEFAULT_SPEED = cancion.getSpeed();
+cancion.setSpeed(readSpeeds()[pageId()] ?? DEFAULT_SPEED);
 
 export { updateScroll };

@@ -29,7 +29,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     const _MAX_TONE = 12;
     const _MIN_CAPO = 0;
     const _MAX_CAPO = 24;
-    const _MIN_SPEED = 0;
+    const _MIN_SPEED = 1;
     const _MAX_SPEED = 100;
 
     const _TONE_POINTER = document.getElementById("traspose");
@@ -168,12 +168,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
      */
     const incSpeed = (value=1) => {
 
-        let tmp = _speed + +value;
-        
-        if (tmp <= _MAX_SPEED && tmp >= _MIN_SPEED) {
-            _speed = tmp;
-            updateSpeed();
-        }
+        setSpeed(_speed + +value);
     };
 
     const getTone = () => _tone;
@@ -183,7 +178,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     const setTone = (value) => {
 
         if (value <= _MAX_TONE && value >= _MIN_TONE) {
-            _tone = value; 
+            _tone = Math.round(value);
         }
 
         updateTone();
@@ -192,7 +187,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     const setCapo = (value) => {
 
         if (value <= _MAX_CAPO && value >= _MIN_CAPO) {
-            _capo = value; 
+            _capo = Math.round(value);
         }
 
         updateCapo();
@@ -200,8 +195,9 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
 
     const setSpeed = (value) => {
 
-        if (value <= _MAX_SPEED && value >= _MIN_SPEED) {
-            _speed = value; 
+        // Lo que se escribe en las herramientas llega como texto
+        if (Number.isFinite(parseFloat(value))) {
+            _speed = Math.max(_MIN_SPEED, Math.min(_MAX_SPEED, Math.round(value)));
         }
 
         updateSpeed();
@@ -482,7 +478,10 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
             if (_popoverPinnedEl) hidePopover();
         });
 
-        window.addEventListener('scroll', hidePopover, { passive: true });
+        window.addEventListener('scroll', () => {
+            // Con el desplazamiento automático (scroll.mjs) el diagrama se queda hasta que se cierre
+            if (!document.documentElement.classList.contains('is-autoscrolling')) hidePopover();
+        }, { passive: true });
         document.addEventListener('keydown', (ev) => {
             if (ev.key === 'Escape') {
                 hidePopover();
