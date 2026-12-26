@@ -25,12 +25,49 @@ function h(tag, props = {}, ...children) {
     return node;
 }
 
-const chosen = () => readSettings().channels;
-const isSilent = (state) => state.isMuted || state.byGroup;
+/** Lo que se ve en el panel: lo elegido o, si no se ha elegido nada, los grupos que use la mesa. */
+const chosen = () => {
+    const { channels } = readSettings();
+    return channels.length > 0 ? channels : mixer?.usedGroups() || [];
+};
+const isSilent = (state) => state.isMuted || state.silencers.length > 0;
 
 // ---------------------------------------------------------------- botones
 
-const makeButton = (id) => h('button', { id, type: 'button', class: 'mesa-boton', onclick: () => togglePanel() });
+const HOLD_MS = 550;
+
+/** Un toque abre el panel; manteniéndolo pulsado, activa o silencia todo lo elegido. */
+function makeButton(id) {
+    let timer = null;
+    let wasHeld = false;
+    const button = h('button', { id, type: 'button', class: 'mesa-boton', onclick: () => {
+        if (!wasHeld) togglePanel();
+        wasHeld = false;
+    } });
+    button.addEventListener('pointerdown', (ev) => {
+        if (ev.button) return;
+        wasHeld = false;
+        timer = setTimeout(() => {
+            wasHeld = true;
+            toggleAll();
+        }, HOLD_MS);
+    });
+    for (const type of ['pointerup', 'pointerleave', 'pointercancel']) button.addEventListener(type, () => clearTimeout(timer));
+    button.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    return button;
+}
+
+/** Si hay algo sonando, silencia todo; si no, lo activa. Sin conexión abre el panel, que explica qué pasa. */
+function toggleAll() {
+    const states = mixer?.getStatus() === 'open' ? chosen().map((id) => mixer.get(id)).filter(Boolean) : [];
+    if (states.length === 0) {
+        togglePanel(true);
+        return;
+    }
+    setAll(states.some((state) => !isSilent(state)));
+    navigator.vibrate?.(40);
+}
+
 const topButton = makeButton('mesa-boton');
 const floatButton = makeButton('mesa-boton-flotante');
 floatButton.classList.add('hidden');
@@ -89,6 +126,37 @@ function stepButton(id, direction, label) {
     return button;
 }
 
+const isGroup = (id) => /^(?:mg|v|s)\./.test(id);
+const names = (ids) => ids.map((id) => mixer.nameOf(id)).join(', ');
+
+/** Un grupo: el botón es toda la fila, para acertar sin mirar. */
+function buildGroup(id) {
+    const name = h('strong');
+    const members = h('small');
+    const state = h('span', { class: 'mesa-grupo-estado' });
+    const button = h('button', { type: 'button', class: 'mesa-grupo', onclick: () => {
+        const now = mixer.get(id);
+        if (now) mixer.setMuted(id, !now.isMuted);
+    } }, h('span', { class: 'mesa-canal' }, name, members), state);
+    const leftNote = h('span');
+    const left = h('div', { class: 'mesa-pendientes hidden' }, leftNote, h('button', { type: 'button', class: 'mesa-enlace', onclick: () => {
+        for (const one of mixer.mutedMembers(id)) mixer.setMuted(one, false);
+    } }, 'Activarlos'));
+    rows.set(id, (now) => {
+        name.textContent = mixer.nameOf(id);
+        members.textContent = names(mixer.members(id));
+        button.disabled = !now;
+        const isMuted = !now || now.isMuted;
+        button.dataset.state = isMuted ? 'muted' : 'live';
+        button.setAttribute('aria-pressed', String(isMuted));
+        state.textContent = isMuted ? 'En silencio' : 'Sonando';
+        const still = isMuted ? [] : mixer.mutedMembers(id);
+        left.classList.toggle('hidden', still.length === 0);
+        leftNote.textContent = `Siguen en silencio por su cuenta: ${names(still)}.`;
+    });
+    return h('li', { class: 'mesa-fila-grupo' }, button, left);
+}
+
 function buildRow(id) {
     const name = h('span', { class: 'mesa-nombre' });
     const note = h('small');
@@ -97,53 +165,56 @@ function buildRow(id) {
         if (state) mixer.setMuted(id, !state.isMuted);
     } });
     const level = h('output', { class: 'mesa-nivel' });
-    const hasLevel = mixer.get(id)?.level !== null;
     rows.set(id, (state) => {
         name.textContent = mixer.nameOf(id);
-        mute.disabled = !state;
+        // Si lo calla un grupo, su propio botón no serviría de nada
+        mute.disabled = !state || state.silencers.length > 0;
         if (!state) {
             mute.textContent = '—';
             return;
         }
         mute.dataset.state = isSilent(state) ? 'muted' : 'live';
-        mute.setAttribute('aria-pressed', String(state.isMuted));
+        mute.setAttribute('aria-pressed', String(isSilent(state)));
         mute.textContent = isSilent(state) ? 'En silencio' : 'Sonando';
-        note.textContent = state.byGroup ? 'Lo silencia un grupo de la mesa' : '';
-        if (hasLevel) level.textContent = state.db === -Infinity ? '−∞ dB' : `${state.db > 0 ? '+' : ''}${state.db.toFixed(1).replace('-', '−').replace('.', ',')} dB`;
+        note.textContent = state.silencers.length > 0 ? `Por el grupo «${names(state.silencers)}»` : '';
+        level.textContent = state.db === -Infinity ? '−∞ dB' : `${state.db > 0 ? '+' : ''}${state.db.toFixed(1).replace('-', '−').replace('.', ',')} dB`;
     });
     return h('li', {}, h('div', { class: 'mesa-canal' }, name, note), mute,
-        hasLevel && h('div', { class: 'mesa-volumen' }, stepButton(id, -1, 'Bajar'), level, stepButton(id, 1, 'Subir')));
+        h('div', { class: 'mesa-volumen' }, stepButton(id, -1, 'Bajar'), level, stepButton(id, 1, 'Subir')));
 }
 
 function buildChannels() {
     const ids = chosen();
     rows.clear();
     if (ids.length === 0) {
-        body.replaceChildren(h('p', { class: 'mesa-aviso' }, 'Elige qué canales de la mesa quieres tener a mano.'),
-            h('button', { type: 'button', class: 'mesa-principal', onclick: () => { isChoosing = true; paint(true); } }, 'Elegir canales'));
+        body.replaceChildren(h('p', { class: 'mesa-aviso' }, 'La mesa no tiene grupos con canales. Elige qué quieres tener a mano.'),
+            h('button', { type: 'button', class: 'mesa-principal', onclick: () => { isChoosing = true; paint(true); } }, 'Elegir'));
         return;
     }
-    body.replaceChildren(
-        h('div', { class: 'mesa-todos' },
-            h('button', { type: 'button', 'data-state': 'live', onclick: () => setAll(false) }, 'Activar todos'),
-            h('button', { type: 'button', 'data-state': 'muted', onclick: () => setAll(true) }, 'Silenciar todos')),
-        h('ul', {}, ...ids.map(buildRow)));
+    body.replaceChildren(...[
+        ids.length > 1 && h('div', { class: 'mesa-todos' },
+            h('button', { type: 'button', 'data-state': 'live', onclick: () => setAll(false) }, 'Activar todo'),
+            h('button', { type: 'button', 'data-state': 'muted', onclick: () => setAll(true) }, 'Silenciar todo')),
+        h('ul', {}, ...ids.map((id) => (isGroup(id) ? buildGroup(id) : buildRow(id)))),
+        h('p', { class: 'mesa-aviso mesa-truco' }, 'Más rápido: mantén pulsado el micrófono de la canción para activar o silenciar todo esto sin abrir el panel.'),
+    ].filter(Boolean));
 }
 
 function buildChooser() {
     const ids = new Set(chosen());
-    body.replaceChildren(h('p', { class: 'mesa-aviso' }, 'Marca solo los tuyos: «Activar todos» y «Silenciar todos» afectan a los que marques.'),
-        h('ul', { class: 'mesa-lista' }, ...mixer.list().map(({ id, name }) => {
+    const order = mixer.sections().flatMap((section) => section.ids);
+    body.replaceChildren(h('p', { class: 'mesa-aviso' }, 'Marca solo lo vuestro: «Activar todo» y «Silenciar todo» afectan a lo que marques.'),
+        ...mixer.sections().flatMap((section) => [h('h4', {}, section.title), h('ul', { class: 'mesa-lista' }, ...section.ids.map((id) => {
             const box = h('input', { type: 'checkbox', checked: ids.has(id) });
             box.addEventListener('change', () => {
                 if (box.checked) ids.add(id);
                 else ids.delete(id);
-                const order = mixer.list().map((c) => c.id);
                 saveSettings({ channels: [...ids].sort((a, b) => order.indexOf(a) - order.indexOf(b)) });
                 paintButtons();
             });
-            return h('li', {}, h('label', {}, box, h('span', {}, name)));
-        })));
+            const members = mixer.members(id);
+            return h('li', {}, h('label', {}, box, h('span', {}, mixer.nameOf(id), members.length > 0 && h('small', {}, names(members)))));
+        }))]));
 }
 
 /** Pinta el panel. Solo se rehace si cambia lo que enseña; con los valores basta con actualizar las filas. */
@@ -153,9 +224,9 @@ function paint(isForced = false) {
     const state = problem ? 'problem' : mixer?.getStatus() || 'connecting';
     status.textContent = { open: 'Conectada', connecting: 'Conectando…', error: 'Sin conexión' }[state] || '';
     status.dataset.state = state;
-    chooseButton.textContent = isChoosing ? 'Hecho' : 'Elegir canales';
+    chooseButton.textContent = isChoosing ? 'Hecho' : 'Elegir qué sale aquí';
     chooseButton.classList.toggle('hidden', state !== 'open');
-    const view = state === 'open' ? (isChoosing ? `lista ${mixer.list().length}` : `canales ${chosen().join()}`) : `${state} ${problem}`;
+    const view = state === 'open' ? (isChoosing ? `lista ${mixer.sections().flatMap((s) => s.ids).length}` : `canales ${chosen().join()}`) : `${state} ${problem}`;
     if (isForced || view !== painted) {
         painted = view;
         if (state !== 'open') {

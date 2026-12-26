@@ -9,11 +9,14 @@
 const SETTINGS_KEY = 'mesaSonido';
 const CONNECT_MS = 5000;
 const SILENCE_MS = 5000; // la mesa manda los niveles sin parar: si calla este tiempo, se ha perdido la red
-const WANTED = /^(?:(?:i|l|p|s|v)\.\d+\.(?:name|mute|mix|mgmask|stereoIndex)|mgmask)$/;
-const KINDS = { i: 'Canal', l: 'Línea', p: 'Reproductor', s: 'Subgrupo', v: 'VCA' };
-// Grupos de silencio de la mesa: son bits de `mgmask`
-const GROUPS = { 'mg.0': 'Grupo de silencio 1', 'mg.1': 'Grupo de silencio 2', 'mg.2': 'Grupo de silencio 3', 'mg.3': 'Grupo de silencio 4', 'mg.4': 'Grupo de silencio 5', 'mg.5': 'Grupo de silencio 6', 'mg.23': 'Silenciar todo' };
-const ALL_BIT = 23;
+const WANTED = /^(?:[ilpfsv]\.\d+\.(?:name|mute|mix|mgmask|forceunmute|stereoIndex|vca|subgroup)|mg\.\d\.name|mgmask)$/;
+const KINDS = { i: 'Canal', l: 'Línea', p: 'Reproductor', f: 'Efecto', s: 'Subgrupo', v: 'VCA' };
+// Grupos de silencio: `mgmask` dice cuáles están activados (un bit cada uno) e `i.0.mgmask` a cuáles pertenece un canal.
+// MUTE ALL y MUTE FX son otros dos bits, que afectan a todos los canales y a todos los efectos.
+const MUTE_GROUPS = ['mg.0', 'mg.1', 'mg.2', 'mg.3', 'mg.4', 'mg.5'];
+const ALL = 'mg.23';
+const FX = 'mg.22';
+const isMuteGroup = (id) => id.startsWith('mg.');
 
 /** { host, channels: ['i.0', 'mg.1', …], isKnown: si alguna vez se ha conectado } */
 export function readSettings() {
@@ -140,6 +143,19 @@ export function createMixer(host, onChange) {
     }
 
     const groupBit = (id) => 2 ** Number(id.slice(3));
+    const channels = () => [...values.keys()].map((key) => key.match(/^([ilpfsv]\.\d+)\.mix$/)?.[1]).filter(Boolean)
+        .sort((a, b) => 'ilpfsv'.indexOf(a[0]) - 'ilpfsv'.indexOf(b[0]) || a.slice(2) - b.slice(2)); // como en la mesa
+    const ofKind = (kind) => channels().filter((id) => id.startsWith(`${kind}.`));
+    const isActive = (group) => hasBit(values.get('mgmask'), groupBit(group));
+
+    /** Grupos activados que están silenciando un canal. */
+    function silencers(id) {
+        if (values.get(`${id}.forceunmute`)) return []; // se ha abierto a propósito aunque su grupo esté en silencio
+        const groups = MUTE_GROUPS.filter((group) => isActive(group) && hasBit(values.get(`${id}.mgmask`), groupBit(group)));
+        const vca = values.get(`${id}.vca`);
+        return [...groups, ...(isActive(ALL) ? [ALL] : []), ...(id.startsWith('f.') && isActive(FX) ? [FX] : []),
+            ...(vca >= 0 && values.get(`v.${vca}.mute`) ? [`v.${vca}`] : [])];
+    }
     const hasBit = (mask, bit) => Math.floor((mask || 0) / bit) % 2 === 1;
 
     /** El canal y, si está enlazado en estéreo, su pareja. */
@@ -155,32 +171,54 @@ export function createMixer(host, onChange) {
     return {
         getStatus: () => status,
 
-        /** Todos los canales de la mesa y los grupos de silencio: [{ id, name }]. */
-        list() {
-            const ids = [...values.keys()].map((key) => key.match(/^((\w)\.(\d+))\.mix$/)).filter(Boolean)
-                .sort((a, b) => 'ilpsv'.indexOf(a[2]) - 'ilpsv'.indexOf(b[2]) || a[3] - b[3]).map((m) => m[1]);
-            return [...ids, ...(values.has('mgmask') ? Object.keys(GROUPS) : [])].map((id) => ({ id, name: this.nameOf(id) }));
+        /** Todo lo que se puede elegir, por apartados: [{ title, ids }]. */
+        sections() {
+            return [
+                { title: 'Grupos de silencio', ids: values.has('mgmask') ? [...MUTE_GROUPS, FX, ALL] : [] },
+                { title: 'Grupos VCA', ids: ofKind('v') },
+                { title: 'Subgrupos', ids: ofKind('s') },
+                { title: 'Canales', ids: ['i', 'l', 'p', 'f'].flatMap(ofKind) },
+            ].filter(({ ids }) => ids.length > 0);
+        },
+
+        /** Canales de un grupo de silencio, un VCA o un subgrupo. */
+        members(id) {
+            const n = Number(id.split('.')[1]);
+            if (MUTE_GROUPS.includes(id)) return channels().filter((one) => hasBit(values.get(`${one}.mgmask`), groupBit(id)));
+            if (id.startsWith('v.')) return channels().filter((one) => values.get(`${one}.vca`) === n);
+            if (id.startsWith('s.')) return channels().filter((one) => values.get(`${one}.subgroup`) === n);
+            return [];
+        },
+
+        /** Los grupos que se están usando en la mesa: los de silencio o, si no hay, los VCA o los subgrupos. */
+        usedGroups() {
+            const used = (ids) => ids.filter((id) => this.members(id).length > 0);
+            return [MUTE_GROUPS, ofKind('v'), ofKind('s')].map(used).find((ids) => ids.length > 0) || [];
         },
 
         nameOf(id) {
-            if (GROUPS[id]) return GROUPS[id];
+            if (id === ALL) return 'Silenciar toda la mesa';
+            if (id === FX) return 'Silenciar los efectos';
+            if (isMuteGroup(id)) return values.get(`${id}.name`) || `Grupo de silencio ${Number(id.slice(3)) + 1}`;
             const [kind, n] = id.split('.');
             return values.get(`${id}.name`) || `${KINDS[kind] || ''} ${Number(n) + 1}`;
         },
 
-        /** { isMuted, byGroup, level, db }; null si aún no se conoce. */
+        /** { isMuted, silencers: grupos que lo silencian, level, db }; null si aún no se conoce. */
         get(id) {
-            const mask = values.get('mgmask') || 0;
-            if (GROUPS[id]) return values.has('mgmask') ? { isMuted: hasBit(mask, groupBit(id)), byGroup: false, level: null } : null;
+            if (isMuteGroup(id)) return values.has('mgmask') ? { isMuted: isActive(id), silencers: [], level: null } : null;
             if (!values.has(`${id}.mix`)) return null;
-            const own = values.get(`${id}.mgmask`) || 0;
-            const byGroup = hasBit(mask, 2 ** ALL_BIT) || Object.keys(GROUPS).some((group) => hasBit(mask, groupBit(group)) && hasBit(own, groupBit(group)));
             const level = values.get(`${id}.mix`);
-            return { isMuted: Boolean(values.get(`${id}.mute`)), byGroup, level, db: faderToDb(level) };
+            return { isMuted: Boolean(values.get(`${id}.mute`)), silencers: silencers(id), level, db: faderToDb(level) };
+        },
+
+        /** Canales de un grupo que seguirían callados aunque el grupo se active: tienen su propio silencio. */
+        mutedMembers(id) {
+            return this.members(id).filter((one) => values.get(`${one}.mute`));
         },
 
         setMuted(id, isMuted) {
-            if (GROUPS[id]) {
+            if (isMuteGroup(id)) {
                 const mask = values.get('mgmask') || 0;
                 const bit = groupBit(id);
                 return hasBit(mask, bit) === isMuted || send('mgmask', mask + (isMuted ? bit : -bit));

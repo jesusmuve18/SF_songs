@@ -58,6 +58,7 @@ const ARCHIVOS = [
     'javascript/modules/ajuste_velocidad_tactil.mjs',
     'javascript/modules/cancion.mjs',
     'javascript/modules/chord_svg.mjs',
+    'javascript/modules/color_barra.mjs',
     'javascript/modules/liturgia.mjs',
     'javascript/modules/mesa.mjs',
     'javascript/modules/mesa_panel.mjs',

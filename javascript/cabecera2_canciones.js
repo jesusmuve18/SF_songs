@@ -1,3 +1,4 @@
+import './modules/color_barra.mjs';
 import './modules/sin_conexion.mjs';
 import { showPrompt } from './modal.js';
 

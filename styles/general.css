@@ -92,7 +92,8 @@ a {
 }
 
 #cuerpo {
-    padding: 18px 20px 92px 20px;
+    /* env(): lo que tapan la cámara o las esquinas al verse a pantalla completa */
+    padding: calc(18px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 92px max(20px, env(safe-area-inset-left, 0px));
 }
 
 @media (min-width: 768px) {

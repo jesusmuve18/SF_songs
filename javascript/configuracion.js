@@ -212,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // INSTALAR: el navegador avisa con este evento de que se puede, y prompt() abre su ventana. Vale una sola vez.
 let installEvent = null;
-const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isInstalled = () => window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
 
 window.addEventListener('beforeinstallprompt', (ev) => {
     ev.preventDefault(); // aquí ya está el botón
@@ -286,6 +286,11 @@ document.getElementById('btn-install').addEventListener('click', async () => {
     input.value = readSettings().host;
     clear.classList.toggle('hidden', !input.value);
 
+    const connectedText = () => {
+        const groups = mixer.usedGroups().map((id) => mixer.nameOf(id));
+        return `Conectada. ${groups.length > 0 ? `Grupos: ${groups.join(', ')}.` : 'No tiene grupos con canales.'} Abre una canción y pulsa el micrófono, junto al engranaje.`;
+    };
+
     async function connect() {
         const host = cleanHost(input.value);
         if (!host) {
@@ -307,7 +312,7 @@ document.getElementById('btn-install').addEventListener('click', async () => {
         }
         say('Buscando la mesa… Si el navegador pregunta si puede acceder a tu red local, acepta.');
         mixer = createMixer(host, () => {
-            if (mixer.getStatus() === 'open') say(`Conectada: ${mixer.list().filter((c) => c.id.startsWith('i.')).length} canales. Abre una canción y pulsa el micrófono, junto al engranaje.`, 'ok');
+            if (mixer.getStatus() === 'open') say(connectedText(), 'ok');
             else if (mixer.getStatus() === 'error') say('No se encuentra. Comprueba la dirección y que estás en la wifi de la mesa. La dirección queda guardada.', 'err');
         });
     }
