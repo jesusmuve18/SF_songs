@@ -15,11 +15,11 @@
     <meta name="google" content="notranslate">
     <title>Cantorales — Grupo San Francisco</title>
     <link rel="icon" href="./images/logo_sf.png">
-    <link rel="stylesheet" href="./admin/estilos/base.css?v=1798389804">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-editor.css?v=1798389804">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-pagina.css?v=1798389804">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-compositor.css?v=1798389804">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-tutorial.css?v=1798389804">
+    <link rel="stylesheet" href="./admin/estilos/base.css?v=1798394222">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-editor.css?v=1798394222">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-pagina.css?v=1798394222">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-compositor.css?v=1798394222">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-tutorial.css?v=1798394222">
 </head>
 <body class="wysiwyg-body">
     <!-- CABECERA: MENÚS · DOCUMENTO · ACCIONES PRINCIPALES -->
@@ -110,6 +110,7 @@
             <button type="button" id="btn-ins-colbreak" class="btn-tool" disabled title="Salto de columna (C)"><i class="ico i-colbreak" aria-hidden="true"></i>Salto de columna <kbd>C</kbd></button>
             <button type="button" id="btn-ins-pagebreak" class="btn-tool" disabled title="Salto de página (P)"><i class="ico i-pagebreak" aria-hidden="true"></i>Salto de página <kbd>P</kbd></button>
             <button type="button" id="btn-ins-image" class="btn-tool" disabled title="Imagen de la carpeta enlazada (I)"><i class="ico i-image" aria-hidden="true"></i>Imagen <kbd>I</kbd></button>
+            <button type="button" id="btn-ins-text" class="btn-tool" disabled title="Bloque de texto (T)"><i class="ico i-text" aria-hidden="true"></i>Texto <kbd>T</kbd></button>
             <div class="segmented" role="group" aria-label="Dónde insertar respecto a la línea seleccionada">
                 <button type="button" id="btn-pos-after" class="seg-btn active" title="Insertar debajo de la línea seleccionada (D)">Debajo <kbd>D</kbd></button>
                 <button type="button" id="btn-pos-before" class="seg-btn" title="Insertar encima de la línea seleccionada (E)">Encima <kbd>E</kbd></button>
@@ -266,6 +267,44 @@
                 <span><input type="number" id="blank-height" min="0.5" max="175" step="0.5"> mm</span>
                 <input type="range" id="blank-height-range" min="0.5" max="90" step="0.5" aria-label="Alto">
             </div>
+        </aside>
+
+        <!-- PANEL LATERAL DEL BLOQUE DE TEXTO SELECCIONADO -->
+        <aside id="text-panel" class="wy-img-panel hidden" aria-label="Bloque de texto">
+            <div class="wy-img-head">
+                <strong>Texto</strong>
+                <button type="button" id="btn-close-text-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <textarea id="text-content" rows="7" maxlength="3000" placeholder="Escribe aquí" aria-label="Texto del bloque"></textarea>
+            <div id="text-style" class="wy-text-style" role="group" aria-label="Estilo y alineación">
+                <button type="button" class="btn-solo btn-tool" data-style="bold" aria-pressed="false" title="Negrita"><i class="ico i-bold" aria-hidden="true"></i></button>
+                <button type="button" class="btn-solo btn-tool" data-style="italic" aria-pressed="false" title="Cursiva"><i class="ico i-italic" aria-hidden="true"></i></button>
+                <button type="button" class="btn-solo btn-tool" data-align="left" aria-pressed="true" title="A la izquierda"><i class="ico i-align-left" aria-hidden="true"></i></button>
+                <button type="button" class="btn-solo btn-tool" data-align="center" aria-pressed="false" title="Centrado"><i class="ico i-align-center" aria-hidden="true"></i></button>
+                <button type="button" class="btn-solo btn-tool" data-align="right" aria-pressed="false" title="A la derecha"><i class="ico i-align-right" aria-hidden="true"></i></button>
+            </div>
+            <div class="wy-img-field">
+                <label for="text-size">Tamaño</label>
+                <span><button type="button" id="btn-reset-text-size" class="btn-icon hidden" title="Volver al tamaño de los versos" aria-label="Volver al tamaño de los versos"><i class="ico i-undo" aria-hidden="true"></i></button> <input type="number" id="text-size" min="5" max="40" step="any" title="El de los versos es 8,7"> pt</span>
+                <input type="range" id="text-size-range" min="5" max="40" step="0.1" aria-label="Tamaño">
+            </div>
+            <div class="wy-text-color">
+                <span id="text-colors" class="color-swatches" role="group" aria-label="Color">
+                    <button type="button" class="color-swatch" data-color="" style="background:#263038" title="El de la letra" aria-label="El de la letra"></button>
+                    <button type="button" class="color-swatch" data-color="C0392B" style="background:#C0392B" title="Rojo" aria-label="Rojo"></button>
+                    <button type="button" class="color-swatch" data-color="C85A17" style="background:#C85A17" title="Naranja" aria-label="Naranja"></button>
+                    <button type="button" class="color-swatch" data-color="1E4D8C" style="background:#1E4D8C" title="Azul" aria-label="Azul"></button>
+                    <button type="button" class="color-swatch" data-color="7A8694" style="background:#7A8694" title="Gris" aria-label="Gris"></button>
+                </span>
+                <input type="color" id="text-color" data-base="263038" title="Otro color" aria-label="Otro color">
+            </div>
+            <div class="wy-img-field">
+                <label for="text-height">Alto</label>
+                <span><input type="number" id="text-height" min="1" max="175" step="any"> mm</span>
+                <input type="range" id="text-height-range" min="1" max="90" step="0.5" aria-label="Alto">
+            </div>
+            <div id="text-warning" class="wy-img-warning hidden">El texto no cabe en este alto y pisa lo que viene debajo.</div>
+            <button type="button" id="btn-fit-text" class="btn btn-ghost btn-sm hidden">Ajustar al texto</button>
         </aside>
 
         <!-- OVERLAY DE COMPILACIÓN LUALATEX -->
@@ -441,20 +480,20 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script src="./admin/editor/nucleo.js?v=1798389804"></script>
-    <script src="./admin/editor/paginacion.js?v=1798389804"></script>
-    <script src="./admin/editor/vista.js?v=1798389804"></script>
-    <script src="./admin/editor/edicion.js?v=1798389804"></script>
-    <script src="./admin/editor/imagenes.js?v=1798389804"></script>
-    <script src="./admin/editor/arrastre.js?v=1798389804"></script>
-    <script src="./admin/editor/documento.js?v=1798389804"></script>
-    <script src="./admin/editor/cancion.js?v=1798389804"></script>
-    <script src="./admin/editor/vista-opciones.js?v=1798389804"></script>
-    <script src="./admin/editor/hojas-acordes.js?v=1798389804"></script>
-    <script src="./admin/editor/compositor.js?v=1798389804"></script>
-    <script src="./admin/editor/letras.js?v=1798389804"></script>
-    <script src="./admin/editor/menus.js?v=1798389804"></script>
-    <script src="./admin/editor/practicas.js?v=1798389804"></script>
-    <script src="./admin/editor/eventos.js?v=1798389804"></script>
+    <script src="./admin/editor/nucleo.js?v=1798394222"></script>
+    <script src="./admin/editor/paginacion.js?v=1798394222"></script>
+    <script src="./admin/editor/vista.js?v=1798394222"></script>
+    <script src="./admin/editor/edicion.js?v=1798394222"></script>
+    <script src="./admin/editor/imagenes.js?v=1798394222"></script>
+    <script src="./admin/editor/arrastre.js?v=1798394222"></script>
+    <script src="./admin/editor/documento.js?v=1798394222"></script>
+    <script src="./admin/editor/cancion.js?v=1798394222"></script>
+    <script src="./admin/editor/vista-opciones.js?v=1798394222"></script>
+    <script src="./admin/editor/hojas-acordes.js?v=1798394222"></script>
+    <script src="./admin/editor/compositor.js?v=1798394222"></script>
+    <script src="./admin/editor/letras.js?v=1798394222"></script>
+    <script src="./admin/editor/menus.js?v=1798394222"></script>
+    <script src="./admin/editor/practicas.js?v=1798394222"></script>
+    <script src="./admin/editor/eventos.js?v=1798394222"></script>
 </body>
 </html>

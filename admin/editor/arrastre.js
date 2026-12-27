@@ -183,7 +183,7 @@ window.addEventListener('pointermove', (ev) => {
             img.src = imageAssetUrl(drag.item.image.file);
             drag.ghost.appendChild(img);
         } else {
-            drag.ghost.textContent = MARKERS[drag.item.marker].label;
+            drag.ghost.textContent = drag.item.kind === 'text' ? drag.item.block.text.trim().slice(0, 40) || 'Texto' : MARKERS[drag.item.marker].label;
         }
         document.body.appendChild(drag.ghost);
     }

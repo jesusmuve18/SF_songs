@@ -19,7 +19,7 @@ const parseMeasuredNodes = memoize((raw) => raw.split(' ').map((tok) => {
  * Con medidas de LuaLaTeX son exactos; mientras llegan (o si no está instalado) se estiman.
  */
 function itemNodes(item, line, metrics) {
-    if (item.kind === 'image') return [{ t: 'g', w: 0 }, { t: 'b', h: item.height, d: 0 }];
+    if (item.kind === 'image' || item.kind === 'text') return [{ t: 'g', w: 0 }, { t: 'b', h: item.height, d: 0 }];
     const key = item.kind === 'marker' ? '\\par\\vspace*{1.05em}' : line;
     const raw = metrics && metrics.lines[key];
     if (raw) {
@@ -325,6 +325,12 @@ function paginateDocument(lines, metrics = null) {
             const blankMm = parseBlankHeight(t);
             const height = blankMm === BLANK_DEFAULT_MM ? H_ESTROFA : blankMm * PX_PER_MM;
             songStream.push({ kind: 'marker', marker: 'blank', blankMm, lineIdx: i, height, thumbActive, thumbLetter, thumbY, section: currentSection });
+            continue;
+        }
+
+        if (marker === 'text') {
+            const block = structure.parseTextLine(t);
+            songStream.push({ kind: 'text', lineIdx: i, block, height: block.h * PX_PER_MM, thumbActive, thumbLetter, thumbY, section: currentSection });
             continue;
         }
 

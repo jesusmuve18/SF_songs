@@ -8,11 +8,14 @@ function updateToolbar() {
     el.btnInsColbreak.disabled = !hasSel;
     el.btnInsPagebreak.disabled = !hasSel;
     el.btnInsImage.disabled = !hasSel;
+    el.btnInsText.disabled = !hasSel;
     const selImage = hasSel ? parseImageLine(state.lines[state.selectedLineIdx]) : null;
     updateImagePanel(selImage);
     const blankHeight = hasSel ? parseBlankHeight(state.lines[state.selectedLineIdx]) : null;
     updateBlankPanel(blankHeight);
-    updateSongPanel(hasSel && !selImage && blankHeight === null ? selectedSlug() : '');
+    const selText = hasSel ? structure.parseTextLine(state.lines[state.selectedLineIdx]) : null;
+    updateTextPanel(selText);
+    updateSongPanel(hasSel && !selImage && !selText && blankHeight === null ? selectedSlug() : '');
     el.btnMoveUp.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, -1) === null;
     el.btnMoveDown.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, 1) === null;
     el.btnUndo.disabled = state.undoStack.length === 0;
@@ -31,6 +34,8 @@ function updateToolbar() {
     let preview = '';
     if (selImage) {
         preview = `Imagen ${selImage.file}`;
+    } else if (selText) {
+        preview = `Texto ${selText.text.trim().replace(/\s+/g, ' ').slice(0, 34)}`;
     } else if (markerType) {
         preview = MARKERS[markerType].label;
     } else if (raw.trim().startsWith('\\cancion{')) {
@@ -104,6 +109,78 @@ function updateSelectedBlank(height) {
         return;
     }
     replaceWhileSizing(idx, line);
+}
+
+const textHeights = new Map(); // alto que pide cada texto ya medido
+
+/** Da a un texto de la página el aspecto elegido. */
+function styleTextBody(node, { size, bold, italic, align, color }) {
+    const px = size * PX_PER_TEXPT;
+    node.style.fontSize = `${px.toFixed(3)}px`;
+    node.style.lineHeight = `${(px * structure.TEXT_LEADING).toFixed(3)}px`;
+    node.style.fontWeight = bold ? '700' : '400';
+    node.style.fontVariationSettings = `'opsz' ${Math.min(40, Math.max(9, size))}`; // LaTeX elige la variante óptica por el tamaño
+    node.style.fontStyle = italic ? 'italic' : 'normal';
+    node.style.textAlign = align;
+    if (color) node.style.color = state.isBn ? `rgb(${Array(3).fill(Math.round(structure.textGray(color) * 255)).join(', ')})` : `#${color}`;
+}
+
+/** Alto (mm) que ocupa un texto en la columna. */
+function textFitHeight(block) {
+    const key = [block.size, block.bold, block.italic, block.text].join('|');
+    const known = textHeights.get(key);
+    if (known) return known;
+    const probe = document.createElement('div');
+    probe.className = 'wy-text-body wy-text-probe';
+    probe.style.width = `${IMG_MAX_W_MM * PX_PER_MM}px`;
+    styleTextBody(probe, block);
+    probe.textContent = block.text.trimEnd() || ' ';
+    document.body.append(probe);
+    const rows = Math.max(1, Math.round(probe.getBoundingClientRect().height / parseFloat(probe.style.lineHeight)));
+    probe.remove();
+    const height = Math.ceil(rows * block.size * structure.TEXT_LEADING * PX_PER_TEXPT / PX_PER_MM * 100) / 100;
+    if (document.fonts.check('400 11px DMSansPrint')) { // sin la letra cargada, la medida no vale para luego
+        if (textHeights.size > 500) textHeights.clear();
+        textHeights.set(key, height);
+    }
+    return height;
+}
+
+function updateTextPanel(block) {
+    el.textPanel.classList.toggle('hidden', !block);
+    if (!block) return;
+    if (el.textContent.value !== block.text) el.textContent.value = block.text;
+    el.textHeight.value = String(block.h);
+    if (sizingWith !== el.textHeightRange) setRange(el.textHeightRange, block.h);
+    el.textSize.value = String(block.size);
+    el.btnResetTextSize.classList.toggle('hidden', block.size === structure.TEXT_BLOCK_STYLE.size);
+    if (sizingWith !== el.textSizeRange) setRange(el.textSizeRange, block.size);
+    for (const btn of el.textStyle.children) {
+        const { style, align } = btn.dataset;
+        btn.setAttribute('aria-pressed', String(style ? block[style] : block.align === align));
+    }
+    for (const swatch of el.textColors.children) swatch.classList.toggle('active', swatch.dataset.color === block.color);
+    if (sizingWith !== el.textColor) el.textColor.value = `#${(block.color || el.textColor.dataset.base).toLowerCase()}`;
+    const fit = textFitHeight(block);
+    el.textWarning.classList.toggle('hidden', fit <= block.h + 0.05);
+    el.btnFitText.classList.toggle('hidden', Math.abs(fit - block.h) < 0.05 || fit > TEXT_MAX_MM);
+}
+
+/**
+ * Cambia el texto, el alto o el aspecto del bloque elegido. El alto crece con lo que ocupa el texto y, si iba justo,
+ * también mengua.
+ */
+function updateSelectedText({ h, ...changes }) {
+    const idx = state.selectedLineIdx;
+    const cur = structure.parseTextLine(state.lines[idx]);
+    if (!cur) return;
+    const next = structure.parseTextLine(structure.buildTextLine({ ...cur, ...changes })); // con los valores ya revisados
+    const [before, fit] = [textFitHeight(cur), textFitHeight(next)];
+    if (fit !== before) next.h = Math.min(TEXT_MAX_MM, Math.abs(cur.h - before) < 0.05 ? fit : Math.max(cur.h, fit));
+    if (Number.isFinite(h)) next.h = clampNum(h, TEXT_MIN_MM, TEXT_MAX_MM);
+    const line = structure.buildTextLine(next);
+    if (line === state.lines[idx]) updateToolbar(); // devolver al campo el valor válido
+    else replaceWhileSizing(idx, line);
 }
 
 /** Pinta el tramo recorrido de un deslizador (el CSS lo lee de --fill). */
@@ -211,6 +288,10 @@ function buildMarkerLine(type, refLine) {
     const mc = state.lineToMulticol[refLine] || '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
     const endMc = mc.includes('\\begin{multicols*}') ? '\\end{multicols*}' : '\\end{multicols}';
     if (type === 'blank') return buildBlankLine();
+    if (type === 'text') {
+        const block = { ...structure.TEXT_BLOCK_STYLE, text: '' };
+        return structure.buildTextLine({ ...block, h: textFitHeight(block) });
+    }
     if (type === 'colbreak') return `\\columnbreak ${MARKERS.colbreak.tag}`;
     return `${endMc}\\clearpage${mc} ${MARKERS.pagebreak.tag}`;
 }
@@ -222,9 +303,11 @@ function insertElement(type) {
     pushUndo();
     const insertAt = state.insertPos === 'before' ? state.selectedLineIdx : state.selectedLineIdx + 1;
     state.lines.splice(insertAt, 0, latexLine);
-    if (type === 'blank') state.selectedLineIdx = insertAt; // abre su panel para ajustar el alto
+    const hasPanel = type === 'blank' || type === 'text';
+    if (hasPanel) state.selectedLineIdx = insertAt; // abre su panel para ajustarlo
     else if (state.insertPos === 'before') state.selectedLineIdx = insertAt + 1;
     setDirty(true);
     repaginate(true);
-    if (type === 'blank') showLine(insertAt);
+    if (hasPanel) showLine(insertAt);
+    if (type === 'text') el.textContent.focus();
 }

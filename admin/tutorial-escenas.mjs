@@ -190,6 +190,21 @@ export const CHAPTERS = [
                 },
             },
             {
+                title: 'Bloque de texto',
+                text: 'Escribe lo que quieras entre las líneas de una canción o entre dos canciones: una lectura, un aviso, una oración. El texto, su aspecto y su alto se cambian en el panel de la derecha.',
+                tips: [`${kbd('T')} inserta un bloque de texto.`, 'El alto crece solo mientras escribes. Si lo haces mayor, queda espacio debajo.'],
+                look: [songPage],
+                async play(t) {
+                    await t.click(verse(3), 'Selecciona una línea');
+                    await t.click('#btn-ins-text', 'Pulsa «Texto»');
+                    await t.type('#text-content', 'Se repite dos veces, la segunda más despacio.', 'Escribe el texto');
+                    await t.click('#text-style [data-align="center"]', 'Céntralo');
+                    await t.click('#text-colors [data-color="1E4D8C"]', 'Dale otro color');
+                    await t.slide('#text-size-range', 11, 'Cambia el tamaño de la letra');
+                    await t.slide('#text-height-range', 24, 'Y ajusta el alto del bloque');
+                },
+            },
+            {
                 title: 'Salto de columna',
                 text: 'Lo que viene después pasa al principio de la columna siguiente. Sirve para no partir una estrofa o para empezar una canción arriba.',
                 tips: [`${kbd('C')} inserta un salto de columna.`],

@@ -156,6 +156,76 @@ export function normalizeBook(book) {
     };
 }
 
+// ---------------------------------------------------------------- bloques de texto
+
+const TEXT_BLOCK_RE = /% \[sf:text:([0-9.]+)((?:;[a-z]+(?:=[0-9A-F.]+)?)*)\|([^\]]*)\]/;
+export const TEXT_BLOCK_MAX = 3000; // letras
+/** Aspecto de un bloque recién puesto: el de los versos. Sin `color`, el de la letra. */
+export const TEXT_BLOCK_STYLE = { size: 8.7, bold: false, italic: false, align: 'left', color: '' };
+export const TEXT_SIZE = { min: 5, max: 40 }; // en puntos
+export const TEXT_LEADING = 1.3; // separación entre renglones, en proporción al tamaño
+const TEXT_ASCENT = 0.9908; // del borde de arriba a la primera línea base
+const TEXT_ESC = {
+    '\\': '\\textbackslash{}', '&': '\\&', '%': '\\%', $: '\\$', '#': '\\#', _: '\\_', '{': '\\{', '}': '\\}',
+    '~': '\\textasciitilde{}', '^': '\\textasciicircum{}', '[': '{[}', // sin corchete suelto: no puede imitar una marca [sf:…]
+};
+// Márgenes que se estiran sin límite: todos los renglones le parecen igual de buenos a TeX, que entonces llena cada
+// uno antes de pasar al siguiente. Así parte el texto donde lo parte el navegador
+const TEXT_ALIGN = {
+    left: '\\rightskip0pt plus1fil',
+    center: '\\leftskip0pt plus1fil\\rightskip0pt plus1fil',
+    right: '\\leftskip0pt plus1fil',
+};
+
+const cleanTextStyle = (block) => ({
+    size: Math.round(Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, Number(block.size) || TEXT_BLOCK_STYLE.size)) * 10) / 10,
+    bold: Boolean(block.bold),
+    italic: Boolean(block.italic),
+    align: Object.hasOwn(TEXT_ALIGN, block.align) ? block.align : 'left',
+    color: /^[0-9A-F]{6}$/.test(block.color) ? block.color : '',
+});
+
+/** Gris (0..1) con el que sale un color en un cantoral en blanco y negro. */
+export const textGray = (hex) => Number([0.299, 0.587, 0.114].reduce((sum, w, i) => sum + w * parseInt(hex.slice(i * 2, i * 2 + 2), 16) / 255, 0).toFixed(3));
+
+/** Alto (mm), texto y aspecto de un bloque de texto, o null si la línea no lo es. */
+export function parseTextLine(line) {
+    const m = String(line || '').match(TEXT_BLOCK_RE);
+    if (!(Number(m?.[1]) > 0)) return null;
+    const given = Object.fromEntries(m[2].split(';').filter(Boolean).map((part) => part.split('=')));
+    return {
+        h: Number(m[1]),
+        text: m[3].replace(/%([0-9A-F]{2})/g, (_, code) => String.fromCharCode(parseInt(code, 16))),
+        ...cleanTextStyle({
+            size: given.size, bold: 'bold' in given, italic: 'italic' in given, color: given.color,
+            align: 'center' in given ? 'center' : 'right' in given ? 'right' : 'left',
+        }),
+    };
+}
+
+/**
+ * Línea LaTeX de un bloque de texto: una caja del alto elegido, con el texto arriba, sin partir palabras ni cambiar
+ * comillas o guiones. Lo que se escribió viaja en la marca, con los signos que confundirían a quien lee el .tex como
+ * %XX; antes va su aspecto, solo lo que se haya cambiado: `;size=12;bold;center;color=C0392B`.
+ */
+export function buildTextLine({ h, text, ...style }) {
+    if (!(h > 0) || typeof text !== 'string') return null;
+    const { size, bold, italic, align, color } = cleanTextStyle(style);
+    const clean = text.replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/\t/g, ' ').replace(/[\x00-\x09\x0b-\x1f\x7f]/g, '').slice(0, TEXT_BLOCK_MAX);
+    const tag = clean.replace(/[%[\]\\^\n]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+    const options = [
+        size !== TEXT_BLOCK_STYLE.size && `size=${size}`, bold && 'bold', italic && 'italic', align !== 'left' && align, color && `color=${color}`,
+    ].filter(Boolean).map((option) => `;${option}`).join('');
+    const body = clean.trimEnd().split('\n').map((line) => `\\noindent\\rule{0pt}{${(size * TEXT_ASCENT).toFixed(2)}pt}`
+        + line.trim().replace(/\s+/g, ' ').replace(/[\\&%$#_{}~^[]/g, (c) => TEXT_ESC[c])
+        .replace(/-(?=\d)/g, '\\hbox{-}')).join('\\par '); // «13,4-7» no se parte por el guion
+    // \sfimagen solo existe en los cantorales en blanco y negro (estilo-bn.mjs)
+    const paint = color ? `\\ifdefined\\sfimagen\\color[gray]{${textGray(color)}}\\else\\color[HTML]{${color}}\\fi` : '';
+    return `\\par\\nointerlineskip\\noindent\\vbox to${h.toFixed(2)}mm{\\hsize\\linewidth\\normalfont\\fontsize{${size}}{${(size * TEXT_LEADING).toFixed(2)}}`
+        + `${bold ? '\\bfseries' : ''}${italic ? '\\itshape' : ''}\\selectfont\\addfontfeature{Ligatures=TeXOff}${paint}`
+        + `\\lineskiplimit-99pt\\pretolerance10000\\exhyphenpenalty0\\finalhyphendemerits0\\doublehyphendemerits0\\frenchspacing\\spaceskip\\fontdimen2\\font\\parfillskip0pt${TEXT_ALIGN[align]}\\relax${body}\\par\\vss}\\par % [sf:text:${h.toFixed(2)}${options}|${tag}]`;
+}
+
 const unescapeTex = (s) => s.replace(/\\(textbackslash|textasciitilde|textasciicircum)\{\}|\\([&%$#_{}])/g,
     (_, name, ch) => ch || { textbackslash: '\\', textasciitilde: '~', textasciicircum: '^' }[name]);
 

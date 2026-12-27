@@ -638,6 +638,14 @@
     margin: 0;
 }
 
+.wy-text-body {
+    font: 400 11.56px/15.02px 'DMSansPrint', 'Open Sans', sans-serif;
+    font-optical-sizing: none;
+    text-rendering: geometricPrecision; /* sin redondear el ancho de las letras: los renglones se parten como en LaTeX */
+    color: #263038;
+    white-space: pre-line;
+}
+
 /* Línea en blanco de la canción que se ha borrado: raya sobre la junta, sin ocupar sitio */
 .wy-removed {
     position: absolute;
@@ -691,7 +699,7 @@
 }
 
 .a5-bn :is(.wy-idx-num, .wy-idx-title, .wy-idx-pg, .wy-idx-subsec, .wy-cover-title, .wy-cover-sub, .wy-pres-quote,
-    .wy-pres-footer strong, .wy-album-title, .wy-lc, .wy-lt, .wy-par, .wy-solo, .wy-cancion-capo) {
+    .wy-pres-footer strong, .wy-album-title, .wy-lc, .wy-lt, .wy-par, .wy-solo, .wy-cancion-capo, .wy-text-body) {
     color: #000;
 }
 

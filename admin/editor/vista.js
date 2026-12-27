@@ -51,7 +51,7 @@ function renderSongItem(item) {
         div.classList.add('selected', state.insertPos === 'before' ? 'pos-before' : 'pos-after');
     }
 
-    if (item.kind === 'marker' || item.kind === 'image') {
+    if (['marker', 'image', 'text'].includes(item.kind)) {
         div.classList.add('wy-draggable');
         div.addEventListener('pointerdown', (ev) => startDrag(ev, item));
         if (item.lineIdx === state.selectedLineIdx && !state.crop) div.appendChild(buildMoveButtons());
@@ -68,6 +68,7 @@ function renderSongItem(item) {
         }
         renderSpread();
         updateToolbar();
+        if (item.kind === 'text' && ev.detail === 2) el.textContent.focus();
     });
 
     if (item.kind === 'marker') {
@@ -88,6 +89,31 @@ function renderSongItem(item) {
         });
         div.appendChild(lbl);
         div.appendChild(del);
+        return div;
+    }
+
+    if (item.kind === 'text') {
+        const { text, h } = item.block;
+        div.classList.add('wy-text');
+        const body = document.createElement('div');
+        body.className = 'wy-text-body';
+        styleTextBody(body, item.block);
+        body.textContent = text.trimEnd();
+        if (!text.trim() && state.showMarkers) {
+            body.classList.add('is-empty');
+            body.textContent = 'Texto';
+        }
+        div.classList.toggle('is-overflowing', state.showMarkers && textFitHeight(item.block) > h + 0.05);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'wy-m-del';
+        del.title = 'Quitar texto';
+        del.textContent = '×';
+        del.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            removeLineAt(item.lineIdx);
+        });
+        div.append(body, del);
         return div;
     }
 

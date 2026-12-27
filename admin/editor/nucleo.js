@@ -43,6 +43,8 @@ const CHORD_ROW_TAG = '% [sf:chordrow:';
 const BLANK_DEFAULT_MM = 3.21;     // 1.05em, lo mismo que la separación entre estrofas
 const BLANK_MIN_MM = 0.5;
 const BLANK_MAX_MM = 175;          // más no cabe en una columna
+const TEXT_MIN_MM = 1;             // Bloques de texto
+const TEXT_MAX_MM = 175;
 const IMG_MIN_MM = 3;
 const IMG_MAX_W_MM = 61.5;         // Ancho exacto de columna
 const IMG_MAX_WIDE_MM = 129;       // Las dos columnas y el hueco entre ellas
@@ -78,6 +80,20 @@ const el = {
     btnLinkImages: document.getElementById('btn-link-images'),
     inputImageFolder: document.getElementById('input-image-folder'),
     btnInsImage: document.getElementById('btn-ins-image'),
+    btnInsText: document.getElementById('btn-ins-text'),
+    textPanel: document.getElementById('text-panel'),
+    textContent: document.getElementById('text-content'),
+    textHeight: document.getElementById('text-height'),
+    textHeightRange: document.getElementById('text-height-range'),
+    textStyle: document.getElementById('text-style'),
+    textSize: document.getElementById('text-size'),
+    btnResetTextSize: document.getElementById('btn-reset-text-size'),
+    textSizeRange: document.getElementById('text-size-range'),
+    textColors: document.getElementById('text-colors'),
+    textColor: document.getElementById('text-color'),
+    textWarning: document.getElementById('text-warning'),
+    btnFitText: document.getElementById('btn-fit-text'),
+    btnCloseTextPanel: document.getElementById('btn-close-text-panel'),
     imgPanel: document.getElementById('img-panel'),
     imgWidth: document.getElementById('img-width'),
     imgHeight: document.getElementById('img-height'),
@@ -321,6 +337,7 @@ function getManualMarkerType(line) {
     if (t.includes(MARKERS.colbreak.tag)) return 'colbreak';
     if (t.includes(MARKERS.pagebreak.tag)) return 'pagebreak';
     if (IMAGE_RE.test(t)) return 'image';
+    if (structure?.parseTextLine(t)) return 'text';
     return null;
 }
 

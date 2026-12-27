@@ -4,7 +4,7 @@
  * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { INDEXES, autoIndexTitle, indexPrefixes, songSettings, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { INDEXES, autoIndexTitle, buildTextLine, indexPrefixes, songSettings, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -194,6 +194,7 @@ function imageTex({ file, w, h, lock, crop, wide }) {
 function opTex(op) {
     if (typeof op === 'string') return LAYOUT_OP_TEX[op] || null;
     if (op?.type === 'blank') return Number.isFinite(op.h) ? `\\par\\vspace*{${op.h.toFixed(2)}mm} % [sf:blank:${op.h.toFixed(2)}]` : null;
+    if (op?.type === 'text') return buildTextLine(op);
     return op?.type === 'image' ? imageTex(op) : null;
 }
 

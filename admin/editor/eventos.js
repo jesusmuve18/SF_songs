@@ -83,6 +83,7 @@ el.btnPosBefore.addEventListener('click', () => {
 el.btnInsBlank.addEventListener('click', () => insertElement('blank'));
 el.btnInsColbreak.addEventListener('click', () => insertElement('colbreak'));
 el.btnInsPagebreak.addEventListener('click', () => insertElement('pagebreak'));
+el.btnInsText.addEventListener('click', () => insertElement('text'));
 el.btnLinkImages.addEventListener('click', () => linkImageFolder());
 el.inputImageFolder.addEventListener('change', () => {
     const files = Array.from(el.inputImageFolder.files || []);
@@ -133,6 +134,8 @@ for (const [range, apply] of [
     [el.imgHeightRange, (v) => updateSelectedImage({ h: v })],
     [el.imgZoomRange, (v) => updateSelectedImage({ w: zoomToWidth(v) })],
     [el.blankHeightRange, updateSelectedBlank],
+    [el.textHeightRange, (v) => updateSelectedText({ h: v })],
+    [el.textSizeRange, (v) => updateSelectedText({ size: v })],
 ]) {
     let frame = 0;
     range.addEventListener('input', () => {
@@ -169,6 +172,35 @@ el.zoomRange.addEventListener('input', () => {
 });
 el.btnCloseImgPanel.addEventListener('click', clearSelection);
 el.btnCloseBlankPanel.addEventListener('click', clearSelection);
+el.btnCloseTextPanel.addEventListener('click', clearSelection);
+el.textContent.addEventListener('focus', () => { // todo lo que se escribe de una vez se deshace en un paso
+    sizingWith = el.textContent;
+    sizingUndoSaved = false;
+});
+el.textContent.addEventListener('input', () => updateSelectedText({ text: el.textContent.value }));
+el.textContent.addEventListener('blur', () => { if (sizingWith === el.textContent) sizingWith = null; });
+el.textHeight.addEventListener('change', () => updateSelectedText({ h: parseFloat(el.textHeight.value) }));
+el.btnFitText.addEventListener('click', () => updateSelectedText({ h: textFitHeight(structure.parseTextLine(state.lines[state.selectedLineIdx])) }));
+el.textSize.addEventListener('change', () => updateSelectedText({ size: parseFloat(el.textSize.value) || undefined }));
+el.btnResetTextSize.addEventListener('click', () => updateSelectedText({ size: structure.TEXT_BLOCK_STYLE.size }));
+el.textStyle.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button');
+    if (!btn) return;
+    const { style, align } = btn.dataset;
+    updateSelectedText(style ? { [style]: btn.getAttribute('aria-pressed') !== 'true' } : { align });
+});
+el.textColors.addEventListener('click', (ev) => {
+    const swatch = ev.target.closest('button');
+    if (swatch) updateSelectedText({ color: swatch.dataset.color });
+});
+el.textColor.addEventListener('input', () => { // mientras se busca el color, todo es un solo paso de Deshacer
+    if (sizingWith !== el.textColor) {
+        sizingWith = el.textColor;
+        sizingUndoSaved = false;
+    }
+    updateSelectedText({ color: el.textColor.value.slice(1).toUpperCase() });
+});
+el.textColor.addEventListener('change', () => { sizingWith = null; });
 
 el.btnCloseSongPanel.addEventListener('click', clearSelection);
 el.blankHeight.addEventListener('change', () => updateSelectedBlank(parseFloat(el.blankHeight.value)));
@@ -221,7 +253,7 @@ el.viewport.addEventListener('click', (ev) => {
     }
 });
 
-for (const range of [el.zoomRange, el.imgWidthRange, el.imgHeightRange, el.imgZoomRange, el.blankHeightRange]) range.addEventListener('input', () => paintRange(range));
+for (const range of [el.zoomRange, el.imgWidthRange, el.imgHeightRange, el.imgZoomRange, el.blankHeightRange, el.textHeightRange, el.textSizeRange]) range.addEventListener('input', () => paintRange(range));
 
 window.addEventListener('resize', () => applyZoom());
 
@@ -314,6 +346,7 @@ document.addEventListener('keydown', (ev) => {
     else if (ev.key.toLowerCase() === 'b' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('blank'); }
     else if (ev.key.toLowerCase() === 'c' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('colbreak'); }
     else if (ev.key.toLowerCase() === 'p' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('pagebreak'); }
+    else if (ev.key.toLowerCase() === 't' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('text'); }
     else if (ev.key.toLowerCase() === 'd') { ev.preventDefault(); el.btnPosAfter.click(); }
     else if (ev.key.toLowerCase() === 'e') { ev.preventDefault(); el.btnPosBefore.click(); }
     else if (ev.key.toLowerCase() === 'm') { ev.preventDefault(); if (!ev.repeat) el.btnMarkers.click(); }

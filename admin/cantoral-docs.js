@@ -150,7 +150,9 @@ const BODY_COMMANDS = new Set((
     + 'fincancion fontseries fontsize footnotesize hfill hspace idxnumcolw includegraphics itshape label large lc letra linewidth lt node noindent '
     + 'nointerlineskip par parenfont pdfbookmark phantomsection quad reservedfont rule seccion seccionactual selectfont setlength setthumb '
     + 'small sobreletra soloacordes subseccionindice textasciicircum textasciitilde textbackslash textbf textit textoletra '
-    + 'textperiodcentered textwidth thispagestyle thumbactivefalse thumbactivetrue useasboundingbox vfill vspace fcolorbox parbox'
+    + 'textperiodcentered textwidth thispagestyle thumbactivefalse thumbactivetrue useasboundingbox vfill vspace fcolorbox parbox '
+    + 'vbox hbox vss hsize normalfont lineskiplimit pretolerance rightskip leftskip parfillskip spaceskip fontdimen font frenchspacing exhyphenpenalty finalhyphendemerits doublehyphendemerits bfseries '
+    + 'ifdefined sfimagen else fi relax'
 ).split(' '));
 
 function trustKey(tex) {

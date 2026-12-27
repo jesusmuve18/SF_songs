@@ -650,6 +650,18 @@ async function checkBook(tab) {
     await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral', 40000); // LuaLaTeX tarda unos 13 s con el equipo libre
     expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');
     expect(await tab.run("const { blocks } = structure.readBook(state.lines); return blocks.length === 2 && blocks[1].songs.length > 0 && state.lines.includes(`% [sf:song:${blocks[1].songs[0]}]`)"), 'Los salmos no llegan al cantoral');
+    const texts = await tab.run(`
+        state.selectedLineIdx = state.lines.findIndex((l) => l.startsWith('\\\\lc{') || l.startsWith('\\\\lt{'));
+        insertElement('text');
+        const text = 'Rezo: 50 % [sf:colbreak] & "más" \\\\x_y^^\\n\\nSegunda línea';
+        el.textContent.value = text;
+        el.textContent.dispatchEvent(new Event('input'));
+        for (const button of ['[data-style="bold"]', '[data-align="center"]', '[data-color="C0392B"]']) el.textPanel.querySelector(button).click();
+        updateSelectedText({ size: 12 });
+        const seen = [document.querySelector('.wy-text-body').textContent, el.textHeight.value];
+        const again = await editorApi('restructure', { id: state.docId, content: state.lines.join('\\n'), book: structure.readBook(state.lines), options: structure.readOptions(state.lines.join('\\n')) });
+        return [text === seen[0], Number(seen[1]) > 11, state.lines[state.selectedLineIdx].includes(';size=12;bold;center;color=C0392B|'), (again.content || '').includes(state.lines[state.selectedLineIdx])];`);
+    expect(texts.every(Boolean), `El bloque de texto se pierde o cambia (${texts})`);
     expect(await tab.run("return structure.readOptions(state.lines.join('\\n')).indices.join() === 'orden,titulo,primeras' && state.pages[2].sectionHeader === 'Mi índice' && state.lines.some((l) => l.includes('}{SDA. 1}{')) && state.sectionPages.orderIndex === 3 && state.sectionPages.index > 3 && state.sectionPages.firstLines > state.sectionPages.index"), 'Los índices no salen o no van en su orden');
 }
 
