@@ -295,7 +295,7 @@ document.getElementById('btn-install').addEventListener('click', async () => {
 
     const connectedText = () => {
         const groups = mixer.usedGroups().map((id) => mixer.nameOf(id));
-        return `Conectada. ${groups.length > 0 ? `Grupos: ${groups.join(', ')}.` : 'No tiene grupos con canales.'} Abre una canción y pulsa el micrófono, junto al engranaje.`;
+        return `Conectada. ${groups.length > 0 ? `Grupos: ${groups.join(', ')}.` : 'No tiene grupos con canales.'} En las canciones, pulsa el micrófono para silenciar o activar; mantenlo pulsado para ver el panel.`;
     };
 
     async function connect() {

@@ -299,6 +299,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 const DEFAULT_SPEED = cancion.getSpeed();
-cancion.setSpeed(readSpeeds()[pageId()] ?? DEFAULT_SPEED);
+const loadSpeed = () => cancion.setSpeed(readSpeeds()[pageId()] ?? DEFAULT_SPEED);
+loadSpeed();
+
+// Al pasar a otra canción de la sesión sin salir de la página
+document.addEventListener('sf-cancion', () => {
+    stopScrolling();
+    loadSpeed();
+    syncSpeedControls();
+});
 
 export { updateScroll };

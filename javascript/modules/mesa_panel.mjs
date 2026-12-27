@@ -34,14 +34,14 @@ const isSilent = (state) => state.isMuted || state.silencers.length > 0;
 
 // ---------------------------------------------------------------- botón
 
-const HOLD_MS = 550;
+const HOLD_MS = 450;
 
-/** Un toque abre el panel; manteniéndolo pulsado, activa o silencia todo lo elegido. */
+/** Un toque silencia o activa todo lo elegido; manteniéndolo pulsado (o con el botón derecho) se abre el panel. */
 function makeButton() {
     let timer = null;
     let wasHeld = false;
     const button = h('button', { id: 'mesa-boton', type: 'button', class: 'mesa-boton', onclick: () => {
-        if (!wasHeld) togglePanel();
+        if (!wasHeld) toggleAll();
         wasHeld = false;
     } });
     button.addEventListener('pointerdown', (ev) => {
@@ -49,11 +49,17 @@ function makeButton() {
         wasHeld = false;
         timer = setTimeout(() => {
             wasHeld = true;
-            toggleAll();
+            togglePanel();
+            navigator.vibrate?.(40);
         }, HOLD_MS);
     });
     for (const type of ['pointerup', 'pointerleave', 'pointercancel']) button.addEventListener(type, () => clearTimeout(timer));
-    button.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    button.addEventListener('contextmenu', (ev) => {
+        ev.preventDefault();
+        if (ev.pointerType !== 'touch' && ev.pointerType !== 'pen') togglePanel(); // con el dedo ya lo abre el temporizador
+    });
+    // Intro mantenido repite la pulsación: silenciaría y activaría sin parar
+    button.addEventListener('keydown', (ev) => { if (ev.repeat) ev.preventDefault(); });
     return button;
 }
 
@@ -73,11 +79,11 @@ const micButton = makeButton();
 function paintButton() {
     const states = mixer?.getStatus() === 'open' ? chosen().map((id) => mixer.get(id)).filter(Boolean) : [];
     const live = states.filter((s) => !isSilent(s)).length;
-    const [kind, label] = states.length === 0 ? ['off', 'Mesa de sonido']
+    const [kind, label] = states.length === 0 ? ['off', 'Mesa de sonido: sin conexión']
         : live === 0 ? ['muted', 'Mesa de sonido: en silencio'] : ['live', `Mesa de sonido: ${live} de ${states.length} sonando`];
     if (micButton.dataset.state !== kind) micButton.innerHTML = svg(kind === 'muted' ? MIC + SLASH : MIC);
     micButton.dataset.state = kind;
-    micButton.title = label;
+    micButton.title = states.length === 0 ? label : `${label}. Pulsa para ${live ? 'silenciar' : 'activar'}; mantén pulsado para ver el panel`;
     micButton.setAttribute('aria-label', label);
 }
 
@@ -190,7 +196,7 @@ function buildChannels() {
             h('button', { type: 'button', 'data-state': 'live', onclick: () => setAll(false) }, 'Activar todo'),
             h('button', { type: 'button', 'data-state': 'muted', onclick: () => setAll(true) }, 'Silenciar todo')),
         h('ul', {}, ...ids.map((id) => (isGroup(id) ? buildGroup(id) : buildRow(id)))),
-        h('p', { class: 'mesa-aviso mesa-truco' }, 'Más rápido: mantén pulsado el micrófono de la canción para activar o silenciar todo esto sin abrir el panel.'),
+        h('p', { class: 'mesa-aviso mesa-truco' }, 'Para activar o silenciar todo esto de una vez, pulsa el micrófono de la canción. Mantenlo pulsado para volver aquí.'),
     ].filter(Boolean));
 }
 

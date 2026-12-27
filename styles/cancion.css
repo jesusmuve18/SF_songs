@@ -133,7 +133,7 @@
 }
 
 /* ANIMACIÓN DE CARGA DE CANCIÓN / SALMO */
-#cuerpo.is-loading > :not(#song-loader) {
+#cuerpo.is-loading > :not(#song-loader, .sesion-franja) {
     display: none !important;
 }
 
@@ -675,6 +675,8 @@
 
 /* TOCAR UNA SESIÓN (javascript/modules/sesion_en_curso.mjs) */
 .sesion-franja {
+    position: relative;
+    z-index: 40; /* la lista cae sobre la letra y los bloques fijos */
     display: flex;
     align-items: center;
     gap: 6px;
@@ -700,7 +702,7 @@
 .sesion-flecha:disabled { opacity: 0.22; cursor: default; }
 .sesion-flecha:not(:disabled):hover { background: var(--surface-hover); }
 
-.sesion-centro { flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y; }
+.sesion-centro { flex: 1; min-width: 0; overflow: hidden; border-radius: 11px; touch-action: pan-y; }
 .sesion-pista { position: relative; }
 
 .sesion-hoja {
@@ -708,7 +710,14 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    width: 100%;
     min-height: 46px;
+    padding: 0 4px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
 }
 
 .sesion-hoja.es-anterior,
@@ -716,15 +725,14 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 100%;
 }
 
 .sesion-hoja.es-anterior { right: 100%; }
 .sesion-hoja.es-siguiente { left: 100%; }
 
 .sesion-donde,
-.sesion-titulo,
-.sesion-lista {
+.sesion-titulo-texto,
+.sesion-opcion-titulo {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -733,16 +741,58 @@
 
 .sesion-donde { font-size: 0.78rem; color: var(--text-secondary); }
 
-.sesion-titulo { font-size: 0.92rem; font-weight: 600; }
+.sesion-titulo {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    font-size: 0.92rem;
+    font-weight: 600;
+}
 
-.sesion-lista {
+.sesion-titulo-texto { min-width: 0; }
+.sesion-titulo svg { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-secondary); transition: transform 0.15s ease; }
+.sesion-hoja[aria-expanded="true"] .sesion-titulo svg { transform: rotate(180deg); }
+
+.sesion-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: min(60vh, 420px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--bg);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+.sesion-opcion {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
     border: none;
+    border-radius: 9px;
     background: transparent;
     color: var(--text);
-    font: 600 0.92rem 'Open Sans', system-ui, sans-serif;
-    text-align: center;
-    text-align-last: center;
+    font: inherit;
+    font-size: 0.95rem;
+    text-align: left;
     cursor: pointer;
 }
 
-.sesion-lista option { background: var(--bg); color: var(--text); }
+.sesion-opcion:hover,
+.sesion-opcion:focus-visible { background: var(--surface-hover); outline: none; }
+.sesion-opcion[aria-selected="true"] { background: var(--blue); color: var(--blue-ink); font-weight: 600; }
+.sesion-opcion[aria-selected="true"]:focus-visible { box-shadow: inset 0 0 0 2px var(--text-secondary); }
+.sesion-numero { flex-shrink: 0; min-width: 1.4em; text-align: right; font-size: 0.82rem; opacity: 0.65; }
+
+/* La canción que se va, mientras pasa la hoja; recortada por arriba para no pisar la franja */
+.sesion-escena { position: relative; }
+.sesion-escena:has(> .es-pasada) { clip-path: inset(0 -100vw -100vh); }
+.sesion-cancion.es-pasada { position: absolute; left: 0; right: 0; pointer-events: none; }

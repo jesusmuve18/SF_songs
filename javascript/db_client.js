@@ -51,6 +51,7 @@ export function getDb(base = '.') {
             } catch {
                 // Ignorar
             }
+            memoryPromise = null; // para poder intentarlo otra vez sin recargar
             throw err;
         }
     })();

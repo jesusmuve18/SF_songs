@@ -205,6 +205,15 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         updateSpeed();
     };
 
+    /** Olvida los ajustes de la canción anterior: se va a pintar otra en la misma página. */
+    const clear = () => {
+        _tone = _original_tone;
+        _capo = 0;
+        _original_capo = 0;
+        hidePopover();
+        closeToneModal();
+    };
+
     const setOriginalCapo = (value) => _original_capo = value;
     const setOriginalSpeed = (value) => _original_speed = value;
 
@@ -568,7 +577,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     };
 
 
-    return {    initialize, reset, setChordVariants,
+    return {    initialize, reset, clear, setChordVariants,
                 incTone, incCapo, incSpeed, 
                 getTone, getCapo, getSpeed, 
                 setTone, setCapo, setSpeed,};
