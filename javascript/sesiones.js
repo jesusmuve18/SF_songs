@@ -7,24 +7,15 @@ import { cleanAdjustments, describeAdjustments, sessionHref } from './modules/se
 const INICIAL = JSON.stringify([]);
 const TITULO = `<h2>Sesiones</h2>`;
 const ADD_SESION = `<img src="images/add.svg" id="add-sesion-icon">`;
-const EDIT = `images/edit.svg`;
-const ID_EDIT_TITLE = `edit-title-icon`;
 const REMOVE = `images/bin.svg`;
 const ID_REMOVE_SONG = `remove-song-icon`;
-const ADD_SONG = `images/add.svg`;
-const ID_ADD_SONG = `add-song-icon`;
-const SAVE_SESION = `images/save.svg`;
-const ID_SAVE_SESION = `save-sesion-icon`;
 const ICONO_VOLVER = `<svg id="pagina-principal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`;
-const ACCEPT = `images/accept.svg`;
-const ID_ACCEPT = `accept-icon`;
 
 const oculto = 'hidden';
 
 localStorage.setItem('sesiones', localStorage.getItem('sesiones') || INICIAL);
 
 let sesiones = JSON.parse(localStorage.getItem('sesiones'));
-let titulo_sesion;
 
 function guardarSesiones() {
     localStorage.setItem('sesiones', JSON.stringify(sesiones));
@@ -375,57 +366,6 @@ function indexView(sesiones) {
     return res;
 }
 
-function editSesionView(id) {
-    const currentIconKey = obtenerClaveIconoSesion(sesiones[id][0]);
-
-    let res = `<div class="edit-toolbar-sesion">
-        <button id="add-cancion" data-my-id="${id}"><img src="${ADD_SONG}" data-my-id="${id}" id="${ID_ADD_SONG}"><span data-my-id="${id}">Añadir canción</span></button>
-        <button id="guardar-sesion" data-my-id="${id}"><img src="${SAVE_SESION}" data-my-id="${id}" id="${ID_SAVE_SESION}"><span data-my-id="${id}">Listo</span></button>
-    </div>`;
-
-    res += `<div class="icon-picker-sesion">
-        <span class="icon-picker-label">Icono:</span>
-        <div class="icon-picker-options">
-            ${Object.entries(DOVE_ICONS).map(([key, info]) =>
-                `<button type="button" class="icon-picker-btn ${key === currentIconKey ? 'selected' : ''}" data-my-sesion="${id}" data-icon-key="${key}" title="${info.label}" style="background-color: ${info.bg};"><img src="${info.icon}" alt="${info.label}"></button>`
-            ).join('')}
-        </div>
-    </div>`;
-
-    res += `<ol id="lista-canciones-edit" data-my-sesion="${id}">`;
-
-    for (let i = 1; i < sesiones[id].length; i++) {
-        res += `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span><span id="list-number">${i}</span><span id="info-cancion"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span>${autorView(sesiones[id][i])}</span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
-    }
-
-    res += `</ol>`;
-    return res;
-}
-
-function editTitleView(id) {
-    return `<input type="text" id="titulo-sesion-input" value="${escaparHtml(sesiones[id][0])}">
-            <button id="actualizar-titulo-sesion" data-my-id="${id}"><img src="${ACCEPT}" id="${ID_ACCEPT}" data-my-id="${id}"></button>`;
-}
-
-function updateTitleView(id) {
-    const tituloAnterior = sesiones[id][0];
-    titulo_sesion = document.getElementById("titulo-sesion-input").value;
-
-    if (titulo_sesion != "") {
-        const iconos = cargarIconosSesiones();
-        if (iconos[tituloAnterior] && tituloAnterior !== titulo_sesion) {
-            iconos[titulo_sesion] = iconos[tituloAnterior];
-            delete iconos[tituloAnterior];
-            guardarIconosSesiones(iconos);
-        }
-        sesiones[id][0] = titulo_sesion;
-        guardarSesiones();
-    }
-
-    return `<h2 id="titulo-sesion">${escaparHtml(sesiones[id][0])}</h2>
-            <button id="editar-titulo-sesion" data-my-id="${id}"><img src="${EDIT}" id="${ID_EDIT_TITLE}" data-my-id="${id}"></button>`;
-}
-
 function addSongView(id) {
     return `<div class="add-song-header">
         <h3>Añadir canción</h3>
@@ -438,38 +378,56 @@ function addSongView(id) {
     <div id="lista-canciones-add"></div>`;
 }
 
-/** Cabecera de una sesión abierta: su paloma, el título y los botones. */
-function cabeceraSesionView(id) {
-    const { bg, icon } = obtenerIconoSesion(sesiones[id][0]);
+const LAPIZ = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 3.7a2.4 2.4 0 0 1 3.5 3.5L8 19.5l-4.7 1.2L4.5 16z"/><line x1="14.3" y1="6.3" x2="17.7" y2="9.7"/></svg>`;
+
+/** Cabecera de una sesión: su paloma, el título y los botones. Al editarla, cada cosa cambia sin moverse del sitio. */
+function cabeceraSesionView(id, isEditing) {
+    const titulo = escaparHtml(sesiones[id][0]);
+    const clave = obtenerClaveIconoSesion(sesiones[id][0]);
+    const { bg, icon } = DOVE_ICONS[clave];
+    const paloma = `class="sesion-dove-badge" style="background-color: ${bg};"`;
+    const foto = isEditing
+        ? `<button type="button" id="cambiar-icono" ${paloma} title="Cambiar la imagen" aria-label="Cambiar la imagen" aria-expanded="false"><img src="${icon}" alt="">${LAPIZ}</button>
+        <div class="icon-picker-options hidden">
+            ${Object.entries(DOVE_ICONS).map(([key, info]) =>
+                `<button type="button" class="icon-picker-btn ${key === clave ? 'selected' : ''}" data-my-sesion="${id}" data-icon-key="${key}" title="${info.label}" style="background-color: ${info.bg};"><img src="${info.icon}" alt="${info.label}"></button>`
+            ).join('')}
+        </div>`
+        : `<span ${paloma}><img src="${icon}" alt=""></span>`;
+    const h2 = isEditing
+        ? `<h2 id="titulo-sesion" contenteditable="true" role="textbox" aria-label="Título de la sesión" title="Cambiar el título" spellcheck="false" enterkeyhint="done" data-my-id="${id}">${titulo}</h2>`
+        : `<h2>${titulo}</h2>`;
     const empezar = sesiones[id].length > 1 ? `<a class="empezar-sesion" href="${escaparHtml(sessionHref(sesiones[id][1].href, id, 1))}" title="Tocar la sesión" aria-label="Tocar la sesión desde el principio"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg></a>` : '';
-    return `<div class="sesion-portada">
-        <span class="sesion-dove-badge" style="background-color: ${bg};"><img src="${icon}" alt=""></span>
+    const botones = isEditing
+        ? `<button id="add-cancion" data-my-id="${id}" title="Añadir canción" aria-label="Añadir canción"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
+        <button id="guardar-sesion" data-my-id="${id}" title="Guardar" aria-label="Guardar y terminar de editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg></button>`
+        : `<button id="editar-sesion" data-my-id="${id}" title="Editar la sesión" aria-label="Editar la sesión">${LAPIZ}</button>
+        <button id="compartir-sesion" data-my-id="${id}" title="Compartir sesión" aria-label="Compartir sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+        ${empezar}`;
+    return `<div class="sesion-portada${isEditing ? ' es-edicion' : ''}">
+        ${foto}
         <div>
-            <h2>${escaparHtml(sesiones[id][0])}</h2>
+            ${h2}
             <span class="sesion-item-count">${cuantasCanciones(sesiones[id])}</span>
         </div>
     </div>
     <div class="acciones-sesion">
-        <button id="editar-sesion" data-my-id="${id}" title="Editar la sesión" aria-label="Editar la sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 3.7a2.4 2.4 0 0 1 3.5 3.5L8 19.5l-4.7 1.2L4.5 16z"/><line x1="14.3" y1="6.3" x2="17.7" y2="9.7"/></svg></button>
-        <button id="compartir-sesion" data-my-id="${id}" title="Compartir sesión" aria-label="Compartir sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
-        ${empezar}
+        ${botones}
     </div>`;
 }
 
-function loadSesionView(id) {
-    let res = `${cabeceraSesionView(id)}<ol>`;
+function cancionSesionView(id, i, isEditing) {
+    const cancion = sesiones[id][i];
+    const numero = `<span id="list-number">${i}</span>`;
+    const info = `<span id="song-title">${escaparHtml(cancion.titulo)}</span> ${autorView(cancion)}`;
+    if (!isEditing) return `<li id="lista-canciones">${numero}<a id="info-cancion" href="${escaparHtml(sessionHref(cancion.href, id, i))}">${info}</a></li>`;
+    return `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span>${numero}<span id="info-cancion">${info}</span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}" title="Quitar canción" aria-label="Quitar canción"><img src="${REMOVE}" alt="" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
+}
 
-    if (sesiones[id].length > 1) {
-        for (let i = 1; i < sesiones[id].length; i++) {
-            const safeHref = escaparHtml(sessionHref(sesiones[id][i].href, id, i));
-            res += `<li id="lista-canciones"><span id="list-number">${i}</span><a id="info-cancion" href="${safeHref}"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span> ${autorView(sesiones[id][i])}</a></li>`;
-        }
-    } else {
-        res += `<p class="sesiones-vacio">No hay canciones aún. Pulsa el lápiz para añadir.</p>`;
-    }
-
-    res += `</ol>`;
-    return res;
+function sesionView(id, isEditing = false) {
+    const canciones = sesiones[id].slice(1).map((_, i) => cancionSesionView(id, i + 1, isEditing)).join('');
+    const vacia = `<p class="sesiones-vacio">No hay canciones aún. Pulsa ${isEditing ? '+' : 'el lápiz'} para añadir.</p>`;
+    return `${cabeceraSesionView(id, isEditing)}<ol${isEditing ? ' id="lista-canciones-edit"' : ''}>${canciones || vacia}</ol>`;
 }
 
 // DRAG & DROP CON TRANSICIÓN FLIP SUAVE
@@ -584,7 +542,7 @@ function activarDragAndDrop(sesionId) {
     }
 
     lista.addEventListener('pointerdown', (e) => {
-        const handle = e.target.closest('.drag-handle');
+        const handle = e.target.closest('.drag-handle, #list-number');
         if (!handle) return;
         const li = handle.closest('li.cancion-editable');
         if (!li) return;
@@ -604,6 +562,8 @@ function activarDragAndDrop(sesionId) {
 }
 
 // CONTROLADORES
+let alVolver = indexContr; // lo que hace la flecha de volver en la pantalla que se está viendo
+
 /** Deja en la dirección la sesión abierta: al volver de una canción sale la misma lista. */
 function recordarVista(hash = '') {
     history.replaceState(null, '', location.pathname + hash);
@@ -614,6 +574,14 @@ function indexContr() {
     document.getElementById("titulo").innerHTML = TITULO + `<button id="nueva-sesion">${ADD_SESION}</button>`;
     document.getElementById("main").innerHTML = indexView(sesiones);
     document.getElementById("boton-volver-pagina-principal").innerHTML = "";
+}
+
+/** Lo común a las pantallas de una sesión. */
+function pintarSesion(html, volver, titulo = '') {
+    document.getElementById("titulo").innerHTML = titulo;
+    document.getElementById("main").innerHTML = html;
+    document.getElementById("boton-volver-pagina-principal").innerHTML = ICONO_VOLVER;
+    alVolver = volver;
 }
 
 async function newSesionContr() {
@@ -632,23 +600,65 @@ async function newSesionContr() {
 }
 
 function editSesionContr(id) {
-    titulo_sesion = sesiones[id][0];
-    document.getElementById("titulo").innerHTML = `<h2 id="titulo-sesion">${escaparHtml(titulo_sesion)}</h2>
-                                                   <button id="editar-titulo-sesion" data-my-id="${id}"><img src="${EDIT}" id="${ID_EDIT_TITLE}" data-my-id="${id}"></button>`;
-    document.getElementById("main").innerHTML = editSesionView(id);
+    recordarVista(`#sesion=${id}`);
+    pintarSesion(sesionView(id, true), () => loadSesionContr(id));
     activarDragAndDrop(id);
-    document.getElementById("boton-volver-pagina-principal").innerHTML = ICONO_VOLVER;
+    activarTituloEditable(id);
 }
 
-function editTitleContr(id) {
-    document.getElementById("titulo").innerHTML = editTitleView(id);
-    const input = document.getElementById("titulo-sesion-input");
-    input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
+/** El título se cambia escribiendo encima. Se guarda al salir de él o con Intro; con Escape se deja como estaba. */
+function activarTituloEditable(id) {
+    const titulo = document.getElementById('titulo-sesion');
+    titulo.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') titulo.textContent = sesiones[id][0];
+        if (ev.key === 'Enter' || ev.key === 'Escape') {
+            ev.preventDefault();
+            titulo.blur();
+        }
+    });
+    // Solo texto: ni saltos de línea ni formato pegado de otro sitio
+    titulo.addEventListener('beforeinput', (ev) => {
+        if (/^(?:insertParagraph|insertLineBreak|format)/.test(ev.inputType)) ev.preventDefault();
+    });
+    titulo.addEventListener('paste', (ev) => {
+        ev.preventDefault();
+        document.execCommand('insertText', false, ev.clipboardData.getData('text/plain').replace(/\s+/g, ' '));
+    });
+    titulo.addEventListener('drop', (ev) => ev.preventDefault());
+    titulo.addEventListener('blur', () => {
+        renombrarSesion(id, titulo.textContent.replace(/\s+/g, ' ').trim());
+        titulo.textContent = sesiones[id][0];
+        titulo.scrollTop = 0;
+        pintarIcono(id); // sin una imagen elegida, depende del título
+    });
 }
 
-function updateTitleContr(id) {
-    document.getElementById("titulo").innerHTML = updateTitleView(id);
+function renombrarSesion(id, nuevo) {
+    const anterior = sesiones[id][0];
+    if (!nuevo || nuevo === anterior) return;
+    const iconos = cargarIconosSesiones();
+    if (iconos[anterior]) {
+        iconos[nuevo] = iconos[anterior];
+        delete iconos[anterior];
+        guardarIconosSesiones(iconos);
+    }
+    sesiones[id][0] = nuevo;
+    guardarSesiones();
+}
+
+function pintarIcono(id) {
+    const clave = obtenerClaveIconoSesion(sesiones[id][0]);
+    const foto = document.getElementById('cambiar-icono');
+    foto.style.backgroundColor = DOVE_ICONS[clave].bg;
+    foto.querySelector('img').src = DOVE_ICONS[clave].icon;
+    document.querySelectorAll('.icon-picker-btn').forEach((b) => b.classList.toggle('selected', b.dataset.iconKey === clave));
+}
+
+function mostrarIconos(isOpen) {
+    const foto = document.getElementById('cambiar-icono');
+    if (!foto) return;
+    foto.setAttribute('aria-expanded', String(isOpen));
+    document.querySelector('.icon-picker-options').classList.toggle(oculto, !isOpen);
 }
 
 async function deleteSesionContr(id) {
@@ -670,7 +680,7 @@ async function deleteSesionContr(id) {
 }
 
 async function addSongContr(id) {
-    document.getElementById("main").innerHTML = addSongView(id);
+    pintarSesion(addSongView(id), () => editSesionContr(id), `<h2>${escaparHtml(sesiones[id][0])}</h2>`);
 
     await mountSongBrowser({
         container: document.getElementById('lista-canciones-add'),
@@ -703,8 +713,7 @@ async function removeSongContr(sesion, id) {
 
 function loadSesionContr(id) {
     recordarVista(`#sesion=${id}`);
-    document.getElementById("titulo").innerHTML = ''; // va en la cabecera de la sesión
-    document.getElementById("main").innerHTML = loadSesionView(id);
+    pintarSesion(sesionView(id), indexContr);
 
     document.querySelectorAll("#lista-canciones").forEach(entrada => {
         entrada.addEventListener('click', () => {
@@ -712,8 +721,6 @@ function loadSesionContr(id) {
             if (link) window.open(link.href, "_self");
         });
     });
-
-    document.getElementById("boton-volver-pagina-principal").innerHTML = ICONO_VOLVER;
 }
 
 function cerrarMenusSesion() {
@@ -736,10 +743,11 @@ document.addEventListener('click', ev => {
         cerrarMenusSesion();
     }
 
+    const foto = ev.target.closest('#cambiar-icono');
+    mostrarIconos(Boolean(foto) && foto.getAttribute('aria-expanded') !== 'true');
+
     if      (ev.target.matches('#nueva-sesion, #nueva-sesion *')) newSesionContr();
-    else if (ev.target.matches('#editar-titulo-sesion, #editar-titulo-sesion *')) editTitleContr(ev.target.dataset.myId);
-    else if (ev.target.matches('#actualizar-titulo-sesion *, #actualizar-titulo-sesion')) updateTitleContr(ev.target.dataset.myId);
-    else if (ev.target.matches('#pagina-principal, #pagina-principal *')) indexContr();
+    else if (ev.target.matches('#pagina-principal, #pagina-principal *')) alVolver();
     else if (ev.target.closest('.icon-picker-btn')) {
         const btn = ev.target.closest('.icon-picker-btn');
         const sesionId = Number(btn.dataset.mySesion);
@@ -748,9 +756,7 @@ document.addEventListener('click', ev => {
             const iconos = cargarIconosSesiones();
             iconos[sesiones[sesionId][0]] = iconKey;
             guardarIconosSesiones(iconos);
-            document.querySelectorAll('.icon-picker-btn').forEach((b) => {
-                b.classList.toggle('selected', b.dataset.iconKey === iconKey);
-            });
+            pintarIcono(sesionId);
         }
     }
     else if (ev.target.matches('#compartir-sesion, #compartir-sesion *')) {
@@ -765,12 +771,14 @@ document.addEventListener('click', ev => {
         cerrarMenusSesion();
         deleteSesionContr(ev.target.closest('#eliminar-sesion').dataset.myId);
     }
-    else if (ev.target.matches("#add-cancion, #add-cancion *")) addSongContr(ev.target.dataset.myId);
+    else if (ev.target.matches("#add-cancion, #add-cancion *")) addSongContr(ev.target.closest("#add-cancion").dataset.myId);
     else if (ev.target.matches("#cancelar-add-cancion, #cancelar-add-cancion *")) editSesionContr(ev.target.dataset.myId);
     else if (ev.target.matches("#eliminar-cancion, #eliminar-cancion *")) removeSongContr(ev.target.dataset.mySesion, ev.target.dataset.myId);
     else if (ev.target.closest("#entrada-sesion")) loadSesionContr(ev.target.closest("#entrada-sesion").dataset.myId);
     else if (ev.target.matches("#guardar-sesion, #guardar-sesion *")) loadSesionContr(ev.target.closest("#guardar-sesion").dataset.myId);
 });
+
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') mostrarIconos(false); });
 
 document.addEventListener('input', ev => {
     if (ev.target.matches("#buscar-sesiones")) {
