@@ -1,15 +1,21 @@
 {
   "id": "salmo-68-tiempo-ordinario-domingo-15-c",
   "legacyId": 144,
-  "ciclo": "C",
-  "tiempo": "Tiempo Ordinario",
-  "dia": "Domingo 15",
+  "celebraciones": [
+    {
+      "tiempo": "Tiempo Ordinario",
+      "dia": "Domingo 15",
+      "ciclos": [
+        "C"
+      ]
+    }
+  ],
   "numero": "68",
   "titulo": "Buscad al Señor y vivirá vuestro corazón",
   "tone": "",
   "capo": 0,
   "baseTranspose": 0,
   "audio": "",
-  "salmodia": "do#m         Si     Mi La              Sol#\nBuscad al Señor y vivirá vuestro corazón",
-  "salmo": "do#m                                                 Si\nMi oración se dirige a ti, Dios mío, el día de tu favor;\ndo#m                                                  La\nque me escuche tu gran bondad, que tu fidelidad me ayude.\nMi                                      Si7\nRespóndeme, Señor, con la bondad de tu gracia;\nLa                      fa#m              Sol#\npor tu gran compasión, vuélvete hacia mí. R\n\ndo#m               Si\nYo soy un pobre malherido;\ndo#m                         La\nDios mío, tu salvación me levante.\nMi                             Si7\nAlabaré el nombre de Dios con cantos,\nLa                          fa#m         Sol#\nproclamaré su grandeza con acción de gracias. R\n\ndo#m                        Si\nMiradlo, los humildes, y alegraos,\ndo#m                                   La\nbuscad al Señor, y revivirá vuestro corazón.\nMi                          Si7\nQue el Señor escucha a sus pobres,\nLa              fa#m   Sol#\nno desprecia a sus cautivos. R"
+  "salmodia": "do#m         Si\nBuscad al Señor\n    Mi La              Sol#\ny vivirá vuestro corazón",
+  "salmo": "do#m\nMi oración se dirige a ti,\n                          Si\nDios mío, el día de tu favor;\ndo#m\nque me escuche tu gran bondad,\n                       La\nque tu fidelidad me ayude.\nMi\nRespóndeme, Señor,\n                     Si7\ncon la bondad de tu gracia;\nLa\npor tu gran compasión,\n fa#m              Sol#\nvuélvete hacia mí. R\n\ndo#m               Si\nYo soy un pobre malherido;\ndo#m                         La\nDios mío, tu salvación me levante.\nMi                             Si7\nAlabaré el nombre de Dios con cantos,\nLa\nproclamaré su grandeza\n     fa#m         Sol#\ncon acción de gracias. R\n\ndo#m                        Si\nMiradlo, los humildes, y alegraos,\ndo#m\nbuscad al Señor,\n                      La\ny revivirá vuestro corazón.\nMi                          Si7\nQue el Señor escucha a sus pobres,\nLa              fa#m   Sol#\nno desprecia a sus cautivos. R"
 }

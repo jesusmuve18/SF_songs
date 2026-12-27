@@ -1,9 +1,15 @@
 {
   "id": "salmo-26-tiempo-ordinario-domingo-3-a",
   "legacyId": 32,
-  "ciclo": "A",
-  "tiempo": "Tiempo Ordinario",
-  "dia": "Domingo 3",
+  "celebraciones": [
+    {
+      "tiempo": "Tiempo Ordinario",
+      "dia": "Domingo 3",
+      "ciclos": [
+        "A"
+      ]
+    }
+  ],
   "numero": "26",
   "titulo": "El Señor es mi luz y mi salvación",
   "tone": "",

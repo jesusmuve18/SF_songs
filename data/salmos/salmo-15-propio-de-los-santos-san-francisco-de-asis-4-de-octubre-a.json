@@ -1,9 +1,15 @@
 {
   "id": "salmo-15-propio-de-los-santos-san-francisco-de-asis-4-de-octubre-a",
   "legacyId": 171,
-  "ciclo": "A",
-  "tiempo": "Propio de los Santos",
-  "dia": "San Francisco de Asís (4 de octubre)",
+  "celebraciones": [
+    {
+      "tiempo": "Propio de los Santos",
+      "dia": "San Francisco de Asís (4 de octubre)",
+      "ciclos": [
+        "A"
+      ]
+    }
+  ],
   "numero": "15",
   "titulo": "Salmo 15 — San Francisco de Asís (4 de octubre)",
   "tone": "",

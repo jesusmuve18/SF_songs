@@ -299,6 +299,22 @@ input[type="search"]::-webkit-search-decoration {
     border-color: var(--blue);
 }
 
+/* Puntito en la esquina: tiene algo que impide guardarla */
+.song-item.has-errors {
+    position: relative;
+}
+
+.song-item.has-errors::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--danger);
+}
+
 .song-item-title {
     font-size: 0.88rem;
     font-weight: 600;

@@ -9,8 +9,12 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { buildDb, cantoralSong, processSongBody, loadSectionsConfig } = require('../scripts/build-db.js');
 const { aliasesAfter, buildSongFile, lyricsError, toJson } = require('../javascript/modules/ficha_cancion.mjs');
+const { MAX_LINE_LENGTH } = require('../javascript/modules/marcas.mjs');
+const { psalmBodyHtml } = require('../javascript/modules/salmo_html.mjs');
+const { psalmSubtitle } = require('../javascript/modules/celebraciones.mjs');
+const { buildPsalmFile, newPsalmId, psalmError, usesId } = require('../javascript/modules/salmos_comun.mjs');
 const { escapeHtml, makeSlug, slugify } = require('../javascript/modules/textos.mjs');
-const { buildSalmosDb } = require('../scripts/build-salmos-db.js');
+const { buildSalmosDb, compileSalmo } = require('../scripts/build-salmos-db.js');
 const docs = require('./cantoral-docs.js');
 const { measureLines } = require('./medidas-tex.js');
 let cantorales = null; // módulos compartidos con el navegador; se cargan antes de escuchar
@@ -131,6 +135,12 @@ function listSections() {
     return { defaultTags, sections: result };
 }
 
+/** Si le queda algo que arreglar antes de poder guardarlo. */
+function hasPsalmErrors(id) {
+    const file = path.join(DATA_SALMOS_DIR, `${id}.json`);
+    return fs.existsSync(file) && Boolean(psalmError(JSON.parse(fs.readFileSync(file, 'utf8'))));
+}
+
 function listSongs() {
     const { sections } = listSections();
     const songs = [];
@@ -157,6 +167,7 @@ function listSongs() {
                 capo: Number(data.capo) || 0,
                 usual: cantoralSong(base, data).usual,
                 tags: Array.isArray(data.tags) ? data.tags : [],
+                hasErrors: Boolean(lyricsError(data.content) || lyricsError(data.reducedContent)),
             };
         });
 
@@ -176,22 +187,35 @@ function listSongs() {
     return songs;
 }
 
-function renderPreviewHtml({ title, author, tone: manualTone, capo, baseTranspose, tags, content }) {
-    const safeTitle = (title || 'Vista previa').trim();
-    const safeAuthor = (author || '').trim();
+function renderSongPreview({ title, author, tone: manualTone, capo, baseTranspose, content }) {
     const shift = Number(baseTranspose) || 0;
     const { html, tone } = processSongBody((content || '').replace(/\r\n/g, '\n'), shift, manualTone || '');
     const cleanCapo = String(capo || '').trim();
     const bodyHtml = cleanCapo && cleanCapo !== '0'
         ? `${html}<span id="cejilla-original">${escapeHtml(cleanCapo)}</span>`
         : html;
+    return previewPage({ title: (title || 'Vista previa').trim(), subtitle: (author || '').trim(), tone, bodyHtml });
+}
 
+function renderPsalmPreview(body) {
+    const salmo = compileSalmo({ ...body, titulo: body.titulo || 'Vista previa' }, '');
+    return previewPage({
+        title: salmo.titulo,
+        subtitle: psalmSubtitle(salmo),
+        tone: salmo.tone,
+        bodyHtml: psalmBodyHtml(salmo, MAX_LINE_LENGTH),
+        hasInfo: salmo.hasChords,
+    });
+}
+
+/** Como la página de una canción, sin menús. El tema es el del sistema, como en el panel, y no el elegido en la web. */
+function previewPage({ title, subtitle, tone, bodyHtml, hasInfo = true }) {
     return `<!DOCTYPE html>
 <html lang="es" translate="no">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${escapeHtml(safeTitle)}</title>
+    <title>${escapeHtml(title)}</title>
     <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
     <link rel="stylesheet" href="/styles/general.css">
     <link rel="stylesheet" href="/styles/cabecera.css">
@@ -210,9 +234,9 @@ function renderPreviewHtml({ title, author, tone: manualTone, capo, baseTranspos
 <body>
     <div id="cuerpo">
         <div id="notation">europe sharp</div>
-        <div id="title">${escapeHtml(safeTitle)}</div>
-        <div id="artist">${escapeHtml(safeAuthor)}</div>
-        <div id="info">
+        <div id="title">${escapeHtml(title)}</div>
+        <div id="artist">${escapeHtml(subtitle)}</div>
+        <div id="info"${hasInfo ? '' : ' class="hidden"'}>
             <div id="tone">
                 <div><b>Tono: </b><span id="original-tone" title="Seleccionar tono">${tone}</span></div>
                 <div><b>Cejilla: </b><span id="capo">no</span></div>
@@ -564,9 +588,9 @@ const server = http.createServer(async (req, res) => {
             });
         }
 
-        if (pathname === '/api/preview' && req.method === 'POST') {
+        if (['/api/preview', '/api/salmo/preview'].includes(pathname) && req.method === 'POST') {
             const body = await readJsonBody(req);
-            latestPreviewHtml = renderPreviewHtml(body);
+            latestPreviewHtml = pathname === '/api/preview' ? renderSongPreview(body) : renderPsalmPreview(body);
             return sendJson(res, 200, { ok: true, previewUrl: `/__preview__.html?t=${Date.now()}` });
         }
 
@@ -892,18 +916,9 @@ const server = http.createServer(async (req, res) => {
             }
             const db = JSON.parse(fs.readFileSync(SALMOS_DB_FILE, 'utf8'));
             return sendJson(res, 200, {
-                tiempos: db.tiempos || [],
-                ciclos: db.ciclos || [],
-                salmos: (db.salmos || []).map((s) => ({
-                    id: s.id,
-                    ciclo: s.ciclo,
-                    tiempo: s.tiempo,
-                    dia: s.dia,
-                    numero: s.numero,
-                    titulo: s.titulo,
-                    hasChords: s.hasChords,
-                    capo: s.capo,
-                    tone: s.tone,
+                salmos: (db.salmos || []).map(({ id, celebraciones, numero, titulo, hasChords }) => ({
+                    id, celebraciones, numero, titulo, hasChords,
+                    hasErrors: hasPsalmErrors(id),
                 })),
             });
         }
@@ -919,51 +934,19 @@ const server = http.createServer(async (req, res) => {
 
         if (pathname === '/api/salmo/save' && req.method === 'POST') {
             const body = await readJsonBody(req);
-            const {
-                originalId, ciclo, tiempo, dia, numero, titulo, tone, capo, baseTranspose, audio, salmodia, salmo,
-            } = body;
-            if (!String(titulo || '').trim()) {
-                return sendJson(res, 400, { error: 'El título / antífona es obligatorio.' });
-            }
-            if (!String(tiempo || '').trim() || !String(dia || '').trim()) {
-                return sendJson(res, 400, { error: 'El tiempo y el día litúrgico son obligatorios.' });
-            }
+            const problem = psalmError(body);
+            if (problem) return sendJson(res, 400, { error: problem });
 
             fs.mkdirSync(DATA_SALMOS_DIR, { recursive: true });
-            const cleanCiclo = String(ciclo || 'A').trim().toUpperCase();
-            const cleanTiempo = String(tiempo).trim();
-            const cleanDia = String(dia).trim();
-            const cleanNum = String(numero || '').trim();
-
-            let id = originalId ? path.basename(String(originalId)).replace(/\.json$/i, '') : '';
-            if (!id) {
-                const base = slugify(`salmo-${cleanNum || 's'}-${cleanTiempo}-${cleanDia}-${cleanCiclo}`) || `salmo-${Date.now()}`;
-                id = base;
-                let n = 2;
-                while (fs.existsSync(path.join(DATA_SALMOS_DIR, `${id}.json`))) {
-                    id = `${base}-${n++}`;
-                }
-            }
+            const { salmos } = JSON.parse(fs.readFileSync(SALMOS_DB_FILE, 'utf8'));
+            const id = body.originalId
+                ? path.basename(String(body.originalId)).replace(/\.json$/i, '')
+                : newPsalmId(body, (name) => fs.existsSync(path.join(DATA_SALMOS_DIR, `${name}.json`)) || salmos.some(usesId(name)));
 
             const targetPath = path.join(DATA_SALMOS_DIR, `${id}.json`);
             const existing = fs.existsSync(targetPath) ? JSON.parse(fs.readFileSync(targetPath, 'utf8')) : {};
-            const obj = {
-                id,
-                legacyId: existing.legacyId || null,
-                ciclo: cleanCiclo,
-                tiempo: cleanTiempo,
-                dia: cleanDia,
-                numero: cleanNum,
-                titulo: String(titulo).trim(),
-                tone: String(tone || '').trim(),
-                capo: Number(capo) || 0,
-                baseTranspose: Number(baseTranspose) || 0,
-                audio: String(audio || existing.audio || '').trim(),
-                salmodia: String(salmodia || '').replace(/\r\n/g, '\n').replace(/\s+$/, ''),
-                salmo: String(salmo || '').replace(/\r\n/g, '\n').replace(/\s+$/, ''),
-            };
-
-            fs.writeFileSync(targetPath, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+            const obj = buildPsalmFile(id, body, existing);
+            fs.writeFileSync(targetPath, toJson(obj), 'utf8');
             const buildInfo = buildSalmosDb();
             return sendJson(res, 200, {
                 ok: true,

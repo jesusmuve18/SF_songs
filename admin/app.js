@@ -1,6 +1,6 @@
+import { initColumns } from './columnas.js';
 import { isChordLine, splitChordToken, transposeText } from '../javascript/modules/acordes.mjs';
-import { createLyricsMarks, createNotationButtons, insertLineAbove, wrapSelection } from '../javascript/modules/editor_letra.mjs';
-import { MAX_LINE_LENGTH, visibleLength } from '../javascript/modules/marcas.mjs';
+import { createLyricsMarks, createNotationButtons, createVerseSplitter, insertLineAbove, paintLineCounter, wrapSelection } from '../javascript/modules/editor_letra.mjs';
 import { plain } from '../javascript/modules/textos.mjs';
 import { NOTES_AMERICAN_FLAT } from '../javascript/modules/tonalidades.mjs';
 
@@ -18,7 +18,6 @@ const state = {
     savedSnapshot: '',     // snapshot JSON del último estado guardado/cargado
     lastActionSummary: '',
     previewTimer: null,
-    limitToastTimer: null,
 };
 
 // DOM elements
@@ -64,11 +63,8 @@ const el = {
     btnTransposeUp: document.getElementById('btn-transpose-up'),
     btnRegenerateAll: document.getElementById('btn-regenerate-all'),
 
-    btnViewMobile: document.getElementById('btn-view-mobile'),
-    btnViewDesktop: document.getElementById('btn-view-desktop'),
     btnRefreshPreview: document.getElementById('btn-refresh-preview'),
     btnOpenSong: document.getElementById('btn-open-song'),
-    previewFrameWrap: document.getElementById('preview-frame-wrap'),
     previewFrame: document.getElementById('preview-frame'),
 
     btnOpenGit: document.getElementById('btn-open-git'),
@@ -92,14 +88,6 @@ function showToast(message, type = 'info', duration = 3500) {
     toast.textContent = message;
     el.toastContainer.appendChild(toast);
     setTimeout(() => toast.remove(), duration);
-}
-
-function notifyLimitBlocked(lineNum) {
-    if (state.limitToastTimer) return;
-    showToast(`Límite máximo de ${MAX_LINE_LENGTH} caracteres alcanzado en la línea ${lineNum}. Pulsa Enter para bajar de línea.`, 'warn', 2600);
-    state.limitToastTimer = setTimeout(() => {
-        state.limitToastTimer = null;
-    }, 1800);
 }
 
 async function api(url, options = {}) {
@@ -134,12 +122,7 @@ const paintNotation = createNotationButtons(el.notationBtns, {
 
 function updateEditorMetrics() {
     const text = el.inputContent.value.replace(/\r\n/g, '\n');
-    const line = text.slice(0, el.inputContent.selectionStart || 0).split('\n').length;
-    const length = visibleLength(text.split('\n')[line - 1] || '');
-    el.lineCounter.textContent = `Línea ${line}: ${length} / ${MAX_LINE_LENGTH}`;
-    el.lineCounter.classList.toggle('over', length > MAX_LINE_LENGTH);
-    el.lineCounter.classList.toggle('near', length <= MAX_LINE_LENGTH && length >= MAX_LINE_LENGTH - 4);
-
+    paintLineCounter(el.lineCounter, el.inputContent);
     const { errors, message } = paintLyrics();
     el.btnSave.disabled = errors.length > 0;
     el.limitWarning.textContent = message;
@@ -147,48 +130,7 @@ function updateEditorMetrics() {
     paintNotation(text);
 }
 
-el.inputContent.addEventListener('beforeinput', (e) => {
-    // Allow deletions, undo/redo, and line breaks unconditionally
-    const type = e.inputType || '';
-    if (
-        type.startsWith('delete') ||
-        type === 'insertLineBreak' ||
-        type === 'insertParagraph' ||
-        type === 'historyUndo' ||
-        type === 'historyRedo'
-    ) {
-        return;
-    }
-
-    const inserted = e.data != null
-        ? e.data
-        : (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
-
-    if (!inserted) return;
-
-    const value = el.inputContent.value;
-    const start = el.inputContent.selectionStart;
-    const end = el.inputContent.selectionEnd;
-    const nextValue = value.slice(0, start) + inserted + value.slice(end);
-
-    const prevLines = value.replace(/\r\n/g, '\n').split('\n');
-    const nextLines = nextValue.replace(/\r\n/g, '\n').split('\n');
-
-    // Find affected line range
-    const startLineIdx = value.slice(0, start).replace(/\r\n/g, '\n').split('\n').length - 1;
-    const insertedLineCount = inserted.replace(/\r\n/g, '\n').split('\n').length;
-
-    for (let i = startLineIdx; i < startLineIdx + insertedLineCount; i++) {
-        const nextLen = visibleLength(nextLines[i] || '');
-        const prevLen = i < prevLines.length ? visibleLength(prevLines[i]) : 0;
-        // Block if line exceeds 39 AND the edit did not shorten an already-long legacy line
-        if (nextLen > MAX_LINE_LENGTH && (insertedLineCount > 1 || nextLen >= prevLen)) {
-            e.preventDefault();
-            notifyLimitBlocked(i + 1);
-            return;
-        }
-    }
-});
+createVerseSplitter(document.getElementById('btn-split'), [el.inputContent]);
 
 el.inputContent.addEventListener('input', () => {
     updateEditorMetrics();
@@ -357,18 +299,6 @@ el.inputCapo.addEventListener('change', schedulePreview);
 el.inputBaseTranspose.addEventListener('change', schedulePreview);
 el.btnRefreshPreview.addEventListener('click', updatePreview);
 
-el.btnViewMobile.addEventListener('click', () => {
-    el.previewFrameWrap.classList.add('mobile');
-    el.btnViewMobile.classList.add('active');
-    el.btnViewDesktop.classList.remove('active');
-});
-
-el.btnViewDesktop.addEventListener('click', () => {
-    el.previewFrameWrap.classList.remove('mobile');
-    el.btnViewDesktop.classList.add('active');
-    el.btnViewMobile.classList.remove('active');
-});
-
 // --- LIBRARY & MODE MANAGEMENT ---
 
 function setModeNew() {
@@ -472,6 +402,8 @@ function renderSongList() {
         if (state.editing && state.editing.section === song.section && state.editing.filename === song.filename) {
             li.classList.add('active');
         }
+        li.classList.toggle('has-errors', song.hasErrors);
+        if (song.hasErrors) li.title = 'Tiene líneas por arreglar';
         li.innerHTML = `
             <div class="song-item-title"></div>
             <div class="song-item-meta">
@@ -919,130 +851,8 @@ async function loadSongs() {
     renderSongList();
 }
 
-const LAYOUT_STORAGE_KEY = 'sf_editor_layout_v1';
-const LAYOUT_DEFAULTS = {
-    sidebar: 248,
-    meta: 272,
-    preview: 400,
-    sidebarCollapsed: false,
-};
-const LAYOUT_LIMITS = {
-    sidebar: { min: 180, max: 460 },
-    meta: { min: 210, max: 460 },
-    preview: { min: 260, max: 720 },
-    lyricsMin: 280,
-};
-
-function initResizableLayout() {
-    const sidebar = document.getElementById('panel-sidebar');
-    const meta = document.getElementById('panel-meta');
-    const lyrics = document.getElementById('panel-lyrics');
-    const preview = document.getElementById('panel-preview');
-    const toggleBtn = document.getElementById('btn-toggle-sidebar');
-    const splitter1 = document.getElementById('splitter-1');
-    const splitter2 = document.getElementById('splitter-2');
-    const splitter3 = document.getElementById('splitter-3');
-    if (!sidebar || !meta || !lyrics || !preview) return;
-
-    let layout = { ...LAYOUT_DEFAULTS };
-    try {
-        const saved = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY) || 'null');
-        if (saved && typeof saved === 'object') {
-            layout = { ...LAYOUT_DEFAULTS, ...saved };
-        }
-    } catch {
-        // ignorar JSON corrupto
-    }
-
-    function clamp(val, min, max) {
-        return Math.max(min, Math.min(max, val));
-    }
-
-    function saveLayout() {
-        try {
-            localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
-        } catch {
-            // ignorar cuota
-        }
-    }
-
-    function applyLayout() {
-        sidebar.style.flexBasis = `${layout.sidebar}px`;
-        meta.style.flexBasis = `${layout.meta}px`;
-        preview.style.flexBasis = `${layout.preview}px`;
-
-        sidebar.classList.toggle('collapsed', !!layout.sidebarCollapsed);
-        if (splitter1) splitter1.classList.toggle('hidden', !!layout.sidebarCollapsed);
-        if (toggleBtn) {
-            toggleBtn.classList.toggle('active', !layout.sidebarCollapsed);
-            toggleBtn.setAttribute('aria-pressed', String(!layout.sidebarCollapsed));
-        }
-    }
-
-    if (toggleBtn) {
-        toggleBtn.addEventListener('click', () => {
-            layout.sidebarCollapsed = !layout.sidebarCollapsed;
-            applyLayout();
-            saveLayout();
-        });
-    }
-
-    function bindSplitter(splitterEl, targetKey, direction) {
-        if (!splitterEl) return;
-        const targetMap = { sidebar, meta, preview };
-        const targetEl = targetMap[targetKey];
-
-        splitterEl.addEventListener('pointerdown', (ev) => {
-            if (ev.button !== 0) return;
-            ev.preventDefault();
-            splitterEl.setPointerCapture(ev.pointerId);
-            splitterEl.classList.add('dragging');
-            document.body.classList.add('resizing-panels');
-
-            const startX = ev.clientX;
-            const startWidth = targetEl.getBoundingClientRect().width;
-            const startLyricsWidth = lyrics.getBoundingClientRect().width;
-            const limits = LAYOUT_LIMITS[targetKey];
-
-            function onMove(moveEv) {
-                const dx = (moveEv.clientX - startX) * direction;
-                // No dejar que el editor de letra baje de su ancho mínimo
-                const maxAllowedByLyrics = startWidth + (startLyricsWidth - LAYOUT_LIMITS.lyricsMin);
-                const effectiveMax = Math.max(limits.min, Math.min(limits.max, maxAllowedByLyrics));
-                layout[targetKey] = Math.round(clamp(startWidth + dx, limits.min, effectiveMax));
-                targetEl.style.flexBasis = `${layout[targetKey]}px`;
-            }
-
-            function onUp() {
-                splitterEl.classList.remove('dragging');
-                document.body.classList.remove('resizing-panels');
-                splitterEl.removeEventListener('pointermove', onMove);
-                splitterEl.removeEventListener('pointerup', onUp);
-                splitterEl.removeEventListener('pointercancel', onUp);
-                saveLayout();
-            }
-
-            splitterEl.addEventListener('pointermove', onMove);
-            splitterEl.addEventListener('pointerup', onUp);
-            splitterEl.addEventListener('pointercancel', onUp);
-        });
-
-        splitterEl.addEventListener('dblclick', () => {
-            layout[targetKey] = LAYOUT_DEFAULTS[targetKey];
-            applyLayout();
-            saveLayout();
-        });
-    }
-
-    bindSplitter(splitter1, 'sidebar', 1);
-    bindSplitter(splitter2, 'meta', 1);
-    bindSplitter(splitter3, 'preview', -1);
-
-    applyLayout();
-}
-
 async function init() {
-    initResizableLayout();
+    initColumns();
     try {
         await loadSections();
         await Promise.all([loadSongs(), loadChordsDbForEditor(), refreshGitBadge()]);

@@ -18,6 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { findLongLines, MAX_LINE_LENGTH, validateMarkup } from '../javascript/modules/marcas.mjs';
+import { psalmError } from '../javascript/modules/salmos_comun.mjs';
 
 const run = promisify(execFile);
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -273,9 +274,9 @@ async function openTab(chrome) {
         return result.value;
     };
     /** Espera a que se cumpla algo en la página. */
-    tab.until = async (condition, what) => {
+    tab.until = async (condition, what, limitMs = 15000) => {
         const start = Date.now();
-        while (Date.now() - start < 15000) {
+        while (Date.now() - start < limitMs) {
             if (await tab.run(`return Boolean(${condition})`).catch(() => false)) return;
             await sleep(60);
         }
@@ -460,6 +461,37 @@ function browserChecks(chrome, base, songs) {
                 await tab.go(panel + page);
                 await sleep(500);
             }
+            await tab.until("document.querySelector('#sa-salmo').value", 'abrir el primer salmo');
+            await checkPsalmMarks(tab, 'sa');
+            await checkSplit(tab, '#sa-salmo', '#sa-split');
+            expect(await tab.run("return document.querySelector('#sa-btn-save').disabled"), 'El panel deja guardar un salmo con líneas largas');
+            await tab.until("document.querySelector('#preview-frame').contentDocument?.querySelector('#song-body b')", 'ver la vista previa del salmo');
+            const psalm = { titulo: 'Prueba', celebraciones: [{ tiempo: 'Adviento', dia: 'Domingo 1', ciclos: ['A', 'C'] }], salmodia: 'Do  lam\nSeñor', salmo: 'x'.repeat(45) };
+            const savePsalm = (salmo) => fetch(`${panel}api/salmo/save`, { method: 'POST', body: JSON.stringify(salmo) });
+            expect((await savePsalm(psalm)).status === 400, 'El panel guarda un salmo con líneas largas');
+            expect((await savePsalm({ ...psalm, salmo: 'Corta', celebraciones: [{ tiempo: 'Adviento', dia: 'Domingo 1', ciclos: [] }] })).status === 400, 'El panel guarda un salmo sin ciclo');
+            expect((await savePsalm({ ...psalm, salmo: 'Corta' })).ok, 'El panel no guarda un salmo bien escrito');
+            // Un salmo unido a otro se sigue abriendo por su dirección de antes, y sale en todos sus días
+            const { salmos: psalms } = JSON.parse(read('data/salmos-db.json'));
+            const listed = (await (await fetch(`${panel}api/salmos`)).json()).salmos;
+            const badlyMarked = listed.find(({ id, hasErrors }) => hasErrors !== Boolean(psalmError(JSON.parse(read(`data/salmos/${id}.json`)))));
+            expect(!badlyMarked, `La biblioteca no señala bien si ${badlyMarked?.id} tiene errores`);
+            const joined = psalms.find((s) => s.aliases?.length > 0 && s.celebraciones.length > 1);
+            if (joined) {
+                await tab.go(`${panel}salmo.html?id=${joined.aliases[0]}`);
+                await tab.until(`${title} === ${JSON.stringify(joined.titulo)}`, 'abrir un salmo unido a otro por su dirección antigua');
+                await tab.go(`${panel}salmos.html`);
+                await tab.until("document.querySelector('#salmos-lista li')", 'ver la lista de salmos');
+                const times = await tab.run(`return document.querySelectorAll('#salmos-lista a[href$="?id=${joined.id}"]').length`);
+                expect(times === joined.celebraciones.length, `${joined.id} sale ${times} veces en la lista y tiene ${joined.celebraciones.length} días`);
+            }
+            await tab.go(`${panel}editor`);
+            await tab.until("document.querySelector('#song-list li')", 'ver la biblioteca');
+            await checkSplit(tab, '#input-content', '#btn-split');
+            // Se puede pegar una letra sin adaptar: se marca y no deja guardar, pero no impide escribir
+            await tab.run("const t = document.querySelector('#input-content'); t.value = ''; t.focus()");
+            await tab.send('Input.insertText', { text: `Do  lam\n${'x'.repeat(60)}\nCorta` });
+            expect(await tab.run("return document.querySelector('#input-content').value.length === 74 && document.querySelectorAll('.letra-mal').length === 1 && document.querySelector('#btn-save').disabled"), 'El editor de canciones no deja pegar líneas largas, o no las marca');
             await tab.go(`${panel}categorias`);
             await tab.until("document.querySelector('.cat-tag')", 'ver las categorías');
             await tab.click('.cat-tag:not(.selected)');
@@ -508,7 +540,14 @@ function browserChecks(chrome, base, songs) {
                         const bytes = new Uint8Array(await (await real('./' + file)).arrayBuffer());
                         return new Response(JSON.stringify({ sha: 'viejo', content: btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')) }));
                     };`);
-                await tab.click('.me-song-list li');
+                if (page === 'editar-salmos') { // casi todos tienen aún líneas largas, y esos no se pueden guardar
+                    const psalms = JSON.parse(read('data/salmos-db.json')).salmos.map(({ id }) => JSON.parse(read(`data/salmos/${id}.json`)));
+                    const right = psalms.find((s) => !psalmError(s));
+                    if (!right) continue;
+                    await tab.run(`const n = document.querySelector('#${search}'); n.value = ${JSON.stringify(right.titulo)}; n.dispatchEvent(new Event('input', { bubbles: true }))`);
+                    const at = psalms.filter((s) => s.titulo === right.titulo).findIndex((s) => s.id === right.id);
+                    await tab.run(`document.querySelectorAll('.me-song-list li')[${at}].click()`);
+                } else await tab.click('.me-song-list li');
                 await tab.until(`document.querySelector('#${field}').value`, 'abrir el primero');
                 await tab.click(`#${field === 'me-content' ? 'me-btn-save' : 'ms-btn-save'}`);
                 await tab.until('window.sent.length', 'guardarlo');
@@ -524,8 +563,49 @@ function browserChecks(chrome, base, songs) {
             expect(await tab.run("return document.querySelectorAll('.letra-mal').length === 1 && !document.querySelector('#me-validation').classList.contains('hidden')"), 'El editor del móvil no marca las líneas largas');
             await tab.run("document.querySelector('[data-notation=\"american\"]').click()");
             expect((await tab.run("return document.querySelector('#me-content').value")).startsWith('C   Am'), 'El cambio de notación del móvil no funciona');
+            await tab.go(`${base}editar-salmos.html`);
+            await tab.until("document.querySelector('.me-song-list li')", 'volver al editor de salmos');
+            await checkPsalmMarks(tab, 'ms');
+            await tab.click('.me-tab[data-tab="lyrics"]');
+            await checkSplit(tab, '#ms-salmo', '#ms-split');
+            await tab.go(`${base}editar.html`);
+            await tab.until("document.querySelector('.me-song-list li')", 'volver al editor');
+            await tab.click('.me-tab[data-tab="lyrics"]');
+            await checkSplit(tab, '#me-content', '#me-btn-split');
         }),
     ];
+}
+
+/** «Partir línea» reparte los acordes entre las dos mitades, también en líneas que se pasan del límite. */
+async function checkSplit(tab, field, button) {
+    const verse = `Do     Sol    lam   Fa\nCantad al Señor un cántico ${'nuevo '.repeat(6)}`;
+    const put = (action) => tab.run(`
+        const t = document.querySelector('${field}');
+        t.focus();
+        t.value = ${JSON.stringify(verse)};
+        t.setSelectionRange(${verse.indexOf(' un')}, ${verse.indexOf(' un')});
+        ${action}
+        return [t.value, t.value.slice(t.selectionStart, t.selectionStart + 2)];`);
+    // «lam» estaba en el 14, sobre la «r»: se queda con la primera mitad
+    const expected = JSON.stringify([`Do     Sol    lam\nCantad al Señor\n    Fa\nun cántico ${'nuevo '.repeat(6)}`, 'un']);
+    for (const action of [`document.querySelector('${button}').click();`, "t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));"]) {
+        const got = JSON.stringify(await put(action));
+        expect(got === expected, `Partir una línea con sus acordes da ${got}`);
+    }
+}
+
+/** El editor de salmos marca las líneas largas de sus dos cuadros y cambia la notación de los dos. */
+async function checkPsalmMarks(tab, prefix) {
+    const marked = await tab.run(`
+        return ['salmodia', 'salmo'].every((name) => {
+            const t = document.querySelector('#${prefix}-' + name);
+            t.value = 'Do  lam\\n' + 'x'.repeat(45);
+            t.dispatchEvent(new Event('input', { bubbles: true }));
+            return t.parentElement.querySelectorAll('.letra-mal').length === 1 && !document.querySelector('#' + t.id + '-aviso').classList.contains('hidden');
+        })`);
+    expect(marked, 'El editor de salmos no marca las líneas largas');
+    await tab.run("document.querySelector('[data-notation=\"american\"]').click()");
+    expect(await tab.run(`return ['salmodia', 'salmo'].every((name) => document.querySelector('#${prefix}-' + name).value.startsWith('C   Am'))`), 'El cambio de notación de los salmos no funciona');
 }
 
 /** Crea un cantoral con la primera sección y mira que se maqueta. */
@@ -536,7 +616,7 @@ async function checkBook(tab) {
         const made = await editorApi('create', { book: { blocks: [structure.sectionBlock(sections[0])] }, options: { titulo: 'Prueba', indice: true } });
         await loadDocument(made, { name: 'prueba.cgsf', dirty: false });`);
     // En el panel mide LuaLaTeX, que puede no estar instalado (en GitHub no lo está): entonces el reparto es aproximado
-    await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral');
+    await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral', 40000); // LuaLaTeX tarda unos 13 s con el equipo libre
     expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');
 }
 

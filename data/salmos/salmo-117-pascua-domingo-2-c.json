@@ -1,15 +1,21 @@
 {
   "id": "salmo-117-pascua-domingo-2-c",
   "legacyId": 120,
-  "ciclo": "C",
-  "tiempo": "Pascua",
-  "dia": "Domingo 2",
+  "celebraciones": [
+    {
+      "tiempo": "Pascua",
+      "dia": "Domingo 2",
+      "ciclos": [
+        "C"
+      ]
+    }
+  ],
   "numero": "117",
   "titulo": "Dad gracias al Señor, porque es bueno, porque es eterna su misericordia",
   "tone": "",
   "capo": 0,
   "baseTranspose": 0,
   "audio": "1EIRdzOe9DxmqfGnlsbfUgDajWC--oIiu|Mi grabación#91.wav",
-  "salmodia": "Re             sim             Sol Re            Sol               La\nDad gracias al Señor, porque es bueno, porque es eterna su misericordia",
-  "salmo": "Re                                         sim\nDiga la casa de Israel, eterna es su misericordia\nRe                                          La\nDiga la casa de Aarón, eterna es su misericordia\nSol                  fa#m\nDigan los fieles del Señor,\nsim          mim Sol La Sol Re\neterna es su misericordia. R\n\nRe                                                          sim\nLa piedra que desecharon los arquitectos es ahora la piedra angular,\nRe                                               La\nes el Señor quien lo ha hecho ha sido un milagro patente.\nSol                            fa#m\nEste es el día en que actuó el Señor,\nsim                           mim Sol La Sol Re\nsea nuestra alegría y nuestro gozo. R\n\nRe                                     sim\nSeñor, danos tu salvación, Señor danos prosperidad.\nRe                                 La\nBendito el que viene en nombre del Señor,\nSol                             fa#m\nos bendecimos desde la casa del Señor.\nsim                      mim Sol La Sol Re\nEl Señor es Dios, Él nos ilumina. R"
+  "salmodia": "Re             sim             Sol Re\nDad gracias al Señor, porque es bueno,\n          Sol               La\nporque es eterna su misericordia",
+  "salmo": "Re\nDiga la casa de Israel,\n                   sim\neterna es su misericordia\nRe\nDiga la casa de Aarón,\n                     La\neterna es su misericordia\nSol                  fa#m\nDigan los fieles del Señor,\nsim          mim Sol La Sol Re\neterna es su misericordia. R\n\nRe\nLa piedra que desecharon\n\nlos arquitectos\n                   sim\nes ahora la piedra angular,\nRe\nes el Señor quien lo ha hecho\n                   La\nha sido un milagro patente.\nSol                            fa#m\nEste es el día en que actuó el Señor,\nsim\nsea nuestra alegría\n          mim Sol La Sol Re\ny nuestro gozo. R\n\nRe\nSeñor, danos tu salvación,\n            sim\nSeñor danos prosperidad.\nRe\nBendito el que viene\n              La\nen nombre del Señor,\nSol                             fa#m\nos bendecimos desde la casa del Señor.\nsim\nEl Señor es Dios,\n       mim Sol La Sol Re\nÉl nos ilumina. R"
 }

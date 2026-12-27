@@ -47,12 +47,13 @@ The database `version` is a hash of the content, so rebuilding unchanged sources
 
 - A song lives at `data/songs/<section>/<slug>.json`, where the slug is `titulo-en-kebab_autor-en-kebab` (`makeSlug`). The filename is the song's public id, used in `cancion.html?id=`, saved sessions, recents and the cantoral layouts. Changing title or author in an editor renames the file and changes that id; the old one is kept in the song's `aliases`, which `findSong()` (`db_client.js`), the sessions and `renameSongs()` (`maquetacion-cantoral.mjs`) resolve. When deleting a duplicate song, add its id to the `aliases` of the one that stays.
 - `data/sections.json` defines section order, names, `sort` (`alpha`, or `order` to use each song's `order` field) and `hidden`. Folders not listed there are appended automatically.
-- Lines are limited to 39 visible characters. The editors enforce this; the build script does not.
+- Lines are limited to 39 visible characters. The editors let you type or paste longer lines, mark them in red and refuse to save; the build script does not check. The same holds for psalms (`psalmError()` in `salmos_comun.mjs`), although most existing ones still have longer lines: they cannot be saved until those are cut (owner's decision).
 - `content` is monospaced text with chord lines above lyric lines. A line counts as chords only if every token is a chord or a reserved word. `[Acordes]` and `[NoAcordes]` force the interpretation of the next line.
+- A psalm (`data/salmos/*.json`) is stored once, with every day it is sung in `celebraciones` (`[{ tiempo, dia, ciclos: ['A', 'B'] }]`, read through `readCelebrations()` in `javascript/modules/celebraciones.mjs`). The site lists it once per day. Its `aliases` are the ids of the psalms merged into it. `audio` holds `id|name` recordings, one per line; nothing shows them yet. Its file is always written by `buildPsalmFile()` (`salmos_comun.mjs`).
 - Block tags are `[Estribillo]`, `[Puente]`, `[Fijo]` and `[Comentario]`, each closed by `[Fin…]`; only `Fijo` can contain other blocks. `[CambioTono{+2}]` changes key mid-song.
 - `reducedContent` is an optional short version. `defaultWebVersion` and `defaultCantoralVersion` choose which version the website and the printed book use.
 
-**Chord and markup parsing lives in one place**, shared by the site, the panel, the build scripts and the songbook generator, so these modules must stay free of Node and DOM APIs: `javascript/modules/acordes.mjs` (chords, transposing, notation), `marcas.mjs` (tags, line limit, validation, rendering), `textos.mjs` (accents, slugs, escaping), `ficha_cancion.mjs` (the JSON of a song) and `salmos_comun.mjs`. Never write another chord parser. The panel and mobile editors also share `editor_letra.mjs` (red lines, 39-character ruler, notation buttons; `styles/editor_letra.css`), and the two mobile editors `github.mjs` and `editor_movil.mjs`.
+**Chord and markup parsing lives in one place**, shared by the site, the panel, the build scripts and the songbook generator, so these modules must stay free of Node and DOM APIs: `javascript/modules/acordes.mjs` (chords, transposing, notation), `marcas.mjs` (tags, line limit, validation, rendering), `textos.mjs` (accents, slugs, escaping), `ficha_cancion.mjs` (the JSON of a song) and `salmos_comun.mjs`. Never write another chord parser. The panel and mobile editors also share `editor_letra.mjs` (red lines, 39-character ruler, notation buttons, Ctrl+Enter or "Partir línea" to split a line together with its chords: `splitVerse()` in `marcas.mjs`; `styles/editor_letra.css`), for songs and psalms, and the two mobile editors `github.mjs` and `editor_movil.mjs`.
 
 ## Public site
 
@@ -78,6 +79,8 @@ The database `version` is a hash of the content, so rebuilding unchanged sources
 `/categorias` (`admin/categorias.html/.js`) goes through the songs one by one to choose their `tags` with buttons or keys. `POST /api/song/tags` writes only that field. Which categories a song has is the owner's decision: the dashed outline is just a hint, never saved by itself.
 
 ## Admin panel styles
+
+The song and psalm editors share the same four-column layout (`cancion.css`, `admin/columnas.js`, same ids and stored widths); both previews come from `previewPage()` in `server.js`, and psalm HTML from `javascript/modules/salmo_html.mjs`, shared with the public page. The panel follows the system theme, never the one chosen on the site.
 
 Styles are in `admin/estilos/`: `base.css` goes first on every admin page, then the ones of that page. The server serves any `.css`, `.js` or `.mjs` under `admin/` from the root (`/estilos/base.css`, `/app.js`); the HTML pages are listed in `PANEL_PAGES`. Icons are CSS masks defined there, used as `<i class="ico i-save" aria-hidden="true"></i>`; icon-only buttons add `btn-solo` and need a `title`. Buttons whose text changes from JS keep it in a `.btn-label` span so the icon survives.
 

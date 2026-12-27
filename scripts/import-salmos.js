@@ -141,9 +141,7 @@ for (const row of rows) {
     const obj = {
         id: slug,
         legacyId: row.id,
-        ciclo,
-        tiempo,
-        dia,
+        celebraciones: [{ tiempo, dia, ciclos: [ciclo] }],
         numero,
         titulo: deriveTitle(row.salmodia, numero, dia),
         tone: '',

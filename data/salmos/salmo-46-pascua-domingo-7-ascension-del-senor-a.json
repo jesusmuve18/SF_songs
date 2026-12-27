@@ -1,9 +1,15 @@
 {
   "id": "salmo-46-pascua-domingo-7-ascension-del-senor-a",
   "legacyId": 125,
-  "ciclo": "A",
-  "tiempo": "Pascua",
-  "dia": "Domingo 7 / Ascensión del Señor",
+  "celebraciones": [
+    {
+      "tiempo": "Pascua",
+      "dia": "Domingo 7 / Ascensión del Señor",
+      "ciclos": [
+        "A"
+      ]
+    }
+  ],
   "numero": "46",
   "titulo": "Dios asciende entre aclamaciones",
   "tone": "",

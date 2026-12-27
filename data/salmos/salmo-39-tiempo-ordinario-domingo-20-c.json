@@ -1,9 +1,15 @@
 {
   "id": "salmo-39-tiempo-ordinario-domingo-20-c",
   "legacyId": 149,
-  "ciclo": "C",
-  "tiempo": "Tiempo Ordinario",
-  "dia": "Domingo 20",
+  "celebraciones": [
+    {
+      "tiempo": "Tiempo Ordinario",
+      "dia": "Domingo 20",
+      "ciclos": [
+        "C"
+      ]
+    }
+  ],
   "numero": "39",
   "titulo": "Señor, date prisa en socorrerme",
   "tone": "",

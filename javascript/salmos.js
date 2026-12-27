@@ -1,3 +1,4 @@
+import { cyclesLabel, listByCelebration } from './modules/celebraciones.mjs';
 import { plain } from './modules/textos.mjs';
 import { getCelebrationForDate, findSalmosForCelebration, easterDate } from './modules/liturgia.mjs';
 
@@ -126,11 +127,11 @@ function renderSalmoDelDia() {
     if (alternatives.length > 0) {
         el.hoyAlts.classList.remove('hidden');
         el.hoyAlts.innerHTML = '';
-        for (const alt of alternatives) {
+        for (const { salmo: alt, celebration } of alternatives) {
             const a = document.createElement('a');
             a.className = 'salmo-alt-link';
             a.href = `./salmo.html?id=${encodeURIComponent(alt.id)}`;
-            a.textContent = `Alt: Salmo ${alt.numero} · ${alt.dia} (${alt.ciclo})`;
+            a.textContent = `Alt: Salmo ${alt.numero} · ${celebration.dia} (${celebration.ciclos.join(', ')})`;
             el.hoyAlts.appendChild(a);
         }
     } else {
@@ -221,7 +222,7 @@ function findMatchingSnippet(salmo, q) {
     return '';
 }
 
-function createSalmoLi(s, q) {
+function createSalmoLi(s, celebration, q) {
     const li = document.createElement('li');
     li.className = 'visible-list-item';
 
@@ -240,8 +241,8 @@ function createSalmoLi(s, q) {
     const subSpan = document.createElement('span');
     subSpan.id = 'author';
     const metaText = state.selectedCiclo === 'all'
-        ? `${s.dia} · Ciclo ${s.ciclo}`
-        : s.dia;
+        ? `${celebration.dia} · ${cyclesLabel(celebration.ciclos)}`
+        : celebration.dia;
     subSpan.textContent = metaText;
     if (!s.hasChords) {
         const badge = document.createElement('span');
@@ -251,7 +252,7 @@ function createSalmoLi(s, q) {
     }
     a.appendChild(subSpan);
 
-    const snippet = q && !plain(s.titulo).includes(q) && !plain(s.dia).includes(q) && !plain(s.numero).includes(q)
+    const snippet = q && !plain(s.titulo).includes(q) && !plain(celebration.dia).includes(q) && !plain(s.numero).includes(q)
         ? findMatchingSnippet(s, q)
         : '';
     if (snippet) {
@@ -273,16 +274,16 @@ function createSalmoLi(s, q) {
 
 function renderList() {
     const q = plain(state.search.trim());
-    const filtered = state.salmos.filter((s) => {
-        if (state.selectedCiclo !== 'all' && s.ciclo !== state.selectedCiclo) return false;
-        if (state.selectedTiempos.size > 0 && !state.selectedTiempos.has(s.tiempo)) return false;
+    const entries = listByCelebration(state.salmos, state.selectedCiclo === 'all' ? '' : state.selectedCiclo);
+    const filtered = entries.filter(({ salmo: s, celebration: { tiempo, dia } }) => {
+        if (state.selectedTiempos.size > 0 && !state.selectedTiempos.has(tiempo)) return false;
         if (state.chordsFilter === 'with' && !s.hasChords) return false;
         if (state.chordsFilter === 'without' && s.hasChords) return false;
         if (!q) return true;
         return (
             plain(s.titulo).includes(q)
-            || plain(s.dia).includes(q)
-            || plain(s.tiempo).includes(q)
+            || plain(dia).includes(q)
+            || plain(tiempo).includes(q)
             || plain(`salmo ${s.numero}`).includes(q)
             || plain(s.numero).includes(q)
             || plain(s.lyrics).includes(q)
@@ -301,16 +302,16 @@ function renderList() {
     let currentTiempo = null;
     let currentOl = null;
 
-    for (const s of filtered) {
-        if (s.tiempo !== currentTiempo) {
-            currentTiempo = s.tiempo;
+    for (const { salmo, celebration } of filtered) {
+        if (celebration.tiempo !== currentTiempo) {
+            currentTiempo = celebration.tiempo;
             const h2 = document.createElement('h2');
-            h2.textContent = s.tiempo;
+            h2.textContent = currentTiempo;
             frag.appendChild(h2);
             currentOl = document.createElement('ol');
             frag.appendChild(currentOl);
         }
-        currentOl.appendChild(createSalmoLi(s, q));
+        currentOl.appendChild(createSalmoLi(salmo, celebration, q));
     }
 
     el.lista.appendChild(frag);

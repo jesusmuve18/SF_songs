@@ -4,6 +4,7 @@
  * correspondiente a cualquier fecha (hoy o próxima celebración/domingo), y la empareja
  * con los salmos de data/salmos-db.json.
  */
+import { listByCelebration } from './celebraciones.mjs';
 import { plain } from './textos.mjs';
 
 function mkDate(y, m, d) {
@@ -236,9 +237,9 @@ export function findSalmosForCelebration(salmos, celebration) {
     const keys = (celebration.keys || []).map(norm);
 
     const scored = [];
-    for (const s of salmos) {
-        const sTiempo = norm(s.tiempo);
-        const sDia = norm(s.dia);
+    for (const { salmo: s, celebration: own } of listByCelebration(salmos)) {
+        const sTiempo = norm(own.tiempo);
+        const sDia = norm(own.dia);
         let score = 0;
 
         if (keys.length > 0) {
@@ -257,9 +258,9 @@ export function findSalmosForCelebration(salmos, celebration) {
             continue;
         }
 
-        if (s.ciclo === celebration.ciclo) {
+        if (own.ciclos.includes(celebration.ciclo)) {
             score += 40;
-        } else if (celebration.commonCycle || s.ciclo === 'A') {
+        } else if (celebration.commonCycle || own.ciclos.includes('A')) {
             score += 10;
         } else {
             // Para domingos con ciclo propio, solo aceptar otro ciclo como último recurso
@@ -267,13 +268,13 @@ export function findSalmosForCelebration(salmos, celebration) {
         }
 
         if (s.hasChords) score += 2;
-        scored.push({ salmo: s, score });
+        scored.push({ salmo: s, celebration: own, score });
     }
 
     scored.sort((a, b) => b.score - a.score);
-    const valid = scored.filter((x) => x.score > 50).map((x) => x.salmo);
+    const valid = scored.filter((x, i) => x.score > 50 && scored.findIndex((y) => y.salmo === x.salmo) === i); // cada salmo, una vez
     return {
-        primary: valid[0] || null,
+        primary: valid[0]?.salmo || null,
         alternatives: valid.slice(1, 5),
     };
 }

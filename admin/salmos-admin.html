@@ -7,115 +7,31 @@
     <link rel="icon" href="/images/logo_sf.png">
     <link rel="stylesheet" href="/estilos/base.css">
     <link rel="stylesheet" href="/estilos/cancion.css">
-    <style>
-        .salmos-admin-layout {
-            display: grid;
-            grid-template-columns: 280px 1fr 380px;
-            gap: 14px;
-            padding: 14px;
-            height: calc(100vh - 64px);
-            box-sizing: border-box;
-        }
-        @media (max-width: 1180px) {
-            .salmos-admin-layout {
-                grid-template-columns: 1fr;
-                height: auto;
-            }
-        }
-        .salmos-admin-layout .panel {
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-            overflow: hidden;
-        }
-        .sa-scroll {
-            flex: 1;
-            overflow-y: auto;
-            padding: 12px 14px;
-        }
-        .sa-grid-3 {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 10px;
-        }
-        .sa-grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-        .sa-textarea {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 10px;
-            border-radius: 10px;
-            border: 1px solid var(--border-strong);
-            background: #14171c;
-            color: #e6edf3;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 13px;
-            line-height: 1.5;
-            white-space: pre;
-            overflow-x: auto;
-            resize: vertical;
-        }
-        .sa-preview-frame {
-            width: 100%;
-            flex: 1;
-            border: none;
-            border-radius: 12px;
-            background: var(--bg);
-            min-height: 500px;
-        }
-        .sa-preview-box {
-            background: #1b1b1b;
-            color: #ffffff;
-            border-radius: 12px;
-            padding: 14px;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 12.5px;
-            line-height: 1.5;
-            white-space: pre-wrap;
-            overflow-x: auto;
-        }
-        .sa-preview-box b {
-            color: #ff3b30;
-            font-weight: 700;
-        }
-        .sa-preview-salmodia {
-            font-weight: 700;
-            padding-bottom: 10px;
-            margin-bottom: 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-        }
-        .sa-filter-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-        }
-    </style>
+    <link rel="stylesheet" href="/styles/editor_letra.css">
+    <link rel="stylesheet" href="/styles/editor_celebraciones.css">
 </head>
 <body>
     <header class="topbar">
         <div class="topbar-brand">
             <a href="/" class="btn btn-ghost btn-sm btn-solo" title="Volver al panel de administración"><i class="ico i-back" aria-hidden="true"></i></a>
+            <button type="button" id="btn-toggle-sidebar" class="btn-solo btn btn-ghost btn-sm btn-sidebar-toggle active" title="Mostrar u ocultar el panel de Biblioteca"><i class="ico i-sidebar" aria-hidden="true"></i></button>
             <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
             <div>
                 <h1>Editor de Salmos</h1>
-                <span class="brand-subtitle">Catálogo litúrgico · data/salmos/</span>
+                <span class="brand-subtitle">Panel local · SF_songs</span>
             </div>
         </div>
         <div class="topbar-actions">
             <a href="/salmos.html" target="_blank" class="btn btn-ghost btn-sm"><i class="ico i-external" aria-hidden="true"></i>Ver web</a>
-            <a id="sa-open-web" href="#" target="_blank" class="btn btn-ghost btn-sm hidden"><i class="ico i-external" aria-hidden="true"></i>Ver salmo</a>
         </div>
     </header>
 
-    <main class="salmos-admin-layout">
-        <!-- COLUMNA 1: BIBLIOTECA -->
-        <aside class="panel">
+    <main class="workspace" id="editor-workspace">
+        <!-- COLUMNA 1: BIBLIOTECA (OCULTABLE) -->
+        <aside class="panel sidebar" id="panel-sidebar">
             <div class="panel-header">
-                <h2>Salmos</h2>
-                <button type="button" id="sa-btn-new" class="btn btn-primary btn-sm"><i class="ico i-plus" aria-hidden="true"></i>Nuevo</button>
+                <h2>Biblioteca</h2>
+                <button type="button" id="sa-btn-new" class="btn btn-primary btn-sm" title="Empezar un salmo nuevo desde cero"><i class="ico i-plus" aria-hidden="true"></i>Nuevo</button>
             </div>
             <div class="sidebar-filters">
                 <input type="search" id="sa-search" placeholder="Buscar por nº, día o título..." autocomplete="off">
@@ -129,122 +45,157 @@
                     <option value="Tiempo Ordinario">Tiempo Ordinario</option>
                     <option value="Propio de los Santos">Propio de los Santos</option>
                 </select>
-                <div class="sa-filter-row">
+                <div class="meta-grid-2">
                     <select id="sa-filter-ciclo">
-                        <option value="">Todos ciclos</option>
+                        <option value="">Ciclos</option>
                         <option value="A">Ciclo A</option>
                         <option value="B">Ciclo B</option>
                         <option value="C">Ciclo C</option>
                     </select>
                     <select id="sa-filter-chords">
-                        <option value="">Todos</option>
+                        <option value="">Acordes</option>
                         <option value="no">Sin acordes</option>
                         <option value="yes">Con acordes</option>
                     </select>
                 </div>
-                <div class="song-count" id="sa-count">Cargando...</div>
+                <div class="song-count" id="sa-count">Cargando salmos...</div>
             </div>
             <ul class="song-list" id="sa-list"></ul>
         </aside>
 
-        <!-- COLUMNA 2: FORMULARIO -->
-        <section class="panel">
+        <div class="splitter" id="splitter-1" data-left="panel-sidebar" data-right="panel-meta" title="Arrastra para ajustar ancho · Doble clic para restablecer"></div>
+
+        <!-- COLUMNA 2: DATOS DEL SALMO -->
+        <section class="panel meta-panel" id="panel-meta">
             <div class="panel-header">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <span id="sa-mode-pill" class="pill pill-new">Nuevo salmo</span>
-                    <span id="sa-id-label" style="font-size:0.78rem; color:var(--text-muted); font-family:monospace;"></span>
+                <div class="mode-indicator">
+                    <span id="sa-mode-pill" class="pill pill-new">Nuevo</span>
                 </div>
-                <div style="display:flex; gap:6px;">
-                    <button type="button" id="sa-tr-down" class="btn-tool" title="Bajar medio tono todos los acordes">−½</button>
-                    <button type="button" id="sa-tr-up" class="btn-tool" title="Subir medio tono todos los acordes">+½</button>
+                <div class="editor-header-actions">
                     <button type="button" id="sa-btn-delete" class="btn-solo btn btn-danger btn-sm hidden" title="Eliminar este salmo"><i class="ico i-trash" aria-hidden="true"></i></button>
-                    <button type="button" id="sa-btn-save" class="btn btn-success btn-sm" title="Guardar salmo (Ctrl+S)"><i class="ico i-save" aria-hidden="true"></i>Guardar</button>
                 </div>
             </div>
 
-            <div class="sa-scroll">
+            <div class="meta-scroll">
+                <div id="sa-id-label" class="filename-hint meta-filename"></div>
+
                 <div class="field">
-                    <label for="sa-titulo">Título / Antífona *</label>
-                    <input type="text" id="sa-titulo" placeholder="Ej. Qué alegría cuando me dijeron">
+                    <label for="sa-titulo">Título / Antífona <span class="req">*</span></label>
+                    <input type="text" id="sa-titulo" placeholder="Ej. Qué alegría cuando me dijeron" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label>Cuándo se canta <span class="req">*</span></label>
+                    <div id="sa-celebraciones"></div>
                 </div>
 
-                <div class="sa-grid-3" style="margin-top:8px;">
+                <div class="meta-grid-2">
                     <div class="field">
-                        <label for="sa-tiempo">Tiempo litúrgico *</label>
-                        <select id="sa-tiempo">
-                            <option value="Adviento">Adviento</option>
-                            <option value="Navidad">Navidad</option>
-                            <option value="Cuaresma">Cuaresma</option>
-                            <option value="Semana Santa">Semana Santa</option>
-                            <option value="Pascua">Pascua</option>
-                            <option value="Tiempo Ordinario" selected>Tiempo Ordinario</option>
-                            <option value="Propio de los Santos">Propio de los Santos</option>
-                        </select>
+                        <label for="sa-numero">Nº de salmo</label>
+                        <input type="text" id="sa-numero" placeholder="Ej. 121" autocomplete="off">
                     </div>
                     <div class="field">
-                        <label for="sa-dia">Día / Celebración *</label>
-                        <input type="text" id="sa-dia" placeholder="Ej. Domingo 1">
-                    </div>
-                    <div class="field">
-                        <label for="sa-ciclo">Ciclo</label>
-                        <select id="sa-ciclo">
-                            <option value="A">Ciclo A</option>
-                            <option value="B">Ciclo B</option>
-                            <option value="C">Ciclo C</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="sa-grid-3" style="margin-top:8px;">
-                    <div class="field">
-                        <label for="sa-numero">Nº de Salmo</label>
-                        <input type="text" id="sa-numero" placeholder="Ej. 121">
-                    </div>
-                    <div class="field">
-                        <label for="sa-tone">Tono</label>
-                        <input type="text" id="sa-tone" placeholder="Auto (Do, lam...)">
+                        <label for="sa-tone" title="Tono del salmo (si se deja vacío se detecta del primer acorde)">Tono</label>
+                        <input type="text" id="sa-tone" placeholder="Auto (Do...)" autocomplete="off">
                     </div>
                     <div class="field">
                         <label for="sa-capo">Cejilla</label>
                         <select id="sa-capo">
                             <option value="0">No</option>
-                            <option value="1">Traste 1</option>
-                            <option value="2">Traste 2</option>
-                            <option value="3">Traste 3</option>
-                            <option value="4">Traste 4</option>
-                            <option value="5">Traste 5</option>
-                            <option value="6">Traste 6</option>
-                            <option value="7">Traste 7</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
                         </select>
                     </div>
                 </div>
+            </div>
 
-                <div class="field" style="margin-top:12px;">
-                    <label for="sa-salmodia">Salmodia / Antífona (acordes encima de cada verso · fija arriba al deslizar)</label>
-                    <textarea id="sa-salmodia" class="sa-textarea" rows="6" spellcheck="false" placeholder="Do&#10;Qué alegría cuando me dijeron..."></textarea>
-                </div>
-
-                <div class="field" style="margin-top:12px;">
-                    <label for="sa-salmo">Estrofas del Salmo (acordes encima de cada verso · sin límite de 39 caracteres)</label>
-                    <textarea id="sa-salmo" class="sa-textarea" rows="18" spellcheck="false" placeholder="    Do&#10;Jerusalén está fundada..."></textarea>
+            <div class="editor-footer meta-footer">
+                <button type="button" id="sa-btn-save" class="btn btn-success btn-save-full" title="Guardar y actualizar la web (Ctrl+S)"><i class="ico i-save" aria-hidden="true"></i>Guardar</button>
+                <div class="footer-hint">
+                    Guarda el <code>.json</code> y recompila <code>data/salmos-db.json</code>.
                 </div>
             </div>
         </section>
 
-        <!-- COLUMNA 3: VISTA PREVIA EN VIVO -->
-        <section class="panel">
+        <div class="splitter" id="splitter-2" data-left="panel-meta" data-right="panel-lyrics" title="Arrastra para ajustar ancho · Doble clic para restablecer"></div>
+
+        <!-- COLUMNA 3: LETRA Y ACORDES -->
+        <section class="panel lyrics-panel" id="panel-lyrics">
+            <div class="editor-toolbar">
+                <div class="toolbar-left">
+                    <span class="toolbar-title">Marcas</span>
+                    <button type="button" id="sa-cambio-tono" class="btn-tool" title="Insertar marca [CambioTono{+N}] para indicar una modulación en semitonos">
+                        <svg class="btn-tool-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                        <span>CambioTono</span>
+                    </button>
+                    <button type="button" id="sa-split" class="btn-tool" title="Partir la línea por el cursor, cada mitad con sus acordes · Ctrl+Enter">
+                        <svg class="btn-tool-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="M9 10l-5 5 5 5"/></svg>
+                        <span>Partir línea</span>
+                    </button>
+                    <div class="transpose-group" title="Transponer definitivamente todos los acordes del texto">
+                        <span class="transpose-label">Tono:</span>
+                        <button type="button" id="sa-tr-down" class="btn-tool" title="Bajar medio tono (-1 semitono)">−½</button>
+                        <button type="button" id="sa-tr-up" class="btn-tool" title="Subir medio tono (+1 semitono)">+½</button>
+                    </div>
+                    <div class="transpose-group" role="group" aria-label="Notación de los acordes">
+                        <span class="transpose-label">Notación:</span>
+                        <button type="button" class="btn-tool btn-notation" data-notation="latin" title="Escribir los acordes en notación latina (Do, Re, lam)">Do</button>
+                        <button type="button" class="btn-tool btn-notation" data-notation="american" title="Escribir los acordes en notación americana (C, D, Am)">C</button>
+                    </div>
+                </div>
+                <div class="toolbar-right">
+                    <span id="sa-line-counter" class="counter-pill">Línea 1: 0 / 39</span>
+                </div>
+            </div>
+
+            <label class="part-title" for="sa-salmodia">Salmodia / Antífona (se queda fija arriba al bajar)</label>
+            <div class="code-editor-wrapper short">
+                <div id="sa-salmodia-lineas" class="line-numbers" aria-hidden="true">1</div>
+                <div class="textarea-stage letra-caja">
+                    <textarea id="sa-salmodia" spellcheck="false" wrap="off" placeholder="Do&#10;Qué alegría cuando me dijeron..."></textarea>
+                </div>
+            </div>
+            <div id="sa-salmodia-aviso" class="limit-warning hidden" role="alert"></div>
+
+            <label class="part-title" for="sa-salmo">Estrofas del salmo</label>
+            <div class="code-editor-wrapper">
+                <div id="sa-salmo-lineas" class="line-numbers" aria-hidden="true">1</div>
+                <div class="textarea-stage letra-caja">
+                    <textarea id="sa-salmo" spellcheck="false" wrap="off" placeholder="    Do&#10;Jerusalén está fundada...&#10;Máximo 39 caracteres por línea."></textarea>
+                </div>
+            </div>
+            <div id="sa-salmo-aviso" class="limit-warning hidden" role="alert"></div>
+        </section>
+
+        <div class="splitter" id="splitter-3" data-left="panel-lyrics" data-right="panel-preview" title="Arrastra para ajustar ancho · Doble clic para restablecer"></div>
+
+        <!-- COLUMNA 4: VISTA PREVIA -->
+        <section class="panel preview-panel" id="panel-preview">
             <div class="panel-header">
                 <h2>Vista previa</h2>
-                <span id="sa-prev-meta" class="pill pill-edit">—</span>
+                <div class="preview-controls">
+                    <div class="segmented" role="group" aria-label="Tamaño de vista previa">
+                        <button type="button" id="btn-view-mobile" class="btn-solo seg-btn active" title="Simular pantalla de móvil (390px)"><i class="ico i-phone" aria-hidden="true"></i></button>
+                        <button type="button" id="btn-view-desktop" class="btn-solo seg-btn" title="Ver a ancho completo"><i class="ico i-monitor" aria-hidden="true"></i></button>
+                    </div>
+                    <button id="btn-refresh-preview" class="btn-solo btn btn-ghost btn-sm" title="Volver a renderizar la vista previa"><i class="ico i-refresh" aria-hidden="true"></i></button>
+                    <a id="btn-open-song" class="btn-solo btn btn-ghost btn-sm hidden" target="_blank" rel="noopener" title="Abrir el salmo en la web en una pestaña nueva"><i class="ico i-external" aria-hidden="true"></i></a>
+                </div>
             </div>
-            <div class="sa-scroll">
-                <div id="sa-preview" class="sa-preview-box"></div>
+
+            <div class="preview-stage" id="preview-stage">
+                <div class="preview-frame-wrap mobile" id="preview-frame-wrap">
+                    <iframe id="preview-frame" title="Vista previa del salmo"></iframe>
+                </div>
             </div>
         </section>
     </main>
 
-    <div id="toast-container" class="toast-container"></div>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
     <script type="module" src="/salmos-admin.js"></script>
 </body>
 </html>
-

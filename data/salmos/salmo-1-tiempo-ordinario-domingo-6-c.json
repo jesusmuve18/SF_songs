@@ -1,15 +1,21 @@
 {
   "id": "salmo-1-tiempo-ordinario-domingo-6-c",
   "legacyId": 133,
-  "ciclo": "C",
-  "tiempo": "Tiempo Ordinario",
-  "dia": "Domingo 6",
+  "celebraciones": [
+    {
+      "tiempo": "Tiempo Ordinario",
+      "dia": "Domingo 6",
+      "ciclos": [
+        "C"
+      ]
+    }
+  ],
   "numero": "1",
   "titulo": "Dichoso el hombre que ha puesto su confianza en el Señor",
   "tone": "",
   "capo": 0,
   "baseTranspose": 0,
   "audio": "1F28OzDxBbf9gyyB6PWlbV5ByPh7junz3|Mi grabación#69.wav",
-  "salmodia": "Mi          La          Mi  do#m         La         Si     Mi\nDichoso el hombre que ha puesto su confianza en el Señor",
-  "salmo": "Mi                                                sol#m\nDichoso el hombre que no sigue el consejo de los impíos,\nMi                            Si\nni entra por la senda de los pecadores,\nLa                                 sol#m\nni se sienta en la reunión de los cínicos;\nfa#m                                                     Si     Mi\nsino que su gozo es la ley del Señor, y medita su ley día y noche. R\n\nMi                                          sol#m\nSerá como un árbol plantado al borde de la acequia,\nMi              Si\nda fruto en su sazón\nLa                     sol#m\ny no se marchitan sus hojas;\nfa#m                        Si    Mi\ny cuanto emprende, tiene buen fin. R\n\nMi                     sol#m\nNo así los impíos, no así:\nMi                          Si\nserán paja que arrebata el viento.\nLa                                        sol#m\nPorque el Señor protege el camino de los justos,\nfa#m                            Si     Mi\npero el camino de los impíos acaba mal. R"
+  "salmodia": "Mi          La          Mi  do#m\nDichoso el hombre que ha puesto\n         La         Si     Mi\nsu confianza en el Señor",
+  "salmo": "Mi\nDichoso el hombre que no sigue\n                   sol#m\nel consejo de los impíos,\nMi                            Si\nni entra por la senda de los pecadores,\nLa\nni se sienta en la reunión\n        sol#m\nde los cínicos;\nfa#m\nsino que su gozo es la ley del Señor,\n                   Si     Mi\ny medita su ley día y noche. R\n\nMi\nSerá como un árbol plantado\n                sol#m\nal borde de la acequia,\nMi              Si\nda fruto en su sazón\nLa                     sol#m\ny no se marchitan sus hojas;\nfa#m                        Si    Mi\ny cuanto emprende, tiene buen fin. R\n\nMi                     sol#m\nNo así los impíos, no así:\nMi                          Si\nserán paja que arrebata el viento.\nLa\nPorque el Señor protege\n                  sol#m\nel camino de los justos,\nfa#m\npero el camino de los impíos\n   Si     Mi\nacaba mal. R"
 }

@@ -1,9 +1,15 @@
 {
   "id": "salmo-22-tiempo-ordinario-jesucristo-rey-del-universo-domingo-34-a",
   "legacyId": 172,
-  "ciclo": "A",
-  "tiempo": "Tiempo Ordinario",
-  "dia": "Jesucristo, Rey del Universo / Domingo 34",
+  "celebraciones": [
+    {
+      "tiempo": "Tiempo Ordinario",
+      "dia": "Jesucristo, Rey del Universo / Domingo 34",
+      "ciclos": [
+        "A"
+      ]
+    }
+  ],
   "numero": "22",
   "titulo": "Salmo 22 — Jesucristo, Rey del Universo / Domingo 34",
   "tone": "",

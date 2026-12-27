@@ -1,0 +1,69 @@
+/* Días y ciclos de un salmo en los editores (javascript/modules/editor_celebraciones.mjs) */
+.celebraciones {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.celebracion {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 8px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+}
+
+.celebracion select,
+.celebracion input {
+    min-width: 0;
+    width: 100%;
+}
+
+.celebracion input,
+.celebracion-ciclos,
+.celebraciones.is-single select {
+    grid-column: 1 / -1;
+}
+
+.celebraciones.is-single .celebracion-quitar {
+    display: none;
+}
+
+.celebracion-ciclos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.celebracion-ciclos button,
+.celebracion-quitar,
+.celebracion-nueva {
+    padding: 6px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.celebracion-ciclos button:hover,
+.celebracion-quitar:hover,
+.celebracion-nueva:hover {
+    background: var(--surface-hover);
+}
+
+.celebracion-ciclos button[aria-pressed="true"] {
+    border-color: var(--peach);
+    background: var(--peach);
+    color: var(--peach-ink);
+}
+
+.celebracion-nueva {
+    width: 100%;
+    margin-top: 8px;
+    border-style: dashed;
+}

@@ -1,9 +1,15 @@
 {
   "id": "salmo-30-tiempo-ordinario-domingo-9-a",
   "legacyId": 38,
-  "ciclo": "A",
-  "tiempo": "Tiempo Ordinario",
-  "dia": "Domingo 9",
+  "celebraciones": [
+    {
+      "tiempo": "Tiempo Ordinario",
+      "dia": "Domingo 9",
+      "ciclos": [
+        "A"
+      ]
+    }
+  ],
   "numero": "30",
   "titulo": "Sé la roca de mi refugio,Señor",
   "tone": "",

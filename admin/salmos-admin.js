@@ -1,11 +1,15 @@
 import { transposeText } from '../javascript/modules/acordes.mjs';
-import { filterPsalms, psalmHtml } from '../javascript/modules/salmos_comun.mjs';
-import { escapeHtml } from '../javascript/modules/textos.mjs';
+import { celebrationLabel, CICLOS, readCelebrations } from '../javascript/modules/celebraciones.mjs';
+import { createCelebrationsEditor } from '../javascript/modules/editor_celebraciones.mjs';
+import { createPsalmMarks, createVerseSplitter, insertLineAbove, paintLineCounter } from '../javascript/modules/editor_letra.mjs';
+import { filterPsalms, psalmError } from '../javascript/modules/salmos_comun.mjs';
+import { initColumns } from './columnas.js';
 
 const state = {
     salmos: [],
     editingId: null,
     savedSnapshot: '',
+    previewTimer: null,
 };
 
 const el = {
@@ -18,46 +22,47 @@ const el = {
     btnNew: document.getElementById('sa-btn-new'),
     btnSave: document.getElementById('sa-btn-save'),
     btnDelete: document.getElementById('sa-btn-delete'),
-    btnOpenWeb: document.getElementById('sa-open-web'),
+    btnOpenWeb: document.getElementById('btn-open-song'),
     trDown: document.getElementById('sa-tr-down'),
     trUp: document.getElementById('sa-tr-up'),
     modePill: document.getElementById('sa-mode-pill'),
     idLabel: document.getElementById('sa-id-label'),
     titulo: document.getElementById('sa-titulo'),
-    tiempo: document.getElementById('sa-tiempo'),
-    dia: document.getElementById('sa-dia'),
-    ciclo: document.getElementById('sa-ciclo'),
     numero: document.getElementById('sa-numero'),
     tone: document.getElementById('sa-tone'),
     capo: document.getElementById('sa-capo'),
     salmodia: document.getElementById('sa-salmodia'),
     salmo: document.getElementById('sa-salmo'),
-    preview: document.getElementById('sa-preview'),
-    prevMeta: document.getElementById('sa-prev-meta'),
+    cambioTono: document.getElementById('sa-cambio-tono'),
+    lineCounter: document.getElementById('sa-line-counter'),
+    previewFrame: document.getElementById('preview-frame'),
+    btnRefreshPreview: document.getElementById('btn-refresh-preview'),
     toastContainer: document.getElementById('toast-container'),
 };
 
-function showToast(msg, type = 'ok') {
+const celebrations = createCelebrationsEditor(document.getElementById('sa-celebraciones'), { onChange: () => refresh() });
+const boxes = [el.salmodia, el.salmo];
+let activeBox = el.salmodia; // el último en el que se ha escrito
+
+const paintLyrics = createPsalmMarks({
+    fields: boxes.map((textarea) => ({
+        textarea,
+        warning: document.getElementById(`${textarea.id}-aviso`),
+        numbers: document.getElementById(`${textarea.id}-lineas`),
+    })),
+    buttons: document.querySelectorAll('[data-notation]'),
+    onNotation: () => refresh(),
+});
+
+function showToast(msg, type = 'success', duration = 3800) {
     const t = document.createElement('div');
     t.className = `toast ${type}`;
     t.textContent = msg;
     el.toastContainer.appendChild(t);
-    setTimeout(() => t.remove(), 3800);
+    setTimeout(() => t.remove(), duration);
 }
 
-function getSnapshot() {
-    return JSON.stringify({
-        titulo: el.titulo.value,
-        tiempo: el.tiempo.value,
-        dia: el.dia.value,
-        ciclo: el.ciclo.value,
-        numero: el.numero.value,
-        tone: el.tone.value,
-        capo: el.capo.value,
-        salmodia: el.salmodia.value,
-        salmo: el.salmo.value,
-    });
-}
+const getSnapshot = () => JSON.stringify(getFields());
 
 function markClean() {
     state.savedSnapshot = getSnapshot();
@@ -68,23 +73,35 @@ function confirmDiscard() {
     return confirm('Tienes cambios sin guardar en este salmo. ¿Salir sin guardar?');
 }
 
-function renderPreview() {
-    const num = el.numero.value.trim();
-    const ciclo = el.ciclo.value;
-    const tiempo = el.tiempo.value;
-    const dia = el.dia.value.trim();
-    el.prevMeta.textContent = `Salmo ${num || '—'} · ${ciclo}`;
+function getFields() {
+    return {
+        titulo: el.titulo.value.trim(),
+        celebraciones: celebrations.get(),
+        numero: el.numero.value.trim(),
+        tone: el.tone.value.trim(),
+        capo: Number(el.capo.value) || 0,
+        salmodia: el.salmodia.value,
+        salmo: el.salmo.value,
+    };
+}
 
-    const salmodiaHtml = psalmHtml(el.salmodia.value);
-    const salmoHtml = psalmHtml(el.salmo.value);
+/** Marcas y contador al momento; la vista previa, un poco después. */
+function refresh() {
+    el.btnSave.disabled = !paintLyrics();
+    paintLineCounter(el.lineCounter, activeBox);
+    clearTimeout(state.previewTimer);
+    state.previewTimer = setTimeout(updatePreview, 300);
+}
 
-    el.preview.innerHTML =
-        `<div style="font-family:system-ui,sans-serif;margin-bottom:10px;">` +
-        `<div style="font-size:16px;font-weight:700;">${escapeHtml(el.titulo.value.trim() || 'Sin título')}</div>` +
-        `<div style="font-size:12px;color:#98989d;margin-top:2px;">Salmo ${escapeHtml(num || '—')} · ${escapeHtml(tiempo)} · ${escapeHtml(dia)} · Ciclo ${escapeHtml(ciclo)}${Number(el.capo.value) > 0 ? ` · Cejilla t.${el.capo.value}` : ''}</div>` +
-        `</div>` +
-        (salmodiaHtml.trim() ? `<div class="sa-preview-salmodia">${salmodiaHtml}</div>` : '') +
-        `<div>${salmoHtml}</div>`;
+async function updatePreview() {
+    try {
+        const res = await fetch('/api/salmo/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(getFields()) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        el.previewFrame.src = data.previewUrl;
+    } catch (err) {
+        console.error('Error en vista previa:', err);
+    }
 }
 
 function renderList() {
@@ -100,11 +117,13 @@ function renderList() {
             <div class="song-item-title"></div>
             <div class="song-item-meta">
                 <span class="song-item-author"></span>
-                <span class="song-item-tag">${s.ciclo}${s.hasChords ? '' : ' · sin ac.'}</span>
+                <span class="song-item-tag">${CICLOS.filter((c) => s.celebraciones.some(({ ciclos }) => ciclos.includes(c))).join(' ')}${s.hasChords ? '' : ' · sin ac.'}</span>
             </div>
         `;
         li.querySelector('.song-item-title').textContent = s.titulo;
-        li.querySelector('.song-item-author').textContent = `Salmo ${s.numero || '—'} · ${s.dia}`;
+        li.querySelector('.song-item-author').textContent = `Salmo ${s.numero || '—'} · ${s.celebraciones.map(({ dia }) => dia).join(', ')}`;
+        li.classList.toggle('has-errors', s.hasErrors);
+        li.title = [...s.celebraciones.map(celebrationLabel), ...(s.hasErrors ? ['Tiene líneas por arreglar'] : [])].join('\n');
         li.addEventListener('click', () => loadSalmo(s.id));
         frag.appendChild(li);
     }
@@ -114,23 +133,21 @@ function renderList() {
 function setModeNew() {
     if (!confirmDiscard()) return;
     state.editingId = null;
-    el.modePill.textContent = 'Nuevo salmo';
+    el.modePill.textContent = 'Nuevo';
     el.modePill.className = 'pill pill-new';
     el.idLabel.textContent = '';
     el.btnDelete.classList.add('hidden');
     el.btnOpenWeb.classList.add('hidden');
 
     el.titulo.value = '';
-    el.tiempo.value = 'Tiempo Ordinario';
-    el.dia.value = '';
-    el.ciclo.value = 'A';
+    celebrations.set([]);
     el.numero.value = '';
     el.tone.value = '';
     el.capo.value = '0';
     el.salmodia.value = '';
     el.salmo.value = '';
     renderList();
-    renderPreview();
+    refresh();
     markClean();
 }
 
@@ -150,16 +167,14 @@ async function loadSalmo(id) {
         el.btnOpenWeb.classList.remove('hidden');
 
         el.titulo.value = data.titulo || '';
-        el.tiempo.value = data.tiempo || 'Tiempo Ordinario';
-        el.dia.value = data.dia || '';
-        el.ciclo.value = data.ciclo || 'A';
+        celebrations.set(readCelebrations(data));
         el.numero.value = data.numero || '';
         el.tone.value = data.tone || '';
         el.capo.value = String(data.capo || 0);
         el.salmodia.value = data.salmodia || '';
         el.salmo.value = data.salmo || '';
         renderList();
-        renderPreview();
+        refresh();
         markClean();
     } catch (err) {
         showToast(err.message, 'error');
@@ -167,20 +182,10 @@ async function loadSalmo(id) {
 }
 
 async function saveSalmo() {
-    const payload = {
-        originalId: state.editingId,
-        titulo: el.titulo.value.trim(),
-        tiempo: el.tiempo.value,
-        dia: el.dia.value.trim(),
-        ciclo: el.ciclo.value,
-        numero: el.numero.value.trim(),
-        tone: el.tone.value.trim(),
-        capo: Number(el.capo.value) || 0,
-        salmodia: el.salmodia.value,
-        salmo: el.salmo.value,
-    };
-    if (!payload.titulo || !payload.dia) {
-        showToast('Título y día litúrgico son obligatorios.', 'warn');
+    const payload = { originalId: state.editingId, ...getFields() };
+    const problem = psalmError(payload);
+    if (problem) {
+        showToast(problem, 'warn');
         return;
     }
     el.btnSave.disabled = true;
@@ -200,12 +205,12 @@ async function saveSalmo() {
         el.btnOpenWeb.href = data.url;
         el.btnOpenWeb.classList.remove('hidden');
         markClean();
-        showToast(data.message, 'ok');
+        showToast(data.message);
         await fetchSalmosList();
     } catch (err) {
         showToast(err.message, 'error');
     } finally {
-        el.btnSave.disabled = false;
+        el.btnSave.disabled = !paintLyrics(); // se ha podido seguir escribiendo
     }
 }
 
@@ -220,7 +225,7 @@ async function deleteSalmo() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error eliminando salmo');
-        showToast(data.message, 'ok');
+        showToast(data.message);
         state.savedSnapshot = '';
         await fetchSalmosList();
         setModeNew();
@@ -241,9 +246,29 @@ async function fetchSalmosList() {
     c.addEventListener('input', renderList);
     c.addEventListener('change', renderList);
 });
-[el.titulo, el.tiempo, el.dia, el.ciclo, el.numero, el.tone, el.capo, el.salmodia, el.salmo].forEach((c) => {
-    c.addEventListener('input', renderPreview);
-    c.addEventListener('change', renderPreview);
+[el.titulo, el.numero, el.tone, el.capo, el.salmodia, el.salmo].forEach((c) => {
+    c.addEventListener('input', refresh);
+    c.addEventListener('change', refresh);
+});
+for (const box of boxes) {
+    for (const type of ['focus', 'keyup', 'click']) {
+        box.addEventListener(type, () => {
+            activeBox = box;
+            paintLineCounter(el.lineCounter, box);
+        });
+    }
+}
+createVerseSplitter(document.getElementById('sa-split'), boxes);
+el.btnRefreshPreview.addEventListener('click', updatePreview);
+el.cambioTono.addEventListener('click', () => {
+    const steps = prompt('¿Cuántos semitonos cambia el tono a partir de esta línea? (ej. +2, +1, -2):', '+2')?.trim();
+    if (steps === undefined) return;
+    if (!/^[+-]?\d+$/.test(steps)) {
+        showToast('Introduce un número entero de semitonos (ej. +2 o -1).', 'warn');
+        return;
+    }
+    insertLineAbove(activeBox, `CambioTono{${steps}}`);
+    refresh();
 });
 el.btnNew.addEventListener('click', setModeNew);
 el.btnSave.addEventListener('click', saveSalmo);
@@ -251,14 +276,14 @@ el.btnDelete.addEventListener('click', deleteSalmo);
 for (const [button, semitones] of [[el.trDown, -1], [el.trUp, 1]]) {
     button.addEventListener('click', () => {
         for (const field of [el.salmodia, el.salmo]) field.value = transposeText(field.value, semitones).text;
-        renderPreview();
+        refresh();
     });
 }
 
 document.addEventListener('keydown', (ev) => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
         ev.preventDefault();
-        saveSalmo();
+        if (!el.btnSave.disabled) saveSalmo();
     }
 });
 
@@ -270,6 +295,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 (async function init() {
+    initColumns();
     try {
         await fetchSalmosList();
         if (state.salmos.length > 0) await loadSalmo(state.salmos[0].id);

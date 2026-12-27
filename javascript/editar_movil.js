@@ -1,7 +1,7 @@
 import { findSong, getDb } from './db_client.js';
 import { showPrompt } from './modal.js';
 import { transposeText } from './modules/acordes.mjs';
-import { createLyricsMarks, createNotationButtons, insertLineAbove, wrapSelection } from './modules/editor_letra.mjs';
+import { createLyricsMarks, createNotationButtons, createVerseSplitter, insertLineAbove, wrapSelection } from './modules/editor_letra.mjs';
 import { confirmDelete, confirmDiscard, createTabs, createToast, listItem, paintPills } from './modules/editor_movil.mjs';
 import { aliasesAfter, buildSongFile, lyricsError, toJson } from './modules/ficha_cancion.mjs';
 import { deleteFile, getToken, readJson, writeText } from './modules/github.mjs';
@@ -226,6 +226,7 @@ el.search.addEventListener('input', renderSongList);
     inp.addEventListener('input', () => { state.dirty = true; });
 });
 el.content.addEventListener('input', contentChanged);
+createVerseSplitter(document.getElementById('me-btn-split'), [el.content]);
 
 if (el.verSwitch) {
     el.verSwitch.addEventListener('click', () => {

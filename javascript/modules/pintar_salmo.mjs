@@ -1,7 +1,8 @@
 /** Pinta un salmo en la página. Lo usa salmo.html al abrirse y sesion_en_curso.mjs al pasar de una canción a otra. */
 import { cancion } from './cancion.mjs';
+import { psalmSubtitle } from './celebraciones.mjs';
 import { applySession, withoutSaving } from './sesion_en_curso.mjs';
-import { escapeHtml } from './textos.mjs';
+import { psalmBodyHtml } from './salmo_html.mjs';
 
 let currentSalmo = null;
 let lastMeasuredCols = 0;
@@ -15,96 +16,6 @@ function measureMaxCols(container) {
     container.removeChild(probe);
     const availW = container.clientWidth || (window.innerWidth - 40);
     return Math.max(26, Math.floor((availW - 4) / charW));
-}
-
-function renderChordChunkHtml(chords) {
-    let out = '';
-    let cursor = 0;
-    for (const ch of chords) {
-        const pad = Math.max(cursor === 0 ? ch.pos : 1, ch.pos - cursor);
-        out += ' '.repeat(pad);
-        cursor += pad;
-
-        const lead = ch.lead ? `<span class="chord-paren">${escapeHtml(ch.lead)}</span>` : '';
-        const trail = ch.trail ? `<span class="chord-paren">${escapeHtml(ch.trail)}</span>` : '';
-        if (ch.kind === 'slash') {
-            out += `${lead}<b>${escapeHtml(ch.a1)}</b><b>${escapeHtml(ch.a2)}</b>${trail}`;
-        } else if (ch.kind === 'chord') {
-            out += `${lead}<b>${escapeHtml(ch.a)}</b>${trail}`;
-        } else {
-            out += `<b id="reserved">${escapeHtml(ch.raw || '')}</b>`;
-        }
-        cursor += ch.len || 3;
-    }
-    return out;
-}
-
-/**
- * Parte un par (acordes con posición, texto de versículo) en líneas de <= maxCols
- * cortando siempre por límites de palabra y conservando cada acorde sobre su sílaba.
- */
-function wrapPairToHtmlLines(pair, maxCols) {
-    if (pair.blank) return [''];
-    if (typeof pair.toneChange === 'number') {
-        return [`<span class="cambio-tono" data-delta="${pair.toneChange}"></span>`];
-    }
-
-    const text = String(pair.t || '');
-    const chords = Array.isArray(pair.c) ? pair.c : [];
-
-    // Línea solo de acordes sin texto
-    if (!text.trim()) {
-        return chords.length ? [renderChordChunkHtml(chords)] : [''];
-    }
-
-    const maxChordEnd = chords.reduce((m, c) => Math.max(m, c.pos + (c.len || 3)), 0);
-    const totalLen = Math.max(text.length, maxChordEnd);
-
-    if (totalLen <= maxCols) {
-        const res = [];
-        if (chords.length) res.push(renderChordChunkHtml(chords));
-        res.push(escapeHtml(text));
-        return res;
-    }
-
-    // Trocear por palabras respetando maxCols
-    const chunks = [];
-    let start = 0;
-    while (start < text.length) {
-        if (text.length - start <= maxCols) {
-            chunks.push({ start, end: text.length });
-            break;
-        }
-        let cut = text.lastIndexOf(' ', start + maxCols);
-        if (cut <= start + 8) {
-            cut = start + maxCols;
-        }
-        chunks.push({ start, end: cut });
-        start = cut;
-        while (start < text.length && text[start] === ' ') start++;
-    }
-
-    const out = [];
-    chunks.forEach((ck, idx) => {
-        const isLast = idx === chunks.length - 1;
-        const nextStart = !isLast ? chunks[idx + 1].start : Infinity;
-        const segChords = chords
-            .filter((c) => c.pos >= ck.start && (isLast ? true : c.pos < nextStart))
-            .map((c) => ({ ...c, pos: Math.max(0, c.pos - ck.start) }));
-        if (segChords.length) {
-            out.push(renderChordChunkHtml(segChords));
-        }
-        out.push(escapeHtml(text.slice(ck.start, ck.end)));
-    });
-    return out;
-}
-
-function renderPairsBlock(pairs, maxCols) {
-    const lines = [];
-    for (const p of (pairs || [])) {
-        lines.push(...wrapPairToHtmlLines(p, maxCols));
-    }
-    return lines.join('\n');
 }
 
 function hideSongLoader() {
@@ -127,7 +38,7 @@ function renderSalmo(salmo, preserveAdjustments = false) {
 
     if (titleEl) titleEl.textContent = salmo.titulo;
     if (artistEl) {
-        artistEl.textContent = `Salmo ${salmo.numero || '—'} · ${salmo.tiempo} · ${salmo.dia} · Ciclo ${salmo.ciclo}`;
+        artistEl.textContent = psalmSubtitle(salmo);
     }
 
     if (infoEl) {
@@ -146,18 +57,7 @@ function renderSalmo(salmo, preserveAdjustments = false) {
     if (bodyEl) {
         const maxCols = measureMaxCols(bodyEl);
         lastMeasuredCols = maxCols;
-        const salmodiaHtml = renderPairsBlock(salmo.salmodiaPairs, maxCols);
-        const salmoHtml = renderPairsBlock(salmo.salmoPairs, maxCols);
-
-        let html = '';
-        if (salmodiaHtml.trim()) {
-            html += `<div class="bloque-fijo bloque-estribillo">${salmodiaHtml}</div>\n`;
-        }
-        html += salmoHtml;
-        if (salmo.capo && salmo.capo > 0) {
-            html += `<span id="cejilla-original">${salmo.capo}</span>`;
-        }
-        bodyEl.innerHTML = html;
+        bodyEl.innerHTML = psalmBodyHtml(salmo, maxCols);
     }
 
     cancion.setChordVariants({});
@@ -197,7 +97,8 @@ function getSalmosDb() {
 /** Deja listo el salmo y devuelve la función que lo pinta, para hacerlo todo de una vez. */
 export async function prepare(id) {
     try {
-        const found = ((await getSalmosDb()).salmos || []).find((s) => s.id === id);
+        const { salmos = [] } = await getSalmosDb();
+        const found = salmos.find((s) => s.id === id) || salmos.find((s) => s.aliases?.includes(id));
         return () => {
             if (found) renderSalmo(found);
             else renderMessage('Salmo no encontrado', `No se ha encontrado ningún salmo con identificador "${id}".`);

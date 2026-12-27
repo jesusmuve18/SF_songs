@@ -101,6 +101,45 @@ export function findProblems(content) {
     };
 }
 
+// ---------------------------------------------------------------- partir un verso
+
+/** Los acordes de una línea que empiezan desde start (y antes de end), recolocados como si la línea empezase en origin. */
+function moveChords(line, start, end, origin) {
+    let out = '';
+    for (const { 0: token, index } of line.matchAll(/\S+/g)) {
+        if (index < start || index >= end) continue;
+        out = out.padEnd(Math.max(index - origin, out && out.length + 1)) + token;
+    }
+    return out;
+}
+
+/**
+ * Parte en dos la línea que contiene la posición at, y con ella la de acordes que tenga encima: cada acorde se queda con
+ * su trozo de letra. También vale con at en la línea de acordes. Devuelve qué trozo del texto cambia, por cuál, y dónde
+ * queda el cursor: { from, to, text, cursor }.
+ */
+export function splitVerse(content, at) {
+    const lines = content.split('\n');
+    const isChords = (i) => {
+        const forced = parseMarkupLine(lines[i - 1] || '')?.cfg?.mode;
+        return i >= 0 && !isMarkupTagLine(lines[i]) && (forced ? forced === 'force-chords' : isChordLine(lines[i]));
+    };
+    let row = content.slice(0, at).split('\n').length - 1;
+    const column = at - (content.lastIndexOf('\n', at - 1) + 1);
+    const isLyrics = (i) => i < lines.length && lines[i].trim() !== '' && !isMarkupTagLine(lines[i]) && !isChords(i);
+    if (isChords(row) && isLyrics(row + 1)) row++;
+    if (!isLyrics(row) || !isChords(row - 1)) return { from: at, to: at, text: '\n', cursor: at + 1 };
+
+    const [chords, lyrics] = [lines[row - 1], lines[row]];
+    const rest = lyrics.slice(column).trimStart();
+    const origin = rest ? lyrics.length - rest.length : column;
+    const [before, after] = [moveChords(chords, 0, column, 0), moveChords(chords, column, Infinity, origin)];
+    const directive = parseMarkupLine(lines[row - 2] || '')?.kind === 'directive' ? [lines[row - 2]] : []; // [Acordes]
+    const head = [...(before ? [before] : []), lyrics.slice(0, column).trimEnd(), ...(after ? [...directive, after] : [])].join('\n');
+    const from = lines.slice(0, row - 1).join('\n').length + (row > 1 ? 1 : 0);
+    return { from, to: from + chords.length + 1 + lyrics.length, text: `${head}\n${rest}`, cursor: from + head.length + 1 };
+}
+
 // ---------------------------------------------------------------- canción a HTML
 
 /**

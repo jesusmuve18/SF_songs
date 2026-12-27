@@ -423,30 +423,8 @@
     resize: vertical;
 }
 
-.me-textarea {
-    width: 100%;
-    min-height: 54vh;
-    padding: 10px 8px;
-    border-radius: 12px;
-    border: 1.5px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Fragment Mono", 'Courier New', Courier, monospace;
-    font-size: clamp(11.5px, 3.4vw, 15px);
-    line-height: 1.55;
-    resize: vertical;
-    outline: none;
-    white-space: pre;
-    overflow-x: auto;
-}
-
-.me-textarea.short {
+.me-letra.short textarea {
     min-height: 120px;
-    margin-bottom: 10px;
-}
-
-.me-textarea:focus {
-    border-color: var(--blue);
 }
 
 .me-validation {

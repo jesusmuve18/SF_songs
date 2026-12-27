@@ -1,9 +1,15 @@
 {
   "id": "salmo-23-propio-de-los-santos-presentacion-del-senor-2-de-febrero-a",
   "legacyId": 162,
-  "ciclo": "A",
-  "tiempo": "Propio de los Santos",
-  "dia": "Presentación del Señor (2 de febrero)",
+  "celebraciones": [
+    {
+      "tiempo": "Propio de los Santos",
+      "dia": "Presentación del Señor (2 de febrero)",
+      "ciclos": [
+        "A"
+      ]
+    }
+  ],
   "numero": "23",
   "titulo": "El Señor reina sobre toda la tierra",
   "tone": "",

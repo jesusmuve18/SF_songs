@@ -9,12 +9,14 @@
     <meta name="robots" content="noindex">
 
     <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
-    <link rel="stylesheet" href="./styles/general.css?v=1798371496">
-    <link rel="stylesheet" href="./styles/cabecera.css?v=1798371496">
-    <link rel="stylesheet" href="./styles/editar.css?v=1798371496">
+    <link rel="stylesheet" href="./styles/general.css?v=1798376669">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1798376669">
+    <link rel="stylesheet" href="./styles/editar.css?v=1798376669">
+    <link rel="stylesheet" href="./styles/editor_letra.css?v=1798376669">
+    <link rel="stylesheet" href="./styles/editor_celebraciones.css?v=1798376669">
 
-    <script type="module" src="./javascript/cabecera_paginas.js?v=1798371496"></script>
-    <script type="module" src="./javascript/editar_salmos_movil.js?v=1798371496"></script>
+    <script type="module" src="./javascript/cabecera_paginas.js?v=1798376669"></script>
+    <script type="module" src="./javascript/editar_salmos_movil.js?v=1798376669"></script>
 
     <link rel="icon" href="./images/logo_sf.png">
 </head>
@@ -93,33 +95,10 @@
                         <input type="text" id="ms-titulo" class="me-input" placeholder="Ej. Qué alegría cuando me dijeron">
                     </label>
 
-                    <div class="me-grid-2">
-                        <label class="me-field">
-                            <span>Tiempo *</span>
-                            <select id="ms-tiempo" class="me-select">
-                                <option value="Adviento">Adviento</option>
-                                <option value="Navidad">Navidad</option>
-                                <option value="Cuaresma">Cuaresma</option>
-                                <option value="Semana Santa">Semana Santa</option>
-                                <option value="Pascua">Pascua</option>
-                                <option value="Tiempo Ordinario" selected>Tiempo Ordinario</option>
-                                <option value="Propio de los Santos">Propio de los Santos</option>
-                            </select>
-                        </label>
-                        <label class="me-field">
-                            <span>Ciclo</span>
-                            <select id="ms-ciclo" class="me-select">
-                                <option value="A">Ciclo A</option>
-                                <option value="B">Ciclo B</option>
-                                <option value="C">Ciclo C</option>
-                            </select>
-                        </label>
+                    <div class="me-field">
+                        <span>Cuándo se canta *</span>
+                        <div id="ms-celebraciones"></div>
                     </div>
-
-                    <label class="me-field">
-                        <span>Día / Celebración *</span>
-                        <input type="text" id="ms-dia" class="me-input" placeholder="Ej. Domingo 1">
-                    </label>
 
                     <div class="me-grid-2">
                         <label class="me-field">
@@ -151,15 +130,20 @@
             <!-- TAB 3: LETRA Y ACORDES -->
             <section id="tab-lyrics" class="me-pane hidden">
                 <div class="me-toolbar">
+                    <button type="button" id="ms-split" class="me-chip-btn" title="Partir la línea por el cursor, cada mitad con sus acordes · Ctrl+Enter">Partir línea</button>
                     <button type="button" id="ms-tr-down" class="me-chip-btn">−½ tono</button>
                     <button type="button" id="ms-tr-up" class="me-chip-btn">+½ tono</button>
+                    <button type="button" class="me-chip-btn" data-notation="latin" title="Escribir los acordes en notación latina (Do, Re, lam)" aria-label="Notación latina">Do</button>
+                    <button type="button" class="me-chip-btn" data-notation="american" title="Escribir los acordes en notación americana (C, D, Am)" aria-label="Notación americana">C</button>
                 </div>
 
                 <div class="me-section-label">Salmodia</div>
-                <textarea id="ms-salmodia" class="me-textarea short" spellcheck="false" autocomplete="off" placeholder="Acordes y antífona..."></textarea>
+                <div id="ms-salmodia-aviso" class="me-validation hidden" role="status"></div>
+                <div class="letra-caja me-letra short"><textarea id="ms-salmodia" spellcheck="false" autocomplete="off" placeholder="Acordes y antífona..."></textarea></div>
 
                 <div class="me-section-label">Salmo</div>
-                <textarea id="ms-salmo" class="me-textarea" spellcheck="false" autocomplete="off" placeholder="Estrofas del salmo..."></textarea>
+                <div id="ms-salmo-aviso" class="me-validation hidden" role="status"></div>
+                <div class="letra-caja me-letra"><textarea id="ms-salmo" spellcheck="false" autocomplete="off" placeholder="Estrofas del salmo..."></textarea></div>
             </section>
 
             <!-- TAB 4: VISTA PREVIA -->

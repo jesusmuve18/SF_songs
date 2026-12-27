@@ -1,4 +1,4 @@
-/* Editor de canciones, y las columnas que comparten los de salmos y acordes (index.html, salmos-admin.html, acordes-admin.html) */
+/* Editores de canciones y de salmos (index.html, salmos-admin.html), y lo que comparten con el de acordes (acordes-admin.html) */
 
 .badge {
     background: var(--coral);
@@ -364,7 +364,26 @@ body.resizing-panels iframe {
     cursor: help;
 }
 
-#input-content {
+/* En el editor de salmos hay dos cuadros, uno encima de otro */
+.part-title {
+    padding: 6px 16px;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.77rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.code-editor-wrapper ~ .part-title {
+    border-top: 1px solid var(--border);
+}
+
+.code-editor-wrapper.short {
+    flex: 0 0 26%;
+}
+
+.textarea-stage textarea {
     height: 100%;
     resize: none;
 }
@@ -474,10 +493,19 @@ body.resizing-panels iframe {
 @media (max-width: 1180px) {
     html, body { overflow: auto; height: auto; }
     .workspace {
-        grid-template-columns: 1fr;
-        height: auto;
+        flex: none;
+        flex-direction: column;
+        gap: 12px;
+        overflow: visible;
     }
+    .workspace > .panel { /* sin los anchos arrastrados, que van en el style */
+        flex: none !important;
+        width: 100%;
+        max-width: none;
+    }
+    .workspace .splitter { display: none; }
     .sidebar { max-height: 320px; }
     .code-editor-wrapper { min-height: 360px; }
-    .preview-stage { min-height: 520px; }
+    .code-editor-wrapper.short { min-height: 200px; }
+    .workspace .preview-stage { flex: none; height: 640px; }
 }
