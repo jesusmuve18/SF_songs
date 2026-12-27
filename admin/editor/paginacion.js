@@ -107,11 +107,12 @@ function breakIntoColumns(entries, limitFor, topSkip, maxDepth) {
     }
 }
 
-const indexTitleLines = new Map(); // texto de una entrada del índice -> renglones que ocupa
+const indexTitleLines = new Map(); // entrada del índice -> renglones que ocupa
 
 /** Cuántos renglones ocupa cada entrada del índice, según los parte el navegador con la misma letra y ancho. */
 function countIndexLines(items) {
-    const pending = items.filter((it) => it.kind === 'entry' && !indexTitleLines.has(it.title));
+    const key = (it) => `${it.numMm}|${it.label}|${it.title}`;
+    const pending = items.filter((it) => it.kind === 'entry' && !indexTitleLines.has(key(it)));
     if (pending.length > 0) {
         const sheet = document.createElement('div');
         sheet.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden';
@@ -120,11 +121,11 @@ function countIndexLines(items) {
         document.body.append(sheet);
         renderPageInto(node, { pageNum: 1, kind: 'index', cols: [pending.map((it) => ({ ...it, base: undefined })), []] }, true);
         node.querySelectorAll('.wy-idx-title').forEach((title, i) => {
-            indexTitleLines.set(pending[i].title, Math.max(1, Math.round(title.offsetHeight / INDEX_LINE_H)));
+            indexTitleLines.set(key(pending[i]), Math.max(1, Math.round(title.offsetHeight / INDEX_LINE_H)));
         });
         sheet.remove();
     }
-    return items.map((it) => (it.kind === 'entry' ? indexTitleLines.get(it.title) : 1));
+    return items.map((it) => (it.kind === 'entry' ? indexTitleLines.get(key(it)) : 1));
 }
 
 /**
@@ -184,6 +185,7 @@ function paginateDocument(lines, metrics = null) {
     const indexItems = [];
     const indexes = []; // { title, line, start }: dónde empieza cada uno en indexItems
     let inIndex = false;
+    let numMm = INDEX_NUM_MM;
     let currentSection = '';
     let currentMulticol = '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
     let thumbActive = false;
@@ -202,11 +204,14 @@ function paginateDocument(lines, metrics = null) {
 
         if (t.startsWith('\\cabeceraindice{') || t.startsWith('\\seccion{Índice')) {
             inIndex = true;
+            numMm = INDEX_NUM_MM;
             const title = t.match(/^\\cabeceraindice\{([^{}]*)\}/)?.[1] || 'Índice';
             indexes.push({ title, line: i, start: indexItems.length });
             continue;
         }
         if (inIndex) {
+            const mNum = t.match(/^\\setlength\{\\idxnumcolw\}\{([0-9.]+)mm\}$/);
+            if (mNum) numMm = Number(mNum[1]);
             if (t.startsWith('\\letra{')) {
                 const a = readMacroArgs(t, '\\letra', 1);
                 if (a) indexItems.push({ src: t, kind: 'letter', letter: unescapeTex(a[0]) });
@@ -220,9 +225,10 @@ function paginateDocument(lines, metrics = null) {
             if (t.startsWith('\\entrada{')) {
                 const a = readMacroArgs(t, '\\entrada', 3);
                 if (a && a.length === 3) {
-                    indexItems.push({ src: t, kind: 'entry', uid: a[0], label: unescapeTex(a[1]), title: unescapeTex(a[2]) });
+                    const label = unescapeTex(a[1]).replace(/^(?:D\.)?\d+$/, '$&.'); // el punto lo ponía antes el LaTeX
+                    indexItems.push({ src: t, kind: 'entry', uid: a[0], label, numMm, title: unescapeTex(a[2]) });
                 } else if (a && a.length === 2) {
-                    indexItems.push({ src: t, kind: 'entry', uid: a[0], label: unescapeTex(a[0]), title: unescapeTex(a[1]) });
+                    indexItems.push({ src: t, kind: 'entry', uid: a[0], label: `${unescapeTex(a[0])}.`, numMm, title: unescapeTex(a[1]) });
                 }
                 continue;
             }

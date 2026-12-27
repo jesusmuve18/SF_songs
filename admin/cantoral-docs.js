@@ -147,7 +147,7 @@ function createDoc({ tex, files }, extractLayout) {
 const BODY_COMMANDS = new Set((
     'Large MakeUppercase addfontfeature begin cabeceradiscoimg cabeceraindice cabeceraseccion cancion capo centering ch chbox chordfont '
     + 'chordx chpre chshift clearpage clip color columnbreak columnsep comentario coordinate draw end entrada entradadisco estrofa fill '
-    + 'fincancion fontseries fontsize footnotesize hfill hspace includegraphics itshape label large lc letra linewidth lt node noindent '
+    + 'fincancion fontseries fontsize footnotesize hfill hspace idxnumcolw includegraphics itshape label large lc letra linewidth lt node noindent '
     + 'nointerlineskip par parenfont pdfbookmark phantomsection quad reservedfont rule seccion seccionactual selectfont setlength setthumb '
     + 'small sobreletra soloacordes subseccionindice textasciicircum textasciitilde textbackslash textbf textit textoletra '
     + 'textperiodcentered textwidth thispagestyle thumbactivefalse thumbactivetrue useasboundingbox vfill vspace fcolorbox parbox'

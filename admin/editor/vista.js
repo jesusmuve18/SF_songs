@@ -469,7 +469,8 @@ function renderPageInto(container, page, isOdd) {
                     const row = document.createElement('div');
                     row.className = 'wy-idx-entry';
                     row.innerHTML = `<span class="wy-idx-num"></span><span class="wy-idx-title"></span><span class="wy-idx-pg"></span>`;
-                    row.querySelector('.wy-idx-num').textContent = `${it.label}.`;
+                    row.querySelector('.wy-idx-num').textContent = it.label;
+                    row.querySelector('.wy-idx-num').style.minWidth = `${(it.numMm * PX_PER_MM).toFixed(2)}px`;
                     row.querySelector('.wy-idx-title').textContent = it.title;
                     row.querySelector('.wy-idx-pg').textContent = String(it.pageNum);
                     row.dataset.page = String(it.pageNum);

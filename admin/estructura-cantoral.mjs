@@ -5,10 +5,11 @@
  * \begin{document} y `% [sf:block:{…}]` delante de cada apartado. Las canciones no se repiten ahí: son las que
  * hay detrás de cada apartado (`% [sf:song:slug]`). Lo usan el servidor y el navegador.
  *
- * Apartado: { name, sections, sort, disc, skip, songs }
+ * Apartado: { name, sections, sort, disc, skip, prefix, songs }
  *   sections  secciones que sigue enteras: al actualizar letras se pregunta por sus canciones nuevas
  *   sort      'alpha' | 'order' (el orden del disco, o el del año litúrgico en los salmos) | 'manual' (el de `songs`)
  *   disc      disco con portada y numeración propias
+ *   prefix    abreviatura escrita a mano para los índices; vacía, la de indexPrefixes()
  *   skip      canciones de esas secciones que no se quieren, para no volver a preguntar
  */
 
@@ -96,7 +97,33 @@ export const songSettings = (book, song) => JSON.stringify([songVersion(book, so
 
 /** Título de apartado válido: va a un \label de LaTeX, que no admite ciertos signos. */
 export const cleanName = (name) => String(name || '').replace(/&/g, 'y').replace(/[\\{}%#$_^~\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+export const MAX_PREFIX = 8;
+export const cleanPrefix = (prefix) => cleanName(prefix).slice(0, MAX_PREFIX).trim();
 export const cleanIndexTitle = (title) => cleanName(title).slice(0, MAX_INDEX_TITLE).trim();
+
+/**
+ * Letras que distinguen en los índices las canciones de cada apartado, porque todos se numeran desde el 1: «Or.»,
+ * «QNTG.»… Si se ha escrito una a mano (`prefix`), esa. De las otras, no llevan el apartado de General (o, si no está, el primero sin título) ni el libro de un solo apartado.
+ */
+export function indexPrefixes(blocks) {
+    if (blocks.length < 2) return blocks.map((b) => cleanPrefix(b.prefix));
+    const general = blocks.findIndex((b) => b.sections.includes('general') || sortKey(b.name) === 'general');
+    const plain = general === -1 ? blocks.findIndex((b) => !b.name) : general;
+    const withoutDot = (text) => text.replace(/\.$/, '').toLowerCase();
+    const used = new Set(blocks.map((b) => withoutDot(cleanPrefix(b.prefix))));
+    return blocks.map(({ name, prefix: own }, i) => {
+        if (cleanPrefix(own)) return cleanPrefix(own);
+        if (i === plain) return '';
+        const words = (name || 'Canciones').normalize('NFD').replace(/\p{Mn}/gu, '').match(/[A-Za-z0-9]+/g) || ['Canciones'];
+        const last = words.at(-1);
+        const start = words.slice(0, -1).map((w) => w[0].toUpperCase()).join('') + last[0].toUpperCase();
+        // Con una sola palabra, dos letras; y si ya las tiene otro apartado, alguna más
+        let prefix = start + (words.length === 1 ? last.slice(1, 2).toLowerCase() : '');
+        for (let n = words.length === 1 ? 3 : 2; used.has(prefix.toLowerCase()); n++) prefix = start + (n <= last.length ? last.slice(1, n).toLowerCase() : n);
+        used.add(prefix.toLowerCase());
+        return `${prefix}.`;
+    });
+}
 
 /** Deja una estructura lista para el generador: sin canciones repetidas, títulos únicos ni apartados vacíos. */
 export function normalizeBook(book) {
@@ -114,6 +141,7 @@ export function normalizeBook(book) {
             sort: ['alpha', 'order'].includes(block.sort) ? block.sort : 'manual',
             disc: Boolean(block.disc && name),
             skip: strings(block.skip),
+            prefix: cleanPrefix(block.prefix),
             songs,
         };
     }).filter((block) => block.songs.length > 0);

@@ -2,7 +2,7 @@
  * Compositor de cantorales: elige canciones, apartados, portada y opciones. Es la misma ventana para crear un
  * cantoral y para cambiar el que está abierto. No habla con el servidor salvo a través de lo que se le pasa.
  */
-import { INDEXES, MAX_INDEX_TITLE, MAX_NAME, autoIndexTitle, cleanName, sectionBlock, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { INDEXES, MAX_INDEX_TITLE, MAX_NAME, MAX_PREFIX, autoIndexTitle, cleanName, cleanPrefix, indexPrefixes, sectionBlock, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
 import { plain } from '../javascript/modules/textos.mjs';
 
 const TABS = { songs: 'Canciones', cover: 'Portada y textos', options: 'Opciones' };
@@ -329,10 +329,17 @@ export function createComposer(root, {
         }, name);
     }
 
-    function renderBlock(block, index, firstNumber) {
+    /** La abreviatura que lleva cada apartado si no se escribe otra. */
+    const autoPrefixes = () => blocks.map((block, i) => indexPrefixes(blocks.map((b) => (b === block ? { ...b, prefix: '' } : b)))[i] || 'Ninguna');
+    const refreshPrefixes = () => {
+        const auto = autoPrefixes();
+        ref.blocks.querySelectorAll('.cb-prefix').forEach((input, i) => { input.placeholder = auto[i]; });
+    };
+
+    function renderBlock(block, index, autoPrefix) {
         const button = (act, name, title, disabled = false) => h('button.btn-solo.btn-tool', { type: 'button', 'data-act': act, title, 'aria-label': title, disabled }, icon(name));
         const local = (slug) => songs.get(slug) || { slug, title: slug, author: '' };
-        const number = (slug, i) => (block.disc ? (block.sort === 'order' && local(slug).order) || i + 1 : firstNumber + i);
+        const number = (slug, i) => (block.disc && block.sort === 'order' && local(slug).order) || i + 1;
         return h(`article.cb-block${block.id === target ? '.is-target' : ''}`, { 'data-block': block.id },
             h('header.cb-block-head', {},
                 h('span.cb-grip', { draggable: 'true', title: 'Arrastra para cambiar el orden de los apartados' }, icon('grip')),
@@ -345,6 +352,8 @@ export function createComposer(root, {
             h('div.cb-block-tools', {},
                 h('label', {}, 'Orden ', h('select', { 'data-act': 'sort', value: block.sort },
                     ...Object.keys(SORTS).filter((id) => id !== 'order' || block.disc || areAllPsalms(block)).map((id) => h('option', { value: id, selected: id === block.sort }, sortName(id, block))))),
+                h('label', { title: 'Va delante del número de sus canciones en los índices. Vacía, se usa la que se ve en gris' }, 'Abreviatura ',
+                    h('input.cb-prefix', { type: 'text', value: block.prefix || '', maxlength: MAX_PREFIX, placeholder: autoPrefix, autocomplete: 'off', spellcheck: 'false' })),
                 index > 0 && h('button.link-btn', { type: 'button', 'data-act': 'merge' }, 'Unir con el de arriba'),
                 partsOf(block).length > 1 && h('button.link-btn', { type: 'button', 'data-act': 'split' }, 'Separar por secciones')),
             block.sections.length > 0 && h('div.cb-chips', {}, ...block.sections.map((id) => h('span.cb-chip', { title: 'Al actualizar letras se preguntará por las canciones nuevas de esta sección' },
@@ -365,12 +374,8 @@ export function createComposer(root, {
                     h('button.btn.btn-ghost.btn-sm', { type: 'button', 'data-act': 'all' }, 'Todas las canciones'))));
             return;
         }
-        let first = 1;
-        ref.blocks.replaceChildren(...blocks.map((block, i) => {
-            const node = renderBlock(block, i, first);
-            if (!block.disc) first += block.songs.length;
-            return node;
-        }));
+        const prefixes = autoPrefixes();
+        ref.blocks.replaceChildren(...blocks.map((block, i) => renderBlock(block, i, prefixes[i])));
         ref.blocks.scrollTop = top;
     }
 
@@ -450,6 +455,10 @@ export function createComposer(root, {
         if (block) ref.blocks.querySelector(`[data-block="${block.id}"] ${row}[data-act="${act}"]`)?.focus({ preventScroll: true });
     });
     ref.blocks.addEventListener('input', (ev) => {
+        if (ev.target.matches('.cb-prefix')) {
+            blockAt(ev.target).prefix = ev.target.value;
+            refreshPrefixes();
+        }
         if (!ev.target.matches('.cb-name')) return;
         blockAt(ev.target).name = ev.target.value;
         renderTarget();
@@ -460,7 +469,11 @@ export function createComposer(root, {
             block.name = cleanName(ev.target.value);
             if (block.disc && !block.name) block.name = sectionBlock(sectionById.get(block.sections[0]) || { name: 'Disco', songs: [] }).name;
             ev.target.value = block.name; // sin volver a pintar: puede que se esté pulsando otro botón
+            refreshPrefixes();
             renderTarget();
+        } else if (ev.target.matches('.cb-prefix')) {
+            block.prefix = cleanPrefix(ev.target.value);
+            ev.target.value = block.prefix;
         } else if (ev.target.matches('[data-act="sort"]')) {
             block.sort = ev.target.value;
             resort(block);
@@ -695,7 +708,7 @@ export function createComposer(root, {
             versions: { ...versions },
             tones: book.tones || {}, // estos se cambian en el panel de cada canción
             capos: book.capos || {},
-            blocks: blocks.map(({ name, sections, sort, disc, skip, songs: list }) => ({ name, sections, sort, disc, skip, songs: list })),
+            blocks: blocks.map(({ name, sections, sort, disc, skip, prefix = '', songs: list }) => ({ name, sections, sort, disc, skip, prefix, songs: list })),
         },
         options: {
             titulo: field.titulo.value.trim(),

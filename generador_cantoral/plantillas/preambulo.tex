@@ -202,14 +202,18 @@ FONTSETUP
   \vspace{0.18em}{\noindent\color{linea}\rule{\linewidth}{0.85pt}\par}\vspace{0.3em}}
 
 \newlength{\idxnumcolw}
+\newlength{\idxlabelw}
 \newlength{\idxpagew}
 \setlength{\idxnumcolw}{8.5mm}
 \setlength{\idxpagew}{8mm}
+% #2: el número tal como se ve («12.», «Or. 3»). Si no cabe en su columna, el título empieza más a la derecha
 \newcommand{\entrada}[3]{%
-  \par\nointerlineskip\vspace{2.6pt}\noindent\hyperref[c#1]{%
+  \par\settowidth{\idxlabelw}{#2\hspace{1.4mm}}%
+  \ifdim\idxlabelw<\idxnumcolw\setlength{\idxlabelw}{\idxnumcolw}\fi
+  \nointerlineskip\vspace{2.6pt}\noindent\hyperref[c#1]{%
     \parbox[c]{\dimexpr\linewidth-\idxpagew\relax}{%
-      \raggedright\hangindent=\idxnumcolw\hangafter=1%
-      \strut\makebox[\idxnumcolw][r]{\color{ink}#2.\hspace{1.4mm}}{\color{ink}#3}\strut%
+      \raggedright\hangindent=\idxlabelw\hangafter=1%
+      \strut\makebox[\idxlabelw][r]{\color{ink}#2\hspace{1.4mm}}{\color{ink}#3}\strut%
     }%
     \parbox[c]{\idxpagew}{%
       \raggedleft\fontseries{sb}\selectfont\color{numidx}\pageref{c#1}%

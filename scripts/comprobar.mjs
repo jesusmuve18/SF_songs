@@ -650,7 +650,7 @@ async function checkBook(tab) {
     await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral', 40000); // LuaLaTeX tarda unos 13 s con el equipo libre
     expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');
     expect(await tab.run("const { blocks } = structure.readBook(state.lines); return blocks.length === 2 && blocks[1].songs.length > 0 && state.lines.includes(`% [sf:song:${blocks[1].songs[0]}]`)"), 'Los salmos no llegan al cantoral');
-    expect(await tab.run("return structure.readOptions(state.lines.join('\\n')).indices.join() === 'orden,titulo,primeras' && state.pages[2].sectionHeader === 'Mi índice' && state.sectionPages.orderIndex === 3 && state.sectionPages.index > 3 && state.sectionPages.firstLines > state.sectionPages.index"), 'Los índices no salen o no van en su orden');
+    expect(await tab.run("return structure.readOptions(state.lines.join('\\n')).indices.join() === 'orden,titulo,primeras' && state.pages[2].sectionHeader === 'Mi índice' && state.lines.some((l) => l.includes('}{SDA. 1}{')) && state.sectionPages.orderIndex === 3 && state.sectionPages.index > 3 && state.sectionPages.firstLines > state.sectionPages.index"), 'Los índices no salen o no van en su orden');
 }
 
 // ---------------------------------------------------------------- todo

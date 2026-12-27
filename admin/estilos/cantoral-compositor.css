@@ -433,6 +433,16 @@
     cursor: default;
 }
 
+.cb-block-tools .cb-prefix {
+    width: 84px;
+    padding: 5px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
 .cb-block-tools,
 .cb-chips {
     display: flex;

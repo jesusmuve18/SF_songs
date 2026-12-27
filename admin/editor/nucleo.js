@@ -62,6 +62,7 @@ const INDEX_ROW = {
     entry: { h: 17.4, gap: 3.45, base: 61.22 },
     albumEntry: { h: 17.93, gap: 3.98, base: 61.22 },
 };
+const INDEX_NUM_MM = 8.5;         // Columna de los números, si el índice no dice otra
 const INDEX_LINE_H = 13.95;        // Cada renglón de más de una entrada
 const INDEX_LETTER_SLACK = 310;    // \needspace: hasta este hueco, TeX prefiere cortar la columna delante de una letra
 const TEX_MAXDEPTH_PX = 3.3;       // Parte de COL_USABLE_H que solo pueden ocupar los descendentes

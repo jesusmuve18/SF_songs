@@ -4,7 +4,7 @@
  * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { INDEXES, autoIndexTitle, songSettings, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { INDEXES, autoIndexTitle, indexPrefixes, songSettings, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -305,11 +305,23 @@ function firstLine(songLines) {
     return phrase && phrase[0].toUpperCase() + phrase.slice(1) + (/[!?]$/.test(phrase) ? '' : '...');
 }
 
+// Ancho de cada letra de DM Sans en milésimas de su tamaño, para la columna de números de los índices
+const LETTER_WIDTHS = {
+    A: 665, B: 606, C: 709, D: 664, E: 569, F: 539, G: 762, H: 685, I: 238, J: 507, K: 590, L: 531, M: 825, N: 695, O: 746, P: 584, Q: 746, R: 598, S: 586, T: 564, U: 654, V: 670, W: 970, X: 604, Y: 581, Z: 558,
+    f: 361, i: 241, j: 244, l: 226, m: 879, r: 390, t: 406, w: 788, 1: 342, '.': 208, ' ': 269,
+};
+const INDEX_NUM_W = 8.5;      // mm; la de \idxnumcolw en el preámbulo
+const INDEX_NUM_MAX_W = 13;
+const labelWidth = (label) => Array.from(label).reduce((sum, c) => sum + (LETTER_WIDTHS[c] || 620), 0) / 1000 * 8.2 * (25.4 / 72.27) + 1.6;
+const numColumnTex = (width) => `\\setlength{\\idxnumcolw}{${width.toFixed(2)}mm}`;
+
 const entryTex = (song, title) => `\\entrada{${song.uid}}{${esc(song.label)}}{${esc(title)}}`;
 
 /** Filas de un índice alfabético, con sus letras. entries: [{ title, song }]. */
 function alphabeticRows(entries) {
-    const out = [];
+    // Los números más anchos que la columna se salen de ella: así no aprietan los títulos de las demás canciones
+    const width = Math.max(INDEX_NUM_W, ...entries.map(({ song }) => labelWidth(song.label)).filter((w) => w <= INDEX_NUM_MAX_W));
+    const out = [numColumnTex(width)];
     let letter = null;
     for (const { title: text, song } of sortSongs(entries, 'alpha')) {
         const first = firstLetter(text);
@@ -333,6 +345,7 @@ const INDEX_ROWS = {
     // Tal como van en el libro. Un apartado sin título solo necesita rótulo si va detrás de otro
     orden: (blocks) => blocks.flatMap(({ name, songs }, i) => [
         ...(name || i > 0 ? [`\\subseccionindice{${esc(name || 'Canciones')}}`] : []),
+        numColumnTex(Math.max(INDEX_NUM_W, ...songs.map((song) => labelWidth(song.label)))),
         ...songs.map((song) => entryTex(song, song.title)),
     ]),
     primeras: (blocks) => alphabeticRows(blocks.flatMap((b) => b.songs).map((song) => ({ title: firstLine(song.body), song })).filter((e) => e.title)),
@@ -394,7 +407,6 @@ function groupCover(title, demo, template) {
  */
 export function composeBook({ book, options, library, docSongs = {}, previous = null, layout = null, sheets, diagrams, findCover, templates }) {
     let uid = 0;
-    let num = 0;
     const isSwitched = (slug) => Boolean(previous && docSongs[slug] && library[slug]) && songSettings(previous, library[slug]) !== songSettings(book, library[slug]);
     const songOf = (slug) => {
         const song = library[slug];
@@ -416,12 +428,13 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
             .map(songOf), block.sort);
         songs.forEach((song, i) => {
             song.uid = ++uid;
-            const shown = block.disc ? (block.sort === 'order' ? song.order ?? i + 1 : i + 1) : ++num;
-            song.num = String(shown);
-            song.label = block.disc ? `D.${shown}` : song.num;
+            song.num = String(block.disc && block.sort === 'order' ? song.order ?? i + 1 : i + 1);
         });
         return { ...block, songs };
     }).filter((block) => block.songs.length > 0);
+    indexPrefixes(blocks).forEach((prefix, i) => {
+        for (const song of blocks[i].songs) song.label = prefix ? `${prefix} ${song.num}` : `${song.num}.`;
+    });
     const allSongs = blocks.flatMap((block) => block.songs);
     if (allSongs.length === 0) throw new Error('El cantoral no tiene ninguna canción.');
 
@@ -471,8 +484,8 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
     // Apartados
     let untitled = 0;
     for (const block of blocks) {
-        const { name, sections, sort, disc, skip, songs } = block;
-        out.push(tag('block', { name, sections, sort, disc, skip }));
+        const { name, sections, sort, disc, skip, prefix, songs } = block;
+        out.push(tag('block', { name, sections, sort, disc, skip, ...(prefix ? { prefix } : {}) }));
         const image = disc && sections.length > 0 ? findCover(sections[0]) : null;
         if (image) {
             out.push(`\\cabeceradiscoimg{${esc(name)}}{${image}}`);

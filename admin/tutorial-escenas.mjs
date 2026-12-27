@@ -453,7 +453,7 @@ export const CHAPTERS = [
                 title: 'Canciones: el orden',
                 text: 'Cada apartado tiene su orden: alfabético, el del disco o a mano. Al arrastrar una canción dentro de su apartado, el orden pasa a ser «A mano». La numeración se rehace sola.',
                 tips: [
-                    'Las canciones se numeran seguidas de un apartado a otro. Cada disco empieza en el 1, y en el índice sale como D.1, D.2…',
+                    'Cada apartado se numera desde el 1. Para distinguirlos, en los índices llevan delante sus iniciales, menos General: «Or. 1» es la primera de Oración. En «Abreviatura» puedes poner otras.',
                     'También puedes arrastrar una canción a otro apartado.',
                     `Con una canción seleccionada, ${kbd('Alt', '↑')} y ${kbd('Alt', '↓')} la mueven y ${kbd('Supr')} la quita.`,
                 ],
