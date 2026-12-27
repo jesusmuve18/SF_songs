@@ -319,10 +319,12 @@ function obtenerIconoSesion(titulo) {
 }
 
 // AJUSTES DE CADA CANCIÓN (sesion_en_curso.mjs)
-function ajustesView(ajustes) {
+function autorView({ autor, ajustes }) {
     const resumen = describeAdjustments(ajustes);
-    return resumen ? `<span class="cancion-ajustes">${escaparHtml(resumen)}</span>` : '';
+    return `<span id="author">${escaparHtml(autor || '')}${autor && resumen ? ' · ' : ''}${resumen ? `<span class="cancion-ajustes">${escaparHtml(resumen)}</span>` : ''}</span>`;
 }
+
+const cuantasCanciones = (sesion) => (sesion.length === 2 ? '1 canción' : `${Math.max(0, sesion.length - 1)} canciones`);
 
 // VISTAS
 function indexView(sesiones) {
@@ -340,14 +342,12 @@ function indexView(sesiones) {
 
     sesiones.forEach(s => {
         const pal = obtenerIconoSesion(s[0]);
-        const count = Math.max(0, s.length - 1);
-        const countLabel = count === 1 ? '1 canción' : `${count} canciones`;
 
         res += `<li id="entrada-sesion" data-my-id="${i}" data-title="${escaparHtml(String(s[0]).toLowerCase())}">
               <span class="sesion-dove-badge" style="background-color: ${pal.bg};" data-my-id="${i}"><img src="${pal.icon}" alt="" data-my-id="${i}"></span>
               <span class="sesion-item-info" data-my-id="${i}">
                   <span id="entrada-sesion-titulo" data-my-id="${i}">${escaparHtml(s[0])}</span>
-                  <span class="sesion-item-count" data-my-id="${i}">${countLabel}</span>
+                  <span class="sesion-item-count" data-my-id="${i}">${cuantasCanciones(s)}</span>
               </span>
               <div class="sesion-menu-wrap">
                   <button type="button" class="sesion-more-btn" data-my-id="${i}" title="Opciones" aria-label="Opciones">
@@ -395,7 +395,7 @@ function editSesionView(id) {
     res += `<ol id="lista-canciones-edit" data-my-sesion="${id}">`;
 
     for (let i = 1; i < sesiones[id].length; i++) {
-        res += `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span><span id="list-number">${i}</span><span id="info-cancion"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span><span id="author">${escaparHtml(sesiones[id][i].autor || '')}</span>${ajustesView(sesiones[id][i].ajustes)}</span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
+        res += `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span><span id="list-number">${i}</span><span id="info-cancion"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span>${autorView(sesiones[id][i])}</span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}"><img src="${REMOVE}" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
     }
 
     res += `</ol>`;
@@ -438,23 +438,31 @@ function addSongView(id) {
     <div id="lista-canciones-add"></div>`;
 }
 
-/** Tocar, editar y compartir: van a la derecha del título. */
-function accionesSesionView(id) {
+/** Cabecera de una sesión abierta: su paloma, el título y los botones. */
+function cabeceraSesionView(id) {
+    const { bg, icon } = obtenerIconoSesion(sesiones[id][0]);
     const empezar = sesiones[id].length > 1 ? `<a class="empezar-sesion" href="${escaparHtml(sessionHref(sesiones[id][1].href, id, 1))}" title="Tocar la sesión" aria-label="Tocar la sesión desde el principio"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg></a>` : '';
-    return `<div class="acciones-sesion">
+    return `<div class="sesion-portada">
+        <span class="sesion-dove-badge" style="background-color: ${bg};"><img src="${icon}" alt=""></span>
+        <div>
+            <h2>${escaparHtml(sesiones[id][0])}</h2>
+            <span class="sesion-item-count">${cuantasCanciones(sesiones[id])}</span>
+        </div>
+    </div>
+    <div class="acciones-sesion">
+        <button id="editar-sesion" data-my-id="${id}" title="Editar la sesión" aria-label="Editar la sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 3.7a2.4 2.4 0 0 1 3.5 3.5L8 19.5l-4.7 1.2L4.5 16z"/><line x1="14.3" y1="6.3" x2="17.7" y2="9.7"/></svg></button>
+        <button id="compartir-sesion" data-my-id="${id}" title="Compartir sesión" aria-label="Compartir sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
         ${empezar}
-        <button id="editar-sesion" data-my-id="${id}" title="Editar la sesión" aria-label="Editar la sesión"><span id="editar-sesion-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 3.7a2.4 2.4 0 0 1 3.5 3.5L8 19.5l-4.7 1.2L4.5 16z"/><line x1="14.3" y1="6.3" x2="17.7" y2="9.7"/></svg></span></button>
-        <button id="compartir-sesion" data-my-id="${id}" title="Compartir sesión"><svg id="share-sesion-icon" data-my-id="${id}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
     </div>`;
 }
 
 function loadSesionView(id) {
-    let res = `<ol>`;
+    let res = `${cabeceraSesionView(id)}<ol>`;
 
     if (sesiones[id].length > 1) {
         for (let i = 1; i < sesiones[id].length; i++) {
             const safeHref = escaparHtml(sessionHref(sesiones[id][i].href, id, i));
-            res += `<li id="lista-canciones"><span id="list-number">${i}</span><a id="info-cancion" href="${safeHref}"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span> <span id="author">${escaparHtml(sesiones[id][i].autor || '')}</span>${ajustesView(sesiones[id][i].ajustes)}</a></li>`;
+            res += `<li id="lista-canciones"><span id="list-number">${i}</span><a id="info-cancion" href="${safeHref}"><span id="song-title">${escaparHtml(sesiones[id][i].titulo)}</span> ${autorView(sesiones[id][i])}</a></li>`;
         }
     } else {
         res += `<p class="sesiones-vacio">No hay canciones aún. Pulsa el lápiz para añadir.</p>`;
@@ -695,7 +703,7 @@ async function removeSongContr(sesion, id) {
 
 function loadSesionContr(id) {
     recordarVista(`#sesion=${id}`);
-    document.getElementById("titulo").innerHTML = `<h2>${escaparHtml(sesiones[id][0])}</h2>${accionesSesionView(id)}`;
+    document.getElementById("titulo").innerHTML = ''; // va en la cabecera de la sesión
     document.getElementById("main").innerHTML = loadSesionView(id);
 
     document.querySelectorAll("#lista-canciones").forEach(entrada => {

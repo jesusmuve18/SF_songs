@@ -277,59 +277,73 @@ li#entrada-sesion:hover {
     filter: var(--icon-filter);
 }
 
-/* ACCIONES DENTRO DE UNA SESIÓN */
+/* CABECERA DE UNA SESIÓN ABIERTA */
+#cabecera-sesion:has(> #titulo:empty) { margin-bottom: 12px; } /* solo la flecha de volver */
+
+.sesion-portada {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.sesion-portada > div { min-width: 0; }
+
+.sesion-portada .sesion-dove-badge {
+    width: 92px;
+    height: 92px;
+    border-radius: 14px;
+}
+
+.sesion-portada .sesion-dove-badge img {
+    width: 72px;
+    height: 72px;
+    max-height: none !important;
+}
+
+.sesion-portada h2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
 .acciones-sesion {
     display: flex;
     align-items: center;
-    flex-shrink: 0;
-    gap: 8px;
+    gap: 6px;
+    min-height: 56px;
+    margin: 8px 0 12px -8px; /* el primer dibujo, a ras de la paloma */
 }
 
-/* Al lado de los botones, un título largo ocupa dos líneas antes de cortarse */
-#titulo > h2:has(+ .acciones-sesion) {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    line-height: 1.2;
-}
-
-#editar-sesion {
-    padding: 0;
-}
-
-#editar-sesion-icon {
-    box-sizing: border-box;
-    width: 46px;
-    height: 46px;
+.acciones-sesion button {
     display: inline-flex;
+    padding: 8px;
+    color: var(--text-secondary);
+}
+
+.acciones-sesion svg { width: 24px; height: 24px; }
+
+.empezar-sesion {
+    display: flex;
     align-items: center;
     justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-left: auto;
     border-radius: 50%;
-    border: 2px solid var(--peach);
-    color: var(--peach-outline-text);
-}
-
-#editar-sesion-icon svg { width: 21px; height: 21px; }
-
-#editar-sesion-icon:hover {
     background-color: var(--peach);
     color: var(--peach-ink);
+    transition: transform 0.12s ease;
 }
 
-#compartir-sesion {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 6px;
-    color: var(--blue);
-}
-
-#share-sesion-icon {
-    width: 24px;
-    height: 24px;
-}
+.acciones-sesion .empezar-sesion svg { width: 30px; height: 30px; }
+.empezar-sesion:hover { transform: scale(1.05); }
+.empezar-sesion:active { transform: scale(0.96); }
 
 .edit-toolbar-sesion {
     display: flex;
@@ -701,24 +715,7 @@ li.cancion-editable.dragging {
 }
 
 /* AJUSTES DE CADA CANCIÓN EN LA SESIÓN */
-.empezar-sesion {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    flex-shrink: 0;
-    width: 46px; /* como el botón de editar */
-    height: 46px;
-    border-radius: 50%;
-    background-color: var(--peach);
-    color: var(--peach-ink);
-}
-
-.empezar-sesion svg { width: 26px; height: 26px; }
-
 .cancion-ajustes {
-    margin-top: 2px;
-    font-size: 0.8rem;
     font-weight: 600;
     color: var(--peach-outline-text);
 }
