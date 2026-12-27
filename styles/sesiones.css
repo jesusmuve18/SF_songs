@@ -47,10 +47,6 @@
     text-overflow: ellipsis;
 }
 
-.visible-list-item {
-    display: flex;
-}
-
 button {
     background-color: transparent;
     border: none;
@@ -78,41 +74,6 @@ button:hover {
 #nueva-sesion img {
     max-height: 24px;
     filter: var(--icon-filter);
-}
-
-/* Buscador azul pastel redondeado */
-.search-pill-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-    background-color: var(--blue);
-    border-radius: 12px;
-    padding: 0 14px;
-    height: 46px;
-    margin-bottom: 18px;
-}
-
-.search-pill-wrap input {
-    flex: 1;
-    border: none;
-    background: transparent;
-    color: var(--blue-ink);
-    font-family: inherit;
-    font-size: 1rem;
-    outline: none;
-    padding-right: 10px;
-}
-
-.search-pill-wrap input::placeholder {
-    color: rgba(27, 27, 27, 0.72);
-}
-
-.search-pill-icon {
-    width: 22px;
-    height: 22px;
-    color: var(--blue-ink);
-    flex-shrink: 0;
-    pointer-events: none;
 }
 
 /* LISTA DE SESIONES (como la captura de Listas) */
@@ -592,124 +553,6 @@ li#entrada-sesion:hover {
     min-height: 46px;
     justify-content: center;
     flex: 1;
-}
-
-#lista-canciones-add .lyrics-match {
-    color: var(--peach-outline-text);
-    font-size: 0.83rem;
-    font-style: italic;
-    margin-top: 3px;
-}
-
-#main #enlaces {
-    display: flex;
-    overflow-x: auto;
-    gap: 8px;
-    margin: 8px 0 14px 0;
-}
-
-#main #enlaces::-webkit-scrollbar {
-    display: none;
-}
-
-#main #enlaces a {
-    text-decoration: none;
-    padding: 5px 14px;
-    border-radius: 999px;
-    border: 2px solid var(--peach);
-    white-space: nowrap;
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-#main #enlaces a.selected {
-    background-color: var(--peach);
-    color: var(--peach-ink);
-}
-
-#main #enlaces a.not-selected {
-    color: var(--peach-outline-text);
-}
-
-#main .adv-filter-wrap {
-    margin-bottom: 12px;
-}
-
-#main .adv-filter-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 8px;
-}
-
-#main .adv-toggle-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1.5px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    font-family: inherit;
-    font-size: 0.84rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-#main .adv-toggle-btn svg {
-    width: 15px;
-    height: 15px;
-}
-
-#main .adv-toggle-btn.active {
-    border-color: var(--blue);
-    background-color: var(--surface-hover);
-}
-
-#main .adv-clear-btn {
-    border: none;
-    background: transparent;
-    color: var(--peach-outline-text);
-    font-family: inherit;
-    font-size: 0.82rem;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 4px 6px;
-}
-
-#main .tag-filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-}
-
-#main .tag-pill {
-    padding: 4px 12px;
-    border-radius: 999px;
-    border: 1.5px solid var(--blue);
-    background: transparent;
-    color: var(--text);
-    white-space: nowrap;
-    font-family: inherit;
-    font-size: 0.83rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-#main .tag-pill.selected {
-    background-color: var(--blue);
-    color: var(--blue-ink);
-}
-
-#main .browser-empty {
-    color: var(--text-secondary);
-    padding: 16px 0;
 }
 
 /* AJUSTES DE CADA CANCIÓN EN LA SESIÓN */

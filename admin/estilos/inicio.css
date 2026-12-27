@@ -1,0 +1,174 @@
+/* Portada del panel (admin.html) */
+
+.admin-body {
+    overflow: auto;
+}
+
+.admin-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 24px 56px;
+}
+
+.admin-container {
+    width: 100%;
+    max-width: 920px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.admin-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-hero h2 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.admin-hero p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.98rem;
+}
+
+.admin-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.stat-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.stat-chip strong {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.stat-chip span {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.admin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.admin-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 26px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.admin-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+}
+
+.admin-card-blue:hover {
+    border-color: var(--blue);
+}
+
+.admin-card-coral:hover {
+    border-color: var(--coral);
+}
+
+.admin-card-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.admin-card-blue .admin-card-icon {
+    background: var(--blue);
+    color: #1b1b1b;
+}
+
+.admin-card-coral .admin-card-icon {
+    background: var(--coral);
+    color: #1b1b1b;
+}
+
+.admin-card-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.admin-card-body h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.admin-card-body p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.admin-card-cta {
+    margin-top: auto;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--peach-outline);
+}
+
+@media (max-width: 900px) {
+    .admin-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.admin-container {
+    max-width: 1080px;
+}
+
+.admin-card-peach:hover {
+    border-color: var(--peach);
+}
+
+.admin-card-peach .admin-card-icon {
+    background: var(--peach);
+    color: #1b1b1b;
+}
+
+.admin-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+    .admin-grid-2 {
+        grid-template-columns: 1fr;
+    }
+}

@@ -14,10 +14,10 @@
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { findLongLines, MAX_LINE_LENGTH, validateMarkup } from '../javascript/modules/marcas.mjs';
 
 const run = promisify(execFile);
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -25,7 +25,6 @@ const flags = new Set(process.argv.slice(2));
 const isCi = flags.has('--ci');
 const only = process.argv.find((arg) => arg.startsWith('--solo='))?.slice(7).toLowerCase() || '';
 const TEST_MS = 60000;
-const MAX_LINE = 39;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-comprobar-'));
@@ -73,7 +72,7 @@ function expect(condition, message) {
 async function copySite() {
     const { stdout } = await run('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT, maxBuffer: 32 * 1024 * 1024 });
     for (const file of stdout.split('\0')) {
-        if (!file || file.startsWith('latex/') || !fs.existsSync(path.join(ROOT, file))) continue; // latex/: archivo antiguo
+        if (!file || !fs.existsSync(path.join(ROOT, file))) continue;
         fs.mkdirSync(path.dirname(path.join(site, file)), { recursive: true });
         fs.copyFileSync(path.join(ROOT, file), path.join(site, file));
     }
@@ -89,9 +88,9 @@ const read = (file, base = site) => fs.readFileSync(path.join(base, file), 'utf8
 // ---------------------------------------------------------------- archivos
 
 function checkSongs() {
-    const { validateMarkup, isMarkupTagLine } = createRequire(path.join(site, 'scripts/'))('./build-db.js');
     const problems = [];
     const ids = new Map();
+    const aliases = [];
     const long = [];
     for (const file of listFiles('data/songs').filter((f) => f.endsWith('.json'))) {
         let song;
@@ -104,16 +103,17 @@ function checkSongs() {
         const id = path.basename(file, '.json');
         if (ids.has(id)) problems.push(`${file}: tiene la misma dirección que ${ids.get(id)}`);
         ids.set(id, file);
+        for (const alias of song.aliases || []) aliases.push([alias, file]);
         if (!song.title?.trim()) problems.push(`${file}: no tiene título`);
         if (!song.content?.trim()) problems.push(`${file}: no tiene letra`);
         for (const [name, text] of [['', song.content], [' (reducida)', song.reducedContent]]) {
             if (typeof text !== 'string') continue;
             for (const { line, message } of validateMarkup(text)) problems.push(`${file}${name}: línea ${line}, ${message}`);
-            const tooLong = text.split('\n').some((line) => !isMarkupTagLine(line) && Array.from(line.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')).length > MAX_LINE);
-            if (tooLong) long.push(id + name);
+            if (findLongLines(text).length > 0) long.push(id + name);
         }
     }
-    if (long.length > 0) warnings.push(`Canciones con líneas de más de ${MAX_LINE} caracteres: ${long.join(', ')}`);
+    for (const [alias, file] of aliases) if (ids.has(alias)) problems.push(`${file}: su dirección antigua ${alias} es la de otra canción`);
+    if (long.length > 0) warnings.push(`Canciones con líneas de más de ${MAX_LINE_LENGTH} caracteres: ${long.join(', ')}`);
     return problems;
 }
 
@@ -154,7 +154,7 @@ async function checkCode() {
         }
     }));
     for (const file of fs.readdirSync(site).filter((f) => f.endsWith('.html'))) {
-        for (const [, ref] of read(file).matchAll(/(?:src|href)=["'](?!https?:|data:|mailto:|#)([^"'?#]+)/g)) if (!exists(file, ref)) problems.push(`${file}: usa ${ref}, que no existe`);
+        for (const [, ref] of read(file).matchAll(/(?:src|href)=["'](?!https?:|data:|mailto:|#|\/)([^"'?#]+)/g)) if (!exists(file, ref)) problems.push(`${file}: usa ${ref}, que no existe`);
     }
     return problems;
 }
@@ -330,6 +330,7 @@ function browserChecks(chrome, base, songs) {
         () => inWeb('Las páginas se abren sin errores', async (tab) => {
             const pages = [...read('sw.js').matchAll(/const (?:PAGINAS|SOLO_EN_LINEA) = \[(.*?)\]/g)].flatMap(([, list]) => list.match(/[\w-]+\.html/g));
             expect(pages.length > 9, 'No se encuentra la lista de páginas en sw.js');
+            pages.push('404.html');
             for (const page of pages) {
                 await tab.go(base + page + (page === 'cancion.html' ? `?id=${first.href.split('id=')[1]}` : page === 'salmo.html' ? `?id=${songs[3].href.split('id=')[1]}` : ''));
                 await sleep(500);
@@ -471,8 +472,58 @@ function browserChecks(chrome, base, songs) {
             const after = JSON.parse(read(file));
             const lost = Object.entries(JSON.parse(before)).filter(([key, value]) => JSON.stringify(after[key]) !== JSON.stringify(value)).map(([key]) => key);
             expect(answer.ok && lost.length === 0, `Guardar ${file} sin cambiar nada modifica: ${lost.join(', ') || answer.status}`);
+            // Al cambiarle el título, los enlaces de antes la siguen encontrando
+            const renamed = await fetch(`${panel}api/save`, { method: 'POST', body: JSON.stringify({ ...after, title: 'Título de prueba', section, originalSection: section, originalFilename: filename }) });
+            const old = filename.replace('.json', '');
+            expect(renamed.ok && JSON.parse(read('data/db.json')).songs.some((s) => s.title === 'Título de prueba' && s.aliases?.includes(old)), 'Al cambiar el título se pierde la dirección antigua');
+            await tab.go(`${panel}cancion.html?id=${old}`);
+            await tab.until(`${title} === 'Título de prueba'`, 'abrir una canción por su dirección antigua');
+            // Otra página abierta en el navegador no puede dar órdenes al panel
+            const foreign = await fetch(`${panel}api/song/tags`, { method: 'POST', headers: { Origin: 'https://example.com' }, body: '{}' });
+            expect(foreign.status === 403, 'El panel acepta órdenes de otras webs');
+        }),
+        () => inWeb('Crear un cantoral en el panel', async (tab) => {
+            const panel = await startProgram('admin/server.js');
+            await tab.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
             await tab.go(`${panel}cantorales`);
             await checkBook(tab);
+        }),
+        () => inWeb('Editar una canción y un salmo desde el móvil', async (tab) => {
+            await tab.go(`${base}editar.html`);
+            await tab.run("localStorage.setItem('sf_gh_token', 'prueba')");
+            for (const [page, search, field] of [['editar', 'me-search', 'me-content'], ['editar-salmos', 'ms-search', 'ms-salmo']]) {
+                await tab.go(`${base}${page}.html`);
+                await tab.until("document.querySelector('.me-song-list li')", `ver la lista de ${page}`);
+                // Hace de GitHub: da los archivos de aquí y apunta lo que se guarda
+                await tab.run(`
+                    const real = window.fetch;
+                    window.sent = [];
+                    window.fetch = async (url, options = {}) => {
+                        const file = String(url).split('/contents/')[1]?.split('?')[0];
+                        if (!file) return real(url, options);
+                        if (options.method !== 'GET') {
+                            window.sent.push({ method: options.method, file: decodeURIComponent(file), ...JSON.parse(options.body) });
+                            return new Response(JSON.stringify({ content: { sha: 'nuevo' } }));
+                        }
+                        const bytes = new Uint8Array(await (await real('./' + file)).arrayBuffer());
+                        return new Response(JSON.stringify({ sha: 'viejo', content: btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')) }));
+                    };`);
+                await tab.click('.me-song-list li');
+                await tab.until(`document.querySelector('#${field}').value`, 'abrir el primero');
+                await tab.click(`#${field === 'me-content' ? 'me-btn-save' : 'ms-btn-save'}`);
+                await tab.until('window.sent.length', 'guardarlo');
+                const [saved] = await tab.run('return window.sent');
+                const text = Buffer.from(saved.content, 'base64').toString();
+                const [now, before] = [text, read(saved.file)].map((json) => JSON.parse(json));
+                const lost = Object.keys(before).filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key]));
+                expect(saved.method === 'PUT' && saved.sha === 'viejo' && lost.length === 0, `Guardar ${saved.file} sin cambiar nada modifica: ${lost.join(', ') || 'su dirección'}`);
+            }
+            await tab.go(`${base}editar.html`);
+            await tab.until("document.querySelector('.me-song-list li')", 'volver al editor');
+            await tab.run("const t = document.querySelector('#me-content'); t.value = 'Do  lam\\n' + 'x'.repeat(45); t.dispatchEvent(new Event('input', { bubbles: true }))");
+            expect(await tab.run("return document.querySelectorAll('.letra-mal').length === 1 && !document.querySelector('#me-validation').classList.contains('hidden')"), 'El editor del móvil no marca las líneas largas');
+            await tab.run("document.querySelector('[data-notation=\"american\"]').click()");
+            expect((await tab.run("return document.querySelector('#me-content').value")).startsWith('C   Am'), 'El cambio de notación del móvil no funciona');
         }),
     ];
 }

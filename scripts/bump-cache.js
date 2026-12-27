@@ -7,15 +7,8 @@ const { buildCantoralesPage } = require('./build-cantorales-page.js');
 const { buildSw } = require('./build-sw.js');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
-const ROOT_HTML_FILES = [
-    'index.html',
-    'indice.html',
-    'sesiones.html',
-    'acordes.html',
-    'config.html',
-    'about.html',
-    'cancion.html',
-];
+// Todas las páginas públicas, menos la que se genera aparte (cantorales.html)
+const ROOT_HTML_FILES = fs.readdirSync(ROOT_DIR).filter((file) => file.endsWith('.html') && file !== 'cantorales.html');
 
 const NO_CACHE_META = [
     '    <meta name="google" content="notranslate">',
@@ -64,7 +57,6 @@ function bumpCache(version = String(Math.floor(Date.now() / 1000))) {
 
     for (const file of ROOT_HTML_FILES) {
         const filePath = path.join(ROOT_DIR, file);
-        if (!fs.existsSync(filePath)) continue;
         processHtmlFile(filePath, version);
         updatedRoot++;
     }

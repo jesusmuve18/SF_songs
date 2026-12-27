@@ -1,3 +1,4 @@
+import { VARIATION } from '../javascript/modules/acordes.mjs';
 import { chordName } from '/hojas-acordes.mjs';
 import { renderChordSvg, validateChordDiagram, normalizeNotes, normalizeFingers, normalizeBarres } from '/javascript/modules/chord_svg.mjs';
 
@@ -6,8 +7,8 @@ const FLAT_TO_EU = {
     Gb: 'Solb', G: 'Sol', Ab: 'Lab', A: 'La', Bb: 'Sib', B: 'Si',
 };
 const EU_TO_FLAT = Object.fromEntries(Object.entries(FLAT_TO_EU).map(([k, v]) => [v.toLowerCase(), k]));
-// Las que reconocen las canciones (SINGLE_CHORD_RE en scripts/build-db.js)
-const VARIATION_RE = /^(?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+-])+$/;
+// Las que reconocen las canciones (javascript/modules/acordes.mjs)
+const VARIATION_RE = new RegExp(`^${VARIATION}+$`);
 const VARIATION_LABELS = { M: 'Mayor', m: 'Menor (m)' };
 const COMMON_VARIATIONS = ['7', 'm7', 'maj7', 'sus2', 'sus4', '6', 'm6', '9', 'm9', 'add9', 'dim', 'dim7', 'aug'];
 const OTHER = 'otra';

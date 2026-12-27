@@ -3,7 +3,7 @@
  * reales, un cursor los usa con un cantoral de prácticas, un bocadillo dice al lado qué se está haciendo y una ficha
  * explica la función. Con «Pruébalo tú» las
  * acciones esperan a que las haga quien mira. Los pasos están en tutorial-escenas.mjs; lo que el tutorial puede
- * hacer con el editor, en practiceEditor (cantoral-editor.js).
+ * hacer con el editor, en practiceEditor (editor/practicas.js).
  */
 import { CHAPTERS } from './tutorial-escenas.mjs';
 

@@ -1,0 +1,695 @@
+'use strict';
+
+// Reparte las líneas en columnas y páginas, igual que LuaLaTeX
+
+function estimateTitleLines(num, title) {
+    const chars = `${num}. ${title}`.length;
+    return Math.max(1, Math.ceil(chars / 29));
+}
+
+const parseMeasuredNodes = memoize((raw) => raw.split(' ').map((tok) => {
+    const [a, b] = tok.slice(1).split(',').map(Number);
+    if (tok[0] === 'b') return { t: 'b', h: a * PX_PER_TEXPT, d: b * PX_PER_TEXPT };
+    if (tok[0] === 'p') return { t: 'p', p: a };
+    return tok[0] === 'w' ? { t: 'w' } : { t: tok[0], w: a * PX_PER_TEXPT };
+}));
+
+/**
+ * Nodos TeX de un elemento, en px: b=caja(alto,profundidad), g=glue, k=kern, p=penalti, w=otros.
+ * Con medidas de LuaLaTeX son exactos; mientras llegan (o si no está instalado) se estiman.
+ */
+function itemNodes(item, line, metrics) {
+    if (item.kind === 'image') return [{ t: 'g', w: 0 }, { t: 'b', h: item.height, d: 0 }];
+    const key = item.kind === 'marker' ? '\\par\\vspace*{1.05em}' : line;
+    const raw = metrics && metrics.lines[key];
+    if (raw) {
+        const nodes = parseMeasuredNodes(raw);
+        if (item.kind !== 'marker' || item.blankMm === BLANK_DEFAULT_MM) return nodes;
+        // Con otro alto los nodos son los mismos: solo cambia el espacio
+        return nodes.map((n) => (n.t === 'g' && n.w > 0 ? { ...n, w: item.height } : n));
+    }
+    if (item.kind === 'marker') return [{ t: 'b', h: 0, d: 0 }, { t: 'p', p: 10000 }, { t: 'g', w: item.height }];
+    if (item.kind === 'estrofa' || item.kind === 'fincancion') return [{ t: 'g', w: item.height }];
+    const box = { t: 'b', h: item.height - TEX_MAXDEPTH_PX, d: TEX_MAXDEPTH_PX };
+    if (item.kind === 'cancion') return [{ t: 'p', p: -100 }, { t: 'g', w: item.topGap }, box, { t: 'p', p: 10000 }];
+    return [{ t: 'g', w: 0 }, box];
+}
+
+/**
+ * Reparte en columnas los elementos situados entre dos saltos manuales, con las reglas de \vsplit de TeX:
+ * solo se corta en puntos legales, la columna se llena todo lo posible y el espacio inicial se descarta.
+ * `limitFor(n)` da el alto de la columna n-ésima. Devuelve [{ col, item, y, h, base }] y la última columna.
+ */
+function breakIntoColumns(entries, limitFor, topSkip, maxDepth) {
+    const nodes = [];
+    for (const { item, nodes: own } of entries) for (const n of own) nodes.push({ ...n, item });
+    const placed = [];
+    const placedItems = new Set();
+    const isContent = (n) => n.t === 'b' || n.t === 'w';
+    let lastContent = nodes.length - 1;
+    while (lastContent >= 0 && !isContent(nodes[lastContent])) lastContent--;
+    let col = 0;
+    let start = 0;
+
+    for (;;) {
+        const limit = limitFor(col);
+        const tops = new Map();   // elemento -> { y, h, base, at } en esta columna
+        let y = 0;                // alto acumulado sin la profundidad de la última caja
+        let depth = 0;
+        let empty = true;
+        let breakAt = -1;
+        let i = start;
+        for (; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (empty && (n.t === 'g' || n.t === 'k' || n.t === 'p')) continue; // descartado al abrir columna
+            const prev = nodes[i - 1];
+            const legal = !empty && ((n.t === 'g' && (prev.t === 'b' || prev.t === 'w')) || (n.t === 'p' && n.p < 10000));
+            if (legal) {
+                if (y > limit + 0.01 && breakAt !== -1) break;
+                breakAt = i;
+                if (y > limit + 0.01) break;
+            }
+            if (n.t === 'b') {
+                if (empty) y += Math.max(0, topSkip - n.h);
+                else y += depth;
+                const top = y;
+                y += n.h;
+                depth = n.d;
+                if (depth > maxDepth) { y += depth - maxDepth; depth = maxDepth; }
+                empty = false;
+                const cur = tops.get(n.item);
+                if (cur) cur.h = top + n.h + n.d - cur.y;
+                else tops.set(n.item, { y: top, h: n.h + n.d, base: n.h, at: i });
+            } else if (n.t === 'g' || n.t === 'k') {
+                const cur = tops.get(n.item);
+                const top = y + depth;
+                y = top + n.w;
+                depth = 0;
+                if (cur && n.item.kind === 'marker') cur.h += n.w;
+                else if (!cur && (n.item.kind === 'estrofa' || n.item.kind === 'fincancion') && n.w > 0) {
+                    tops.set(n.item, { y: top, h: n.w, base: 0, at: i });
+                }
+            }
+        }
+        const finished = i >= nodes.length && (y <= limit + 0.01 || breakAt === -1);
+        const end = finished ? nodes.length : breakAt;
+        for (const [item, pos] of tops) {
+            if (pos.at >= end) continue;
+            // Una línea partida entre dos columnas se dibuja entera en la primera
+            if (placedItems.has(item)) continue;
+            placedItems.add(item);
+            placed.push({ col, item, ...pos });
+        }
+        if (finished) return { placed, lastCol: col, endY: empty ? 0 : y + depth };
+        start = end;
+        if (start > lastContent) return { placed, lastCol: col, endY: y + depth };
+        col++;
+    }
+}
+
+const indexTitleLines = new Map(); // texto de una entrada del índice -> renglones que ocupa
+
+/** Cuántos renglones ocupa cada entrada del índice, según los parte el navegador con la misma letra y ancho. */
+function countIndexLines(items) {
+    const pending = items.filter((it) => it.kind === 'entry' && !indexTitleLines.has(it.title));
+    if (pending.length > 0) {
+        const sheet = document.createElement('div');
+        sheet.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden';
+        const node = document.createElement('div');
+        sheet.append(node);
+        document.body.append(sheet);
+        renderPageInto(node, { pageNum: 1, kind: 'index', cols: [pending.map((it) => ({ ...it, base: undefined })), []] }, true);
+        node.querySelectorAll('.wy-idx-title').forEach((title, i) => {
+            indexTitleLines.set(pending[i].title, Math.max(1, Math.round(title.offsetHeight / INDEX_LINE_H)));
+        });
+        sheet.remove();
+    }
+    return items.map((it) => (it.kind === 'entry' ? indexTitleLines.get(it.title) : 1));
+}
+
+/**
+ * Reparte un índice en columnas como TeX, para cuando no hay medidas de LuaLaTeX: si el hueco que queda no es muy
+ * grande, la columna se corta delante de la última letra que quepa. Devuelve [{ pageNum, col, base }].
+ */
+function layoutIndex(items, firstPage, canCount) {
+    const lines = canCount ? countIndexLines(items) : items.map((it) => (it.kind === 'entry' && it.title.length > 26 ? 2 : 1));
+    const placed = [];
+    for (let column = 0; placed.length < items.length; column++) {
+        const pageNum = firstPage + Math.floor(column / 2);
+        const titleH = pageNum === firstPage ? INDEX_TITLE_H : 0;
+        const limit = COL_USABLE_H_INDEX - titleH;
+        const from = placed.length;
+        let y = 0;
+        let cut = 0;
+        let i = from;
+        for (; i < items.length; i++) {
+            const row = INDEX_ROW[items[i].kind];
+            const gap = i === from ? 0 : row.gap;
+            if (i > from && ['letter', 'subsec'].includes(items[i].kind) && limit - y < INDEX_LETTER_SLACK) cut = i;
+            const h = row.h - row.gap + gap + (lines[i] - 1) * INDEX_LINE_H;
+            if (i > from && y + h > limit) break;
+            placed.push({ pageNum, col: column % 2, base: row.base + titleH + y + gap });
+            y += h;
+        }
+        if (i < items.length && cut) placed.length = cut;
+    }
+    return placed;
+}
+
+function paginateDocument(lines, metrics = null) {
+    // 1. Detectar color de acordes en el preámbulo
+    let chordColor = '#C0392B';
+    let coverTitle = 'CANTORAL';
+    for (let i = 0; i < Math.min(lines.length, 260); i++) {
+        const m = lines[i].match(/\\definecolor\{acorde\}\{HTML\}\{([0-9A-Fa-f]{6})\}/);
+        if (m) chordColor = '#' + m[1];
+    }
+
+    const pages = [];
+    const songs = [];
+    const lineToMulticol = {};
+    const lineToPage = {};
+    const sectionPages = { cover: 1, index: 0, firstLines: 0, songs: 0, albums: 0, chords: 0 };
+    const songPageByUid = {};
+    const sectionPageByName = {};
+    let totalManual = 0;
+    const removedLines = []; // espacios de la canción que se han borrado
+
+    // Página 1: Portada
+    pages.push({ pageNum: 1, kind: 'cover', title: coverTitle });
+    // Página 2: Presentación
+    pages.push({ pageNum: 2, kind: 'presentation' });
+
+    // Localizar los índices (por título y por primera frase) y los bloques de canciones
+    const indexItems = [];
+    const indexes = []; // { title, start }: dónde empieza cada uno en indexItems
+    let inIndex = false;
+    let currentSection = '';
+    let currentMulticol = '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
+    let thumbActive = false;
+    let thumbLetter = 'A';
+    let thumbY = 16;
+
+    // Primero recopilamos los elementos del índice y luego paginamos las canciones
+    // para conocer los números de página reales y rellenar el índice en vivo
+    const songStream = []; // eventos ordenados para paginar canciones
+
+    for (let i = 0; i < lines.length; i++) {
+        const t = lines[i].trim();
+        const marker = getManualMarkerType(t);
+        if (marker) totalManual++;
+        lineToMulticol[i] = currentMulticol;
+
+        if (t.startsWith('\\cabeceraindice{') || t.startsWith('\\seccion{Índice')) {
+            inIndex = true;
+            const title = t.match(/^\\cabeceraindice\{([^{}]*)\}/)?.[1] || 'Índice';
+            indexes.push({ title, start: indexItems.length });
+            continue;
+        }
+        if (inIndex) {
+            if (t.startsWith('\\letra{')) {
+                const a = readMacroArgs(t, '\\letra', 1);
+                if (a) indexItems.push({ src: t, kind: 'letter', letter: unescapeTex(a[0]) });
+                continue;
+            }
+            if (t.startsWith('\\subseccionindice{')) {
+                const a = readMacroArgs(t, '\\subseccionindice', 1);
+                if (a) indexItems.push({ src: t, kind: 'subsec', title: unescapeTex(a[0]) });
+                continue;
+            }
+            if (t.startsWith('\\entrada{')) {
+                const a = readMacroArgs(t, '\\entrada', 3);
+                if (a && a.length === 3) {
+                    indexItems.push({ src: t, kind: 'entry', uid: a[0], label: unescapeTex(a[1]), title: unescapeTex(a[2]) });
+                } else if (a && a.length === 2) {
+                    indexItems.push({ src: t, kind: 'entry', uid: a[0], label: unescapeTex(a[0]), title: unescapeTex(a[1]) });
+                }
+                continue;
+            }
+            if (t.startsWith('\\entradadisco{')) {
+                const a = readMacroArgs(t, '\\entradadisco', 2);
+                if (a && a.length >= 2) {
+                    indexItems.push({ src: t, kind: 'albumEntry', secKey: unescapeTex(a[0]), title: unescapeTex(a[1]) });
+                }
+                continue;
+            }
+            if (t.startsWith('\\clearpage\\renewcommand{\\seccionactual}') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\cabeceradiscoimg{') || t.startsWith('\\seccion{')) {
+                inIndex = false;
+                // no hacemos continue para procesar esta línea como inicio de canciones
+            } else {
+                continue;
+            }
+        }
+
+        // Hojas de acordes del final (admin/hojas-acordes.mjs)
+        if (t.startsWith('\\clearpage\\thumbactivefalse\\renewcommand{\\seccionactual}')) {
+            const mSec = t.match(/\\label\{sec:([^}]*)\}/);
+            songStream.push({ kind: 'chordsStart', title: mSec ? unescapeTex(mSec[1]) : '' });
+            continue;
+        }
+        if (t.endsWith('% [sf:chordpage]')) {
+            songStream.push({ kind: 'chordsPage' });
+            continue;
+        }
+        const chordRowAt = t.indexOf(CHORD_ROW_TAG);
+        if (chordRowAt !== -1) {
+            try {
+                songStream.push({ kind: 'chordsRow', row: JSON.parse(t.slice(chordRowAt + CHORD_ROW_TAG.length, -1)) });
+            } catch { /* fila estropeada a mano: no se dibuja, pero sigue en el documento */ }
+            continue;
+        }
+
+        if (t.startsWith('\\begin{multicols}') || t.startsWith('\\begin{multicols*}')) {
+            currentMulticol = t;
+            lineToMulticol[i] = currentMulticol;
+            continue;
+        }
+        if (t.includes('\\thumbactivetrue')) {
+            thumbActive = true;
+        }
+        if (t.includes('\\thumbactivefalse')) {
+            thumbActive = false;
+        }
+        const mThumb = t.match(/\\setthumb\{([^}]+)\}\{([0-9.]+)\}/);
+        if (mThumb) {
+            thumbLetter = unescapeTex(mThumb[1]);
+            thumbY = parseFloat(mThumb[2]) || 16;
+        }
+
+        if (t.startsWith('\\cabeceradiscoimg{')) {
+            const a = readMacroArgs(t, '\\cabeceradiscoimg', 2);
+            if (a && a.length >= 2) {
+                currentSection = unescapeTex(a[0]);
+                thumbActive = false;
+                const imgBase = a[1].split('/').pop();
+                songStream.push({
+                    kind: 'albumBanner',
+                    title: currentSection,
+                    image: imgBase,
+                });
+            }
+            continue;
+        }
+        if (t.startsWith('\\cabeceraseccion{') || (t.startsWith('\\seccion{') && !t.includes('Índice'))) {
+            const pfx = t.startsWith('\\cabeceraseccion{') ? '\\cabeceraseccion' : '\\seccion';
+            const a = readMacroArgs(t, pfx, 1);
+            if (a) {
+                currentSection = unescapeTex(a[0]);
+                thumbActive = false;
+                songStream.push({ kind: 'sectionHeader', title: currentSection });
+            }
+            continue;
+        }
+        if (t.startsWith('\\clearpage\\renewcommand{\\seccionactual}')) {
+            const mSec = t.match(/\\renewcommand\{\\seccionactual\}\{([^}]*)\}/);
+            currentSection = mSec ? unescapeTex(mSec[1]) : '';
+            songStream.push({ kind: 'startSongsPool', section: currentSection });
+            continue;
+        }
+
+        if (marker === 'pagebreak') {
+            songStream.push({ kind: 'marker', marker: 'pagebreak', lineIdx: i, thumbActive, thumbLetter, thumbY, section: currentSection });
+            continue;
+        }
+        if (marker === 'colbreak') {
+            songStream.push({ kind: 'marker', marker: 'colbreak', lineIdx: i, thumbActive, thumbLetter, thumbY, section: currentSection });
+            continue;
+        }
+        if (marker === 'blank') {
+            const blankMm = parseBlankHeight(t);
+            const height = blankMm === BLANK_DEFAULT_MM ? H_ESTROFA : blankMm * PX_PER_MM;
+            songStream.push({ kind: 'marker', marker: 'blank', blankMm, lineIdx: i, height, thumbActive, thumbLetter, thumbY, section: currentSection });
+            continue;
+        }
+
+        if (marker === 'image') {
+            const image = parseImageLine(t);
+            songStream.push({
+                kind: 'image',
+                lineIdx: i,
+                image,
+                height: (image.h + 2 * IMG_GAP_MM) * PX_PER_MM,
+                thumbActive,
+                thumbLetter,
+                thumbY,
+                section: currentSection,
+            });
+            continue;
+        }
+
+        if (t.startsWith('\\cancion{')) {
+            const a = readMacroArgs(t, '\\cancion', 5);
+            let uid = '', num = '', title = '', author = '', capo = '';
+            if (a && a.length === 5) {
+                [uid, num, title, author, capo] = a.map(unescapeTex);
+            } else if (a && a.length >= 4) {
+                [num, title, author, capo] = a.map(unescapeTex);
+                uid = num;
+            }
+            const tLines = estimateTitleLines(num, title);
+            const bodyH = tLines * 14.9 + (author || capo ? 15.2 : 7.8);
+            songStream.push({
+                kind: 'cancion',
+                lineIdx: i,
+                uid,
+                num,
+                title,
+                author,
+                capo,
+                section: currentSection,
+                height: bodyH,
+                topGap: H_CANCION_TOP,
+                thumbActive,
+                thumbLetter,
+                thumbY,
+            });
+            continue;
+        }
+        if (t.startsWith('\\lc{')) {
+            const parsed = parseLcContent(t.slice(4, -1));
+            const wrapLimit = parsed.bold ? 40 : 43;
+            const extraWraps = Math.max(0, Math.ceil(parsed.plainText.length / wrapLimit) - 1);
+            songStream.push({
+                kind: 'lc',
+                lineIdx: i,
+                parsed,
+                height: H_LC + extraWraps * 13.5,
+                thumbActive,
+                thumbLetter,
+                thumbY,
+                section: currentSection,
+            });
+            continue;
+        }
+        if (t.startsWith('\\lt{')) {
+            let body = t.slice(4, -1);
+            let bold = false, italic = false;
+            if (body.startsWith('\\textbf{') && body.endsWith('}')) { bold = true; body = body.slice(8, -1); }
+            if (body.startsWith('\\textit{') && body.endsWith('}')) { italic = true; body = body.slice(8, -1); }
+            const cleanTxt = unescapeTex(body);
+            const wrapLimit = bold ? 36 : 39;
+            const extraWraps = Math.max(0, Math.ceil(cleanTxt.length / wrapLimit) - 1);
+            songStream.push({
+                kind: 'lt',
+                lineIdx: i,
+                text: cleanTxt,
+                bold,
+                italic,
+                height: H_LT + extraWraps * 13.5,
+                thumbActive,
+                thumbLetter,
+                thumbY,
+                section: currentSection,
+            });
+            continue;
+        }
+        if (t.startsWith('\\soloacordes{')) {
+            const body = t.slice(13, -1);
+            songStream.push({
+                kind: 'soloacordes',
+                lineIdx: i,
+                ...(body.startsWith(OVER_LYRIC)
+                    ? { parsed: parseLcContent(body.slice(OVER_LYRIC.length, -1)) } // alineados con la letra de más abajo
+                    : { segs: parseStyledTokens(body) }),
+                height: H_SOLO,
+                thumbActive,
+                thumbLetter,
+                thumbY,
+                section: currentSection,
+            });
+            continue;
+        }
+        if (t.startsWith('\\comentario{')) {
+            songStream.push({
+                kind: 'comentario',
+                lineIdx: i,
+                text: unescapeTex(t.slice(12, -1)),
+                height: H_COMMENT,
+                thumbActive,
+                thumbLetter,
+                thumbY,
+                section: currentSection,
+            });
+            continue;
+        }
+        if (Object.values(REMOVED_SPACE).includes(t)) {
+            removedLines.push(i);
+            continue;
+        }
+        if (t === '\\estrofa') {
+            songStream.push({
+                kind: 'estrofa',
+                lineIdx: i,
+                height: H_ESTROFA,
+                thumbActive,
+                thumbLetter,
+                thumbY,
+                section: currentSection,
+            });
+            continue;
+        }
+        if (t === '\\fincancion') {
+            songStream.push({
+                kind: 'fincancion',
+                lineIdx: i,
+                height: H_FINCANCION,
+                thumbActive,
+                thumbLetter,
+                thumbY,
+                section: currentSection,
+            });
+        }
+    }
+
+    // Las posiciones solo valen para las mismas entradas (las hojas de acordes añaden y quitan alguna)
+    const measured = metrics && metrics.index;
+    const isIndexStale = Boolean(measured) && (measured.lines.length !== indexItems.length || indexItems.some((it, i) => it.src !== measured.lines[i]));
+    const indexAt = measured && !isIndexStale ? measured.positions : null;
+
+    // 2. Paginar primero los índices (con la posición real de cada entrada cuando LuaLaTeX ya la ha medido)
+    for (const [n, { title, start }] of indexes.entries()) {
+        const end = indexes[n + 1]?.start ?? indexItems.length;
+        if (start === end) continue;
+        sectionPages[title === structure?.FIRST_LINES_TITLE ? 'firstLines' : 'index'] = pages.length + 1;
+        let idxPage = {
+            pageNum: pages.length + 1,
+            kind: 'index',
+            isFirstIndex: true,
+            sectionHeader: title,
+            cols: [[], []],
+        };
+        pages.push(idxPage);
+        let col = 0;
+
+        function nextIdxCol() {
+            if (col === 0) {
+                col = 1;
+            } else {
+                idxPage = {
+                    pageNum: pages.length + 1,
+                    kind: 'index',
+                    isFirstIndex: false,
+                    sectionHeader: title,
+                    cols: [[], []],
+                };
+                pages.push(idxPage);
+                col = 0;
+            }
+        }
+
+        const placed = indexAt
+            ? indexAt.slice(start, end).map(([pageNum, x, base]) => ({ pageNum, col: x * PX_PER_TEXPT > A5_W / 2 ? 1 : 0, base: base * PX_PER_TEXPT }))
+            : layoutIndex(indexItems.slice(start, end), idxPage.pageNum, Boolean(metrics));
+        placed.forEach(({ pageNum, col: targetCol, base }, i) => {
+            while (idxPage.pageNum < pageNum || (idxPage.pageNum === pageNum && col < targetCol)) nextIdxCol();
+            const it = indexItems[start + i];
+            it.base = base;
+            idxPage.cols[col].push(it);
+        });
+    }
+
+    // 3. Paginar las canciones y discos
+    const page = metrics ? metrics.page : null;
+    const topSkip = page ? page.topSkip * PX_PER_TEXPT : 0;
+    const maxDepth = page ? page.maxDepth * PX_PER_TEXPT : TEX_MAXDEPTH_PX;
+    const fullH = page ? page.textHeight * PX_PER_TEXPT : COL_USABLE_H - TEX_MAXDEPTH_PX;
+    let curPage = null;
+    let col = 0;
+    let maxH = fullH;
+    let pending = [];
+    let chordsTitle = '';
+
+    const thumbOf = (it) => (it.thumbActive ? { letter: it.thumbLetter, y: it.thumbY } : null);
+
+    function newSongPage(opts = {}) {
+        curPage = {
+            pageNum: pages.length + 1,
+            kind: 'songs',
+            sectionHeader: opts.sectionHeader ?? '',
+            banner: opts.banner || null,
+            sectionTitle: opts.sectionTitle || null,
+            thumb: opts.thumb || null,
+            cols: [[], []],
+        };
+        pages.push(curPage);
+        col = 0;
+        maxH = opts.banner ? COL_USABLE_H_BANNER : opts.sectionTitle ? fullH - SECTION_TITLE_H : fullH;
+        curPage.colHeight = maxH;
+    }
+
+    function nextSongCol(itemMeta) {
+        if (curPage && col === 0) col = 1;
+        else newSongPage({ sectionHeader: itemMeta.section || '', thumb: thumbOf(itemMeta) });
+    }
+
+    function ensureSongPage(item) {
+        if (curPage) return;
+        newSongPage({ sectionHeader: item.section || '', thumb: thumbOf(item) });
+        if (!sectionPages.songs) sectionPages.songs = curPage.pageNum;
+    }
+
+    /** Coloca lo acumulado desde el último salto manual. Devuelve la altura a la que termina. */
+    function flushPending() {
+        if (pending.length === 0) return 0;
+        const colsLeftHere = 2 - col;
+        const firstLimit = maxH;
+        const { placed, lastCol, endY } = breakIntoColumns(
+            pending, (n) => (n < colsLeftHere ? firstLimit : fullH), topSkip, maxDepth
+        );
+        const meta = pending[pending.length - 1].item;
+        pending = [];
+        let at = 0;
+        for (const { col: target, item, y, h, base } of placed) {
+            while (at < target) { nextSongCol(item); at++; }
+            Object.assign(item, { y, boxH: h, base, col });
+            if (item.thumbActive) curPage.thumb = thumbOf(item);
+            curPage.cols[col].push(item);
+            lineToPage[item.lineIdx] = curPage.pageNum;
+            if (item.kind === 'cancion') {
+                songPageByUid[item.uid] = curPage.pageNum;
+                songs.push({
+                    uid: item.uid,
+                    num: item.num,
+                    title: item.title,
+                    author: item.author,
+                    section: item.section || 'Canciones',
+                    pageNum: curPage.pageNum,
+                    lineIdx: item.lineIdx,
+                });
+            }
+        }
+        while (at < lastCol) { nextSongCol(meta); at++; }
+        return endY;
+    }
+
+    for (const item of songStream) {
+        if (item.kind === 'startSongsPool') {
+            flushPending();
+            newSongPage({ sectionHeader: item.section });
+            if (!sectionPages.songs) sectionPages.songs = curPage.pageNum;
+            continue;
+        }
+        if (item.kind === 'albumBanner' || item.kind === 'sectionHeader') {
+            flushPending();
+            newSongPage({
+                sectionHeader: item.title,
+                banner: item.kind === 'albumBanner' ? { title: item.title, image: item.image } : null,
+                sectionTitle: item.kind === 'sectionHeader' ? item.title : null,
+            });
+            sectionPageByName[item.title] = curPage.pageNum;
+            if (item.kind === 'albumBanner') sectionPages.albums ||= curPage.pageNum;
+            sectionPages.songs ||= curPage.pageNum;
+            continue;
+        }
+
+        if (item.kind === 'chordsStart' || item.kind === 'chordsPage') {
+            flushPending();
+            chordsTitle = item.title ?? chordsTitle;
+            pages.push({ pageNum: pages.length + 1, kind: 'chords', sectionHeader: chordsTitle, rows: [], cols: [[], []] });
+            if (item.kind === 'chordsStart') {
+                sectionPages.chords = pages.length;
+                sectionPageByName[item.title] = pages.length;
+            }
+            continue;
+        }
+        if (item.kind === 'chordsRow') {
+            pages[pages.length - 1].rows?.push(item.row);
+            continue;
+        }
+
+        ensureSongPage(item);
+        if (item.kind === 'marker' && item.marker !== 'blank') {
+            // El marcador se muestra al final de lo que hay antes del salto
+            item.y = flushPending();
+            curPage.cols[col].push(item);
+            lineToPage[item.lineIdx] = curPage.pageNum;
+            if (item.marker === 'colbreak') nextSongCol(item);
+            else newSongPage({ sectionHeader: item.section || '', thumb: thumbOf(item) });
+            continue;
+        }
+        pending.push({ item, nodes: itemNodes(item, lines[item.lineIdx].trim(), metrics) });
+    }
+    flushPending();
+
+    placeRemovedMarks(pages, removedLines);
+
+    // 4. Rellenar páginas calculadas en los ítems del índice
+    for (const p of pages) {
+        if (p.kind !== 'index') continue;
+        for (const c of p.cols) {
+            for (const it of c) {
+                if (it.kind === 'entry') it.pageNum = songPageByUid[it.uid] || '—';
+                else if (it.kind === 'albumEntry') it.pageNum = sectionPageByName[it.secKey] || '—';
+            }
+        }
+    }
+
+    const indexText = isIndexStale ? indexItems.map((it) => it.src).join('\n') : null; // índice sin medir
+    return { pages, songs, sectionPages, lineToMulticol, lineToPage, totalManual, chordColor, indexText };
+}
+
+/** Imágenes a dos columnas que pisan algo de la columna vecina: línea -> página. */
+/**
+ * Sitúa la marca de cada espacio borrado en la junta que ha quedado: page.removed = [{ lineIdx, col, y }].
+ * No ocupa sitio ni cuenta como elemento de la columna, así que no altera el reparto.
+ */
+function placeRemovedMarks(pages, removedLines) {
+    const placed = pages.filter((p) => p.kind === 'songs')
+        .flatMap((page) => page.cols.flatMap((items, col) => items.map((item) => ({ page, col, item }))))
+        .sort((a, b) => a.item.lineIdx - b.item.lineIdx);
+    let n = 0;
+    for (const lineIdx of removedLines) {
+        while (n < placed.length && placed[n].item.lineIdx < lineIdx) n++;
+        const prev = placed[n - 1];
+        const next = placed[n];
+        const afterBreak = !prev || (prev.item.kind === 'marker' && prev.item.marker !== 'blank');
+        const at = afterBreak ? next : prev;
+        if (!at) continue;
+        const y = at.item.y + (afterBreak ? 0 : at.item.boxH || 0);
+        (at.page.removed ||= []).push({ lineIdx, col: at.col, y });
+    }
+}
+
+function findOverlaps(pages) {
+    const found = new Map();
+    const INVISIBLE = ['estrofa', 'fincancion', 'marker'];
+    for (const page of pages) {
+        if (page.kind !== 'songs') continue;
+        page.cols.forEach((items, c) => {
+            for (const it of items) {
+                if (it.kind !== 'image' || !it.image.wide) continue;
+                const top = it.y + IMG_GAP_MM * PX_PER_MM;
+                const bottom = top + it.image.h * PX_PER_MM;
+                const reach = it.image.w / 2 - (COL_STEP_MM - IMG_MAX_W_MM) / 2; // mm que entra en la otra columna
+                const hit = page.cols[1 - c].some((other) => {
+                    if (INVISIBLE.includes(other.kind)) return false;
+                    // El texto se considera a todo el ancho; una imagen está centrada y deja margen
+                    const margin = other.kind === 'image' && !other.image.wide ? (IMG_MAX_W_MM - other.image.w) / 2 : 0;
+                    return reach > margin && other.y + 1 < bottom && other.y + other.boxH - 1 > top;
+                });
+                if (hit) found.set(it.lineIdx, page.pageNum);
+            }
+        });
+    }
+    return found;
+}

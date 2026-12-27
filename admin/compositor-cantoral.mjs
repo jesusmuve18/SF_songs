@@ -3,6 +3,7 @@
  * cantoral y para cambiar el que está abierto. No habla con el servidor salvo a través de lo que se le pasa.
  */
 import { MAX_NAME, cleanName, sectionBlock, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { plain } from '../javascript/modules/textos.mjs';
 
 const TABS = { songs: 'Canciones', cover: 'Portada y textos', options: 'Opciones' };
 const SORTS = { alpha: 'Alfabético', order: 'El del disco', manual: 'A mano' };
@@ -272,7 +273,6 @@ export function createComposer(root, {
             }, songText(song), icon(isIn ? 'check' : 'plus'));
         };
         if (query) {
-            const plain = (s) => String(s).normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase();
             const words = plain(ref.search.value).split(/\s+/).filter(Boolean);
             const found = library.flatMap((s) => s.songs).filter((s) => words.every((w) => plain(`${s.title} ${s.author}`).includes(w)));
             ref.library.replaceChildren(...found.slice(0, 200).map(songRow));

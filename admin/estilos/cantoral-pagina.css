@@ -1,0 +1,783 @@
+/* Páginas A5 del cantoral, tal como salen en el PDF, y su versión para imprimir */
+
+/* VISOR / EDITOR WYSIWYG DE 2 PÁGINAS A5 (/cantorales) */
+
+@font-face {
+    font-family: 'DMSansPrint';
+    src: url('../../generador_cantoral/fuentes/DMSans.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+}
+
+/* PÁGINA A5 REAL (559×794px = 148×210mm) */
+.a5-page {
+    position: relative;
+    width: 559px;
+    height: 794px;
+    background: #ffffff;
+    color: #263038;
+    font-family: 'DMSansPrint', 'Open Sans', sans-serif;
+    font-optical-sizing: none; /* LaTeX usa siempre la misma variante óptica: así los tamaños de abajo son los suyos */
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+    border-radius: 3px;
+    overflow: hidden;
+    flex-shrink: 0;
+    --wy-chord: #C0392B;
+    --wy-navy: #1E2D3D;
+    --wy-gris: #7A8694;
+    --wy-blue: #AEC4DB;
+}
+
+.a5-even {
+    box-shadow: -4px 10px 28px rgba(0, 0, 0, 0.22), inset -14px 0 18px -14px rgba(0, 0, 0, 0.14);
+}
+
+.a5-odd {
+    box-shadow: 4px 10px 28px rgba(0, 0, 0, 0.22), inset 14px 0 18px -14px rgba(0, 0, 0, 0.14);
+}
+
+.a5-blank-slot {
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+}
+
+/* PORTADA Y PRESENTACIÓN */
+.a5-cover {
+    background: #ffffff;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.wy-cover-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.wy-cover-inner {
+    position: relative;
+    left: 1.9px; /* centrado entre los márgenes, no en la página: el interior es 1 mm más ancho */
+    z-index: 2;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 228.5px;
+}
+
+.wy-cover-badge {
+    width: 174px;
+    height: 174px;
+    border-radius: 50%;
+    background: #AEC4DB;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    margin-bottom: 36.5px;
+}
+
+.wy-cover-badge img {
+    width: 128px;
+    height: auto;
+    object-fit: contain;
+}
+
+.wy-cover-title {
+    font-size: 43.84px;
+    font-weight: 850;
+    letter-spacing: 0.1em;
+    padding-left: 0.1em; /* el espacio que sobra tras la última letra, también delante para centrar */
+    color: #1E2D3D;
+}
+
+.wy-cover-title.is-long,
+.wy-cover-title.is-longer {
+    max-width: 487px;
+    font-size: 25.24px;
+    line-height: 30.55px;
+}
+
+.wy-cover-title.is-longer {
+    font-size: 24.2px;
+    line-height: 30.7px;
+}
+
+.wy-cover-sub {
+    font-size: 14.61px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    padding-left: 0.14em;
+    color: #1E2D3D;
+    margin-top: 3.6px;
+}
+
+.wy-cover-city {
+    font-size: 12.62px;
+    letter-spacing: 0.26em;
+    padding-left: 0.26em;
+    color: #7A8694;
+    margin-top: 5px;
+}
+
+.a5-presentation {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 53px 51.9px 77.9px 48.1px;
+    text-align: center;
+}
+
+.wy-pres-center {
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 26.8px;
+}
+
+.wy-pres-rule {
+    width: 68px;
+    height: 2px;
+    background: #AEC4DB;
+}
+
+.wy-pres-quote {
+    white-space: pre-line;
+    font-size: 13.28px;
+    font-style: italic;
+    color: #1E2D3D;
+}
+
+.wy-pres-footer {
+    display: flex;
+    flex-direction: column;
+    font-size: 9.3px;
+    color: #7A8694;
+    line-height: 10.63px;
+}
+
+.wy-pres-footer strong {
+    font-weight: 600;
+    font-size: 11.96px;
+    color: #1E2D3D;
+    margin-bottom: 7.1px;
+}
+
+/* CABECERA, PIE Y UÑERO DE PÁGINA */
+.wy-page-header {
+    position: absolute;
+    top: 21.9px;
+    left: 49px;
+    right: 49px;
+    font-size: 7.97px;
+    color: var(--wy-gris);
+}
+
+.a5-odd .wy-page-header {
+    text-align: right;
+}
+
+.wy-page-footer {
+    position: absolute;
+    bottom: 24.2px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 9.3px;
+    color: var(--wy-navy);
+}
+
+.wy-thumb {
+    position: absolute;
+    width: 21px;
+    height: 26px;
+    background: var(--wy-blue);
+    color: var(--wy-navy);
+    font-size: 7.97px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.wy-thumb-right {
+    right: 0;
+    border-radius: 4px 0 0 4px;
+}
+
+.wy-thumb-left {
+    left: 0;
+    border-radius: 0 4px 4px 0;
+}
+
+/* BANNER DE DISCO */
+.wy-album-banner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 136px;
+    background: #AEC4DB;
+    display: flex;
+    align-items: center;
+    gap: 23px;
+    padding: 0 0 0 58px;
+}
+
+.wy-album-cover {
+    width: 106px;
+    height: 106px;
+    border-radius: 6px;
+    border: 1.5px solid #ffffff;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.wy-album-text {
+    width: 325px;
+    padding-top: 3.7px;
+}
+
+.wy-album-eyebrow {
+    font-size: 9.96px;
+    font-weight: 600;
+    color: rgba(30, 45, 61, 0.72);
+    margin-bottom: 7.7px;
+    word-spacing: 0.17em;
+}
+
+.wy-album-title {
+    font-size: 25.24px;
+    font-weight: 850;
+    line-height: 29.22px;
+    color: #1E2D3D;
+    word-spacing: -0.09em;
+}
+
+/* CUERPO DE 2 COLUMNAS (inner=10mm=37.8px, outer=9mm=34px, columnsep=6mm=22.7px) */
+.wy-page-body {
+    position: absolute;
+    top: 49px;
+    left: 38px;
+    right: 34px;
+    bottom: 53px;
+    display: flex;
+    flex-direction: column;
+}
+
+.a5-even .wy-page-body,
+.a5-even .wy-page-header {
+    left: 34px;
+    right: 38px;
+}
+
+.a5-odd .wy-page-body,
+.a5-odd .wy-page-header {
+    left: 38px;
+    right: 34px;
+}
+
+.wy-page-body.has-banner {
+    top: 174px;
+}
+
+.wy-index-heading {
+    margin: 17.7px 0 30.3px;
+    font-size: 18.6px;
+    font-weight: 850;
+    line-height: 32px;
+    color: var(--wy-navy);
+    flex-shrink: 0;
+}
+
+/* Título y margen inferior suman SECTION_TITLE_H (admin/editor/nucleo.js) */
+.wy-section-heading {
+    position: relative;
+    margin: 19px 0 54.9px;
+    font-size: 15.94px;
+    font-weight: 850;
+    line-height: 20px;
+    color: var(--wy-navy);
+    flex-shrink: 0;
+}
+
+.wy-section-heading::after {
+    content: '';
+    position: absolute;
+    top: 35.3px;
+    left: 0;
+    width: 98.3px;
+    height: 2.4px;
+    background: var(--wy-blue);
+}
+
+.wy-cols {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22.7px;
+    min-height: 0;
+}
+
+/* Cada fila del índice va en el sitio exacto que le da LuaLaTeX (INDEX_BASELINE en admin/editor/) */
+.wy-cols-index {
+    position: absolute;
+    inset: 0;
+    gap: 34px;
+}
+
+.wy-cols-index > .wy-col > * {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin: 0;
+}
+
+.wy-col {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ÍNDICE (calibrado 1:1 a LuaLaTeX) */
+.wy-idx-letter {
+    display: flex;
+    align-items: center;
+    gap: 9.5px;
+    margin: 9px 0 4px;
+}
+
+.wy-col > .wy-idx-letter:first-child {
+    margin-top: 0;
+}
+
+.wy-idx-circle {
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: #AEC4DB;
+    color: #1E2D3D;
+    font-size: 9.3px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.wy-idx-rule {
+    flex: 1;
+    height: 1.1px;
+    background: #C6D6E6;
+}
+
+.wy-idx-subsec {
+    font-size: 10.63px;
+    line-height: 14px;
+    font-weight: 700;
+    color: #1E2D3D;
+    border-bottom: 1.1px solid #C6D6E6;
+    padding-bottom: 12.5px;
+    margin: 10px 0 0;
+}
+
+.wy-idx-entry {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    font-size: 10.89px;
+    line-height: 13.85px;
+    min-height: 17.4px;
+    padding: 1.75px 0;
+    border-radius: 3px;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.wy-idx-entry:hover {
+    background: rgba(174, 196, 219, 0.25);
+}
+
+.wy-idx-num {
+    width: 32px;
+    padding-right: 5.2px;
+    box-sizing: border-box;
+    text-align: right;
+    align-self: flex-start;
+    flex-shrink: 0;
+    color: #263038;
+}
+
+.wy-idx-title {
+    flex: 1;
+    min-width: 0;
+    color: #263038;
+}
+
+.wy-idx-album .wy-idx-title {
+    font-weight: 600;
+    color: #1E2D3D;
+}
+
+.wy-idx-pg {
+    position: relative;
+    top: 0.7px;
+    width: 30px;
+    margin-left: -4px;
+    text-align: right;
+    align-self: center;
+    flex-shrink: 0;
+    font-weight: 600;
+    color: #3A4B5C;
+}
+
+/* LÍNEAS INTERACTIVAS DE CANCIÓN EN LA PÁGINA A5 */
+.wy-item {
+    position: relative;
+    box-sizing: border-box;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background-color 0.08s;
+}
+
+.wy-item:hover {
+    background: rgba(174, 196, 219, 0.24);
+}
+
+.wy-item.selected {
+    background: rgba(174, 196, 219, 0.36);
+    outline: 1.5px solid #5B8BB8;
+    outline-offset: -1px;
+}
+
+.wy-item.selected.pos-after::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    height: 2.5px;
+    background: #E99469;
+    border-radius: 2px;
+    z-index: 3;
+}
+
+.wy-item.selected.pos-before::before {
+    content: '';
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    top: -2px;
+    height: 2.5px;
+    background: #E99469;
+    border-radius: 2px;
+    z-index: 3;
+}
+
+.wy-cancion {
+    margin-top: 20.5px;
+    margin-bottom: 6px;
+}
+
+.wy-col > .wy-cancion:first-child {
+    margin-top: 0;
+}
+
+.wy-cancion-no-author {
+    margin-bottom: 7.5px;
+}
+
+.wy-cancion-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 4.5px;
+    align-items: start;
+}
+
+.wy-cancion-num {
+    font-size: 13.55px;
+    font-weight: 850;
+    line-height: 14.9px;
+    color: var(--wy-navy);
+}
+
+.wy-cancion-right {
+    min-width: 0;
+}
+
+.wy-cancion-title {
+    font-size: 13.55px;
+    font-weight: 850;
+    line-height: 14.9px;
+    color: var(--wy-navy);
+}
+
+.wy-cancion-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: -3px;
+    font-size: 9.3px;
+    line-height: 13px;
+}
+
+.wy-cancion-author {
+    color: var(--wy-gris);
+    font-style: italic;
+}
+
+.wy-cancion-capo {
+    color: #263038;
+    font-style: normal;
+    flex-shrink: 0;
+}
+
+.wy-lc {
+    position: relative;
+    min-height: 23.81px;
+    padding-top: 12.2px;
+    font-size: 11.56px;
+    line-height: 11.6px;
+    color: #263038;
+    white-space: pre-wrap;
+    box-sizing: border-box;
+}
+
+.wy-lc.is-bold,
+.wy-lt.is-bold {
+    font-weight: 700;
+}
+
+.wy-lc.is-italic,
+.wy-lt.is-italic {
+    font-style: italic;
+}
+
+/* Acordes sobre otra línea de acordes: la letra solo da la posición */
+.wy-lc.wy-over {
+    height: 18.4px;
+    min-height: 0;
+    padding-top: 16.3px;
+    white-space: pre;
+}
+
+.wy-over .wy-pre,
+.wy-over .wy-ch-lyric {
+    visibility: hidden;
+}
+
+.wy-ch-anchor {
+    position: relative;
+    display: inline;
+}
+
+.wy-ch-float {
+    position: absolute;
+    left: 0;
+    top: -10.13px;
+    white-space: nowrap;
+    font-size: 11.03px;
+    line-height: 1;
+    font-weight: 700;
+    font-style: normal;
+    pointer-events: none;
+}
+
+.wy-ch { color: var(--wy-chord); font-weight: 700; }
+.wy-res { color: var(--wy-gris); font-weight: 600; }
+.wy-par { color: #263038; font-weight: 400; }
+
+.wy-lt {
+    min-height: 15.08px;
+    font-size: 11.56px;
+    line-height: 15.08px;
+    color: #263038;
+    white-space: pre-wrap;
+    box-sizing: border-box;
+}
+
+.wy-solo {
+    height: 18.4px;
+    font-size: 11.03px;
+    line-height: 18.4px;
+    white-space: pre-wrap;
+    box-sizing: border-box;
+}
+
+.wy-comment {
+    height: 15.08px;
+    font-size: 9.3px;
+    font-style: italic;
+    color: var(--wy-gris);
+    line-height: 15.08px;
+    box-sizing: border-box;
+}
+
+.wy-estrofa {
+    height: 12.33px;
+}
+
+.wy-fincancion {
+    height: 9px;
+}
+
+/* Cada línea va en la posición exacta que calcula el editor (misma que en el PDF) */
+.wy-col > .wy-item {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin: 0;
+}
+
+/* Línea en blanco de la canción que se ha borrado: raya sobre la junta, sin ocupar sitio */
+.wy-removed {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1.2px dashed #C0392B;
+    opacity: 0.6;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.wy-removed:hover {
+    opacity: 1;
+}
+
+.wy-removed button {
+    position: absolute;
+    right: -6px;
+    top: -7px;
+    width: 13px;
+    height: 13px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid #C0392B;
+    border-radius: 50%;
+    background: #fff;
+    color: #C0392B;
+    font-size: 9px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.wy-removed button:hover {
+    background: #C0392B;
+    color: #fff;
+}
+
+.wy-removed .ico {
+    width: 9px;
+    height: 9px;
+}
+
+/* PÁGINA EN BLANCO Y NEGRO: lo mismo que hace en el PDF el bloque [sf:bn] (admin/estilo-bn.mjs) */
+.a5-bn {
+    color: #000;
+    --wy-navy: #000;
+    --wy-gris: #4D4D4D;
+    --wy-blue: #C1C1C1;
+}
+
+.a5-bn :is(.wy-idx-num, .wy-idx-title, .wy-idx-pg, .wy-idx-subsec, .wy-cover-title, .wy-cover-sub, .wy-pres-quote,
+    .wy-pres-footer strong, .wy-album-title, .wy-lc, .wy-lt, .wy-par, .wy-solo, .wy-cancion-capo) {
+    color: #000;
+}
+
+.a5-bn :is(.wy-cover-city, .wy-pres-footer, .wy-album-eyebrow) { color: #4D4D4D; }
+.a5-bn .wy-pres-rule,
+.a5-bn .wy-section-heading::after { background: #C1C1C1; }
+.a5-bn .wy-section-heading { color: #000; }
+
+.a5-bn .wy-idx-circle {
+    background: none;
+    border: 1.1px solid #000;
+    color: #000;
+    box-sizing: border-box;
+}
+
+.a5-bn .wy-idx-rule { height: 0.8px; background: #000; }
+.a5-bn .wy-idx-subsec { border-color: #000; }
+
+.a5-bn .wy-thumb { background: #ABABAB; color: #000; }
+
+.a5-bn .wy-album-banner { background: none; }
+
+.a5-bn .wy-album-banner::after {
+    content: '';
+    position: absolute;
+    left: 58px;
+    right: 58px;
+    bottom: 0;
+    height: 1.1px;
+    background: #000;
+}
+
+.a5-bn .wy-album-cover { border: 1.1px solid #000; }
+.a5-bn .wy-image img { filter: grayscale(1); }
+
+.a5-bn .wy-cover-svg polygon[fill="#1E2D3D"] { fill: #000; }
+.a5-bn .wy-cover-svg polygon[fill="#E99469"] { fill: #A9A9A9; }
+.a5-bn .wy-cover-svg polygon[fill="#F2B476"] { fill: #BFBFBF; }
+.a5-bn .wy-cover-svg polygon[fill="#AEC4DB"] { fill: #C1C1C1; }
+.a5-bn .wy-cover-svg polygon[fill="#CFDDED"] { fill: #DADADA; }
+.a5-bn .wy-cover-svg polygon[fill="#ECD189"] { fill: #D1D1D1; }
+.a5-bn .wy-cover-badge { background: #C1C1C1; }
+
+.a5-bn .wy-chord-row :is([fill="#1E2D3D"], [fill="#263038"]) { fill: #000; }
+.a5-bn .wy-chord-row [fill="#AEC4DB"] { fill: #C1C1C1; }
+.a5-bn .wy-chord-row [stroke="#263038"] { stroke: #000; }
+.a5-bn .wy-chord-row [fill="#7A8694"] { fill: #4D4D4D; }
+.a5-bn .wy-chord-row [stroke="#7A8694"] { stroke: #4D4D4D; }
+.a5-bn .wy-cover-own { filter: grayscale(1); }
+.wy-print-help li { margin: 5px 0; }
+
+/* Páginas para imprimir (preparePrint() del editor): fuera de la vista hasta que se imprime */
+#wy-print {
+    position: absolute;
+    top: 0;
+    left: -10000px;
+}
+
+#wy-print .a5-page {
+    width: 148mm;
+    height: 210mm;
+    border-radius: 0;
+    box-shadow: none;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+#wy-print .a5-page + .a5-page { break-before: page; }
+#wy-print a { color: inherit; text-decoration: none; }
+
+@media print {
+    @page {
+        size: 148mm 210mm;
+        margin: 0;
+    }
+
+    html:has(#wy-print),
+    .wysiwyg-body:has(#wy-print) {
+        display: block;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .wysiwyg-body:has(#wy-print) > :not(#wy-print) { display: none !important; }
+    #wy-print { position: static; }
+}

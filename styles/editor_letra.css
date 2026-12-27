@@ -1,0 +1,63 @@
+/* El cuadro de la letra en los editores (javascript/modules/editor_letra.mjs). La página pone sus medidas en .letra-caja:
+   --letra (tipo de letra con su tamaño), --letra-x y --letra-y (márgenes). El texto, las marcas y el límite tienen que
+   compartirlas: ch mide un carácter solo si la letra es la misma. */
+.letra-caja {
+    --letra-linea: 1.55;
+    --letra-mal: rgba(217, 38, 38, 0.1);
+    --letra-sobra: rgba(217, 38, 38, 0.35);
+    position: relative;
+    overflow: hidden;
+}
+
+.letra-caja textarea {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: var(--letra-y) var(--letra-x);
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: var(--letra);
+    line-height: var(--letra-linea);
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+}
+
+.letra-limite {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--letra-x) + 39ch);
+    font: var(--letra);
+    border-left: 2px dashed rgba(233, 148, 105, 0.55);
+    pointer-events: none;
+}
+
+.letra-marcas {
+    position: absolute;
+    inset: 0;
+    font: var(--letra);
+    line-height: var(--letra-linea);
+    pointer-events: none;
+}
+
+.letra-mal {
+    position: absolute;
+    top: calc(var(--letra-y) + var(--fila) * var(--letra-linea) * 1em);
+    left: 0;
+    width: 400ch;
+    height: calc(var(--letra-linea) * 1em);
+    background: var(--letra-mal);
+}
+
+.letra-mal span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    margin-left: var(--letra-x);
+    background: var(--letra-sobra);
+}

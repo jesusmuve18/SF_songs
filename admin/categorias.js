@@ -1,3 +1,5 @@
+import { plain } from '../javascript/modules/textos.mjs';
+
 /**
  * Poner categorías deprisa: una canción detrás de otra, con el teclado o el ratón. Cada cambio se guarda al momento en
  * su archivo (POST /api/song/tags). Una canción está pendiente mientras no tenga ninguna y no se haya dado por hecha.
@@ -21,7 +23,7 @@ const HINTS = {
     Navidad: { section: 'que-noche-tan-grande', text: /\b(navidad|belen|pesebre|portal|nochebuena|villancico)\b/ },
     Pascua: { section: 'pascua', text: /\b(resucit\w+|pascua)\b/ },
 };
-const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 
 let songs = [];
 let defaults = [];

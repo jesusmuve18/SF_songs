@@ -11,7 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { slugify } = require('./build-db.js');
+const { slugify } = require('../javascript/modules/textos.mjs');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT_DIR, 'data', 'salmos');

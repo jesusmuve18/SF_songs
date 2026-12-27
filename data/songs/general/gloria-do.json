@@ -5,6 +5,8 @@
   "capo": 0,
   "baseTranspose": 0,
   "order": null,
-  "tags": [],
+  "tags": [
+    "Gloria"
+  ],
   "content": "Do      Sol     lam  mim\nGloria, gloria, gloria\nFa  Do   Re Sol\nPatri et filio\nDo      Sol     lam  mim\nGloria, gloria, gloria\nFa   Do   Sol Do\nEspíritu y Santo"
 }

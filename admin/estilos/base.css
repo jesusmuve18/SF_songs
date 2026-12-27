@@ -1,0 +1,682 @@
+/* Lo común a todas las páginas del panel y al editor de cantorales: colores, botones, listas, ventanas, avisos e iconos */
+
+:root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-alt: #f8f9fb;
+    --surface-hover: rgba(174, 196, 219, 0.22);
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #1b1b1b;
+    --text-muted: #6e6e73;
+
+    /* Paleta oficial SF_songs */
+    --blue: #aec4db;
+    --blue-hover: #9ab5d1;
+    --blue-ink: #1b1b1b;
+    --coral: #e99469;
+    --peach: #f2b476;
+    --peach-hover: #eba45d;
+    --peach-ink: #1b1b1b;
+    --peach-outline: #a35a18;
+    --gold: #ecd189;
+    --danger: #d92626;
+    --danger-bg: rgba(217, 38, 38, 0.1);
+    --danger-border: rgba(217, 38, 38, 0.35);
+    --preview-bg: #e7ecf2;
+
+    --radius: 14px;
+    --mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sans: 'Open Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #141414;
+        --surface: #1b1b1b;
+        --surface-alt: #242424;
+        --surface-hover: rgba(174, 196, 219, 0.14);
+        --border: #2e2e2e;
+        --border-strong: #3a3a3c;
+        --text: #ffffff;
+        --text-muted: #98989d;
+
+        --peach-outline: #f2b476;
+        --danger: #ff453a;
+        --danger-bg: rgba(255, 69, 58, 0.15);
+        --danger-border: rgba(255, 69, 58, 0.4);
+        --preview-bg: #111111;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+}
+
+.hidden {
+    display: none !important;
+}
+
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* TOPBAR */
+.topbar {
+    height: 60px;
+    padding: 0 22px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-logo {
+    width: 34px;
+    height: 34px;
+    padding: 4px;
+    border-radius: 9px;
+    background-color: var(--blue);
+    object-fit: contain;
+}
+
+.topbar-brand h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text);
+}
+
+.brand-subtitle {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* BUTTONS */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 15px;
+    border-radius: 10px;
+    border: 1.5px solid transparent;
+    font-size: 0.86rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.15s, border-color 0.15s, filter 0.15s, opacity 0.15s;
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn-sm {
+    padding: 5px 11px;
+    font-size: 0.8rem;
+    border-radius: 9px;
+}
+
+.btn-primary {
+    background: var(--blue);
+    color: var(--blue-ink);
+}
+.btn-primary:hover:not(:disabled) {
+    background: var(--blue-hover);
+}
+
+.btn-success {
+    background: var(--peach);
+    color: var(--peach-ink);
+    padding: 10px 20px;
+    border-radius: 999px;
+}
+.btn-success:hover:not(:disabled) {
+    background: var(--peach-hover);
+}
+
+.btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--danger-border);
+}
+.btn-danger:hover:not(:disabled) {
+    background: var(--danger-bg);
+}
+
+.btn-ghost {
+    background: transparent;
+    color: var(--text);
+    border-color: var(--border-strong);
+}
+.btn-ghost:hover:not(:disabled) {
+    background: var(--surface-hover);
+}
+
+.btn-github {
+    background: var(--blue);
+    color: var(--blue-ink);
+    border-radius: 999px;
+}
+.btn-github:hover:not(:disabled) {
+    background: var(--blue-hover);
+}
+
+.icon {
+    width: 16px;
+    height: 16px;
+}
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.panel-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.panel-header h2 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+/* LISTAS DE CANCIONES Y FILTROS */
+.sidebar-filters {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--surface-alt);
+    flex-shrink: 0;
+}
+
+.sidebar-filters input {
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    background: var(--blue);
+    color: var(--blue-ink);
+    outline: none;
+}
+
+.sidebar-filters input::placeholder {
+    color: rgba(27, 27, 27, 0.7);
+}
+
+.sidebar-filters select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+}
+
+.song-count {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.song-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.song-item {
+    padding: 9px 11px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    margin-bottom: 4px;
+    transition: background-color 0.12s, border-color 0.12s;
+}
+
+.song-item:hover {
+    background: var(--surface-hover);
+}
+
+.song-item.active {
+    background: var(--surface-hover);
+    border-color: var(--blue);
+}
+
+.song-item-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.song-item-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 3px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.song-item-author {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.song-item-tag {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid var(--peach);
+    color: var(--peach-outline);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 0.69rem;
+    font-weight: 600;
+}
+
+.song-item-tag.test {
+    border-color: var(--coral);
+    color: var(--coral);
+}
+
+.pill {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.pill-new {
+    background: var(--peach);
+    color: var(--peach-ink);
+}
+
+.pill-edit {
+    background: var(--blue);
+    color: var(--blue-ink);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.field label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.field input,
+.field select {
+    padding: 8px 11px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    background: var(--surface-alt);
+    color: var(--text);
+}
+
+.field input:focus,
+.field select:focus {
+    outline: none;
+    border-color: var(--blue);
+}
+
+.btn-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    border-radius: 8px;
+    font-size: 0.77rem;
+    font-family: inherit;
+    cursor: pointer;
+    color: var(--text);
+}
+
+.btn-tool-danger {
+    color: #f87171;
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+.btn-tool-danger:hover {
+    background: rgba(248, 113, 113, 0.14);
+}
+.btn-tool:hover {
+    background: var(--surface-hover);
+    border-color: var(--blue);
+}
+
+.segmented {
+    display: inline-flex;
+    border: 1.5px solid var(--peach);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.seg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: none;
+    background: transparent;
+    padding: 4px 11px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    color: var(--peach-outline);
+}
+
+.seg-btn.active {
+    background: var(--peach);
+    color: var(--peach-ink);
+}
+
+/* MODAL */
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+}
+
+.modal {
+    width: 100%;
+    max-width: 540px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+}
+
+.modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text);
+}
+
+.btn-icon {
+    border: none;
+    background: transparent;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--text-muted);
+}
+
+.modal-body {
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.modal-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-alt);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* TOAST */
+.toast-container {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 200;
+}
+
+/* Aviso único (#toast): flota, para no empujar el contenido de la página */
+#toast {
+    position: fixed;
+    right: 18px;
+    bottom: 48px;
+    z-index: 200;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.toast {
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--blue-ink);
+    background: var(--blue);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    max-width: 360px;
+}
+
+.toast.success { background: var(--peach); color: var(--peach-ink); }
+.toast.error { background: var(--coral); color: #ffffff; }
+
+/* SCROLLBARS MINIMALISTAS (CLARO / OSCURO) */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background-color: var(--blue);
+}
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* ICONOS: máscaras que toman el color del texto del botón. Uso: <i class="ico i-save" aria-hidden="true"></i> */
+.ico {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    background: currentColor;
+    -webkit-mask: var(--ico) center / contain no-repeat;
+    mask: var(--ico) center / contain no-repeat;
+}
+
+.i-blank { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h12M2 13h12M8 5.5v5M6 7l2-2 2 2M6 9l2 2 2-2'/%3E%3C/svg%3E"); }
+.i-colbreak { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h4M2 6h4M2 9h4M2 12h4M10 13V4M7.8 6.2 10 4l2.2 2.2M10 3h4'/%3E%3C/svg%3E"); }
+.i-pagebreak { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 1.5V6h10V1.5M3 14.5V10h10v4.5M1 8h2M5 8h2M9 8h2M13 8h2'/%3E%3C/svg%3E"); }
+.i-image { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.8' y='2.8' width='12.4' height='10.4' rx='1.4'/%3E%3Ccircle cx='5.4' cy='6.2' r='1.1'/%3E%3Cpath d='m2.2 11.6 3.6-3 2.4 2 2.6-2.8 3 3.2'/%3E%3C/svg%3E"); }
+.i-crop { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 1v10.5H15M1 4.5h10.5V15'/%3E%3C/svg%3E"); }
+.i-undo { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 3l-3 3 3 3M2.5 6H10a3.5 3.5 0 0 1 0 7H6'/%3E%3C/svg%3E"); }
+.i-redo { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.5 3l3 3-3 3M13.5 6H6a3.5 3.5 0 0 0 0 7h4'/%3E%3C/svg%3E"); }
+.i-trash { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4h11M6 4V2.3h4V4M4 4l.6 9.7h6.8L12 4M6.7 6.8v4M9.3 6.8v4'/%3E%3C/svg%3E"); }
+.i-search { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.3 10.3 14 14'/%3E%3C/svg%3E"); }
+.i-eye-off { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.2 3.8A6.6 6.6 0 0 1 8 3.5c4 0 6.5 4.5 6.5 4.5a11 11 0 0 1-1.8 2.3M4.2 4.9A10.6 10.6 0 0 0 1.5 8S4 12.500 8 12.500a6.500 6.500 0 0 0 3.100-.8M6.600 6.600a2 2 0 0 0 2.800 2.800M2.500 2.500l11 11'/%3E%3C/svg%3E"); }
+.i-bn { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4'%3E%3Ccircle cx='8' cy='8' r='6.2'/%3E%3Cpath d='M8 1.800a6.200 6.200 0 0 1 0 12.400z' fill='black'/%3E%3C/svg%3E"); }
+.i-pdf { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.500 1.800H3.800v12.400h8.400V4.500zM9.500 1.800v2.700h2.700M6 8h4M6 10.800h4'/%3E%3C/svg%3E"); }
+.i-save { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 2.5h8.6l2.4 2.4v8.6h-11zM5 2.5v3.4h5V2.5M4.8 13.5V9h6.4v4.5'/%3E%3C/svg%3E"); }
+.i-eye { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z'/%3E%3Ccircle cx='8' cy='8' r='2'/%3E%3C/svg%3E"); }
+.i-play { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.8v10.4L13 8z'/%3E%3C/svg%3E"); }
+.i-open { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.8 13V3.2h4.4l1.5 1.9h6.5V13z'/%3E%3C/svg%3E"); }
+.i-back { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3.5 2.5 8 7 12.5M2.5 8h11'/%3E%3C/svg%3E"); }
+.i-external { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2.5h4.5V7M13.5 2.5l-6 6M11.5 9.5v4h-9v-9h4'/%3E%3C/svg%3E"); }
+.i-plus { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v10M3 8h10'/%3E%3C/svg%3E"); }
+.i-check { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.4 3.4L13 4.8'/%3E%3C/svg%3E"); }
+.i-chevron { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5L10.5 8 6 12.5'/%3E%3C/svg%3E"); }
+.i-up { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 13V3M4 7l4-4 4 4'/%3E%3C/svg%3E"); }
+.i-down { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v10M4 9l4 4 4-4'/%3E%3C/svg%3E"); }
+.i-grip { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5h.01M10 3.5h.01M6 8h.01M10 8h.01M6 12.5h.01M10 12.5h.01'/%3E%3C/svg%3E"); }
+.i-new { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 1.8H3.8v12.4h8.4V4.5zM9.5 1.8v2.7h2.7M8 7v4.6M5.7 9.3h4.6'/%3E%3C/svg%3E"); }
+.i-help { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 14.2A6.2 6.2 0 1 0 8 1.8a6.2 6.2 0 0 0 0 12.4M6.2 6.3a1.9 1.9 0 1 1 2.7 1.8c-.6.3-.9.7-.9 1.3M8 11.6h.01'/%3E%3C/svg%3E"); }
+.i-pause { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 3.5v9M10.5 3.5v9'/%3E%3C/svg%3E"); }
+.i-hand { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5l8 6-3.6.6 2 3.8-1.7.9-2-3.8-2.7 2.4z'/%3E%3C/svg%3E"); }
+.i-minus { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10'/%3E%3C/svg%3E"); }
+.i-x { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4l8 8M12 4l-8 8'/%3E%3C/svg%3E"); }
+.i-refresh { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.3 8A5.3 5.3 0 1 1 11.7 4.2L13.5 6M13.5 2.5V6H10'/%3E%3C/svg%3E"); }
+.i-eraser { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.2 13.5 2.3 9.6a1 1 0 0 1 0-1.4l5.9-5.9a1 1 0 0 1 1.4 0l4.1 4.1a1 1 0 0 1 0 1.4L8 13.5zM5.2 5.4l5.4 5.4M6.2 13.5h7.3'/%3E%3C/svg%3E"); }
+.i-phone { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='1.5' width='7' height='13' rx='1.3'/%3E%3Cpath d='M7.3 12.2h1.4'/%3E%3C/svg%3E"); }
+.i-monitor { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1.5' y='2.5' width='13' height='8.5' rx='1.2'/%3E%3Cpath d='M5.5 13.8h5M8 11v2.8'/%3E%3C/svg%3E"); }
+.i-copy { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1'/%3E%3Cpath d='M10.5 5.5v-3h-8v8h3'/%3E%3C/svg%3E"); }
+.i-download { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v8M4.8 7 8 10.2 11.2 7M2.5 13.5h11'/%3E%3C/svg%3E"); }
+.i-upload { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 10.5v-8M4.8 5.7 8 2.5l3.2 3.2M2.5 13.5h11'/%3E%3C/svg%3E"); }
+.i-book { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3.8C6.5 2.7 4.5 2.5 2 2.5v10c2.5 0 4.5.2 6 1.3 1.5-1.1 3.5-1.3 6-1.3v-10c-2.5 0-4.5.2-6 1.3zM8 3.8v10'/%3E%3C/svg%3E"); }
+.i-music { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12V3.2l7-1.4v8.7'/%3E%3Ccircle cx='4.2' cy='12' r='1.8'/%3E%3Ccircle cx='11.2' cy='10.5' r='1.8'/%3E%3C/svg%3E"); }
+.i-log { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 4h8M5.5 8h8M5.5 12h8M2.3 4h.4M2.3 8h.4M2.3 12h.4'/%3E%3C/svg%3E"); }
+.i-code { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5'/%3E%3C/svg%3E"); }
+.i-star { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z'/%3E%3C/svg%3E"); }
+.i-sidebar { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='2.5' width='12' height='11' rx='1.4'/%3E%3Cpath d='M6.3 2.5v11'/%3E%3C/svg%3E"); }
+.i-lock { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.3'/%3E%3Cpath d='M5 7V4.9a3 3 0 0 1 6 0V7'/%3E%3C/svg%3E"); }
+.i-unlock { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='10' height='7' rx='1.3'/%3E%3Cpath d='M5 7V4.4a3 3 0 0 1 5.8-1'/%3E%3C/svg%3E"); }
+.i-wide { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h5M9 3h5M2 13h5M9 13h5'/%3E%3Crect x='2' y='5.5' width='12' height='5' rx='0.8'/%3E%3C/svg%3E"); }
+
+/* Botón con solo un icono (el nombre va en title) */
+.btn.btn-solo { padding: 6px 8px; }
+.btn-tool.btn-solo { padding: 5px 7px; }
+.btn-tool:disabled { opacity: 0.45; cursor: default; }
+
+/* DESLIZADORES: --fill (0 a 1) marca el tramo recorrido */
+input[type="range"] {
+    --track: linear-gradient(to right,
+        var(--blue) calc(var(--fill, 0) * (100% - 14px) + 7px),
+        var(--border-strong) calc(var(--fill, 0) * (100% - 14px) + 7px));
+    -webkit-appearance: none;
+    appearance: none;
+    height: 18px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--track);
+}
+
+input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--track);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 3px solid var(--blue);
+    border-radius: 50%;
+    background: var(--surface);
+    transition: background-color 0.12s;
+}
+
+input[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--blue);
+    border-radius: 50%;
+    background: var(--surface);
+}
+
+input[type="range"]:hover::-webkit-slider-thumb,
+input[type="range"]:active::-webkit-slider-thumb { background: var(--blue); }
+input[type="range"]:hover::-moz-range-thumb { background: var(--blue); }
+
+input[type="range"]:focus { outline: none; }
+input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--surface-hover); }

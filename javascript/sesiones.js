@@ -1,3 +1,5 @@
+import { DOVE_ICONS, doveOf, loadDoves, saveDoves } from './modules/palomas.mjs';
+import { escapeHtml, plain } from './modules/textos.mjs';
 import { mountSongBrowser, songHref } from './search_engine.js';
 import { getDb } from './db_client.js';
 import { showAlert, showConfirm, showPrompt } from './modal.js';
@@ -7,7 +9,7 @@ import { cleanAdjustments, extraerBaseCancion, nombreLibre, validarYNormalizarSe
 // MODELO
 const INICIAL = JSON.stringify([]);
 const TITULO = `<h2>Sesiones</h2>`;
-const ADD_SESION = `<img src="images/add.svg" id="add-sesion-icon">`;
+const ADD_SESION = `<img src="images/add.svg" id="add-sesion-icon" alt="">`;
 const REMOVE = `images/bin.svg`;
 const ID_REMOVE_SONG = `remove-song-icon`;
 const ICONO_VOLVER = `<svg id="pagina-principal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`;
@@ -22,15 +24,6 @@ function guardarSesiones() {
     localStorage.setItem('sesiones', JSON.stringify(sesiones));
 }
 
-function escaparHtml(texto) {
-    return String(texto)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-
 async function cargarMapaCanciones() {
     const map = new Map();
     try {
@@ -38,7 +31,7 @@ async function cargarMapaCanciones() {
         if (db && Array.isArray(db.songs)) {
             for (const s of db.songs) {
                 if (s && s.id) {
-                    map.set(s.id, { title: s.title || '', author: s.author || '' });
+                    for (const id of [...(s.aliases || []), s.id]) map.set(id, { title: s.title || '', author: s.author || '' });
                 }
             }
         }
@@ -181,54 +174,10 @@ async function importarSesionDesdeEnlace(songsById = null) {
     }
 }
 
-// ICONOS DE PALOMA
-const DOVE_ICONS = {
-    default: { bg: '#aec4db', icon: 'images/design/icons/paloma_default.svg', label: 'Normal' },
-    coral:   { bg: '#e99469', icon: 'images/design/icons/paloma_coral.svg',   label: 'Rojo' },
-    gold:    { bg: '#ecd189', icon: 'images/design/icons/paloma_gold.svg',    label: 'Amarillo' },
-    peach:   { bg: '#f2b476', icon: 'images/design/icons/paloma_peach.svg',   label: 'Naranja' },
-    blue:    { bg: '#aec4db', icon: 'images/design/icons/paloma_blue.svg',    label: 'Azul' },
-};
-
-function cargarIconosSesiones() {
-    try {
-        return JSON.parse(localStorage.getItem('sesion_iconos') || '{}') || {};
-    } catch {
-        return {};
-    }
-}
-
-function guardarIconosSesiones(map) {
-    localStorage.setItem('sesion_iconos', JSON.stringify(map));
-}
-
-function iconoPorDefectoParaTitulo(titulo) {
-    const norm = String(titulo || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim();
-    if (norm.startsWith('eucaristia')) return 'coral';
-    if (norm.startsWith('oracion')) return 'gold';
-    return 'default';
-}
-
-function obtenerClaveIconoSesion(titulo) {
-    const map = cargarIconosSesiones();
-    if (map[titulo] && DOVE_ICONS[map[titulo]]) {
-        return map[titulo];
-    }
-    return iconoPorDefectoParaTitulo(titulo);
-}
-
-function obtenerIconoSesion(titulo) {
-    return DOVE_ICONS[obtenerClaveIconoSesion(titulo)] || DOVE_ICONS.default;
-}
-
 // AJUSTES DE CADA CANCIÓN (sesion_en_curso.mjs)
 function autorView({ autor, ajustes }) {
     const resumen = describeAdjustments(ajustes);
-    return `<span id="author">${escaparHtml(autor || '')}${autor && resumen ? ' · ' : ''}${resumen ? `<span class="cancion-ajustes">${escaparHtml(resumen)}</span>` : ''}</span>`;
+    return `<span id="author">${escapeHtml(autor || '')}${autor && resumen ? ' · ' : ''}${resumen ? `<span class="cancion-ajustes">${escapeHtml(resumen)}</span>` : ''}</span>`;
 }
 
 const cuantasCanciones = (sesion) => (sesion.length === 2 ? '1 canción' : `${Math.max(0, sesion.length - 1)} canciones`);
@@ -248,12 +197,12 @@ function indexView(sesiones) {
     let i = 0;
 
     sesiones.forEach(s => {
-        const pal = obtenerIconoSesion(s[0]);
+        const pal = DOVE_ICONS[doveOf(s[0])];
 
-        res += `<li id="entrada-sesion" data-my-id="${i}" data-title="${escaparHtml(String(s[0]).toLowerCase())}">
+        res += `<li id="entrada-sesion" data-my-id="${i}" data-title="${escapeHtml(String(s[0]).toLowerCase())}">
               <span class="sesion-dove-badge" style="background-color: ${pal.bg};" data-my-id="${i}"><img src="${pal.icon}" alt="" data-my-id="${i}"></span>
               <span class="sesion-item-info" data-my-id="${i}">
-                  <span id="entrada-sesion-titulo" data-my-id="${i}">${escaparHtml(s[0])}</span>
+                  <span id="entrada-sesion-titulo" data-my-id="${i}">${escapeHtml(s[0])}</span>
                   <span class="sesion-item-count" data-my-id="${i}">${cuantasCanciones(s)}</span>
               </span>
               <div class="sesion-menu-wrap">
@@ -298,8 +247,8 @@ const LAPIZ = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 /** Cabecera de una sesión: su paloma, el título y los botones. Al editarla, cada cosa cambia sin moverse del sitio. */
 function cabeceraSesionView(id, isEditing) {
-    const titulo = escaparHtml(sesiones[id][0]);
-    const clave = obtenerClaveIconoSesion(sesiones[id][0]);
+    const titulo = escapeHtml(sesiones[id][0]);
+    const clave = doveOf(sesiones[id][0]);
     const { bg, icon } = DOVE_ICONS[clave];
     const paloma = `class="sesion-dove-badge" style="background-color: ${bg};"`;
     const foto = isEditing
@@ -313,7 +262,7 @@ function cabeceraSesionView(id, isEditing) {
     const h2 = isEditing
         ? `<h2 id="titulo-sesion" contenteditable="true" role="textbox" aria-label="Título de la sesión" title="Cambiar el título" spellcheck="false" enterkeyhint="done" data-my-id="${id}">${titulo}</h2>`
         : `<h2>${titulo}</h2>`;
-    const empezar = sesiones[id].length > 1 ? `<a class="empezar-sesion" href="${escaparHtml(sessionHref(sesiones[id][1].href, id, 1))}" title="Tocar la sesión" aria-label="Tocar la sesión desde el principio"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg></a>` : '';
+    const empezar = sesiones[id].length > 1 ? `<a class="empezar-sesion" href="${escapeHtml(sessionHref(sesiones[id][1].href, id, 1))}" title="Tocar la sesión" aria-label="Tocar la sesión desde el principio"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg></a>` : '';
     const botones = isEditing
         ? `<button id="add-cancion" data-my-id="${id}" title="Añadir canción" aria-label="Añadir canción"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
         <button id="guardar-sesion" data-my-id="${id}" title="Guardar" aria-label="Guardar y terminar de editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg></button>`
@@ -335,8 +284,8 @@ function cabeceraSesionView(id, isEditing) {
 function cancionSesionView(id, i, isEditing) {
     const cancion = sesiones[id][i];
     const numero = `<span id="list-number">${i}</span>`;
-    const info = `<span id="song-title">${escaparHtml(cancion.titulo)}</span> ${autorView(cancion)}`;
-    if (!isEditing) return `<li id="lista-canciones">${numero}<a id="info-cancion" href="${escaparHtml(sessionHref(cancion.href, id, i))}">${info}</a></li>`;
+    const info = `<span id="song-title">${escapeHtml(cancion.titulo)}</span> ${autorView(cancion)}`;
+    if (!isEditing) return `<li id="lista-canciones">${numero}<a id="info-cancion" href="${escapeHtml(sessionHref(cancion.href, id, i))}">${info}</a></li>`;
     return `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span>${numero}<span id="info-cancion">${info}</span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}" title="Quitar canción" aria-label="Quitar canción"><img src="${REMOVE}" alt="" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
 }
 
@@ -513,7 +462,7 @@ function recordarVista(hash = '') {
 
 function indexContr() {
     if (!location.hash.startsWith('#importar=')) recordarVista();
-    document.getElementById("titulo").innerHTML = TITULO + `<button id="nueva-sesion">${ADD_SESION}</button>`;
+    document.getElementById("titulo").innerHTML = TITULO + `<button id="nueva-sesion" title="Nueva sesión" aria-label="Nueva sesión">${ADD_SESION}</button>`;
     document.getElementById("main").innerHTML = indexView(sesiones);
     document.getElementById("boton-volver-pagina-principal").innerHTML = "";
 }
@@ -578,18 +527,18 @@ function activarTituloEditable(id) {
 function renombrarSesion(id, nuevo) {
     const anterior = sesiones[id][0];
     if (!nuevo || nuevo === anterior) return;
-    const iconos = cargarIconosSesiones();
+    const iconos = loadDoves();
     if (iconos[anterior]) {
         iconos[nuevo] = iconos[anterior];
         delete iconos[anterior];
-        guardarIconosSesiones(iconos);
+        saveDoves(iconos);
     }
     sesiones[id][0] = nuevo;
     guardarSesiones();
 }
 
 function pintarIcono(id) {
-    const clave = obtenerClaveIconoSesion(sesiones[id][0]);
+    const clave = doveOf(sesiones[id][0]);
     const foto = document.getElementById('cambiar-icono');
     foto.style.backgroundColor = DOVE_ICONS[clave].bg;
     foto.querySelector('img').src = DOVE_ICONS[clave].icon;
@@ -611,9 +560,9 @@ async function deleteSesionContr(id) {
         danger: true,
     });
     if (ok) {
-        const iconos = cargarIconosSesiones();
+        const iconos = loadDoves();
         delete iconos[sesiones[id][0]];
-        guardarIconosSesiones(iconos);
+        saveDoves(iconos);
 
         sesiones.splice(id, 1);
         guardarSesiones();
@@ -622,7 +571,7 @@ async function deleteSesionContr(id) {
 }
 
 async function addSongContr(id) {
-    pintarSesion(addSongView(id), () => editSesionContr(id), `<h2>${escaparHtml(sesiones[id][0])}</h2>`);
+    pintarSesion(addSongView(id), () => editSesionContr(id), `<h2>${escapeHtml(sesiones[id][0])}</h2>`);
 
     await mountSongBrowser({
         container: document.getElementById('lista-canciones-add'),
@@ -695,9 +644,9 @@ document.addEventListener('click', ev => {
         const sesionId = Number(btn.dataset.mySesion);
         const iconKey = btn.dataset.iconKey;
         if (sesiones[sesionId] && DOVE_ICONS[iconKey]) {
-            const iconos = cargarIconosSesiones();
+            const iconos = loadDoves();
             iconos[sesiones[sesionId][0]] = iconKey;
-            guardarIconosSesiones(iconos);
+            saveDoves(iconos);
             pintarIcono(sesionId);
         }
     }

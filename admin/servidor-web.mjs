@@ -5,10 +5,11 @@
  *
  * request(ruta, cuerpo) atiende las mismas rutas que /api/cantoral-editor/ y devuelve lo mismo.
  */
+import { slugify } from '../javascript/modules/textos.mjs';
 import { normalizeBook } from './estructura-cantoral.mjs';
 import { documentEntries, listAssets, mergeChords, portableTex, readEntries, readLooseTex } from './formato-cantoral.mjs';
 import { composeBook, lineKey } from './generador-cantoral.mjs';
-import { MEASURED_FIXED, MEASURED_PREFIXES, cleanOptions, extractLayoutFromTex, refreshLyrics, restructure, slugify } from './maquetacion-cantoral.mjs';
+import { MEASURED_FIXED, MEASURED_PREFIXES, cleanOptions, extractLayoutFromTex, refreshLyrics, restructure } from './maquetacion-cantoral.mjs';
 import { isZip, readZip, writeZip } from './zip-web.mjs';
 
 const MAX_DOC_BYTES = 300 * 1024 * 1024;

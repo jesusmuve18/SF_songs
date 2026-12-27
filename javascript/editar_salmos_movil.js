@@ -1,21 +1,11 @@
-import { showConfirm } from './modal.js';
-
-const GH_OWNER = 'jesusmuve18';
-const GH_REPO = 'SF_songs';
-const GH_BRANCH = 'main';
-
-const NOTES_EU_SHARP = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
-const NOTE_TO_PC = {
-    do: 0, 'do#': 1, reb: 1, re: 2, 're#': 3, mib: 3, mi: 4, fa: 5, 'fa#': 6,
-    solb: 6, sol: 7, 'sol#': 8, lab: 8, la: 9, 'la#': 10, sib: 10, si: 11,
-    c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6,
-    gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11,
-};
-const SINGLE_CHORD_RE = /^([dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(#|b)?((?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+\-])*)?$/;
-const RESERVED_RE = /^(?:Intro:|Final:|Estribillo:|Puente:|\*+|1ª:?|2ª:?|1º:?|2º:?|vez:?|-|\/|\(|\)|\[|\]|x[0-9]+|[0-9]+x)$/i;
+import { transposeText } from './modules/acordes.mjs';
+import { confirmDelete, confirmDiscard, createTabs, createToast, listItem, paintPills } from './modules/editor_movil.mjs';
+import { deleteFile, getToken, readJson, writeText } from './modules/github.mjs';
+import { filterPsalms, hasChords, psalmHtml } from './modules/salmos_comun.mjs';
+import { toJson } from './modules/ficha_cancion.mjs';
+import { slugify } from './modules/textos.mjs';
 
 const state = {
-    token: (localStorage.getItem('sf_gh_token') || '').trim(),
     salmos: [],
     cicloFilter: '',
     editing: null, // { id, path, sha, legacyId, baseTranspose, audio }
@@ -52,122 +42,16 @@ const el = {
     toast: document.getElementById('ms-toast'),
 };
 
-let toastTimer = null;
-function showToast(msg, type = 'ok') {
-    el.toast.textContent = msg;
-    el.toast.className = `me-toast ${type}`;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 4200);
-}
-
-function norm(s) {
-    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
-
-function slugify(str) {
-    return norm(str).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
-
-function escapeHtml(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function toBase64Utf8(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    for (const b of bytes) bin += String.fromCharCode(b);
-    return btoa(bin);
-}
-
-function fromBase64Utf8(b64) {
-    const bin = atob(String(b64 || '').replace(/\s/g, ''));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-}
-
-async function ghFetch(apiPath, opts = {}) {
-    const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}${apiPath}`, {
-        ...opts,
-        headers: {
-            Authorization: `Bearer ${state.token}`,
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json',
-            ...(opts.headers || {}),
-        },
-    });
-    const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || `Error GitHub (${res.status})`);
-    return data;
-}
-
-function isChordLine(line) {
-    const tr = String(line || '').trim();
-    if (!tr) return false;
-    let hasChord = false;
-    for (const raw of tr.split(/\s+/)) {
-        const core = raw.replace(/^[(\[]+|[)\],]+$/g, '');
-        if (!core || RESERVED_RE.test(core)) continue;
-        if (core.includes('/')) {
-            const p = core.split('/');
-            if (p.length === 2 && SINGLE_CHORD_RE.test(p[0]) && SINGLE_CHORD_RE.test(p[1])) {
-                hasChord = true;
-                continue;
-            }
-            return false;
-        }
-        if (SINGLE_CHORD_RE.test(core)) { hasChord = true; continue; }
-        return false;
-    }
-    return hasChord;
-}
-
-function transposeText(text, delta) {
-    return String(text || '').replace(/\r\n/g, '\n').split('\n').map((ln) => {
-        if (!isChordLine(ln)) return ln;
-        return ln.replace(/\S+/g, (tok) => {
-            const lead = (tok.match(/^[(\[]+/) || [''])[0];
-            const trail = (tok.match(/[)\],]+$/) || [''])[0];
-            const core = tok.slice(lead.length, tok.length - trail.length);
-            const shiftPart = (p) => {
-                const m = p.match(SINGLE_CHORD_RE);
-                if (!m) return p;
-                const pc = NOTE_TO_PC[(m[1] + (m[2] || '')).toLowerCase()];
-                if (pc === undefined) return p;
-                let note = NOTES_EU_SHARP[(pc + delta + 120) % 12];
-                const v = m[3] || '';
-                if (v.startsWith('m') && !v.startsWith('maj')) note = note.toLowerCase();
-                return note + v;
-            };
-            const out = core.includes('/') ? core.split('/').map(shiftPart).join('/') : shiftPart(core);
-            return lead + out + trail;
-        });
-    }).join('\n');
-}
-
-function formatBlockHtml(text) {
-    return String(text || '').replace(/\r\n/g, '\n').split('\n').map((ln) => {
-        if (isChordLine(ln)) return `<b>${escapeHtml(ln)}</b>`;
-        return escapeHtml(ln);
-    }).join('\n');
-}
-
-function switchTab(tabId) {
-    document.querySelectorAll('.me-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
-    document.querySelectorAll('.me-pane').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tabId}`));
-    if (tabId === 'preview') renderPreview();
-}
-
-document.querySelectorAll('.me-tab').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-});
+const showToast = createToast(el.toast);
+const switchTab = createTabs(renderPreview);
 
 function renderPreview() {
     el.prevTitle.textContent = el.titulo.value.trim() || 'Sin título';
     const num = el.numero.value.trim() || '—';
     el.prevMeta.textContent = `Salmo ${num} · ${el.tiempo.value} · ${el.dia.value.trim() || '—'} · Ciclo ${el.ciclo.value}`;
 
-    const salmodiaHtml = formatBlockHtml(el.salmodia.value.trim());
-    const salmoHtml = formatBlockHtml(el.salmo.value);
+    const salmodiaHtml = psalmHtml(el.salmodia.value.trim());
+    const salmoHtml = psalmHtml(el.salmo.value);
 
     el.prevBody.innerHTML =
         (salmodiaHtml ? `<div class="me-prev-salmodia">${salmodiaHtml}</div>` : '') +
@@ -175,84 +59,27 @@ function renderPreview() {
 }
 
 function renderCicloPills() {
-    el.cicloPills.innerHTML = '';
-    const opts = [
-        { id: '', label: 'Todos' },
-        { id: 'A', label: 'Ciclo A' },
-        { id: 'B', label: 'Ciclo B' },
-        { id: 'C', label: 'Ciclo C' },
-    ];
-    for (const c of opts) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `me-filter-pill ${state.cicloFilter === c.id ? 'selected' : ''}`;
-        btn.textContent = c.label;
-        btn.addEventListener('click', () => {
-            state.cicloFilter = c.id;
-            renderCicloPills();
-            renderList();
-        });
-        el.cicloPills.appendChild(btn);
-    }
+    paintPills(el.cicloPills, [{ id: '', name: 'Todos' }, ...['A', 'B', 'C'].map((id) => ({ id, name: `Ciclo ${id}` }))], state.cicloFilter, (id) => {
+        state.cicloFilter = id;
+        renderCicloPills();
+        renderList();
+    });
 }
 
 function renderList() {
-    const q = norm(el.search.value.trim());
-    const tiempo = el.filterTiempo.value;
-    const ciclo = state.cicloFilter;
-    const chords = el.filterChords.value;
-
-    const filtered = state.salmos.filter((s) => {
-        if (tiempo && s.tiempo !== tiempo) return false;
-        if (ciclo && s.ciclo !== ciclo) return false;
-        if (chords === 'yes' && !s.hasChords) return false;
-        if (chords === 'no' && s.hasChords) return false;
-        if (!q) return true;
-        return (
-            norm(s.titulo).includes(q) ||
-            norm(s.dia).includes(q) ||
-            norm(s.tiempo).includes(q) ||
-            norm(s.numero).includes(q) ||
-            norm(s.searchText || '').includes(q)
-        );
-    });
-
-    el.listCount.textContent = `${filtered.length} de ${state.salmos.length} salmos`;
-    el.list.innerHTML = '';
-
-    const frag = document.createDocumentFragment();
-    for (const s of filtered) {
-        const li = document.createElement('li');
-        li.className = `me-song-item ${state.editing && state.editing.id === s.id ? 'active' : ''}`;
-        li.innerHTML = `
-            <span class="me-item-num"></span>
-            <div class="me-item-body">
-                <div class="me-song-item-title"></div>
-                <div class="me-song-item-meta">
-                    <span></span>
-                    <span class="me-badge-chords ${s.hasChords ? 'has' : ''}">${s.hasChords ? 'Acordes' : 'Letra'}</span>
-                </div>
-            </div>
-        `;
-        li.querySelector('.me-item-num').textContent = s.numero || '—';
-        li.querySelector('.me-song-item-title').textContent = s.titulo;
-        li.querySelector('.me-song-item-meta span').textContent = `${s.tiempo} · ${s.dia} · ${s.ciclo}`;
-        li.addEventListener('click', () => loadSalmoFromGithub(s));
-        frag.appendChild(li);
-    }
-    el.list.appendChild(frag);
+    const list = filterPsalms(state.salmos, { query: el.search.value, tiempo: el.filterTiempo.value, ciclo: state.cicloFilter, chords: el.filterChords.value });
+    el.listCount.textContent = `${list.length} de ${state.salmos.length} salmos`;
+    el.list.replaceChildren(...list.map((s) => listItem({
+        number: s.numero || '—',
+        title: s.titulo,
+        details: [`${s.tiempo} · ${s.dia} · ${s.ciclo}`, { className: `me-badge-chords${s.hasChords ? ' has' : ''}`, text: s.hasChords ? 'Acordes' : 'Letra' }],
+        isActive: state.editing?.id === s.id,
+        onOpen: () => loadSalmoFromGithub(s),
+    })));
 }
 
 async function setModeNew() {
-    if (state.dirty) {
-        const ok = await showConfirm({
-            title: 'Cambios sin guardar',
-            message: '¿Crear un salmo nuevo y descartar los cambios actuales?',
-            confirmText: 'Descartar',
-            danger: true,
-        });
-        if (!ok) return;
-    }
+    if (state.dirty && !await confirmDiscard('¿Crear un salmo nuevo')) return;
     state.editing = null;
     state.dirty = false;
     el.modePill.textContent = 'Nuevo salmo';
@@ -271,24 +98,15 @@ async function setModeNew() {
 }
 
 async function loadSalmoFromGithub(meta) {
-    if (state.dirty) {
-        const ok = await showConfirm({
-            title: 'Cambios sin guardar',
-            message: '¿Abrir otro salmo y descartar los cambios actuales?',
-            confirmText: 'Descartar',
-            danger: true,
-        });
-        if (!ok) return;
-    }
+    if (state.dirty && !await confirmDiscard('¿Abrir otro salmo')) return;
     const filePath = `data/salmos/${meta.id}.json`;
     showToast('Cargando...');
     try {
-        const res = await ghFetch(`/contents/${encodeURIComponent(filePath).replace(/%2F/g, '/')}?ref=${GH_BRANCH}`);
-        const json = JSON.parse(fromBase64Utf8(res.content));
+        const { data: json, sha } = await readJson(filePath);
         state.editing = {
             id: meta.id,
             path: filePath,
-            sha: res.sha,
+            sha,
             legacyId: json.legacyId || null,
             baseTranspose: Number(json.baseTranspose) || 0,
             audio: String(json.audio || ''),
@@ -334,17 +152,12 @@ el.filterChords.addEventListener('change', renderList);
     inp.addEventListener('input', () => { state.dirty = true; });
 });
 
-el.trDown.addEventListener('click', () => {
-    el.salmodia.value = transposeText(el.salmodia.value, -1);
-    el.salmo.value = transposeText(el.salmo.value, -1);
-    state.dirty = true;
-});
-
-el.trUp.addEventListener('click', () => {
-    el.salmodia.value = transposeText(el.salmodia.value, 1);
-    el.salmo.value = transposeText(el.salmo.value, 1);
-    state.dirty = true;
-});
+for (const [button, semitones] of [[el.trDown, -1], [el.trUp, 1]]) {
+    button.addEventListener('click', () => {
+        for (const field of [el.salmodia, el.salmo]) field.value = transposeText(field.value, semitones).text;
+        state.dirty = true;
+    });
+}
 
 el.btnSave.addEventListener('click', async () => {
     const titulo = el.titulo.value.trim();
@@ -378,22 +191,12 @@ el.btnSave.addEventListener('click', async () => {
     el.btnSave.disabled = true;
     el.btnSave.textContent = 'Guardando...';
     try {
-        const putBody = {
-            message: `${state.editing ? 'Editar' : 'Añadir'} salmo (móvil): Salmo ${numero || ''} ${titulo}`.trim(),
-            content: toBase64Utf8(JSON.stringify(salmoObj, null, 2) + '\n'),
-            branch: GH_BRANCH,
-        };
-        if (state.editing && state.editing.sha) {
-            putBody.sha = state.editing.sha;
-        }
-        const putRes = await ghFetch(`/contents/${encodeURIComponent(filePath).replace(/%2F/g, '/')}`, {
-            method: 'PUT',
-            body: JSON.stringify(putBody),
-        });
+        const message = `${state.editing ? 'Editar' : 'Añadir'} salmo (móvil): Salmo ${numero || ''} ${titulo}`.trim();
+        const sha = await writeText(filePath, toJson(salmoObj), message, state.editing?.sha);
         state.editing = {
             id,
             path: filePath,
-            sha: putRes.content.sha,
+            sha,
             legacyId: salmoObj.legacyId,
             baseTranspose: salmoObj.baseTranspose,
             audio: salmoObj.audio,
@@ -403,9 +206,8 @@ el.btnSave.addEventListener('click', async () => {
         el.btnDelete.classList.remove('hidden');
 
         // Actualizar lista local en memoria
-        const hasChords = (salmoObj.salmodia + '\n' + salmoObj.salmo).split('\n').some(isChordLine);
         const idx = state.salmos.findIndex((s) => s.id === id);
-        const summary = { id, ciclo, tiempo, dia, numero, titulo, hasChords };
+        const summary = { id, ciclo, tiempo, dia, numero, titulo, hasChords: hasChords(salmoObj.salmodia, salmoObj.salmo) };
         if (idx >= 0) state.salmos[idx] = { ...state.salmos[idx], ...summary };
         else state.salmos.unshift(summary);
         renderList();
@@ -421,23 +223,11 @@ el.btnSave.addEventListener('click', async () => {
 
 el.btnDelete.addEventListener('click', async () => {
     if (!state.editing || !state.editing.sha) return;
-    const ok = await showConfirm({
-        title: 'Eliminar salmo',
-        message: `¿Eliminar «${el.titulo.value || state.editing.id}»?`,
-        confirmText: 'Eliminar',
-        danger: true,
-    });
-    if (!ok) return;
+    const name = el.titulo.value || state.editing.id;
+    if (!await confirmDelete('salmo', name)) return;
 
     try {
-        await ghFetch(`/contents/${encodeURIComponent(state.editing.path).replace(/%2F/g, '/')}`, {
-            method: 'DELETE',
-            body: JSON.stringify({
-                message: `Eliminar salmo (móvil): ${el.titulo.value || state.editing.id}`,
-                sha: state.editing.sha,
-                branch: GH_BRANCH,
-            }),
-        });
+        await deleteFile(state.editing.path, `Eliminar salmo (móvil): ${name}`, state.editing.sha);
         state.salmos = state.salmos.filter((s) => s.id !== state.editing.id);
         state.dirty = false;
         showToast('Salmo eliminado.', 'ok');
@@ -448,7 +238,7 @@ el.btnDelete.addEventListener('click', async () => {
 });
 
 async function init() {
-    if (!state.token) {
+    if (!getToken()) {
         el.noToken.classList.remove('hidden');
         el.btnNew.classList.add('hidden');
         return;
@@ -467,5 +257,5 @@ async function init() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', init);
+init();
 

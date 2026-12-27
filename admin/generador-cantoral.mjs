@@ -3,6 +3,7 @@
  * pública (servidor-web.mjs), así que no puede depender ni de Node ni del navegador: todo lo recibe composeBook().
  * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
+import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
 import { FIRST_LINES_TITLE, INDEX_TITLE, songSettings, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
@@ -16,50 +17,10 @@ const words = (s) => s.trim().split(/\s+/).filter(Boolean);
 
 // ---------------------------------------------------------------- acordes
 
-const ROOT = '(?:Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-G])';
-const SINGLE_CHORD = `${ROOT}[#b]?(?:m|maj|min|dim|aug|sus|add|M|º|°|\\+|-|b|#|\\d)*`;
-const CHORD_RE = new RegExp(`^\\(?${SINGLE_CHORD}(?:/${SINGLE_CHORD})?\\)?[,.]?$`);
-const CAPITAL_NOTES = ['La', 'Mi', 'Si', 'Sol', 'Re', 'Do', 'Fa'];
-// Palabras que también son acordes; solas no bastan para decidir
-const AMBIGUOUS = new Set([...CAPITAL_NOTES, ...CAPITAL_NOTES.map((n) => n.toLowerCase()), 'A', 'E']);
-const EXTRA_TOKENS = /^(\(?x\s?\d+\)?|\(bis\)|\(\*+\)|\*+|[-|/:]+|x\d+|\(?(?:1ª|2ª|1º|2º|vez):?\)?|dim\d*)$/i;
+// «Final:», «Intro:»… al principio: los acordes que siguen son para tocarlos seguidos, no van sobre la letra
 const LABEL_RE = /^(Intro|Final|Puente|Solo|Interludio|Outro|Fin)\s*:/i;
-
-const isChord = (token) => CHORD_RE.test(token);
-
-function isChordLine(line) {
-    const chords = words(line.replace(LABEL_RE, '')).filter((t) => !EXTRA_TOKENS.test(t));
-    if (chords.length === 0 || !chords.every(isChord)) return false;
-    if (LABEL_RE.test(line.trim())) return true;
-    // Si todas son palabras ambiguas («la mi», «Sol») se exige mucho espacio, como en las líneas de acordes
-    if (chords.every((t) => AMBIGUOUS.has(t))) {
-        return chords.length === 1 || /\S\s{2,}\S/.test(line) || chords.every((t) => CAPITAL_NOTES.includes(t));
-    }
-    return true;
-}
-
-const NOTES_ES = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
-const NOTES_EN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const NOTE_TO_SEMI = {
-    ...Object.fromEntries([NOTES_ES, NOTES_EN].flatMap((notes) => notes.map((n, i) => [n.toLowerCase(), i]))),
-    reb: 1, mib: 3, solb: 6, lab: 8, sib: 10, db: 1, eb: 3, gb: 6, ab: 8, bb: 10,
-};
-const CHORD_PART_RE = /^(\(?)(Do|Re|Mi|Fa|Sol|La|Si|do|re|mi|fa|sol|la|si|[A-G])([#b]?)(.*)$/;
-
-function transposeChord(token, shift) {
-    const slash = token.indexOf('/');
-    if (slash !== -1) return `${transposeChord(token.slice(0, slash), shift)}/${transposeChord(token.slice(slash + 1), shift)}`;
-    const m = token.match(CHORD_PART_RE);
-    if (!m) return token;
-    const [, pre, root, acc, rest] = m;
-    const semi = NOTE_TO_SEMI[(root + acc).toLowerCase()];
-    if (semi === undefined) return token;
-    const at = (((semi + shift) % 12) + 12) % 12;
-    const note = root.length === 1 ? NOTES_EN[at] : root[0] === root[0].toLowerCase() ? NOTES_ES[at].toLowerCase() : NOTES_ES[at];
-    return pre + note + rest;
-}
-
-const transposeLine = (line, shift) => (shift ? line.replace(/\S+/g, (t) => (isChord(t) ? transposeChord(t, shift) : t)) : line);
+const isChord = (token) => Boolean(splitChordToken(token).chords);
+const transposeLine = (line, shift) => (shift ? mapChords(line, (chord) => transposeChord(chord, shift, { onlySharps: true })) : line);
 
 // ---------------------------------------------------------------- lectura de una canción
 
@@ -149,7 +110,7 @@ function parseSong(song, withComments) {
 
 /** Versión de prueba: la letra se sustituye por sílabas «la», con las mismas longitudes y signos. */
 const mask = (text) => text.replace(/\S+/g, (word) => {
-    if (isChord(word) && !AMBIGUOUS.has(word)) return word;
+    if (isChord(word) && !/^(?:do|re|mi|fa|sol|la|si|a|e)$/i.test(word)) return word; // esas también son palabras
     let k = 0;
     return Array.from(word, (c) => {
         if (!/\p{L}/u.test(c)) {
@@ -170,8 +131,7 @@ function chordTex(token) {
     if (!m) return reservedTex(token);
     const [, pre, core, post] = m;
     const paren = (s) => (s ? `{\\parenfont ${esc(s)}}` : '');
-    const isPlain = core && isChord(core) && !EXTRA_TOKENS.test(core) && !LABEL_RE.test(core);
-    return paren(pre) + (isPlain ? `{\\chordfont ${esc(core)}}` : reservedTex(core)) + paren(post);
+    return paren(pre) + (isChord(core) ? `{\\chordfont ${esc(core)}}` : reservedTex(core)) + paren(post);
 }
 
 function wrapStyle(body, { bold, italic }) {

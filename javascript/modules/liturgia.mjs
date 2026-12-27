@@ -4,6 +4,7 @@
  * correspondiente a cualquier fecha (hoy o próxima celebración/domingo), y la empareja
  * con los salmos de data/salmos-db.json.
  */
+import { plain } from './textos.mjs';
 
 function mkDate(y, m, d) {
     return new Date(y, m, d, 12, 0, 0, 0);
@@ -23,14 +24,8 @@ function diffDays(a, b) {
     return Math.round((a.getTime() - b.getTime()) / (24 * 3600 * 1000));
 }
 
-function norm(s) {
-    return String(s || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/\s+/g, ' ')
-        .trim();
-}
+/** Para comparar nombres de celebraciones: sin tildes, mayúsculas ni espacios de más. */
+const norm = (text) => plain(text).replace(/\s+/g, ' ').trim();
 
 /**
  * Computus gregoriano de Pascua (algoritmo de Meeus/Butcher).

@@ -1,14 +1,6 @@
-'use strict';
-
-const NOTES_EU_SHARP = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
-const NOTE_TO_PC = {
-    do: 0, 'do#': 1, reb: 1, re: 2, 're#': 3, mib: 3, mi: 4, fa: 5, 'fa#': 6,
-    solb: 6, sol: 7, 'sol#': 8, lab: 8, la: 9, 'la#': 10, sib: 10, si: 11,
-    c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6,
-    gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11,
-};
-const SINGLE_CHORD_RE = /^([dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(#|b)?((?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+\-])*)?$/;
-const RESERVED_RE = /^(?:Intro:|Final:|Estribillo:|Puente:|\*+|1ª:?|2ª:?|1º:?|2º:?|vez:?|-|\/|\(|\)|\[|\]|x[0-9]+|[0-9]+x)$/i;
+import { transposeText } from '../javascript/modules/acordes.mjs';
+import { filterPsalms, psalmHtml } from '../javascript/modules/salmos_comun.mjs';
+import { escapeHtml } from '../javascript/modules/textos.mjs';
 
 const state = {
     salmos: [],
@@ -53,58 +45,6 @@ function showToast(msg, type = 'ok') {
     setTimeout(() => t.remove(), 3800);
 }
 
-function norm(s) {
-    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
-
-function escapeHtml(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
-function isChordLine(line) {
-    const tr = String(line || '').trim();
-    if (!tr) return false;
-    let hasChord = false;
-    for (const raw of tr.split(/\s+/)) {
-        const core = raw.replace(/^[(\[]+|[)\],]+$/g, '');
-        if (!core || RESERVED_RE.test(core)) continue;
-        if (core.includes('/')) {
-            const p = core.split('/');
-            if (p.length === 2 && SINGLE_CHORD_RE.test(p[0]) && SINGLE_CHORD_RE.test(p[1])) {
-                hasChord = true;
-                continue;
-            }
-            return false;
-        }
-        if (SINGLE_CHORD_RE.test(core)) { hasChord = true; continue; }
-        return false;
-    }
-    return hasChord;
-}
-
-function transposeText(text, delta) {
-    return String(text || '').replace(/\r\n/g, '\n').split('\n').map((ln) => {
-        if (!isChordLine(ln)) return ln;
-        return ln.replace(/\S+/g, (tok) => {
-            const lead = (tok.match(/^[(\[]+/) || [''])[0];
-            const trail = (tok.match(/[)\],]+$/) || [''])[0];
-            const core = tok.slice(lead.length, tok.length - trail.length);
-            const shiftPart = (p) => {
-                const m = p.match(SINGLE_CHORD_RE);
-                if (!m) return p;
-                const pc = NOTE_TO_PC[(m[1] + (m[2] || '')).toLowerCase()];
-                if (pc === undefined) return p;
-                let note = NOTES_EU_SHARP[(pc + delta + 120) % 12];
-                const v = m[3] || '';
-                if (v.startsWith('m') && !v.startsWith('maj')) note = note.toLowerCase();
-                return note + v;
-            };
-            const out = core.includes('/') ? core.split('/').map(shiftPart).join('/') : shiftPart(core);
-            return lead + out + trail;
-        });
-    }).join('\n');
-}
-
 function getSnapshot() {
     return JSON.stringify({
         titulo: el.titulo.value,
@@ -128,13 +68,6 @@ function confirmDiscard() {
     return confirm('Tienes cambios sin guardar en este salmo. ¿Salir sin guardar?');
 }
 
-function formatBlockPreview(text) {
-    return String(text || '').replace(/\r\n/g, '\n').split('\n').map((ln) => {
-        if (isChordLine(ln)) return `<b>${escapeHtml(ln)}</b>`;
-        return escapeHtml(ln);
-    }).join('\n');
-}
-
 function renderPreview() {
     const num = el.numero.value.trim();
     const ciclo = el.ciclo.value;
@@ -142,8 +75,8 @@ function renderPreview() {
     const dia = el.dia.value.trim();
     el.prevMeta.textContent = `Salmo ${num || '—'} · ${ciclo}`;
 
-    const salmodiaHtml = formatBlockPreview(el.salmodia.value);
-    const salmoHtml = formatBlockPreview(el.salmo.value);
+    const salmodiaHtml = psalmHtml(el.salmodia.value);
+    const salmoHtml = psalmHtml(el.salmo.value);
 
     el.preview.innerHTML =
         `<div style="font-family:system-ui,sans-serif;margin-bottom:10px;">` +
@@ -155,23 +88,7 @@ function renderPreview() {
 }
 
 function renderList() {
-    const q = norm(el.search.value.trim());
-    const ft = el.filterTiempo.value;
-    const fc = el.filterCiclo.value;
-    const fch = el.filterChords.value;
-
-    const filtered = state.salmos.filter((s) => {
-        if (ft && s.tiempo !== ft) return false;
-        if (fc && s.ciclo !== fc) return false;
-        if (fch === 'yes' && !s.hasChords) return false;
-        if (fch === 'no' && s.hasChords) return false;
-        if (!q) return true;
-        return norm(s.titulo).includes(q)
-            || norm(s.dia).includes(q)
-            || norm(s.numero).includes(q)
-            || norm(s.tiempo).includes(q);
-    });
-
+    const filtered = filterPsalms(state.salmos, { query: el.search.value, tiempo: el.filterTiempo.value, ciclo: el.filterCiclo.value, chords: el.filterChords.value });
     el.count.textContent = `${filtered.length} de ${state.salmos.length} salmos`;
     el.list.innerHTML = '';
 
@@ -331,16 +248,12 @@ async function fetchSalmosList() {
 el.btnNew.addEventListener('click', setModeNew);
 el.btnSave.addEventListener('click', saveSalmo);
 el.btnDelete.addEventListener('click', deleteSalmo);
-el.trDown.addEventListener('click', () => {
-    el.salmodia.value = transposeText(el.salmodia.value, -1);
-    el.salmo.value = transposeText(el.salmo.value, -1);
-    renderPreview();
-});
-el.trUp.addEventListener('click', () => {
-    el.salmodia.value = transposeText(el.salmodia.value, 1);
-    el.salmo.value = transposeText(el.salmo.value, 1);
-    renderPreview();
-});
+for (const [button, semitones] of [[el.trDown, -1], [el.trUp, 1]]) {
+    button.addEventListener('click', () => {
+        for (const field of [el.salmodia, el.salmo]) field.value = transposeText(field.value, semitones).text;
+        renderPreview();
+    });
+}
 
 document.addEventListener('keydown', (ev) => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {

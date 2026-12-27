@@ -6,12 +6,6 @@
     font-style: normal;
 }
 
-.fragment-mono-regular-italic {
-    font-family: "Fragment Mono", monospace;
-    font-weight: 400;
-    font-style: italic;
-}
-
 /* En móvil, en páginas de canción ocultamos la barra inferior para maximizar la letra */
 @media (max-width: 767px) {
     #cabecera nav.song-nav,
@@ -97,15 +91,6 @@
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 8px;
-}
-
-.song-tag-chip {
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 2px 10px;
-    border-radius: 999px;
-    border: 1.5px solid var(--peach);
-    color: var(--peach-outline-text);
 }
 
 #cuerpo #info {

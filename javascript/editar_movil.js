@@ -1,31 +1,14 @@
-import { getDb } from './db_client.js';
-import { showConfirm, showPrompt } from './modal.js';
-
-const GH_OWNER = 'jesusmuve18';
-const GH_REPO = 'SF_songs';
-const GH_BRANCH = 'main';
-const MAX_LINE_LEN = 39;
-
-const NOTES_EU_SHARP = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
-const NOTE_TO_PC = {
-    do: 0, 'do#': 1, reb: 1, re: 2, 're#': 3, mib: 3, mi: 4, fa: 5, 'fa#': 6,
-    solb: 6, sol: 7, 'sol#': 8, lab: 8, la: 9, 'la#': 10, sib: 10, si: 11,
-    c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6,
-    gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11,
-};
-const SINGLE_CHORD_RE = /^([dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(#|b)?((?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+\-])*)?$/;
-const RESERVED_RE = /^(?:Intro:|Final:|Estribillo:|Puente:|\*+|1ª:?|2ª:?|1º:?|2º:?|vez:?|-|\/|\(|\)|\[|\]|x[0-9]+|[0-9]+x)$/i;
-
-const BLOCK_TAGS = {
-    Estribillo: { close: 'FinEstribillo', allowChildren: [] },
-    Puente: { close: 'FinPuente', allowChildren: [] },
-    Fijo: { close: 'FinFijo', allowChildren: ['Estribillo', 'Puente', 'Comentario'] },
-    Comentario: { close: 'FinComentario', allowChildren: [] },
-};
-const CLOSE_TO_OPEN = Object.fromEntries(Object.entries(BLOCK_TAGS).map(([k, v]) => [v.close, k]));
+import { findSong, getDb } from './db_client.js';
+import { showPrompt } from './modal.js';
+import { transposeText } from './modules/acordes.mjs';
+import { createLyricsMarks, createNotationButtons, insertLineAbove, wrapSelection } from './modules/editor_letra.mjs';
+import { confirmDelete, confirmDiscard, createTabs, createToast, listItem, paintPills } from './modules/editor_movil.mjs';
+import { aliasesAfter, buildSongFile, lyricsError, toJson } from './modules/ficha_cancion.mjs';
+import { deleteFile, getToken, readJson, writeText } from './modules/github.mjs';
+import { renderSongMarkup } from './modules/marcas.mjs';
+import { escapeHtml, makeSlug, plain } from './modules/textos.mjs';
 
 const state = {
-    token: (localStorage.getItem('sf_gh_token') || '').trim(),
     sections: [],
     defaultTags: [],
     songs: [],
@@ -36,6 +19,7 @@ const state = {
     fullContent: '',
     reducedContent: '',
     chordVariants: {},
+    aliases: [],
     dirty: false,
 };
 
@@ -65,6 +49,7 @@ const el = {
     copyReduced: document.getElementById('me-copy-reduced'),
     clearReduced: document.getElementById('me-clear-reduced'),
     content: document.getElementById('me-content'),
+    notationBtns: document.querySelectorAll('[data-notation]'),
     validation: document.getElementById('me-validation'),
     prevTitle: document.getElementById('me-prev-title'),
     prevAuthor: document.getElementById('me-prev-author'),
@@ -73,65 +58,8 @@ const el = {
     toast: document.getElementById('me-toast'),
 };
 
-let toastTimer = null;
-function showToast(msg, type = 'ok') {
-    el.toast.textContent = msg;
-    el.toast.className = `me-toast ${type}`;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 4200);
-}
-
-function norm(s) {
-    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-}
-
-function slugify(str) {
-    return norm(str).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
-
-function makeSlug(title, author) {
-    const t = slugify(title) || 'cancion';
-    const a = slugify(author);
-    return a ? `${t}_${a}` : t;
-}
-
-function toBase64Utf8(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    for (const b of bytes) bin += String.fromCharCode(b);
-    return btoa(bin);
-}
-
-function fromBase64Utf8(b64) {
-    const bin = atob(String(b64 || '').replace(/\s/g, ''));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-}
-
-async function ghFetch(apiPath, opts = {}) {
-    const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}${apiPath}`, {
-        ...opts,
-        headers: {
-            Authorization: `Bearer ${state.token}`,
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json',
-            ...(opts.headers || {}),
-        },
-    });
-    const data = res.status === 204 ? {} : await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || `Error GitHub (${res.status})`);
-    return data;
-}
-
-function switchTab(tabId) {
-    document.querySelectorAll('.me-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
-    document.querySelectorAll('.me-pane').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tabId}`));
-    if (tabId === 'preview') renderPreview();
-}
-
-document.querySelectorAll('.me-tab').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-});
+const showToast = createToast(el.toast);
+const switchTab = createTabs(renderPreview);
 
 function syncActiveToState() {
     if (state.activeVersion === 'reduced') state.reducedContent = el.content.value;
@@ -151,119 +79,41 @@ function syncVersionUI() {
     el.verDefaults.classList.toggle('hidden', !hasRed);
 }
 
-function parseTag(line) {
-    if (/^\s*\[CambioTono\{[+-]?\d+\}\]\s*$/.test(line)) return { kind: 'toneChange' };
-    if (/^\s*\[CambioTono(?:\{[^}]*\})?\]\s*$/.test(line)) return { kind: 'invalid', msg: 'Formato inválido en [CambioTono{N}]' };
-    const m = line.match(/^\s*\[([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_-]+)\]\s*$/);
-    if (!m) return null;
-    const n = m[1];
-    if (BLOCK_TAGS[n]) return { kind: 'open', name: n, cfg: BLOCK_TAGS[n] };
-    if (CLOSE_TO_OPEN[n]) return { kind: 'close', name: n, openName: CLOSE_TO_OPEN[n] };
-    if (n === 'Acordes' || n === 'NoAcordes') return { kind: 'dir', name: n };
-    return null;
-}
+const paintLyrics = createLyricsMarks({ textarea: el.content });
+const paintNotation = createNotationButtons(el.notationBtns, {
+    getTexts: () => {
+        syncActiveToState();
+        return [state.fullContent, state.reducedContent];
+    },
+    setTexts: (texts) => {
+        [state.fullContent, state.reducedContent] = texts;
+        el.content.value = state.activeVersion === 'reduced' ? state.reducedContent : state.fullContent;
+        contentChanged();
+    },
+});
 
-function validateText(text) {
-    const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
-    const errs = [];
-    const stack = [];
-    lines.forEach((ln, idx) => {
-        const t = parseTag(ln);
-        if (t) {
-            if (t.kind === 'invalid') errs.push(`L${idx + 1}: ${t.msg}`);
-            else if (t.kind === 'open') {
-                if (stack.length > 0 && !stack[stack.length - 1].cfg.allowChildren.includes(t.name)) {
-                    errs.push(`L${idx + 1}: [${t.name}] no puede ir dentro de [${stack[stack.length - 1].name}].`);
-                } else stack.push({ name: t.name, line: idx + 1, cfg: t.cfg });
-            } else if (t.kind === 'close') {
-                if (!stack.length || stack[stack.length - 1].name !== t.openName) {
-                    errs.push(`L${idx + 1}: cierre [${t.name}] no coincide.`);
-                } else stack.pop();
-            }
-            return;
-        }
-        const len = Array.from(ln.replace(/<[^>]*>/g, '')).length;
-        if (len > MAX_LINE_LEN) errs.push(`L${idx + 1}: ${len}/${MAX_LINE_LEN} caracteres.`);
-    });
-    stack.forEach((u) => errs.push(`L${u.line}: falta cierre [${u.cfg.close}].`));
-    return errs;
-}
-
+/** Repinta las líneas que están mal y sus motivos. */
 function updateValidationUI() {
-    const errs = validateText(el.content.value);
-    if (errs.length > 0) {
-        el.validation.classList.remove('hidden');
-        el.validation.innerHTML = errs.slice(0, 6).join('<br>');
-    } else {
-        el.validation.classList.add('hidden');
-        el.validation.innerHTML = '';
-    }
+    const { message } = paintLyrics();
+    el.validation.textContent = message;
+    el.validation.classList.toggle('hidden', !message);
+    paintNotation(el.content.value);
 }
 
-function isChordLine(line) {
-    const tr = line.trim();
-    if (!tr) return false;
-    let hasChord = false;
-    for (const raw of tr.split(/\s+/)) {
-        const core = raw.replace(/^[(\[]+|[)\],]+$/g, '');
-        if (!core || RESERVED_RE.test(core)) continue;
-        if (core.includes('/')) {
-            const parts = core.split('/');
-            if (parts.length === 2 && SINGLE_CHORD_RE.test(parts[0]) && SINGLE_CHORD_RE.test(parts[1])) {
-                hasChord = true;
-                continue;
-            }
-            return false;
-        }
-        if (SINGLE_CHORD_RE.test(core)) { hasChord = true; continue; }
-        return false;
-    }
-    return hasChord;
-}
-
-function escapeHtml(s) {
-    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function contentChanged() {
+    state.dirty = true;
+    syncActiveToState();
+    syncVersionUI();
+    updateValidationUI();
 }
 
 function renderPreview() {
     syncActiveToState();
     el.prevTitle.textContent = el.title.value.trim() || 'Sin título';
     el.prevAuthor.textContent = el.author.value.trim();
-    const lines = el.content.value.replace(/\r\n/g, '\n').split('\n');
-    const out = [];
-    let bold = false, italic = false, comment = false, mode = null;
-    for (const ln of lines) {
-        const t = parseTag(ln);
-        if (t) {
-            if (t.kind === 'dir') { mode = t.name; continue; }
-            if (t.kind === 'open') {
-                if (t.name === 'Estribillo') bold = true;
-                if (t.name === 'Puente') italic = true;
-                if (t.name === 'Comentario') comment = true;
-            } else if (t.kind === 'close') {
-                if (t.openName === 'Estribillo') bold = false;
-                if (t.openName === 'Puente') italic = false;
-                if (t.openName === 'Comentario') comment = false;
-            }
-            mode = null;
-            continue;
-        }
-        const m = mode;
-        mode = null;
-        const asChords = m === 'Acordes' || (m !== 'NoAcordes' && isChordLine(ln));
-        if (asChords) {
-            out.push(`<b>${escapeHtml(ln)}</b>`);
-        } else {
-            let h = escapeHtml(ln);
-            if (comment) h = `<span class="me-com">${h}</span>`;
-            else {
-                if (bold) h = `<span class="me-est">${h}</span>`;
-                if (italic) h = `<span class="me-pue">${h}</span>`;
-            }
-            out.push(h);
-        }
-    }
-    el.prevBody.innerHTML = out.join('\n');
+    // Igual que en la web, pero con los acordes como se han escrito
+    const { html } = renderSongMarkup(escapeHtml(el.content.value), { formatChordLine: (line) => `<b>${line}</b>`, firstTone: () => '' });
+    el.prevBody.innerHTML = html;
 }
 
 function renderTagChips() {
@@ -284,71 +134,36 @@ function renderTagChips() {
 }
 
 function renderSectionPills() {
-    el.secPills.innerHTML = '';
-    const opts = [{ id: '', name: 'Todas' }, ...state.sections];
-    for (const sec of opts) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `me-filter-pill ${state.sectionFilter === sec.id ? 'selected' : ''}`;
-        btn.textContent = sec.name;
-        btn.addEventListener('click', () => {
-            state.sectionFilter = sec.id;
-            renderSectionPills();
-            renderSongList();
-        });
-        el.secPills.appendChild(btn);
-    }
+    paintPills(el.secPills, [{ id: '', name: 'Todas' }, ...state.sections], state.sectionFilter, (id) => {
+        state.sectionFilter = id;
+        renderSectionPills();
+        renderSongList();
+    });
 }
 
 function renderSongList() {
-    const q = norm(el.search.value.trim());
-    const sec = state.sectionFilter;
-    const list = state.songs.filter((s) => {
-        if (sec && s.section !== sec) return false;
-        if (!q) return true;
-        return norm(s.title).includes(q) || norm(s.author || '').includes(q);
-    });
+    const words = plain(el.search.value.trim());
+    const list = state.songs.filter((s) => (!state.sectionFilter || s.section === state.sectionFilter)
+        && (!words || plain(s.title).includes(words) || plain(s.author).includes(words)));
     el.listCount.textContent = `${list.length} de ${state.songs.length} canciones`;
-    el.songList.innerHTML = '';
-    const frag = document.createDocumentFragment();
-    list.forEach((s, idx) => {
-        const li = document.createElement('li');
-        li.className = `me-song-item ${state.editing && state.editing.id === s.id ? 'active' : ''}`;
-        li.innerHTML = `
-            <span class="me-item-num">${s.order || (idx + 1)}</span>
-            <div class="me-item-body">
-                <div class="me-song-item-title"></div>
-                <div class="me-song-item-meta">
-                    <span></span><span></span>
-                </div>
-            </div>
-        `;
-        li.querySelector('.me-song-item-title').textContent = s.title;
-        const spans = li.querySelectorAll('.me-song-item-meta span');
-        spans[0].textContent = s.author || 'Sin autor';
-        spans[1].textContent = s.sectionName || s.section;
-        li.addEventListener('click', () => loadSongFromGithub(s));
-        frag.appendChild(li);
-    });
-    el.songList.appendChild(frag);
+    el.songList.replaceChildren(...list.map((s, i) => listItem({
+        number: s.order || i + 1,
+        title: s.title,
+        details: [s.author || 'Sin autor', s.sectionName || s.section],
+        isActive: state.editing?.id === s.id,
+        onOpen: () => loadSongFromGithub(s),
+    })));
 }
 
 async function setModeNew() {
-    if (state.dirty) {
-        const ok = await showConfirm({
-            title: 'Cambios sin guardar',
-            message: '¿Crear una canción nueva y descartar los cambios actuales?',
-            confirmText: 'Descartar',
-            danger: true,
-        });
-        if (!ok) return;
-    }
+    if (state.dirty && !await confirmDiscard('¿Crear una canción nueva')) return;
     state.editing = null;
     state.selectedTags.clear();
     state.activeVersion = 'full';
     state.fullContent = '';
     state.reducedContent = '';
     state.chordVariants = {};
+    state.aliases = [];
     state.dirty = false;
     el.modePill.textContent = 'Nueva canción';
     el.btnDelete.classList.add('hidden');
@@ -368,21 +183,13 @@ async function setModeNew() {
 }
 
 async function loadSongFromGithub(songMeta) {
-    if (state.dirty) {
-        const ok = await showConfirm({
-            title: 'Cambios sin guardar',
-            message: '¿Abrir otra canción y descartar los cambios actuales?',
-            confirmText: 'Descartar',
-            danger: true,
-        });
-        if (!ok) return;
-    }
+    if (state.dirty && !await confirmDiscard('¿Abrir otra canción')) return;
     const filePath = `data/songs/${songMeta.section}/${songMeta.id}.json`;
     showToast('Cargando...');
     try {
-        const res = await ghFetch(`/contents/${encodeURIComponent(filePath).replace(/%2F/g, '/')}?ref=${GH_BRANCH}`);
-        const json = JSON.parse(fromBase64Utf8(res.content));
-        state.editing = { section: songMeta.section, id: songMeta.id, path: filePath, sha: res.sha };
+        const { data: json, sha } = await readJson(filePath);
+        state.editing = { section: songMeta.section, id: songMeta.id, path: filePath, sha };
+        state.aliases = json.aliases || [];
         el.modePill.textContent = 'Editando';
         el.btnDelete.classList.remove('hidden');
         el.title.value = json.title || songMeta.title;
@@ -412,41 +219,13 @@ async function loadSongFromGithub(songMeta) {
     }
 }
 
-function transposeText(text, delta) {
-    return text.replace(/\r\n/g, '\n').split('\n').map((ln) => {
-        if (!isChordLine(ln)) return ln;
-        return ln.replace(/\S+/g, (tok) => {
-            const lead = (tok.match(/^[(\[]+/) || [''])[0];
-            const trail = (tok.match(/[)\],]+$/) || [''])[0];
-            const core = tok.slice(lead.length, tok.length - trail.length);
-            const shiftPart = (p) => {
-                const m = p.match(SINGLE_CHORD_RE);
-                if (!m) return p;
-                const pc = NOTE_TO_PC[(m[1] + (m[2] || '')).toLowerCase()];
-                if (pc === undefined) return p;
-                let note = NOTES_EU_SHARP[(pc + delta + 120) % 12];
-                const v = m[3] || '';
-                if (v.startsWith('m') && !v.startsWith('maj')) note = note.toLowerCase();
-                return note + v;
-            };
-            const out = core.includes('/') ? core.split('/').map(shiftPart).join('/') : shiftPart(core);
-            return lead + out + trail;
-        });
-    }).join('\n');
-}
-
 // Eventos
 el.btnNew.addEventListener('click', setModeNew);
 el.search.addEventListener('input', renderSongList);
 [el.title, el.author, el.section, el.tone, el.capo, el.baseTranspose, el.order, el.defWeb, el.defCantoral].forEach((inp) => {
     inp.addEventListener('input', () => { state.dirty = true; });
 });
-el.content.addEventListener('input', () => {
-    state.dirty = true;
-    syncActiveToState();
-    syncVersionUI();
-    updateValidationUI();
-});
+el.content.addEventListener('input', contentChanged);
 
 if (el.verSwitch) {
     el.verSwitch.addEventListener('click', () => {
@@ -473,30 +252,18 @@ el.clearReduced.addEventListener('click', () => {
     updateValidationUI();
 });
 
-document.querySelectorAll('.me-block-tag').forEach((b) => {
-    b.addEventListener('click', () => {
-        const s = el.content.selectionStart;
-        const e = el.content.selectionEnd;
-        const v = el.content.value;
-        const sel = v.slice(s, e);
-        const ins = `[${b.dataset.open}]\n${sel}\n[${b.dataset.close}]`;
-        el.content.value = v.slice(0, s) + ins + v.slice(e);
-        state.dirty = true;
-        syncActiveToState();
-        updateValidationUI();
+for (const button of document.querySelectorAll('.me-block-tag')) {
+    button.addEventListener('click', () => {
+        wrapSelection(el.content, button.dataset.open, button.dataset.close);
+        contentChanged();
     });
-});
-document.querySelectorAll('.me-line-tag').forEach((b) => {
-    b.addEventListener('click', () => {
-        const s = el.content.selectionStart;
-        const v = el.content.value;
-        const ls = v.lastIndexOf('\n', s - 1) + 1;
-        el.content.value = v.slice(0, ls) + `[${b.dataset.dir}]\n` + v.slice(ls);
-        state.dirty = true;
-        syncActiveToState();
-        updateValidationUI();
+}
+for (const button of document.querySelectorAll('.me-line-tag')) {
+    button.addEventListener('click', () => {
+        insertLineAbove(el.content, button.dataset.dir);
+        contentChanged();
     });
-});
+}
 document.getElementById('me-btn-cambio-tono').addEventListener('click', async () => {
     const raw = await showPrompt({
         title: 'Cambio de tono',
@@ -506,24 +273,15 @@ document.getElementById('me-btn-cambio-tono').addEventListener('click', async ()
         required: true,
     });
     if (raw === null || !/^[+-]?\d+$/.test(raw.trim())) return;
-    const s = el.content.selectionStart;
-    const v = el.content.value;
-    const ls = v.lastIndexOf('\n', s - 1) + 1;
-    el.content.value = v.slice(0, ls) + `[CambioTono{${raw.trim()}}]\n` + v.slice(ls);
-    state.dirty = true;
-    syncActiveToState();
-    updateValidationUI();
+    insertLineAbove(el.content, `CambioTono{${raw.trim()}}`);
+    contentChanged();
 });
-document.getElementById('me-btn-tr-down').addEventListener('click', () => {
-    el.content.value = transposeText(el.content.value, -1);
-    state.dirty = true;
-    syncActiveToState();
-});
-document.getElementById('me-btn-tr-up').addEventListener('click', () => {
-    el.content.value = transposeText(el.content.value, 1);
-    state.dirty = true;
-    syncActiveToState();
-});
+for (const [id, semitones] of [['me-btn-tr-down', -1], ['me-btn-tr-up', 1]]) {
+    document.getElementById(id).addEventListener('click', () => {
+        el.content.value = transposeText(el.content.value, semitones).text;
+        contentChanged();
+    });
+}
 
 el.btnSave.addEventListener('click', async () => {
     syncActiveToState();
@@ -533,61 +291,38 @@ el.btnSave.addEventListener('click', async () => {
     if (!title) { showToast('El título es obligatorio.', 'err'); switchTab('meta'); return; }
     if (!state.fullContent.trim()) { showToast('La letra completa está vacía.', 'err'); switchTab('lyrics'); return; }
 
-    const errsFull = validateText(state.fullContent);
-    if (errsFull.length > 0) { showToast(errsFull[0], 'err'); switchTab('lyrics'); return; }
-    const cleanReduced = state.reducedContent.trim() ? state.reducedContent.replace(/\r\n/g, '\n').replace(/\s+$/, '') : null;
-    if (cleanReduced) {
-        const errsRed = validateText(cleanReduced);
-        if (errsRed.length > 0) { showToast(`Reducida: ${errsRed[0]}`, 'err'); return; }
-    }
+    const problem = lyricsError(state.fullContent) || lyricsError(state.reducedContent, 'Versión reducida');
+    if (problem) { showToast(problem, 'err'); switchTab('lyrics'); return; }
 
     const newSlug = makeSlug(title, author);
     const newPath = `data/songs/${section}/${newSlug}.json`;
     const isRename = state.editing && state.editing.path !== newPath;
 
-    const songObj = {
-        title,
-        author,
-        tone: el.tone.value.trim(),
-        capo: Number(el.capo.value) || 0,
-        baseTranspose: Number(el.baseTranspose.value) || 0,
-        order: el.order.value.trim() !== '' ? Number(el.order.value) : null,
-        tags: Array.from(state.selectedTags),
-        content: state.fullContent.replace(/\r\n/g, '\n').replace(/\s+$/, ''),
-        reducedContent: cleanReduced,
-        ...(cleanReduced ? {
-            defaultWebVersion: el.defWeb.value === 'reduced' ? 'reduced' : 'full',
-            defaultCantoralVersion: el.defCantoral.value === 'full' ? 'full' : 'reduced',
-        } : {}),
-        ...(Object.keys(state.chordVariants).length > 0 ? { chordVariants: state.chordVariants } : {}),
-    };
+    const other = findSong({ songs: state.songs }, newSlug);
+    if (other?.id === newSlug && other.id !== state.editing?.id) { showToast('Ya hay otra canción con ese título y autor.', 'err'); switchTab('meta'); return; }
+
+    const aliases = aliasesAfter(state.aliases, state.editing?.id, newSlug);
+    const songObj = buildSongFile({
+        title, author, aliases,
+        tone: el.tone.value,
+        capo: el.capo.value,
+        baseTranspose: el.baseTranspose.value,
+        order: el.order.value.trim(),
+        tags: [...state.selectedTags],
+        content: state.fullContent,
+        reducedContent: state.reducedContent,
+        defaultWebVersion: el.defWeb.value,
+        defaultCantoralVersion: el.defCantoral.value,
+        chordVariants: state.chordVariants,
+    });
 
     el.btnSave.disabled = true;
     el.btnSave.textContent = 'Guardando...';
     try {
-        const putBody = {
-            message: `${state.editing ? 'Editar' : 'Añadir'} canción (móvil): ${title}`,
-            content: toBase64Utf8(JSON.stringify(songObj, null, 2) + '\n'),
-            branch: GH_BRANCH,
-        };
-        if (state.editing && !isRename && state.editing.sha) {
-            putBody.sha = state.editing.sha;
-        }
-        const putRes = await ghFetch(`/contents/${encodeURIComponent(newPath).replace(/%2F/g, '/')}`, {
-            method: 'PUT',
-            body: JSON.stringify(putBody),
-        });
-        if (isRename && state.editing.sha) {
-            await ghFetch(`/contents/${encodeURIComponent(state.editing.path).replace(/%2F/g, '/')}`, {
-                method: 'DELETE',
-                body: JSON.stringify({
-                    message: `Renombrar canción (móvil): ${state.editing.id} -> ${newSlug}`,
-                    sha: state.editing.sha,
-                    branch: GH_BRANCH,
-                }),
-            });
-        }
-        state.editing = { section, id: newSlug, path: newPath, sha: putRes.content.sha };
+        const sha = await writeText(newPath, toJson(songObj), `${state.editing ? 'Editar' : 'Añadir'} canción (móvil): ${title}`, isRename ? undefined : state.editing?.sha);
+        if (isRename) await deleteFile(state.editing.path, `Renombrar canción (móvil): ${state.editing.id} -> ${newSlug}`, state.editing.sha);
+        state.editing = { section, id: newSlug, path: newPath, sha };
+        state.aliases = aliases;
         state.dirty = false;
         el.modePill.textContent = 'Editando';
         el.btnDelete.classList.remove('hidden');
@@ -602,22 +337,10 @@ el.btnSave.addEventListener('click', async () => {
 
 el.btnDelete.addEventListener('click', async () => {
     if (!state.editing || !state.editing.sha) return;
-    const ok = await showConfirm({
-        title: 'Eliminar canción',
-        message: `¿Eliminar «${el.title.value || state.editing.id}»?`,
-        confirmText: 'Eliminar',
-        danger: true,
-    });
-    if (!ok) return;
+    const name = el.title.value || state.editing.id;
+    if (!await confirmDelete('canción', name)) return;
     try {
-        await ghFetch(`/contents/${encodeURIComponent(state.editing.path).replace(/%2F/g, '/')}`, {
-            method: 'DELETE',
-            body: JSON.stringify({
-                message: `Eliminar canción (móvil): ${el.title.value || state.editing.id}`,
-                sha: state.editing.sha,
-                branch: GH_BRANCH,
-            }),
-        });
+        await deleteFile(state.editing.path, `Eliminar canción (móvil): ${name}`, state.editing.sha);
         state.dirty = false;
         showToast('Canción eliminada.', 'ok');
         setModeNew();
@@ -627,7 +350,7 @@ el.btnDelete.addEventListener('click', async () => {
 });
 
 async function init() {
-    if (!state.token) {
+    if (!getToken()) {
         el.noToken.classList.remove('hidden');
         el.btnNew.classList.add('hidden');
         return;
@@ -640,13 +363,7 @@ async function init() {
         state.defaultTags = db.defaultTags || [];
         state.songs = db.songs || [];
 
-        el.section.innerHTML = '';
-        for (const s of state.sections) {
-            const o = document.createElement('option');
-            o.value = s.id;
-            o.textContent = s.name;
-            el.section.appendChild(o);
-        }
+        el.section.replaceChildren(...state.sections.map((s) => new Option(s.name, s.id)));
 
         renderSectionPills();
         renderTagChips();
@@ -656,4 +373,4 @@ async function init() {
     }
 }
 
-document.addEventListener('DOMContentLoaded', init);
+init();

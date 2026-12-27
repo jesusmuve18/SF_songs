@@ -17,6 +17,14 @@ const POLICY = [
     "connect-src 'self' blob:", "base-uri 'none'", "form-action 'none'",
 ].join('; ');
 
+const DESCRIPTION = 'Haz tu propio cantoral con las canciones y los acordes del Grupo San Francisco.';
+const SITE = 'https://jesusmuve18.github.io/SF_songs/';
+const SHARE = [ // lo que se ve al compartir el enlace
+    ['name="description"', DESCRIPTION], ['property="og:type"', 'website'], ['property="og:site_name"', 'Grupo San Francisco'],
+    ['property="og:title"', 'Cantorales'], ['property="og:description"', DESCRIPTION],
+    ['property="og:url"', `${SITE}cantorales.html`], ['property="og:image"', `${SITE}images/icono-512.png`],
+].map(([key, value]) => `    <meta ${key} content="${value}">\n`).join('');
+
 function buildCantoralesPage(version) {
     const html = fs.readFileSync(SOURCE, 'utf8')
         .replace(/^<!-- De este archivo[\s\S]*?-->\n/m, '<!-- Generado por scripts/build-cantorales-page.js: los cambios se hacen en admin/cantoral-editor.html -->\n')
@@ -24,12 +32,11 @@ function buildCantoralesPage(version) {
         .replace(/^[ \t]*<!-- solo web\n([\s\S]*?)^[ \t]*fin -->\n/gm, '$1')
         .replace('<html lang="es">', '<html lang="es" translate="no" data-web>')
         .replace(/(<meta name="viewport"[^>]*>)/, `$1\n    <meta http-equiv="Content-Security-Policy" content="${POLICY}">\n`
-            + '    <meta name="description" content="Haz tu propio cantoral con las canciones y los acordes del Grupo San Francisco.">\n'
+            + SHARE
             + '    <meta name="google" content="notranslate">')
         .replace('<title>Cantorales — SF_songs</title>', '<title>Cantorales — Grupo San Francisco</title>')
         .replaceAll('"/images/', '"./images/')
-        .replace('"/editor.css"', `"./admin/style.css?v=${version}"`)
-        .replace('"/cantoral-editor.js"', `"./admin/cantoral-editor.js?v=${version}"`);
+        .replace(/"\/((?:estilos|editor)\/[\w-]+\.(?:css|js))"/g, `"./admin/$1?v=${version}"`);
     const leftover = html.match(/solo (?:panel|web)|(?:href|src)="\/[^"]*"/);
     if (leftover) throw new Error(`cantorales.html no ha quedado bien: ${leftover[0]}`);
     fs.writeFileSync(OUT_FILE, html, 'utf8');

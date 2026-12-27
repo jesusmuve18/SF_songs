@@ -1,13 +1,15 @@
-import { spellNoteForKey, isMinorVariation, mod12 } from './tonalidades.mjs';
+import {
+    NOTES_AMERICAN_FLAT, NOTES_AMERICAN_SHARP, NOTES_EUROPE_FLAT, NOTES_EUROPE_SHARP, spellNoteForKey, isMinorVariation, mod12,
+} from './tonalidades.mjs';
 import { renderChordSvg } from './chord_svg.mjs';
 
 let _chordsDbPromise = null;
 let _chordsDbCache = null;
 
-function loadChordsDb(basePath) {
+function loadChordsDb() {
     if (_chordsDbCache) return Promise.resolve(_chordsDbCache);
     if (!_chordsDbPromise) {
-        _chordsDbPromise = fetch(`${basePath}/data/chords.json`, { cache: 'no-cache' })
+        _chordsDbPromise = fetch('./data/chords.json', { cache: 'no-cache' })
             .then((r) => (r.ok ? r.json() : null))
             .then((d) => { _chordsDbCache = d; return d; })
             .catch(() => null);
@@ -39,20 +41,12 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     const _INPUT_TONE_POINTER=document.getElementById('input-ajuste-tono');
     const _INPUT_SPEED_POINTER=document.getElementById('input-ajuste-velocidad');
 
-    const _NOTES_AMERICAN_SHARP = [ "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-    const _NOTES_AMERICAN_FLAT = [ "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-    const _NOTES_AMERICAN_STANDARD = [ "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "Bb", "B"];
-    const _NOTES_EUROPE_SHARP = [ "Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
-    const _NOTES_EUROPE_FLAT = [ "Do", "Reb", "Re", "Mib", "Mi", "Fa", "Solb", "Sol", "Lab", "La", "Sib", "Si"];
-    const _NOTES_EUROPE_STANDARD = [ "Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "Sib", "Si"];
-
     const _EUROPE = "europe";
     const _AMERICAN = "american";
     const _SHARP = "sharp";
     const _FLAT = "flat";
     const _STANDARD = "standard"
 
-    const _IMG_BASE = location.pathname.includes('/songs/') ? '..' : '.';
     const _INICIAL = JSON.stringify([_EUROPE, _STANDARD]);
     let _chordVariants = {};
 
@@ -71,7 +65,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         updateSpeed();
 
         if (!_chordsDbCache) {
-            loadChordsDb(_IMG_BASE).then((db) => {
+            loadChordsDb().then((db) => {
                 if (db) Reload();
             });
         }
@@ -244,7 +238,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     const Index = (note) => {
         note = note.charAt(0).toUpperCase() + note.slice(1); // Pongo la primera letra en mayúscula
 
-        let num = _NOTES_AMERICAN_SHARP.concat(_NOTES_AMERICAN_FLAT, _NOTES_EUROPE_SHARP, _NOTES_EUROPE_FLAT).indexOf(note);
+        let num = NOTES_AMERICAN_SHARP.concat(NOTES_AMERICAN_FLAT, NOTES_EUROPE_SHARP, NOTES_EUROPE_FLAT).indexOf(note);
 
         if(num!=-1){ // Si se ha encontrado
             return Grade(num);
@@ -276,8 +270,6 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
 
 
     const Load = () => {
-
-        // console.log("Cargando...");
         let chords = document.querySelectorAll("b, #original-tone");        
     
         // ajusto la cejilla original
@@ -288,8 +280,6 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
             _capo = _original_capo; // No lo hago con set para evitar Reload() 
             given_capo_pointer.outerHTML="";
         }
-    
-        // console.log(`Se han encontrado ${chords.length} acordes ajustables`);
         
         for(let i=0; i<chords.length; i++){
             if(chords[i].getAttribute("id")!="reserved" && !chords[i].hasAttribute("acorde")){
@@ -308,7 +298,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
                 || entry.diagrams[0];
             return renderChordSvg(diag, { title: displayLabel, ariaLabel: `Acorde de ${displayLabel}` });
         }
-        return `<img src="${_IMG_BASE}/images/svg_chords/${chordKey}.svg" alt="Acorde de ${displayLabel}">`;
+        return `<p>${displayLabel}</p>`;
     };
 
     let _popoverEl = null;
@@ -389,7 +379,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         const { tonic: baseTonic, isMinor: baseIsMinor } = getBaseKey();
         const currentDisplayedTonic = Grade(baseTonic + +getTone() - +getCapo() + +_original_capo);
         const sys = notation[0] || _EUROPE;
-        const baseNotes = sys === _AMERICAN ? _NOTES_AMERICAN_SHARP : _NOTES_EUROPE_SHARP;
+        const baseNotes = sys === _AMERICAN ? NOTES_AMERICAN_SHARP : NOTES_EUROPE_SHARP;
 
         if (!_toneModalEl) {
             _toneModalEl = document.createElement('div');
@@ -518,7 +508,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
                 chord = chord.toLowerCase();
             }
 
-            const american_chord = _NOTES_AMERICAN_FLAT[Grade(Index(w_note) + transposeShift)];
+            const american_chord = NOTES_AMERICAN_FLAT[Grade(Index(w_note) + transposeShift)];
 
             // Si es una nota del tipo nota(variación)/nota
             if (variation.length > 0 && variation[variation.length - 1] === '/' && nextEl && nextEl.hasAttribute('acorde')) {
@@ -532,7 +522,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
                     chord2 = chord2.toLowerCase();
                 }
 
-                const american_chord2 = _NOTES_AMERICAN_FLAT[Grade(Index(w_note2) + transposeShift)];
+                const american_chord2 = NOTES_AMERICAN_FLAT[Grade(Index(w_note2) + transposeShift)];
                 const display = `${chord}${variation}/${chord2}${variation2}`;
                 const key = `${american_chord}${variation}_${american_chord2}${variation2}`;
                 el.textContent = display;

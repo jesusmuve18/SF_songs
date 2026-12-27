@@ -5,6 +5,8 @@
   "capo": 0,
   "baseTranspose": 0,
   "order": null,
-  "tags": [],
+  "tags": [
+    "Gloria"
+  ],
   "content": "lam            Fa          Mi\nGloria, Gloria in excelsis Deo\nlam     Fa    rem      Mi\nGloria, Gloria, ¡alleluia!\nlam               Fa   Mi\net in terra pax hominibus\nlam  Fa   rem Mi\nbonæ voluntatis.\n\n[Comentario]\nGloria a Dios en las alturas, \ngloria, gloria, aleluya\ny en la tierra paz a los hombres \nde buena voluntad\n[FinComentario]"
 }

@@ -7,7 +7,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFile } = require('child_process');
-const { buildDb, cantoralSong, processSongBody, loadSectionsConfig, slugify, makeSlug, validateMarkup, isMarkupTagLine } = require('../scripts/build-db.js');
+const { buildDb, cantoralSong, processSongBody, loadSectionsConfig } = require('../scripts/build-db.js');
+const { aliasesAfter, buildSongFile, lyricsError, toJson } = require('../javascript/modules/ficha_cancion.mjs');
+const { escapeHtml, makeSlug, slugify } = require('../javascript/modules/textos.mjs');
 const { buildSalmosDb } = require('../scripts/build-salmos-db.js');
 const docs = require('./cantoral-docs.js');
 const { measureLines } = require('./medidas-tex.js');
@@ -21,9 +23,13 @@ const SALMOS_DB_FILE = path.join(ROOT_DIR, 'data', 'salmos-db.json');
 const CANTORAL_DIR = path.join(ROOT_DIR, 'generador_cantoral');
 const MAX_DOC_BYTES = 300 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 60 * 1024 * 1024;
-const MAX_LINE_LENGTH = 39;
 
-const SHARED_MODULES = ['/hojas-acordes.mjs', '/estilo-bn.mjs', '/selector-acordes.mjs', '/estructura-cantoral.mjs', '/compositor-cantoral.mjs', '/tutorial-cantoral.mjs', '/tutorial-escenas.mjs'];
+// Páginas del panel. Sus estilos y sus programas se piden desde la raíz: /salmos-admin.js es admin/salmos-admin.js
+const PANEL_PAGES = {
+    '/': 'admin.html', '/admin': 'admin.html', '/editor': 'index.html', '/cantorales': 'cantoral-editor.html',
+    '/acordes-admin': 'acordes-admin.html', '/salmos-admin': 'salmos-admin.html', '/categorias': 'categorias.html',
+};
+const LOCAL_HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 
 const MIME_TYPES = {
     '.html': 'text/html; charset=utf-8',
@@ -103,32 +109,6 @@ function storeCantoralImage(docPath, rawName, data) {
         }
         if (fs.readFileSync(full).equals(data)) return file;
     }
-}
-
-function visibleLength(line) {
-    const withoutTags = line.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ');
-    return Array.from(withoutTags).length;
-}
-
-function checkLineLengths(content) {
-    const lines = content.replace(/\r\n/g, '\n').split('\n');
-    const violations = [];
-    lines.forEach((line, idx) => {
-        if (isMarkupTagLine(line)) return;
-        const len = visibleLength(line);
-        if (len > MAX_LINE_LENGTH) {
-            violations.push({ line: idx + 1, length: len });
-        }
-    });
-    return violations;
-}
-
-function escapeHtml(str) {
-    return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
 }
 
 function getSectionDir(section) {
@@ -526,7 +506,20 @@ function serveStaticFile(res, filePath) {
     fs.createReadStream(filePath).pipe(res);
 }
 
+/**
+ * El panel cambia archivos y publica: solo puede pedírselo su propia página. Sin esto, cualquier web abierta en el
+ * navegador podría mandarle órdenes (Origin) o hacerse pasar por él con un nombre que lleve a este ordenador (Host).
+ */
+function isOwnRequest(req) {
+    if (!LOCAL_HOSTS.has(req.headers.host)) return false;
+    const { origin } = req.headers;
+    if (origin !== undefined) return origin === `http://${req.headers.host}`;
+    const site = req.headers['sec-fetch-site'];
+    return req.method === 'GET' || site === undefined || site === 'same-origin';
+}
+
 const server = http.createServer(async (req, res) => {
+    if (!isOwnRequest(req)) return sendJson(res, 403, { error: 'Esta petición no viene del panel.' });
     const urlObj = new URL(req.url, `http://${req.headers.host}`);
     const pathname = decodeURIComponent(urlObj.pathname);
 
@@ -568,7 +561,6 @@ const server = http.createServer(async (req, res) => {
                 defaultWebVersion: data.defaultWebVersion === 'reduced' ? 'reduced' : 'full',
                 defaultCantoralVersion: data.defaultCantoralVersion === 'full' ? 'full' : 'reduced',
                 chordVariants: (data.chordVariants && typeof data.chordVariants === 'object') ? data.chordVariants : {},
-                violations: checkLineLengths(content),
             });
         }
 
@@ -586,7 +578,7 @@ const server = http.createServer(async (req, res) => {
 
         if (pathname === '/api/save' && req.method === 'POST') {
             const body = await readJsonBody(req);
-            const { title, author, tone, section, capo, baseTranspose, order, tags, content, reducedContent, defaultWebVersion, defaultCantoralVersion, chordVariants, originalSection, originalFilename } = body;
+            const { title, author, section, content, reducedContent, originalSection, originalFilename } = body;
 
             if (!title || !title.trim()) {
                 return sendJson(res, 400, { error: 'El título es obligatorio.' });
@@ -598,23 +590,8 @@ const server = http.createServer(async (req, res) => {
                 return sendJson(res, 400, { error: 'La letra de la canción no puede estar vacía.' });
             }
 
-            const violations = checkLineLengths(content);
-            if (violations.length > 0) {
-                const linesStr = violations.map((v) => `L${v.line} (${v.length})`).join(', ');
-                return sendJson(res, 400, {
-                    error: `Hay líneas que superan los ${MAX_LINE_LENGTH} caracteres: ${linesStr}`,
-                    violations,
-                });
-            }
-
-            const markupErrors = validateMarkup(content);
-            if (markupErrors.length > 0) {
-                const errStr = markupErrors.map((e) => `L${e.line}: ${e.message}`).join(' | ');
-                return sendJson(res, 400, {
-                    error: `Error en las marcas: ${errStr}`,
-                    markupErrors,
-                });
-            }
+            const problem = lyricsError(content) || lyricsError(reducedContent, 'Versión reducida');
+            if (problem) return sendJson(res, 400, { error: problem });
 
             const targetDir = getSectionDir(section);
             if (!fs.existsSync(targetDir)) {
@@ -635,62 +612,13 @@ const server = http.createServer(async (req, res) => {
                 });
             }
 
-            const cleanReduced = typeof reducedContent === 'string' && reducedContent.trim()
-                ? reducedContent.replace(/\r\n/g, '\n').replace(/\s+$/, '')
-                : null;
-
-            if (cleanReduced) {
-                const redViolations = checkLineLengths(cleanReduced);
-                if (redViolations.length > 0) {
-                    const linesStr = redViolations.map((v) => `L${v.line} (${v.length})`).join(', ');
-                    return sendJson(res, 400, {
-                        error: `Versión reducida: hay líneas que superan los ${MAX_LINE_LENGTH} caracteres: ${linesStr}`,
-                        violations: redViolations,
-                    });
-                }
-                const redMarkupErrors = validateMarkup(cleanReduced);
-                if (redMarkupErrors.length > 0) {
-                    const errStr = redMarkupErrors.map((e) => `L${e.line}: ${e.message}`).join(' | ');
-                    return sendJson(res, 400, {
-                        error: `Versión reducida (marcas): ${errStr}`,
-                        markupErrors: redMarkupErrors,
-                    });
-                }
-            }
-
-            const cleanVariants = {};
-            if (chordVariants && typeof chordVariants === 'object') {
-                for (const [k, v] of Object.entries(chordVariants)) {
-                    if (k && typeof v === 'string' && v.trim()) cleanVariants[k.trim()] = v.trim();
-                }
-            }
-
-            const songObj = {
-                title: title.trim(),
-                author: (author || '').trim(),
-                tone: (tone || '').trim(),
-                capo: Number(capo) || 0,
-                baseTranspose: Number(baseTranspose) || 0,
-                order: order !== '' && order !== null && order !== undefined && !Number.isNaN(Number(order)) ? Number(order) : null,
-                tags: Array.isArray(tags) ? tags.map((t) => String(t).trim()).filter(Boolean) : [],
-                content: content.replace(/\r\n/g, '\n').replace(/\s+$/, ''),
-                reducedContent: cleanReduced,
-                ...(cleanReduced ? {
-                    defaultWebVersion: defaultWebVersion === 'reduced' ? 'reduced' : 'full',
-                    defaultCantoralVersion: defaultCantoralVersion === 'full' ? 'full' : 'reduced',
-                } : {}),
-                ...(Object.keys(cleanVariants).length > 0 ? { chordVariants: cleanVariants } : {}),
-            };
-
-            fs.writeFileSync(targetPath, JSON.stringify(songObj, null, 2) + '\n', 'utf8');
+            const oldPath = originalFilename && originalSection ? path.join(getSectionDir(originalSection), path.basename(originalFilename)) : null;
+            const previous = oldPath && fs.existsSync(oldPath) ? JSON.parse(fs.readFileSync(oldPath, 'utf8')) : {};
+            const songObj = buildSongFile({ ...body, aliases: aliasesAfter(previous.aliases, oldPath && path.basename(oldPath, '.json'), base) });
+            fs.writeFileSync(targetPath, toJson(songObj), 'utf8');
 
             // Si cambió el slug o la sección, borrar el archivo anterior
-            if (isRenaming) {
-                const oldPath = path.join(getSectionDir(originalSection), path.basename(originalFilename));
-                if (fs.existsSync(oldPath) && oldPath !== targetPath) {
-                    fs.unlinkSync(oldPath);
-                }
-            }
+            if (isRenaming && fs.existsSync(oldPath) && oldPath !== targetPath) fs.unlinkSync(oldPath);
 
             const buildInfo = buildDb();
             const htmlUrl = `/cancion.html?id=${encodeURIComponent(base)}`;
@@ -720,7 +648,7 @@ const server = http.createServer(async (req, res) => {
             }
             const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
             data.tags = [...new Set(tags.map((t) => t.trim()).filter(Boolean))].sort();
-            fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8');
+            fs.writeFileSync(filePath, toJson(data), 'utf8');
             buildDb();
             return sendJson(res, 200, { ok: true, tags: data.tags });
         }
@@ -1139,61 +1067,25 @@ const server = http.createServer(async (req, res) => {
             return sendJson(res, 200, { ok: true, message: `Acorde "${cleanKey}" eliminado.` });
         }
 
-        if (pathname === '/' || pathname === '/admin') {
-            return serveStaticFile(res, path.join(__dirname, 'admin.html'));
-        }
-        if (pathname === '/editor') {
-            return serveStaticFile(res, path.join(__dirname, 'index.html'));
-        }
-        if (pathname === '/cantorales') {
-            return serveStaticFile(res, path.join(__dirname, 'cantoral-editor.html'));
-        }
+        if (Object.hasOwn(PANEL_PAGES, pathname)) return serveStaticFile(res, path.join(__dirname, PANEL_PAGES[pathname]));
         // Direcciones de las tres páginas de antes
         if (['/cantoral', '/cantoral-oficial', '/cantoral-editor'].includes(pathname)) {
             res.writeHead(302, { Location: '/cantorales' });
             return res.end();
         }
-        if (pathname === '/acordes-admin') {
-            return serveStaticFile(res, path.join(__dirname, 'acordes-admin.html'));
-        }
-        if (pathname === '/salmos-admin') {
-            return serveStaticFile(res, path.join(__dirname, 'salmos-admin.html'));
-        }
-        if (pathname === '/categorias') {
-            return serveStaticFile(res, path.join(__dirname, 'categorias.html'));
-        }
-        if (pathname === '/categorias.js') {
-            return serveStaticFile(res, path.join(__dirname, 'categorias.js'));
-        }
-        if (pathname === '/editor.css') {
-            return serveStaticFile(res, path.join(__dirname, 'style.css'));
-        }
-        if (pathname === '/editor.js') {
-            return serveStaticFile(res, path.join(__dirname, 'app.js'));
-        }
-        if (pathname === '/cantoral-editor.js') {
-            return serveStaticFile(res, path.join(__dirname, 'cantoral-editor.js'));
-        }
-        if (pathname === '/acordes-admin.js') {
-            return serveStaticFile(res, path.join(__dirname, 'acordes-admin.js'));
-        }
-        if (pathname === '/salmos-admin.js') {
-            return serveStaticFile(res, path.join(__dirname, 'salmos-admin.js'));
-        }
-
-        if (SHARED_MODULES.includes(pathname)) {
-            return serveStaticFile(res, path.join(__dirname, pathname));
-        }
 
         // admin/ y generador_cantoral/ los necesita la página pública de cantorales, para probarla desde aquí
         const allowedPrefixes = ['/styles/', '/javascript/', '/images/', '/data/', '/admin/', '/generador_cantoral/'];
-        const allowedRootPages = ['/index.html', '/cancion.html', '/indice.html', '/sesiones.html', '/acordes.html', '/config.html', '/about.html', '/editar.html', '/editar-salmos.html', '/salmos.html', '/salmo.html', '/cantorales.html', '/manifest.webmanifest'];
-        if (allowedPrefixes.some((p) => pathname.startsWith(p)) || allowedRootPages.includes(pathname)) {
+        const isRootFile = /^\/[\w-]+\.(?:html|webmanifest)$/.test(pathname);
+        if (allowedPrefixes.some((p) => pathname.startsWith(p)) || isRootFile) {
             const resolved = path.resolve(ROOT_DIR, '.' + pathname);
             if (resolved.startsWith(ROOT_DIR + path.sep)) {
                 return serveStaticFile(res, resolved);
             }
         }
+
+        // Lo que piden las páginas del panel
+        if (/^\/(?:[\w-]+\/)*[\w-]+\.(?:css|m?js)$/.test(pathname)) return serveStaticFile(res, path.join(__dirname, pathname));
 
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Ruta no encontrada');

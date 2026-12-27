@@ -1,14 +1,7 @@
+import { plain } from './modules/textos.mjs';
 import { getDb, getCachedDbSync } from './db_client.js';
 
-export function normalizeText(str) {
-    return (str || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
+const normalizeText = (text) => plain(text).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 
 function boundedEditDistance(a, b, maxDist) {
     const la = a.length;

@@ -1,16 +1,10 @@
 /** Pinta un salmo en la página. Lo usa salmo.html al abrirse y sesion_en_curso.mjs al pasar de una canción a otra. */
 import { cancion } from './cancion.mjs';
 import { applySession, withoutSaving } from './sesion_en_curso.mjs';
+import { escapeHtml } from './textos.mjs';
 
 let currentSalmo = null;
 let lastMeasuredCols = 0;
-
-function escapeHtml(s) {
-    return String(s || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-}
 
 function measureMaxCols(container) {
     const probe = document.createElement('span');

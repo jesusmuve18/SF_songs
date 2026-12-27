@@ -10,20 +10,12 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { canonicalChord, canonicalTone, isChordLine, splitChordToken } = require('../javascript/modules/acordes.mjs');
+const { parseMarkupLine } = require('../javascript/modules/marcas.mjs');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const SALMOS_DIR = path.join(ROOT_DIR, 'data', 'salmos');
 const OUT_FILE = path.join(ROOT_DIR, 'data', 'salmos-db.json');
-
-const NOTES_CANONICAL = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const NOTE_TO_NUM = {
-    do: 0, 'do#': 1, reb: 1, re: 2, 're#': 3, mib: 3, mi: 4, fa: 5, 'fa#': 6,
-    solb: 6, sol: 7, 'sol#': 8, lab: 8, la: 9, 'la#': 10, sib: 10, si: 11,
-    c: 0, 'c#': 1, db: 1, d: 2, 'd#': 3, eb: 3, e: 4, f: 5, 'f#': 6,
-    gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11,
-};
-const SINGLE_CHORD_RE = /^([dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(#|b)?((?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+\-])*)?$/;
-const RESERVED_RE = /^(?:Intro:|Final:|Estribillo:|Puente:|\*+|1ª:?|2ª:?|1º:?|2º:?|vez:?|-|\/|\(|\)|\[|\]|x[0-9]+|[0-9]+x)$/i;
 
 const TIEMPO_ORDER = [
     'Adviento',
@@ -35,71 +27,14 @@ const TIEMPO_ORDER = [
     'Propio de los Santos',
 ];
 
-function parseSingleChord(str) {
-    const m = str.match(SINGLE_CHORD_RE);
-    if (!m) return null;
-    const [, root, acc = '', variation = ''] = m;
-    const num = NOTE_TO_NUM[(root + acc).toLowerCase()];
-    if (num === undefined) return null;
-    return { num, variation };
-}
-
-function isChordLine(line) {
-    const trimmed = String(line || '').trim();
-    if (!trimmed) return false;
-    let hasChord = false;
-    for (const raw of trimmed.split(/\s+/)) {
-        const core = raw.replace(/^[(\[]+|[)\],]+$/g, '');
-        if (!core || RESERVED_RE.test(core)) continue;
-        if (core.includes('/')) {
-            const parts = core.split('/');
-            if (parts.length === 2 && parseSingleChord(parts[0]) && parseSingleChord(parts[1])) {
-                hasChord = true;
-                continue;
-            }
-            return false;
-        }
-        if (parseSingleChord(core)) {
-            hasChord = true;
-            continue;
-        }
-        return false;
-    }
-    return hasChord;
-}
-
-function canonicalizeChordToken(tok, shift) {
-    const lead = (tok.match(/^[(\[]+/) || [''])[0];
-    const trail = (tok.match(/[)\],]+$/) || [''])[0];
-    const core = tok.slice(lead.length, tok.length - trail.length);
-    if (!core || RESERVED_RE.test(core)) {
-        return { kind: 'reserved', raw: tok };
-    }
-    const fmt = (c) => {
-        const note = NOTES_CANONICAL[(c.num + shift + 120) % 12];
-        return c.variation ? `${note} ${c.variation}` : note;
-    };
-    if (core.includes('/')) {
-        const [p1, p2] = core.split('/');
-        const c1 = parseSingleChord(p1);
-        const c2 = parseSingleChord(p2);
-        if (c1 && c2) {
-            return {
-                kind: 'slash',
-                lead,
-                trail,
-                a1: fmt({ num: c1.num, variation: `${c1.variation}/` }),
-                a2: fmt(c2),
-                firstTone: fmt(c1),
-            };
-        }
-    }
-    const c = parseSingleChord(core);
-    if (c) {
-        const a = fmt(c);
-        return { kind: 'chord', lead, trail, a, firstTone: a };
-    }
-    return { kind: 'reserved', raw: tok };
+/** Acorde de un salmo: { kind, lead, trail, a | a1 y a2 }, que es lo que pinta pintar_salmo.mjs. */
+function readChordToken(token, semitones) {
+    const { before: lead, after: trail, chords } = splitChordToken(token);
+    if (!chords) return { kind: 'reserved', raw: token };
+    const [main, bass] = chords;
+    const firstTone = canonicalChord(main, semitones);
+    if (!bass) return { kind: 'chord', lead, trail, a: firstTone, firstTone };
+    return { kind: 'slash', lead, trail, a1: canonicalChord({ ...main, variation: `${main.variation}/` }, semitones), a2: canonicalChord(bass, semitones), firstTone };
 }
 
 /**
@@ -118,13 +53,9 @@ function parseInterleavedToPairs(text, shift = 0) {
         const ln = lines[i];
         const trimmed = ln.trim();
 
-        const mTc = trimmed.match(/^\[CambioTono\{([+-]?\d+)\}\]$/);
-        if (mTc) {
-            pairs.push({ toneChange: parseInt(mTc[1], 10) });
-            i++;
-            continue;
-        }
-        if (/^\[(?:Estribillo|FinEstribillo|Puente|FinPuente|Fijo|FinFijo|Comentario|FinComentario|Acordes|NoAcordes)\]$/.test(trimmed)) {
+        const tag = parseMarkupLine(ln);
+        if (tag) {
+            if (tag.kind === 'toneChange') pairs.push({ toneChange: tag.delta });
             i++;
             continue;
         }
@@ -138,10 +69,8 @@ function parseInterleavedToPairs(text, shift = 0) {
         if (isChordLine(ln)) {
             hasChords = true;
             const chords = [];
-            const re = /\S+/g;
-            let m;
-            while ((m = re.exec(ln)) !== null) {
-                const parsed = canonicalizeChordToken(m[0], shift);
+            for (const m of ln.matchAll(/\S+/g)) {
+                const parsed = readChordToken(m[0], shift);
                 if (!firstTone && parsed.firstTone) firstTone = parsed.firstTone;
                 chords.push({ pos: m.index, len: m[0].length, ...parsed });
             }
@@ -165,15 +94,6 @@ function parseInterleavedToPairs(text, shift = 0) {
     return { pairs, plainLyrics: plainLyrics.join('\n'), firstTone, hasChords };
 }
 
-function parseManualTone(toneStr, shift = 0) {
-    const clean = String(toneStr || '').trim();
-    if (!clean) return '';
-    const c = parseSingleChord(clean);
-    if (!c) return '';
-    const note = NOTES_CANONICAL[(c.num + shift + 120) % 12];
-    return c.variation ? `${note} ${c.variation}` : note;
-}
-
 function buildSalmosDb() {
     const t0 = Date.now();
     if (!fs.existsSync(SALMOS_DIR)) {
@@ -192,7 +112,7 @@ function buildSalmosDb() {
         const salmodiaRes = parseInterleavedToPairs(data.salmodia || '', shift);
         const salmoRes = parseInterleavedToPairs(data.salmo || '', shift);
 
-        const tone = parseManualTone(data.tone, shift) || salmodiaRes.firstTone || salmoRes.firstTone || '';
+        const tone = canonicalTone(data.tone, shift) || salmodiaRes.firstTone || salmoRes.firstTone || '';
         const hasChords = salmodiaRes.hasChords || salmoRes.hasChords;
         const tiempo = String(data.tiempo || 'Tiempo Ordinario').trim();
         const ciclo = String(data.ciclo || 'A').trim().toUpperCase();
@@ -260,5 +180,5 @@ if (require.main === module) {
     console.log(`Base de datos de salmos compilada: ${res.count} salmos (${res.sizeKb} KB) en ${res.elapsed} ms.`);
 }
 
-module.exports = { buildSalmosDb, parseInterleavedToPairs };
+module.exports = { buildSalmosDb };
 

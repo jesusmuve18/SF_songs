@@ -5,6 +5,8 @@
   "capo": 0,
   "baseTranspose": 0,
   "order": null,
-  "tags": [],
+  "tags": [
+    "Gloria"
+  ],
   "content": "sim mim La  Re  sim  mim   La Re\nGloria, gloria, in excelsis Deo\nsim mim La  Re  sim  mim La   Re\nGloria, gloria, aleluya, aleluya"
 }

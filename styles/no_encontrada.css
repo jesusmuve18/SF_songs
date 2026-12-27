@@ -1,0 +1,38 @@
+.no-encontrada {
+    padding-top: 6vh;
+    text-align: center;
+}
+
+.no-encontrada img {
+    width: 120px;
+    height: 120px;
+    border-radius: 24px;
+    background: var(--blue);
+}
+
+.no-encontrada h1 {
+    margin: 22px 0 8px;
+    font-size: 1.5rem;
+}
+
+.no-encontrada p {
+    margin: 0 0 22px;
+    color: var(--text-secondary);
+}
+
+.no-encontrada a {
+    display: inline-block;
+    margin: 4px;
+    padding: 10px 20px;
+    border: 2px solid var(--peach);
+    border-radius: 999px;
+    background: var(--peach);
+    color: var(--peach-ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.no-encontrada .secundario {
+    background: transparent;
+    color: var(--peach-outline-text);
+}

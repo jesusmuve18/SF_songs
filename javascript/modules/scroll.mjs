@@ -179,7 +179,7 @@ function startScrolling(speed) {
     if (window.scrollY >= maxY - 2) {
         // Ya estaba al final: vuelve arriba y empieza de nuevo cuando llegue
         quietSince = performance.now() + 200;
-        window.scrollTo({ top: 0, left: window.scrollX, behavior: 'smooth' });
+        window.scrollTo({ top: 0, left: window.scrollX, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     } else {
         setAutoMoving(true);
     }

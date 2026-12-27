@@ -383,6 +383,12 @@
     border-color: var(--blue);
 }
 
+.me-chip-btn.active {
+    background: var(--peach);
+    border-color: var(--peach);
+    color: var(--peach-ink);
+}
+
 .me-chip-btn.danger {
     color: #ef4444;
     border-color: rgba(239, 68, 68, 0.35);
@@ -397,6 +403,24 @@
 
 .me-section-label:first-of-type {
     margin-top: 0;
+}
+
+.me-letra {
+    --letra: clamp(11.5px, 3.4vw, 15px) "Fragment Mono", 'Courier New', Courier, monospace;
+    --letra-x: 8px;
+    --letra-y: 10px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+}
+
+.me-letra:focus-within {
+    border-color: var(--blue);
+}
+
+.me-letra textarea {
+    min-height: 54vh;
+    resize: vertical;
 }
 
 .me-textarea {
@@ -426,14 +450,17 @@
 }
 
 .me-validation {
-    margin-top: 8px;
+    margin: 0 0 8px;
     padding: 10px 12px;
     border-radius: 10px;
     background: rgba(239, 68, 68, 0.12);
     border: 1px solid rgba(239, 68, 68, 0.4);
-    color: #ef4444;
+    color: var(--text);
     font-size: 0.8rem;
     line-height: 1.4;
+    white-space: pre-line;
+    max-height: 9em;
+    overflow-y: auto;
 }
 
 /* Vista previa */
@@ -469,15 +496,15 @@
     font-weight: 700;
 }
 
-.me-prev-body .me-est {
+.me-prev-body .bloque-estribillo {
     font-weight: 700;
 }
 
-.me-prev-body .me-pue {
+.me-prev-body .bloque-puente {
     font-style: italic;
 }
 
-.me-prev-body .me-com {
+.me-prev-body .bloque-comentario {
     color: var(--text-secondary);
     font-size: 0.88em;
 }

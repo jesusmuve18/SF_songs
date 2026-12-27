@@ -3,6 +3,7 @@
  * cambios de estructura y actualización de letras. Lo usan el servidor del panel y la página pública
  * (admin/servidor-web.mjs), que solo se distinguen en cómo componen el texto (`compose`).
  */
+import { makeSlug } from '../javascript/modules/textos.mjs';
 import { normalizeBook, readBook, readOptions, withoutTags } from './estructura-cantoral.mjs';
 
 const IMAGE_MARKER_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
@@ -14,15 +15,6 @@ export const MEASURED_FIXED = ['\\estrofa', '\\fincancion', '\\par\\vspace*{1.05
 
 /** El estilo en blanco y negro (admin/estilo-bn.mjs) no cambia ninguna medida: sin él se aprovecha lo ya medido a color. */
 export const withoutBnStyle = (tex) => tex.replace(/^% \[sf:bn\]\n[\s\S]*?^% \[sf:bn-end\]\n/m, '');
-
-/** Mismas reglas que slugify() y makeSlug() de scripts/build-db.js. */
-export const slugify = (str) => String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-
-function makeSlug(title, author) {
-    const by = slugify(author);
-    return `${slugify(title) || 'cancion'}${by ? `_${by}` : ''}`;
-}
 
 function unescapeTexSimple(s) {
     return String(s || '')
@@ -380,6 +372,20 @@ export async function restructure({ content, book: wanted, options, compose }) {
     return { content: result.tex, message: result.message };
 }
 
+/** Pone su nombre actual a las canciones del cantoral que han cambiado de título o de autor desde que se hizo. */
+function renameSongs(tex, sections) {
+    const songs = sections.flatMap((section) => section.songs);
+    const current = new Set(songs.map((song) => song.slug));
+    const isInBook = (slug) => tex.includes(`% [sf:song:${slug}]`);
+    const renamed = new Map(songs.flatMap((song) => (song.aliases || [])
+        .filter((alias) => !current.has(alias) && isInBook(alias) && !isInBook(song.slug)).map((alias) => [alias, song.slug])));
+    if (renamed.size === 0) return tex;
+    return tex.split('\n').map((line) => {
+        if (/^% \[sf:(?:book|block):/.test(line)) return line.replace(/"([^"\\]+)"/g, (text, slug) => (renamed.has(slug) ? `"${renamed.get(slug)}"` : text));
+        return line.replace(/^(% \[sf:song:)([^\]]+)(\])/, (text, start, slug, end) => start + (renamed.get(slug) || slug) + end);
+    }).join('\n');
+}
+
 /**
  * Propone el cantoral con las letras actuales; no guarda nada hasta que el editor lo acepte.
  * La primera vez informa de las canciones nuevas en las secciones que sigue (`fresh`) y de las que ya no
@@ -387,7 +393,7 @@ export async function restructure({ content, book: wanted, options, compose }) {
  * sections: biblioteca de canciones; known: slugs de todas las que existen, también en secciones ocultas.
  */
 export async function refreshLyrics({ content, decisions, sections, known, compose }) {
-    const currentTex = String(content || '').replace(/\r\n/g, '\n');
+    const currentTex = renameSongs(String(content || '').replace(/\r\n/g, '\n'), sections);
     const options = readOptions(currentTex);
     if (!options) fail(OTHER_DESIGN);
 

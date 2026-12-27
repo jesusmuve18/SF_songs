@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel de Canciones — SF_songs</title>
     <link rel="icon" href="/images/logo_sf.png">
-    <link rel="stylesheet" href="/editor.css">
+    <link rel="stylesheet" href="/estilos/base.css">
+    <link rel="stylesheet" href="/estilos/cancion.css">
+    <link rel="stylesheet" href="/styles/editor_letra.css">
 </head>
 <body>
     <header class="topbar">
@@ -236,9 +238,7 @@
 
             <div class="code-editor-wrapper">
                 <div id="line-numbers" class="line-numbers" aria-hidden="true">1</div>
-                <div class="textarea-stage">
-                    <div id="line-marks" class="line-marks" aria-hidden="true"></div>
-                    <div class="ruler-39" aria-hidden="true" title="Límite máximo: 39 caracteres por línea"></div>
+                <div class="textarea-stage letra-caja">
                     <textarea
                         id="input-content"
                         spellcheck="false"
@@ -307,7 +307,7 @@
     <!-- TOAST -->
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-    <script src="/editor.js"></script>
+    <script type="module" src="/app.js"></script>
 </body>
 </html>
 

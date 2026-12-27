@@ -69,3 +69,6 @@ export function getCachedDbSync() {
     return null;
 }
 
+
+/** Busca una canción por su identificador, también por los que tuvo antes de cambiar de título o de autor. */
+export const findSong = (db, id) => db?.songs?.find((song) => song.id === id) || db?.songs?.find((song) => song.aliases?.includes(id));

@@ -1,5 +1,5 @@
 /** Pinta una canción en la página. Lo usa cancion.html al abrirse y sesion_en_curso.mjs al pasar de una a otra. */
-import { getDb, getCachedDbSync } from '../db_client.js';
+import { findSong, getDb, getCachedDbSync } from '../db_client.js';
 import { cancion } from './cancion.mjs';
 import { applySession, withoutSaving } from './sesion_en_curso.mjs';
 
@@ -110,7 +110,7 @@ function renderMessage(title, text = '') {
 }
 
 const renderFound = (db, id) => {
-    const song = db.songs.find((s) => s.id === id);
+    const song = findSong(db, id);
     if (song) renderSong(song);
     else renderMessage('Canción no encontrada', `No se ha encontrado ninguna canción con identificador "${id}".`);
 };
@@ -136,13 +136,13 @@ export async function openFromUrl() {
     }
 
     // Pintado instantáneo si ya está en caché de sesión
-    const cached = getCachedDbSync()?.songs?.find((s) => s.id === id);
+    const cached = findSong(getCachedDbSync(), id);
     if (cached) renderSong(cached);
 
     try {
         const db = await getDb('.');
         if (urlId() !== id) return; // ya se ha pasado a otra de la sesión
-        const song = db.songs.find((s) => s.id === id);
+        const song = findSong(db, id);
         if (!cached || JSON.stringify(song) !== JSON.stringify(cached)) renderFound(db, id); // también si ha cambiado
     } catch (err) {
         if (!cached) renderMessage('Error al cargar la canción', err.message);

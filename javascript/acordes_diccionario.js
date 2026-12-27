@@ -1,11 +1,7 @@
 import { renderChordSvg } from './modules/chord_svg.mjs';
-
-const NOTES_AMERICAN_SHARP    = ['C',  'C#',  'D',  'D#',  'E',  'F',  'F#',  'G',  'G#',  'A',  'A#',  'B'];
-const NOTES_AMERICAN_FLAT     = ['C',  'Db',  'D',  'Eb',  'E',  'F',  'Gb',  'G',  'Ab',  'A',  'Bb',  'B'];
-const NOTES_AMERICAN_STANDARD = ['C',  'C#',  'D',  'D#',  'E',  'F',  'F#',  'G',  'G#',  'A',  'Bb',  'B'];
-const NOTES_EUROPE_SHARP      = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
-const NOTES_EUROPE_FLAT       = ['Do', 'Reb', 'Re', 'Mib', 'Mi', 'Fa', 'Solb', 'Sol', 'Lab', 'La', 'Sib', 'Si'];
-const NOTES_EUROPE_STANDARD   = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'Sib', 'Si'];
+import {
+    NOTES_AMERICAN_FLAT, NOTES_AMERICAN_NEUTRAL, NOTES_AMERICAN_SHARP, NOTES_EUROPE_FLAT, NOTES_EUROPE_NEUTRAL, NOTES_EUROPE_SHARP,
+} from './modules/tonalidades.mjs';
 
 const VARIATION_ORDER = [
     '', 'm', '-', '7', 'm7', '-7', 'maj7', 'maj',
@@ -41,11 +37,11 @@ function getNoteTable(system, accidental) {
     if (system === 'american') {
         if (accidental === 'sharp') return NOTES_AMERICAN_SHARP;
         if (accidental === 'flat') return NOTES_AMERICAN_FLAT;
-        return NOTES_AMERICAN_STANDARD;
+        return NOTES_AMERICAN_NEUTRAL;
     }
     if (accidental === 'sharp') return NOTES_EUROPE_SHARP;
     if (accidental === 'flat') return NOTES_EUROPE_FLAT;
-    return NOTES_EUROPE_STANDARD;
+    return NOTES_EUROPE_NEUTRAL;
 }
 
 function parseSinglePart(part) {
@@ -218,11 +214,7 @@ function openModal(chord) {
 
     function showVariant(idx) {
         const d = diags[idx] || diags[0];
-        if (d) {
-            el.modalImgWrap.innerHTML = renderChordSvg(d, { ariaLabel: `Diagrama de ${primaryName}` });
-        } else {
-            el.modalImgWrap.innerHTML = `<img src="./images/svg_chords/${encodeURIComponent(chord.file)}.svg" alt="Diagrama de ${primaryName}">`;
-        }
+        el.modalImgWrap.innerHTML = d ? renderChordSvg(d, { ariaLabel: `Diagrama de ${primaryName}` }) : 'Sin diagrama';
         if (el.modalVariants) {
             el.modalVariants.querySelectorAll('button').forEach((b, i) => {
                 b.classList.toggle('selected', i === idx);
@@ -296,7 +288,7 @@ function renderGrid() {
         card.querySelector('.acorde-alt').textContent = altName;
         card.querySelector('.acorde-svg-wrap').innerHTML = primaryDiag
             ? renderChordSvg(primaryDiag, { ariaLabel: `Acorde ${primaryName}` })
-            : `<img loading="lazy" src="./images/svg_chords/${encodeURIComponent(chord.file)}.svg" alt="Acorde ${primaryName}">`;
+            : 'Sin diagrama';
         card.addEventListener('click', () => openModal(chord));
         frag.appendChild(card);
     }

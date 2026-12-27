@@ -1,3 +1,4 @@
+import { plain } from './modules/textos.mjs';
 import { getCelebrationForDate, findSalmosForCelebration, easterDate } from './modules/liturgia.mjs';
 
 const MONTH_NAMES = [
@@ -65,13 +66,6 @@ const el = {
     advTiemposBar: document.getElementById('adv-tiempos-bar'),
     advChordsBar: document.getElementById('adv-chords-bar'),
 };
-
-function norm(s) {
-    return String(s || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-}
 
 function toIsoDate(d) {
     const y = d.getFullYear();
@@ -222,7 +216,7 @@ function findMatchingSnippet(salmo, q) {
     if (!q) return '';
     const lines = String(salmo.lyrics || '').split('\n');
     for (const ln of lines) {
-        if (norm(ln).includes(q)) return ln.trim();
+        if (plain(ln).includes(q)) return ln.trim();
     }
     return '';
 }
@@ -257,7 +251,7 @@ function createSalmoLi(s, q) {
     }
     a.appendChild(subSpan);
 
-    const snippet = q && !norm(s.titulo).includes(q) && !norm(s.dia).includes(q) && !norm(s.numero).includes(q)
+    const snippet = q && !plain(s.titulo).includes(q) && !plain(s.dia).includes(q) && !plain(s.numero).includes(q)
         ? findMatchingSnippet(s, q)
         : '';
     if (snippet) {
@@ -278,7 +272,7 @@ function createSalmoLi(s, q) {
 }
 
 function renderList() {
-    const q = norm(state.search.trim());
+    const q = plain(state.search.trim());
     const filtered = state.salmos.filter((s) => {
         if (state.selectedCiclo !== 'all' && s.ciclo !== state.selectedCiclo) return false;
         if (state.selectedTiempos.size > 0 && !state.selectedTiempos.has(s.tiempo)) return false;
@@ -286,12 +280,12 @@ function renderList() {
         if (state.chordsFilter === 'without' && s.hasChords) return false;
         if (!q) return true;
         return (
-            norm(s.titulo).includes(q)
-            || norm(s.dia).includes(q)
-            || norm(s.tiempo).includes(q)
-            || norm(`salmo ${s.numero}`).includes(q)
-            || norm(s.numero).includes(q)
-            || norm(s.lyrics).includes(q)
+            plain(s.titulo).includes(q)
+            || plain(s.dia).includes(q)
+            || plain(s.tiempo).includes(q)
+            || plain(`salmo ${s.numero}`).includes(q)
+            || plain(s.numero).includes(q)
+            || plain(s.lyrics).includes(q)
         );
     });
 

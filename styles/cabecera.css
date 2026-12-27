@@ -77,9 +77,6 @@
 }
 
 /* Buscador en cabecera (solo cuando existe) */
-#cabecera #contenedor-buscador {
-    display: none;
-}
 
 /* TOOLS (Panel de herramientas en canciones) */
 #contenedor-tools {
