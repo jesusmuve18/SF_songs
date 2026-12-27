@@ -84,6 +84,19 @@ el.btnInsBlank.addEventListener('click', () => insertElement('blank'));
 el.btnInsColbreak.addEventListener('click', () => insertElement('colbreak'));
 el.btnInsPagebreak.addEventListener('click', () => insertElement('pagebreak'));
 el.btnInsText.addEventListener('click', () => insertElement('text'));
+el.textMargins.addEventListener('input', (ev) => {
+    const input = ev.target;
+    if (sizingWith !== input) {
+        sizingWith = input;
+        sizingUndoSaved = false;
+    }
+    if (input.value !== '' && input.validity.valid) updateSelectedText({ [input.dataset.side]: parseFloat(input.value) });
+});
+el.textMargins.addEventListener('change', (ev) => {
+    const value = parseFloat(ev.target.value) || 0;
+    if (sizingWith === ev.target) sizingWith = null;
+    updateSelectedText({ [ev.target.dataset.side]: value });
+});
 el.btnLinkImages.addEventListener('click', () => linkImageFolder());
 el.inputImageFolder.addEventListener('change', () => {
     const files = Array.from(el.inputImageFolder.files || []);
@@ -180,7 +193,7 @@ el.textContent.addEventListener('focus', () => { // todo lo que se escribe de un
 el.textContent.addEventListener('input', () => updateSelectedText({ text: el.textContent.value }));
 el.textContent.addEventListener('blur', () => { if (sizingWith === el.textContent) sizingWith = null; });
 el.textHeight.addEventListener('change', () => updateSelectedText({ h: parseFloat(el.textHeight.value) }));
-el.btnFitText.addEventListener('click', () => updateSelectedText({ h: textFitHeight(structure.parseTextLine(state.lines[state.selectedLineIdx])) }));
+el.btnFitText.addEventListener('click', () => updateSelectedText({ h: textFitHeight(structure.parseTextLine(state.lines[state.selectedLineIdx]), columnWidthAt(state.selectedLineIdx)) }));
 el.textSize.addEventListener('change', () => updateSelectedText({ size: parseFloat(el.textSize.value) || undefined }));
 el.btnResetTextSize.addEventListener('click', () => updateSelectedText({ size: structure.TEXT_BLOCK_STYLE.size }));
 el.textStyle.addEventListener('click', (ev) => {
@@ -201,6 +214,7 @@ el.textColor.addEventListener('input', () => { // mientras se busca el color, to
     updateSelectedText({ color: el.textColor.value.slice(1).toUpperCase() });
 });
 el.textColor.addEventListener('change', () => { sizingWith = null; });
+import('../selector-color.mjs').then(({ attachColorPicker }) => attachColorPicker(el.textColor));
 
 el.btnCloseSongPanel.addEventListener('click', clearSelection);
 el.blankHeight.addEventListener('change', () => updateSelectedBlank(parseFloat(el.blankHeight.value)));
@@ -349,6 +363,8 @@ document.addEventListener('keydown', (ev) => {
     else if (ev.key.toLowerCase() === 't' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('text'); }
     else if (ev.key.toLowerCase() === 'd') { ev.preventDefault(); el.btnPosAfter.click(); }
     else if (ev.key.toLowerCase() === 'e') { ev.preventDefault(); el.btnPosBefore.click(); }
+    else if (ev.key.toLowerCase() === 'a') { ev.preventDefault(); if (!ev.repeat) el.btnSongs.click(); } // desactivado, no hace nada
+    else if (ev.key.toLowerCase() === 'n') { ev.preventDefault(); if (!ev.repeat) el.btnInsPage.click(); }
     else if (ev.key.toLowerCase() === 'm') { ev.preventDefault(); if (!ev.repeat) el.btnMarkers.click(); }
     else if (ev.key.toLowerCase() === 'i' && state.selectedLineIdx >= 0) { ev.preventDefault(); openImageModal(); }
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {

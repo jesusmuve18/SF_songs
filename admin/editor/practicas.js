@@ -48,6 +48,7 @@ function linkPracticeFolder() {
 
 function closeWindows() {
     openMenu(null);
+    openPageMenu(false);
     endDrag();
     closeImageModal();
     closeChordsModal();

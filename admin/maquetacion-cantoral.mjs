@@ -4,7 +4,7 @@
  * (admin/servidor-web.mjs), que solo se distinguen en cómo componen el texto (`compose`).
  */
 import { makeSlug } from '../javascript/modules/textos.mjs';
-import { INDEXES, cleanIndexTitle, normalizeBook, parseTextLine, readBook, readOptions, withoutTags } from './estructura-cantoral.mjs';
+import { cleanIndexTitle, findIndexes, isIndexId, isPageEnd, normalizeBook, parsePageStart, parseTextLine, readBook, readOptions, withoutTags } from './estructura-cantoral.mjs';
 
 const IMAGE_MARKER_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
 const OTHER_DESIGN = 'Este cantoral se hizo con el generador genérico, que ya no existe: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.';
@@ -178,9 +178,47 @@ export function extractLayoutFromTex(texContent) {
     let pendingBeforeSongOps = [];
     let songHints = [];
 
-    for (const rawLine of lines) {
+    // Páginas añadidas. Las que van entre dos partes del libro se recuerdan por la que tienen detrás
+    const pages = [];
+    let openPage = null; // { op, isInline }: la que se está leyendo
+    let loosePages = [];
+    let headings = 0;
+    const hasBlockTags = lines.some((line) => line.startsWith('% [sf:block:'));
+    const indexAt = new Map(findIndexes(lines).map(({ id, at }) => [at, id]));
+    const partName = (t, at) => {
+        if (t.startsWith('\\clearpage\\thispagestyle{empty}\\vspace*{\\fill}')) return 'presentacion';
+        if (indexAt.has(at)) return `indice:${indexAt.get(at)}`;
+        const block = t.match(/^% \[sf:block:(\{.*\})\]$/);
+        if (block) return `apartado:${JSON.parse(block[1]).key || `#${headings}`}`;
+        if (/^\\cabecera(?:seccion|discoimg)\{|^\\clearpage\\renewcommand\{\\seccionactual\}/.test(t)) return hasBlockTags ? null : `apartado:#${headings}`;
+        if (t.startsWith('% [sf:chords:')) return 'acordes';
+        return t === '\\end{document}' ? 'final' : null;
+    };
+
+    for (const [at, rawLine] of lines.entries()) {
         const t = rawLine.trim();
         if (!t) continue;
+
+        const start = parsePageStart(t);
+        if (start) {
+            openPage = { op: { type: 'page', isClean: start.isClean, isSingle: start.isSingle, ops: [] }, isInline: start.isInline };
+            continue;
+        }
+        if (openPage && !isPageEnd(t)) {
+            const inside = getMarkerOp(t);
+            if (inside) openPage.op.ops.push(inside);
+            continue;
+        }
+        if (openPage && !openPage.isInline) {
+            loosePages.push(openPage.op);
+            openPage = null;
+            continue;
+        }
+        const part = loosePages.length > 0 ? partName(t, at) : null;
+        if (part) {
+            pages.push(...loosePages.map((page) => ({ ...page, before: part })));
+            loosePages = [];
+        }
 
         const mSong = t.match(/^%\s*\[sf:song:([^\]]+)\]/);
         if (mSong) {
@@ -230,10 +268,12 @@ export function extractLayoutFromTex(texContent) {
             currentSlug = null;
             inSong = false;
             pendingBeforeSongOps = [];
+            headings++;
             continue;
         }
 
-        const op = getMarkerOp(t);
+        const op = openPage ? openPage.op : getMarkerOp(t); // si había una página abierta, esta línea la cierra
+        openPage = null;
         if (op) {
             if (inSong && currentSlug) {
                 const e = ensureEntry(currentSlug);
@@ -309,7 +349,7 @@ export function extractLayoutFromTex(texContent) {
 
     // Hojas de acordes del final (admin/hojas-acordes.mjs)
     const mChords = lines.map((l) => l.trim().match(/^% \[sf:chords:(\{.*\})\]$/)).find(Boolean);
-    return { version: 1, updatedAt: new Date().toISOString(), songs, ...(mChords ? { chords: JSON.parse(mChords[1]) } : {}) };
+    return { version: 1, updatedAt: new Date().toISOString(), songs, ...(pages.length > 0 ? { pages } : {}), ...(mChords ? { chords: JSON.parse(mChords[1]) } : {}) };
 }
 
 /** Canciones tal como están en un cantoral: { slug: { title, author, tex } }. */
@@ -345,8 +385,8 @@ export const cleanOptions = (o = {}) => ({
     edicion: oneLine(o.edicion),
     presentacion: String(o.presentacion ?? '').slice(0, 4000),
     color: /^#?[0-9A-Fa-f]{6}$/.test(o.color) ? o.color.replace('#', '') : 'C0392B',
-    indices: [...new Set(Array.isArray(o.indices) ? o.indices : ['titulo'])].filter((id) => Object.hasOwn(INDEXES, id)),
-    titulosIndices: Object.fromEntries(Object.keys(INDEXES).map((id) => [id, cleanIndexTitle(o.titulosIndices?.[id])]).filter(([, title]) => title)),
+    indices: [...new Set(Array.isArray(o.indices) ? o.indices : ['titulo'])].filter(isIndexId).slice(0, 40),
+    titulosIndices: Object.fromEntries(Object.keys(o.titulosIndices || {}).filter(isIndexId).map((id) => [id, cleanIndexTitle(o.titulosIndices[id])]).filter(([, title]) => title)),
     demo: Boolean(o.demo),
 });
 

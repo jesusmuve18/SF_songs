@@ -646,9 +646,39 @@ async function checkBook(tab) {
         const { sections } = await editorApi('library');
         const made = await editorApi('create', { book: { blocks: [structure.sectionBlock(sections[0]), structure.sectionBlock(sections.find((s) => s.isPsalms))] }, options: { titulo: 'Prueba', indices: ['orden', 'titulo', 'primeras'], titulosIndices: { orden: 'Mi índice' } } });
         await loadDocument(made, { name: 'prueba.cgsf', dirty: false });`);
+    // Color, franja, numeración seguida e índice de un solo apartado; y que todo se lee de vuelta
+    const looks = await tab.run(`
+        const { sections } = await editorApi('library');
+        const blocks = sections.filter((s) => !s.isPsalms).slice(0, 2).map((s) => ({ ...structure.sectionBlock(s), songs: s.songs.slice(0, 30).map((x) => x.slug) }));
+        Object.assign(blocks[0], { key: 'a', thumbs: false });
+        Object.assign(blocks[1], { key: 'b', color: 'C0392B', band: true, continued: true });
+        const { content } = await editorApi('create', { book: { blocks }, options: { titulo: 'Prueba', indices: ['titulo', 'apartado:b:order', 'apartado:b+fuera+a:split', 'apartado:b:first', 'apartados'] } });
+        const lines = content.split('\\n');
+        const { pages, songs, blockIndexes } = paginateDocument(lines);
+        const [one, two] = structure.readBook(lines).blocks;
+        const options = structure.readOptions(content);
+        const last = pages.filter((p) => p.kind === 'songs').at(-1);
+        return [one.thumbs === false && two.color === 'C0392B' && two.band && two.continued, songs.length === one.songs.length + two.songs.length && songs.at(-1).num === String(songs.length),
+            options.indices.join() === 'titulo,apartado:b:order,apartado:a+b:split,apartado:b:first,apartados' && Object.keys(options.titulosIndices).length === 0, blockIndexes.length === 4 && blockIndexes[0].pageNum > 3,
+            pages.find((p) => p.sectionHeader === two.name).style.color === '#C0392B' && last.style.band && last.style.color === '#C0392B' && !pages.find((p) => p.kind === 'songs').style];`);
+    expect(looks.every(Boolean), `El aspecto de los apartados o su índice no salen bien (${looks})`);
     // En el panel mide LuaLaTeX, que puede no estar instalado (en GitHub no lo está): entonces el reparto es aproximado
     await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral', 40000); // LuaLaTeX tarda unos 13 s con el equipo libre
     expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');
+    // Una página añadida en cada sitio posible sale en la vista y sigue ahí al rehacer el cantoral
+    const added = await tab.run(`
+        const slots = state.pages.map(({ slot }) => slot).filter(Boolean).reverse();
+        const lines = state.lines.slice();
+        for (const [n, { at, isInline }] of [{ at: lines.lastIndexOf('\\\\end{document}'), isInline: false }, ...slots].entries()) {
+            const [start, end] = structure.pageEdges({ isInline, isClean: false, isSingle: n % 2 === 1 });
+            lines.splice(at, 0, start, structure.buildTextLine({ ...structure.TEXT_BLOCK_STYLE, text: 'Prueba', h: 20, ml: 5 }), ...(n % 2 === 1 ? [] : [structure.pageBreaks({ isSingle: false }).colbreak]), end);
+        }
+        const pages = paginateDocument(lines, state.metrics).pages.filter((page) => page.free).length;
+        const { content } = await editorApi('restructure', { id: state.docId, content: lines.join('\\n'), book: structure.readBook(lines) });
+        return { wanted: slots.length + 1, pages, isKept: content === lines.join('\\n') };
+    `);
+    expect(added.wanted > 5 && added.pages === added.wanted, `Páginas añadidas: ${added.pages} de ${added.wanted}`);
+    expect(added.isKept, 'Las páginas añadidas cambian al rehacer el cantoral');
     expect(await tab.run("const { blocks } = structure.readBook(state.lines); return blocks.length === 2 && blocks[1].songs.length > 0 && state.lines.includes(`% [sf:song:${blocks[1].songs[0]}]`)"), 'Los salmos no llegan al cantoral');
     const texts = await tab.run(`
         state.selectedLineIdx = state.lines.findIndex((l) => l.startsWith('\\\\lc{') || l.startsWith('\\\\lt{'));

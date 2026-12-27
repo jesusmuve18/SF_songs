@@ -182,7 +182,7 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 9fr);
     gap: 16px;
 }
 
@@ -220,8 +220,7 @@
     border-color: var(--blue);
 }
 
-.cb-target,
-.cb-block-tools label {
+.cb-target {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -234,8 +233,7 @@
     min-width: 0;
 }
 
-.cb-target select,
-.cb-block-tools select {
+.cb-target select {
     padding: 4px 6px;
     border: 1px solid var(--border-strong);
     border-radius: 8px;
@@ -368,7 +366,7 @@
 .cb-block {
     position: relative;
     margin-bottom: 8px;
-    padding: 6px 8px;
+    padding: 8px 10px;
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--surface);
@@ -392,9 +390,8 @@
 }
 
 .cb-name {
-    flex: 1;
-    min-width: 0;
-    padding: 4px 7px;
+    width: 100%;
+    padding: 1px 7px;
     border: 1px solid transparent;
     border-radius: 7px;
     background: transparent;
@@ -421,11 +418,21 @@
 }
 
 .cb-block-head small {
-    margin: 0 6px;
+    padding-left: 8px; /* a la altura del texto del título */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .cb-block-head .btn-tool {
-    padding: 4px 6px;
+    flex-shrink: 0;
+    justify-content: center;
+    height: 30px;
+}
+
+.cb-block-head .btn-solo {
+    width: 30px;
+    padding: 0;
 }
 
 .cb-block-head .btn-tool:disabled {
@@ -433,27 +440,77 @@
     cursor: default;
 }
 
-.cb-block-tools .cb-prefix {
-    width: 84px;
-    padding: 5px 8px;
+.cb-block-title {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    margin-left: 4px;
+}
+
+.cb-more.is-open {
+    border-color: var(--blue);
+    background: var(--surface-hover);
+}
+
+/* Opciones de un apartado: campos a la izquierda, casillas a la derecha y lo demás debajo */
+.cb-block-options {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px 32px;
+    margin-top: 10px;
+    padding: 14px 8px 8px;
+    border-top: 1px solid var(--border);
+}
+
+.cb-block-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cb-block-fields label {
+    display: grid;
+    grid-template-columns: 82px 136px;
+    align-items: center;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.cb-block-fields :is(select, input) {
+    width: 100%;
+    height: 32px;
+    padding: 0 9px;
     border: 1px solid var(--border-strong);
     border-radius: 8px;
-    background: var(--surface);
+    background: var(--surface-alt);
     color: var(--text);
     font: inherit;
 }
 
-.cb-block-tools,
-.cb-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 14px;
-    padding: 5px 0 2px 26px;
+.cb-block-fields :is(select, input):focus {
+    outline: none;
+    border-color: var(--blue);
 }
 
-.cb-chips {
-    gap: 5px;
+.cb-block-checks .check-row {
+    padding: 4px 8px;
+    font-size: 0.84rem;
+}
+
+.cb-chips,
+.cb-block-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.cb-chips > span:first-child {
+    margin-right: 4px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
 }
 
 .cb-chip {
@@ -490,18 +547,60 @@
     color: var(--text);
 }
 
-.cb-index {
+/* Índices: una ficha por cada uno */
+.cb-indexes-tab {
+    flex: 1;
+    align-self: center;
+    width: 100%;
+    max-width: 760px;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.cb-indexes-tab > p {
+    margin: 2px 0 14px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+/* El título automático se lee como lo que es, no como un campo por rellenar */
+.cb-indexes-tab .cb-name::placeholder {
+    font-style: normal;
+    font-weight: 700;
+}
+
+.cb-index-fields {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 10px 0;
+    padding: 10px 7px 6px 8px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.cb-index-fields > div {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 6px;
 }
 
-.cb-index .check-row { flex: 1; }
+.cb-index-fields select {
+    justify-self: start;
+    height: 32px;
+    padding: 0 9px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface-alt);
+    color: var(--text);
+    font: inherit;
+}
 
-.cb-index .cb-input {
-    flex-basis: 100%;
-    margin: 0 0 8px 33px;
+.cb-indexes-tab .cb-warning {
+    display: block;
+    padding: 2px 8px 6px;
+    font-size: 0.8rem;
+    color: var(--peach-outline);
 }
 
 .cb-form .field > small { color: var(--text-muted); }
@@ -731,6 +830,10 @@
 
     .cb-scroll {
         min-height: 260px;
+    }
+
+    .cb-block-options {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 

@@ -4,7 +4,7 @@
  * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { INDEXES, autoIndexTitle, buildTextLine, indexPrefixes, songSettings, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { DEFAULT_COLOR, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, indexPrefixes, numberSongs, pageBreaks, pageEdges, parseIndex, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -191,7 +191,15 @@ function imageTex({ file, w, h, lock, crop, wide }) {
         + `${wide ? WIDE_AFTER : '\\hss'}}\\kern1.2mm}\\par % [sf:image:${file}|${w.toFixed(2)}|${h.toFixed(2)}|${lock === false ? 0 : 1}${cropTag}${wide ? '|2col' : ''}]`;
 }
 
+/** Una página añadida, con lo que lleva dentro. */
+function pageTex({ isClean, isSingle, ops }, isInline) {
+    const [start, end] = pageEdges({ isInline, isClean, isSingle });
+    const breaks = pageBreaks({ isSingle });
+    return [start, ...ops.map((op) => breaks[op] || opTex(op)).filter(Boolean), end].join('\n');
+}
+
 function opTex(op) {
+    if (op?.type === 'page') return pageTex(op, true);
     if (typeof op === 'string') return LAYOUT_OP_TEX[op] || null;
     if (op?.type === 'blank') return Number.isFinite(op.h) ? `\\par\\vspace*{${op.h.toFixed(2)}mm} % [sf:blank:${op.h.toFixed(2)}]` : null;
     if (op?.type === 'text') return buildTextLine(op);
@@ -333,30 +341,40 @@ function alphabeticRows(entries) {
     return out;
 }
 
-/** Filas de cada índice (INDEXES en estructura-cantoral.mjs). */
-const INDEX_ROWS = {
-    titulo(blocks) {
-        const out = alphabeticRows(blocks.flatMap((b) => b.songs).map((song) => ({ title: song.title, song })));
-        const parts = blocks.length > 1 ? blocks.filter((b) => b.name && !b.disc) : [];
-        for (const [heading, list] of [['Apartados', parts], ['Discos', blocks.filter((b) => b.disc)]]) {
-            if (list.length > 0) out.push(`\\subseccionindice{${heading}}`, ...list.map(({ name }) => `\\entradadisco{${esc(name)}}{${esc(name)}}`));
-        }
-        return out;
-    },
-    // Tal como van en el libro. Un apartado sin título solo necesita rótulo si va detrás de otro
-    orden: (blocks) => blocks.flatMap(({ name, songs }, i) => [
-        ...(name || i > 0 ? [`\\subseccionindice{${esc(name || 'Canciones')}}`] : []),
-        numColumnTex(Math.max(INDEX_NUM_W, ...songs.map((song) => labelWidth(song.label)))),
-        ...songs.map((song) => entryTex(song, song.title)),
-    ]),
-    primeras: (blocks) => alphabeticRows(blocks.flatMap((b) => b.songs).map((song) => ({ title: firstLine(song.body), song })).filter((e) => e.title)),
-};
+/** Filas de un índice: { keys, order } de parseIndex(). */
+function indexRows({ keys, order }, all) {
+    const blocks = keys ? all.filter((b) => keys.includes(b.key)) : all;
+    const isGrouped = order === 'order' || order === 'split';
+    // Las letras que distinguen los apartados sobran si solo hay uno o si cada cual lleva su rótulo
+    const own = (song) => (keys && (isGrouped || blocks.length === 1) ? { ...song, label: `${song.num}.` } : song);
+    if (isGrouped) {
+        return blocks.flatMap(({ name, songs }, i) => {
+            // En el libro entero, un apartado sin título solo necesita rótulo si va detrás de otro
+            const hasHeading = keys ? blocks.length > 1 : name || i > 0;
+            const list = sortSongs(songs.map(own), order === 'split' ? 'alpha' : 'manual');
+            return [
+                ...(hasHeading ? [`\\subseccionindice{${esc(name || 'Canciones')}}`] : []),
+                numColumnTex(Math.max(INDEX_NUM_W, ...list.map((song) => labelWidth(song.label)))),
+                ...list.map((song) => entryTex(song, song.title)),
+            ];
+        });
+    }
+    const songs = blocks.flatMap((b) => b.songs).map(own);
+    if (order === 'first') return alphabeticRows(songs.map((song) => ({ title: firstLine(song.body), song })).filter((e) => e.title));
+    const out = alphabeticRows(songs.map((song) => ({ title: song.title, song })));
+    if (keys) return out;
+    const parts = blocks.length > 1 ? blocks.filter((b) => b.name && !b.disc) : [];
+    for (const [heading, list] of [['Apartados', parts], ['Discos', blocks.filter((b) => b.disc)]]) {
+        if (list.length > 0) out.push(`\\subseccionindice{${heading}}`, ...list.map(({ name }) => `\\entradadisco{${esc(name)}}{${esc(name)}}`));
+    }
+    return out;
+}
 
 /** Un índice a dos columnas. */
 function indexTex(id, title, blocks, sheetRows) {
     return [
         `% [sf:index:${id}]`, `\\cabeceraindice{${title}}`, '\\setlength{\\columnsep}{9mm}', '\\begin{multicols*}{2}\\fontsize{8.2}{10.5}\\selectfont',
-        ...INDEX_ROWS[id](blocks), ...(INDEXES[id].sheets ? sheetRows : []), '\\end{multicols*}', '\\setlength{\\columnsep}{6mm}',
+        ...indexRows(parseIndex(id), blocks), ...(INDEXES[id]?.sheets ? sheetRows : []), '\\end{multicols*}', '\\setlength{\\columnsep}{6mm}',
     ];
 }
 
@@ -365,6 +383,10 @@ const FONT_SETUP = '\\setmainfont{DMSans.ttf}[Path=fuentes/, Renderer=HarfBuzz, 
     + 'ItalicFeatures={RawAxis={wght=400},FakeSlant=0.16}, BoldItalicFeatures={RawAxis={wght=700},FakeSlant=0.16}, '
     + 'FontFace={sb}{n}{Font=DMSans.ttf,RawAxis={wght=600}}, FontFace={eb}{n}{Font=DMSans.ttf,RawAxis={wght=850}}, '
     + 'FontFace={l}{n}{Font=DMSans.ttf,RawAxis={wght=300}}]';
+
+/** Color del título, de las pestañas y de la franja del pie, y el gris con el que salen en blanco y negro. */
+const blockStyleTex = (color, band) => `\\estiloapartado{${color || DEFAULT_COLOR}}{${color ? textGray(color) : BN_GRAY}}{${band ? 1 : 0}}`;
+const BN_GRAY = 0.671; // sfpestana, en estilo-bn.mjs
 
 /** Altura (mm) de la pestaña de cada letra presente en un apartado. */
 function thumbPositions(songs) {
@@ -399,7 +421,7 @@ function groupCover(title, demo, template) {
  *   docSongs   { slug: { title, author, tex } }: canciones que conservan el texto que ya tenían
  *   previous   el cantoral antes de cambiarlo: las canciones que pasan a otra versión, tono o cejilla no
  *              conservan su texto
- *   layout     ajustes de maquetación (extractLayoutFromTex)
+ *   layout     ajustes de maquetación y páginas añadidas (extractLayoutFromTex)
  *   sheets     configuración de las hojas de acordes; si no se indica, la de la maquetación
  *   diagrams   diagramas de acordes
  *   findCover  sección -> ruta de su portada, o null
@@ -427,12 +449,10 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         const songs = sortSongs(block.songs
             .filter((slug) => library[slug] || docSongs[slug]) // las que conservan su texto, con el título que tenían
             .map(songOf), block.sort);
-        songs.forEach((song, i) => {
-            song.uid = ++uid;
-            song.num = String(block.disc && block.sort === 'order' ? song.order ?? i + 1 : i + 1);
-        });
+        for (const song of songs) song.uid = ++uid;
         return { ...block, songs };
     }).filter((block) => block.songs.length > 0);
+    numberSongs(blocks).forEach((nums, b) => nums.forEach((num, i) => { blocks[b].songs[i].num = String(num); }));
     indexPrefixes(blocks).forEach((prefix, i) => {
         for (const song of blocks[i].songs) song.label = prefix ? `${prefix} ${song.num}` : `${song.num}.`;
     });
@@ -453,7 +473,6 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         templates.preamble.replace('FONTSETUP', () => FONT_SETUP).replace('CHORDCOLOR', options.color.toUpperCase()),
         '\\begin{document}',
         tag('book', {
-            thumbs: book.thumbs,
             comments: book.comments,
             ...(cover ? { cover, title: options.titulo } : {}),
             ...(book.version === 'full' ? { version: 'full' } : {}),
@@ -477,16 +496,44 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         + `\\vspace*{\\fill}\\begin{center}${edition}{\\footnotesize\\color{gris}Grupo San Francisco \\textperiodcentered\\ `
         + 'Camino de Ronda 65, 18004, Granada\\\\www.gruposanfrancisco.org\\par}\\end{center}\\vspace*{4mm}');
 
+    // Páginas añadidas entre dos partes del libro: cada una va delante de la parte que tenía detrás
+    let loosePages = layout?.pages || [];
+    const addPages = (isHere) => {
+        for (const page of loosePages.filter(isHere)) out.push(pageTex(page, false));
+        applied += loosePages.filter(isHere).length;
+        loosePages = loosePages.filter((page) => !isHere(page));
+    };
+    const presentation = out.pop();
+    addPages(({ before }) => before === 'presentacion');
+    out.push(presentation);
+
+    const titles = new Map(); // índice -> título escrito a mano
     for (const id of options.indices) {
-        const title = options.titulosIndices[id] || autoIndexTitle(id, options.indices);
+        const now = currentIndexId(id, blocks);
+        if (now && !titles.has(now)) titles.set(now, options.titulosIndices[id]);
+    }
+    const indices = [...titles.keys()];
+    for (const id of indices) {
+        const title = titles.get(id) || autoIndexTitle(id, indices, blocks);
+        addPages(({ before }) => before === `indice:${id}`);
         out.push(...indexTex(id, title, blocks, chordPages.index));
     }
 
+    addPages(({ before }) => before.startsWith('indice:')); // las de índices que ya no están
+
     // Apartados
     let untitled = 0;
-    for (const block of blocks) {
-        const { name, sections, sort, disc, skip, prefix, songs } = block;
-        out.push(tag('block', { name, sections, sort, disc, skip, ...(prefix ? { prefix } : {}) }));
+    for (const [n, block] of blocks.entries()) {
+        const { key, name, sections, sort, disc, skip, prefix, color, band, continued, songs } = block;
+        const hasThumbs = block.thumbs && sort === 'alpha';
+        addPages(({ before }) => before === `apartado:${key}` || before === `apartado:#${n}`);
+        out.push(tag('block', {
+            key, name, sections, sort, disc, skip, ...(prefix ? { prefix } : {}), ...(color ? { color } : {}),
+            ...(block.thumbs ? {} : { thumbs: false }), ...(band ? { band } : {}), ...(continued ? { continued } : {}),
+        }));
+        // En página nueva, porque el pie de la anterior aún es del otro apartado
+        const hasStyle = band || color;
+        if (hasStyle) out.push(`\\clearpage${blockStyleTex(color, band)}`);
         const image = disc && sections.length > 0 ? findCover(sections[0]) : null;
         if (image) {
             out.push(`\\cabeceradiscoimg{${esc(name)}}{${image}}`);
@@ -496,20 +543,27 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
             untitled++;
             out.push('\\clearpage\\renewcommand{\\seccionactual}{}', `\\pdfbookmark[1]{Canciones}{secCanciones${untitled > 1 ? untitled : ''}}`);
         }
-        const thumbs = book.thumbs && sort === 'alpha' ? thumbPositions(songs) : null;
+        const thumbs = hasThumbs ? thumbPositions(songs) : null;
         let letter = firstLetter(songs[0].title);
         if (thumbs) out.push(`\\setthumb{${esc(letter)}}{${thumbs.get(letter)}}\\thumbactivetrue`);
         out.push('\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont');
         for (const song of songs) {
             const first = firstLetter(song.title);
+            const mark = song.body.findIndex((line) => line.startsWith('% [sf:song:'));
+            out.push(...song.body.slice(0, mark));
+            // Detrás de los saltos y páginas que lleve delante: la página que cierran es aún de la letra anterior
             if (thumbs && first !== letter) out.push(`\\setthumb{${esc(first)}}{${thumbs.get(first)}}`);
             letter = first;
-            out.push(...song.body);
+            out.push(...song.body.slice(mark));
         }
         out.push('\\end{multicols*}');
         if (thumbs) out.push('\\clearpage\\thumbactivefalse');
+        if (hasStyle) out.push(`\\clearpage${blockStyleTex('', false)}`);
     }
-    out.push(...chordPages.block, '\\end{document}');
+    addPages(({ before }) => before !== 'final');
+    out.push(...chordPages.block);
+    addPages(() => true);
+    out.push('\\end{document}');
     return { tex: out.join('\n'), applied };
 }
 

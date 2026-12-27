@@ -3,7 +3,7 @@
 // Ventana para elegir canciones y portada
 
 const CHORDS_KEY = 'sf_hojas_acordes'; // la última selección de acordes, para el siguiente cantoral
-const NEW_BOOK = { thumbs: true, comments: true, cover: null, blocks: [], version: 'usual', versions: {} };
+const NEW_BOOK = { comments: true, cover: null, blocks: [], version: 'usual', versions: {} };
 let composer = null;        // compositor abierto
 let composerIsNew = false;
 

@@ -60,7 +60,7 @@ const INDEX_BASELINE = { letter: 49 + 14.2, subsec: 49 + 11.4, entry: 49 + 12.37
 // línea base si es la primera de la página. Son las que da measureIndex() en el servidor
 const INDEX_ROW = {
     letter: { h: 35, gap: 12.85, base: 62.97 },
-    subsec: { h: 37.57, gap: 9.26, base: 60.61 },
+    subsec: { h: 45.81, gap: 25.11, base: 61.09 },
     entry: { h: 17.4, gap: 3.45, base: 61.22 },
     albumEntry: { h: 17.93, gap: 3.98, base: 61.22 },
 };
@@ -80,6 +80,13 @@ const el = {
     btnLinkImages: document.getElementById('btn-link-images'),
     inputImageFolder: document.getElementById('input-image-folder'),
     btnInsImage: document.getElementById('btn-ins-image'),
+    btnInsPage: document.getElementById('btn-ins-page'),
+    pageMenu: document.getElementById('page-menu'),
+    pagePanel: document.getElementById('page-panel'),
+    pageColumns: document.getElementById('page-columns'),
+    chkPageHeader: document.getElementById('chk-page-header'),
+    btnRemovePage: document.getElementById('btn-remove-page'),
+    btnClosePagePanel: document.getElementById('btn-close-page-panel'),
     btnInsText: document.getElementById('btn-ins-text'),
     textPanel: document.getElementById('text-panel'),
     textContent: document.getElementById('text-content'),
@@ -91,6 +98,8 @@ const el = {
     textSizeRange: document.getElementById('text-size-range'),
     textColors: document.getElementById('text-colors'),
     textColor: document.getElementById('text-color'),
+    textMargins: document.getElementById('text-margins'),
+    textMarginsNow: document.getElementById('text-margins-now'),
     textWarning: document.getElementById('text-warning'),
     btnFitText: document.getElementById('btn-fit-text'),
     btnCloseTextPanel: document.getElementById('btn-close-text-panel'),
@@ -377,9 +386,9 @@ function visibleRatio(image) {
     return original ? original * (1 - c.t - c.b) / (1 - c.l - c.r) : image.h / image.w;
 }
 
-// Debe coincidir con imageTex() de generador-cantoral.mjs
-const maxImageWidth = (image) => (image.wide ? IMG_MAX_WIDE_MM : IMG_MAX_W_MM);
+const maxImageWidth = (image, line = state.selectedLineIdx) => (image.wide ? IMG_MAX_WIDE_MM : columnWidthAt(line));
 
+// Debe coincidir con imageTex() de generador-cantoral.mjs
 function buildImageLine({ file, w, h, lock, crop, wide }) {
     const ws = w.toFixed(2);
     const hs = h.toFixed(2);
@@ -406,7 +415,7 @@ const imageAssetUrl = (file) => assetUrl('imagenes', file);
 
 function isRemovableLine(line) {
     const t = String(line || '').trim();
-    return Boolean(getManualMarkerType(t)) || t in REMOVED_SPACE;
+    return Boolean(getManualMarkerType(t)) || t in REMOVED_SPACE || Boolean(structure?.parsePageStart(t));
 }
 
 // Espacios propios de la canción que se pueden quitar, y la marca invisible que queda en su lugar

@@ -5,7 +5,7 @@
 function updateToolbar() {
     const hasSel = state.selectedLineIdx >= 0 && state.selectedLineIdx < state.lines.length;
     el.btnInsBlank.disabled = !hasSel;
-    el.btnInsColbreak.disabled = !hasSel;
+    el.btnInsColbreak.disabled = !hasSel || isSinglePageAt(insertIndex());
     el.btnInsPagebreak.disabled = !hasSel;
     el.btnInsImage.disabled = !hasSel;
     el.btnInsText.disabled = !hasSel;
@@ -15,7 +15,9 @@ function updateToolbar() {
     updateBlankPanel(blankHeight);
     const selText = hasSel ? structure.parseTextLine(state.lines[state.selectedLineIdx]) : null;
     updateTextPanel(selText);
-    updateSongPanel(hasSel && !selImage && !selText && blankHeight === null ? selectedSlug() : '');
+    const selPage = selectedFreePage();
+    updatePagePanel(selPage);
+    updateSongPanel(hasSel && !selImage && !selText && blankHeight === null && !selPage && !freePageAround(state.selectedLineIdx) ? selectedSlug() : '');
     el.btnMoveUp.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, -1) === null;
     el.btnMoveDown.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, 1) === null;
     el.btnUndo.disabled = state.undoStack.length === 0;
@@ -32,7 +34,9 @@ function updateToolbar() {
     el.btnDelMarker.classList.toggle('hidden', !isRemovableLine(raw));
 
     let preview = '';
-    if (selImage) {
+    if (selPage) {
+        preview = 'Página añadida';
+    } else if (selImage) {
         preview = `Imagen ${selImage.file}`;
     } else if (selText) {
         preview = `Texto ${selText.text.trim().replace(/\s+/g, ' ').slice(0, 34)}`;
@@ -84,6 +88,7 @@ function updateImagePanel(image) {
     el.imgWidthRange.classList.toggle('hidden', image.lock);
     el.imgHeightRange.classList.toggle('hidden', image.lock);
     el.imgWidth.max = String(limitW);
+    el.btnWide.classList.toggle('hidden', isSinglePageAt(state.selectedLineIdx)); // ya ocupa todo el ancho
     el.btnWide.setAttribute('aria-pressed', String(image.wide));
     el.imgOverlap.classList.toggle('hidden', !state.overlaps.has(state.selectedLineIdx));
     el.imgLock.setAttribute('aria-pressed', String(image.lock));
@@ -114,7 +119,7 @@ function updateSelectedBlank(height) {
 const textHeights = new Map(); // alto que pide cada texto ya medido
 
 /** Da a un texto de la página el aspecto elegido. */
-function styleTextBody(node, { size, bold, italic, align, color }) {
+function styleTextBody(node, { size, bold, italic, align, color, ml, mr, mt, mb }) {
     const px = size * PX_PER_TEXPT;
     node.style.fontSize = `${px.toFixed(3)}px`;
     node.style.lineHeight = `${(px * structure.TEXT_LEADING).toFixed(3)}px`;
@@ -122,23 +127,24 @@ function styleTextBody(node, { size, bold, italic, align, color }) {
     node.style.fontVariationSettings = `'opsz' ${Math.min(40, Math.max(9, size))}`; // LaTeX elige la variante óptica por el tamaño
     node.style.fontStyle = italic ? 'italic' : 'normal';
     node.style.textAlign = align;
+    node.style.padding = [mt, mr, mb, ml].map((mm) => `${(mm * PX_PER_MM).toFixed(2)}px`).join(' ');
     if (color) node.style.color = state.isBn ? `rgb(${Array(3).fill(Math.round(structure.textGray(color) * 255)).join(', ')})` : `#${color}`;
 }
 
-/** Alto (mm) que ocupa un texto en la columna. */
-function textFitHeight(block) {
-    const key = [block.size, block.bold, block.italic, block.text].join('|');
+/** Alto (mm) que ocupa un texto en una columna de ese ancho. */
+function textFitHeight(block, width) {
+    const key = [width, block.size, block.bold, block.italic, block.ml, block.mr, block.mt, block.mb, block.text].join('|');
     const known = textHeights.get(key);
     if (known) return known;
     const probe = document.createElement('div');
     probe.className = 'wy-text-body wy-text-probe';
-    probe.style.width = `${IMG_MAX_W_MM * PX_PER_MM}px`;
-    styleTextBody(probe, block);
+    probe.style.width = `${width * PX_PER_MM}px`;
+    styleTextBody(probe, { ...block, mt: 0, mb: 0 });
     probe.textContent = block.text.trimEnd() || ' ';
     document.body.append(probe);
     const rows = Math.max(1, Math.round(probe.getBoundingClientRect().height / parseFloat(probe.style.lineHeight)));
     probe.remove();
-    const height = Math.ceil(rows * block.size * structure.TEXT_LEADING * PX_PER_TEXPT / PX_PER_MM * 100) / 100;
+    const height = Math.ceil((rows * block.size * structure.TEXT_LEADING * PX_PER_TEXPT / PX_PER_MM + block.mt + block.mb) * 100) / 100;
     if (document.fonts.check('400 11px DMSansPrint')) { // sin la letra cargada, la medida no vale para luego
         if (textHeights.size > 500) textHeights.clear();
         textHeights.set(key, height);
@@ -161,7 +167,14 @@ function updateTextPanel(block) {
     }
     for (const swatch of el.textColors.children) swatch.classList.toggle('active', swatch.dataset.color === block.color);
     if (sizingWith !== el.textColor) el.textColor.value = `#${(block.color || el.textColor.dataset.base).toLowerCase()}`;
-    const fit = textFitHeight(block);
+    const margins = structure.TEXT_MARGINS.map((side) => block[side]);
+    const width = columnWidthAt(state.selectedLineIdx);
+    for (const input of el.textMargins.querySelectorAll('input')) {
+        if (['ml', 'mr'].includes(input.dataset.side)) input.max = String(Math.min(100, width - structure.TEXT_ROOM));
+        if (sizingWith !== input) input.value = String(block[input.dataset.side]);
+    }
+    el.textMarginsNow.textContent = margins.some(Boolean) ? `${margins.map((mm) => String(mm).replace('.', ',')).join(' · ')} mm` : '';
+    const fit = textFitHeight(block, width);
     el.textWarning.classList.toggle('hidden', fit <= block.h + 0.05);
     el.btnFitText.classList.toggle('hidden', Math.abs(fit - block.h) < 0.05 || fit > TEXT_MAX_MM);
 }
@@ -174,13 +187,22 @@ function updateSelectedText({ h, ...changes }) {
     const idx = state.selectedLineIdx;
     const cur = structure.parseTextLine(state.lines[idx]);
     if (!cur) return;
-    const next = structure.parseTextLine(structure.buildTextLine({ ...cur, ...changes })); // con los valores ya revisados
-    const [before, fit] = [textFitHeight(cur), textFitHeight(next)];
-    if (fit !== before) next.h = Math.min(TEXT_MAX_MM, Math.abs(cur.h - before) < 0.05 ? fit : Math.max(cur.h, fit));
+    const width = columnWidthAt(idx);
+    const next = fitText(cur, { ...cur, ...changes }, width, width);
     if (Number.isFinite(h)) next.h = clampNum(h, TEXT_MIN_MM, TEXT_MAX_MM);
     const line = structure.buildTextLine(next);
     if (line === state.lines[idx]) updateToolbar(); // devolver al campo el valor válido
     else replaceWhileSizing(idx, line);
+}
+
+/** El texto `next` con sus valores revisados para una columna de `width` mm; `cur` es como estaba, en una de `oldWidth`. */
+function fitText(cur, next, oldWidth, width) {
+    const sides = width - structure.TEXT_ROOM;
+    const ml = Math.min(next.ml, sides);
+    const block = structure.parseTextLine(structure.buildTextLine({ ...next, ml, mr: Math.min(next.mr, sides - Math.max(0, ml)) }));
+    const [before, fit] = [textFitHeight(cur, oldWidth), textFitHeight(block, width)];
+    if (fit !== before) block.h = Math.min(TEXT_MAX_MM, Math.abs(cur.h - before) < 0.05 ? fit : Math.max(cur.h, fit));
+    return block;
 }
 
 /** Pinta el tramo recorrido de un deslizador (el CSS lo lee de --fill). */
@@ -226,6 +248,7 @@ function repaginate(keepSpread = true) {
     state.songs = res.songs;
     state.sectionPages = res.sectionPages;
     for (const key of ['index', 'orderIndex', 'firstLines', 'albums', 'chords']) el.quickJumps.querySelector(`[data-jump="${key}"]`).classList.toggle('hidden', !res.sectionPages[key]);
+    showBlockIndexJumps(res.blockIndexes);
     readTexts();
     state.lineToMulticol = res.lineToMulticol;
     state.lineToPage = res.lineToPage;
@@ -283,29 +306,39 @@ function firstVisibleLine() {
     return item ? Number(item.dataset.line) : -1;
 }
 
-/** Línea LaTeX de un salto manual; el de página cierra y reabre el entorno de columnas activo en refLine. */
-function buildMarkerLine(type, refLine) {
-    const mc = state.lineToMulticol[refLine] || '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
+/** Línea LaTeX de un elemento que va delante de la línea `at`; el salto de página cierra y reabre las columnas de ese sitio. */
+function buildMarkerLine(type, at) {
+    const page = freePageAround(at);
+    if (page && ['colbreak', 'pagebreak'].includes(type)) return structure.pageBreaks(page)[type];
+    const mc = state.lineToMulticol[at - 1] || '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
     const endMc = mc.includes('\\begin{multicols*}') ? '\\end{multicols*}' : '\\end{multicols}';
     if (type === 'blank') return buildBlankLine();
     if (type === 'text') {
         const block = { ...structure.TEXT_BLOCK_STYLE, text: '' };
-        return structure.buildTextLine({ ...block, h: textFitHeight(block) });
+        return structure.buildTextLine({ ...block, h: textFitHeight(block, columnWidthAt(at)) });
     }
     if (type === 'colbreak') return `\\columnbreak ${MARKERS.colbreak.tag}`;
     return `${endMc}\\clearpage${mc} ${MARKERS.pagebreak.tag}`;
 }
 
+/** Dónde va lo que se inserta: junto a la línea elegida o, si es una página añadida, al final de ella. */
+function insertIndex() {
+    const page = selectedFreePage();
+    if (page) return page.end;
+    return state.insertPos === 'before' ? indexBefore(state.selectedLineIdx) : state.selectedLineIdx + 1;
+}
+
 function insertElement(type) {
     if (state.selectedLineIdx < 0) return;
-    const latexLine = buildMarkerLine(type, state.selectedLineIdx);
+    const insertAt = insertIndex();
+    if (type === 'colbreak' && isSinglePageAt(insertAt)) return;
+    const latexLine = buildMarkerLine(type, insertAt);
 
     pushUndo();
-    const insertAt = state.insertPos === 'before' ? state.selectedLineIdx : state.selectedLineIdx + 1;
     state.lines.splice(insertAt, 0, latexLine);
     const hasPanel = type === 'blank' || type === 'text';
     if (hasPanel) state.selectedLineIdx = insertAt; // abre su panel para ajustarlo
-    else if (state.insertPos === 'before') state.selectedLineIdx = insertAt + 1;
+    else if (insertAt <= state.selectedLineIdx) state.selectedLineIdx++;
     setDirty(true);
     repaginate(true);
     if (hasPanel) showLine(insertAt);

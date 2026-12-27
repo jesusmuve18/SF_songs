@@ -103,7 +103,7 @@ function renderSongItem(item) {
             body.classList.add('is-empty');
             body.textContent = 'Texto';
         }
-        div.classList.toggle('is-overflowing', state.showMarkers && textFitHeight(item.block) > h + 0.05);
+        div.classList.toggle('is-overflowing', state.showMarkers && textFitHeight(item.block, columnWidthAt(item.lineIdx)) > h + 0.05);
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'wy-m-del';
@@ -383,9 +383,18 @@ function ownCoverUrl(cover) {
     return cover ? assetUrl('portadas', cover.file.replace(/\.pdf$/, '-vista.png')) : null;
 }
 
+/** Color de un apartado, o su gris en blanco y negro. */
+function blockColor({ color, gray }) {
+    return state.isBn ? `rgb(${Array(3).fill(Math.round(gray * 255)).join(', ')})` : color;
+}
+
+/** Si encima de su color hay que escribir en blanco: el límite de \ponercolor en el preámbulo. */
+const isDark = ({ gray }) => gray < 0.55;
+
 function renderPageInto(container, page, isOdd) {
     container.innerHTML = '';
     container.className = `a5-page ${isOdd ? 'a5-odd' : 'a5-even'}`;
+    container.onclick = null;
     if (!page) {
         container.classList.add('a5-blank-slot');
         return;
@@ -393,6 +402,9 @@ function renderPageInto(container, page, isOdd) {
 
     container.classList.toggle('a5-bn', state.isBn);
     container.style.setProperty('--wy-chord', state.isBn ? '#757575' : state.chordColor);
+
+    container.style.removeProperty('--wy-section');
+    if (page.style) container.style.setProperty('--wy-section', blockColor(page.style));
 
     if (page.kind === 'cover') {
         renderCoverPage(container, {
@@ -415,7 +427,7 @@ function renderPageInto(container, page, isOdd) {
     // Banner de disco (sin cabecera superior)
     if (page.banner) {
         const banner = document.createElement('div');
-        banner.className = 'wy-album-banner';
+        banner.className = `wy-album-banner${page.style && isDark(page.style) ? ' is-dark' : ''}`;
         banner.innerHTML = `
             <div class="wy-album-text">
                 <div class="wy-album-eyebrow">DISCO · GRUPO SAN FRANCISCO</div>
@@ -428,7 +440,7 @@ function renderPageInto(container, page, isOdd) {
         banner.prepend(cover);
         banner.querySelector('.wy-album-title').textContent = page.banner.title;
         container.appendChild(banner);
-    } else {
+    } else if (!page.free?.isClean) {
         // Cabecera normal
         const hdr = document.createElement('div');
         hdr.className = 'wy-page-header';
@@ -442,7 +454,19 @@ function renderPageInto(container, page, isOdd) {
         tab.className = `wy-thumb ${isOdd ? 'wy-thumb-right' : 'wy-thumb-left'}`;
         tab.style.top = `${(page.thumb.y / 210) * 100}%`;
         tab.textContent = page.thumb.letter;
+        if (page.style) {
+            tab.style.background = blockColor(page.style);
+            if (isDark(page.style)) tab.style.color = '#fff';
+        }
         container.appendChild(tab);
+    }
+
+    // Franja del apartado al pie
+    if (page.style?.band) {
+        const band = document.createElement('div');
+        band.className = 'wy-band';
+        band.style.background = blockColor(page.style);
+        container.appendChild(band);
     }
 
     // Cuerpo de página
@@ -467,9 +491,9 @@ function renderPageInto(container, page, isOdd) {
     }
 
     const colsWrap = document.createElement('div');
-    colsWrap.className = 'wy-cols' + (page.kind === 'index' ? ' wy-cols-index' : '');
+    colsWrap.className = 'wy-cols' + (page.kind === 'index' ? ' wy-cols-index' : page.free?.isSingle ? ' is-single' : '');
 
-    for (let c = 0; c < 2; c++) {
+    for (let c = 0; c < (page.free?.isSingle ? 1 : 2); c++) {
         const colEl = document.createElement('div');
         colEl.className = 'wy-col';
         const items = page.cols[c] || [];
@@ -533,11 +557,50 @@ function renderPageInto(container, page, isOdd) {
     body.appendChild(colsWrap);
     container.appendChild(body);
 
+    if (page.free) {
+        container.onclick = () => selectFreePage(page.free.line);
+        if (state.showMarkers) markFreePage(container, page);
+        if (page.free.isClean) return;
+    }
+
     // Pie con número de página
     const ftr = document.createElement('div');
     ftr.className = 'wy-page-footer';
     ftr.textContent = String(page.pageNum);
     container.appendChild(ftr);
+}
+
+function selectFreePage(line) {
+    state.selectedLineIdx = line;
+    renderSpread();
+    updateToolbar();
+}
+
+/** Etiqueta de una página añadida y, si no tiene nada, qué hacer con ella. */
+function markFreePage(container, page) {
+    const isSelected = state.selectedLineIdx === page.free.line;
+    container.classList.toggle('is-free-selected', isSelected);
+    if (state.lineToPage[page.free.line] === page.pageNum) {
+        const label = document.createElement('div');
+        label.className = 'wy-free-label';
+        label.textContent = 'Página añadida';
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.title = 'Quitar la página, con lo que tenga';
+        del.setAttribute('aria-label', del.title);
+        del.textContent = '×';
+        del.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            removeLineAt(page.free.line);
+        });
+        label.append(del);
+        container.append(label);
+    }
+    if (page.cols.flat().length > 0) return;
+    const hint = document.createElement('div');
+    hint.className = 'wy-free-hint';
+    hint.textContent = isSelected ? 'Inserta aquí textos, imágenes, líneas en blanco o saltos' : 'Pulsa en la página para añadirle algo';
+    container.append(hint);
 }
 
 function getMaxSpreadIndex() {

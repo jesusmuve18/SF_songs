@@ -207,6 +207,15 @@
     pointer-events: none;
 }
 
+.wy-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 9.45px; /* 2,5 mm, como \drawband */
+    pointer-events: none;
+}
+
 .wy-thumb-right {
     right: 0;
     border-radius: 4px 0 0 4px;
@@ -224,7 +233,7 @@
     left: 0;
     right: 0;
     height: 136px;
-    background: #AEC4DB;
+    background: var(--wy-section, #AEC4DB);
     display: flex;
     align-items: center;
     gap: 23px;
@@ -260,6 +269,9 @@
     color: #1E2D3D;
     word-spacing: -0.09em;
 }
+
+/* En blanco y negro no hay fondo */
+.a5-page:not(.a5-bn) .is-dark :is(.wy-album-eyebrow, .wy-album-title) { color: #fff; }
 
 /* CUERPO DE 2 COLUMNAS (inner=10mm=37.8px, outer=9mm=34px, columnsep=6mm=22.7px) */
 .wy-page-body {
@@ -315,7 +327,7 @@
     left: 0;
     width: 98.3px;
     height: 2.4px;
-    background: var(--wy-blue);
+    background: var(--wy-section, var(--wy-blue));
 }
 
 .wy-cols {
@@ -325,6 +337,9 @@
     gap: 22.7px;
     min-height: 0;
 }
+
+/* Página añadida de una sola columna */
+.wy-cols.is-single { grid-template-columns: 1fr; }
 
 /* Cada fila del índice va en el sitio exacto que le da LuaLaTeX (INDEX_BASELINE en admin/editor/) */
 .wy-cols-index {
@@ -385,7 +400,7 @@
     font-weight: 700;
     color: #1E2D3D;
     border-bottom: 1.1px solid #C6D6E6;
-    padding-bottom: 12.5px;
+    padding-bottom: 3px;
     margin: 10px 0 0;
 }
 
@@ -704,8 +719,8 @@
 }
 
 .a5-bn :is(.wy-cover-city, .wy-pres-footer, .wy-album-eyebrow) { color: #4D4D4D; }
-.a5-bn .wy-pres-rule,
-.a5-bn .wy-section-heading::after { background: #C1C1C1; }
+.a5-bn .wy-pres-rule { background: #C1C1C1; }
+.a5-bn .wy-section-heading::after { background: var(--wy-section, #ABABAB); }
 .a5-bn .wy-section-heading { color: #000; }
 
 .a5-bn .wy-idx-circle {

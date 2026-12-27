@@ -299,7 +299,7 @@ export function replaceSheets(lines, config, chords) {
     const docEnd = out.findLastIndex((l) => l.trim() === '\\end{document}');
     if (docEnd === -1) throw new Error('El documento no tiene \\end{document}.');
     out.splice(docEnd, 0, ...block);
-    for (const { at } of findIndexes(out).filter(({ id }) => INDEXES[id].sheets).reverse()) { // de atrás adelante: `at` no se mueve
+    for (const { at } of findIndexes(out).filter(({ id }) => INDEXES[id]?.sheets).reverse()) { // de atrás adelante: `at` no se mueve
         const idxEnd = out.findIndex((l, i) => i > at && /^\\end\{multicols\*?\}$/.test(l.trim()));
         if (idxEnd !== -1) out.splice(idxEnd, 0, ...index);
     }

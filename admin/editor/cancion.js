@@ -73,9 +73,9 @@ function renderSongPanel() {
     el.songMissing.textContent = `Ya no está en ${isWeb ? 'la web' : 'este ordenador'}: no se puede cambiar su versión ni su tono.`;
 
     el.songStartField.classList.toggle('hidden', range.prevEnd === null); // la primera de un apartado ya estrena página
-    const start = state.lines.slice((range.prevEnd ?? range.mark) + 1, range.mark).map(getManualMarkerType).find((type) => ['colbreak', 'pagebreak'].includes(type));
+    const start = structure.withoutPages(state.lines.slice((range.prevEnd ?? range.mark) + 1, range.mark)).map(getManualMarkerType).find((type) => ['colbreak', 'pagebreak'].includes(type));
     el.songStart.value = start || 'flow';
-    const tweaks = state.lines.slice(range.mark, range.end + 1).filter(isSongTweak).length;
+    const tweaks = structure.withoutPages(state.lines.slice(range.mark, range.end + 1)).filter(isSongTweak).length;
     el.btnCleanSong.classList.toggle('hidden', tweaks === 0);
     el.btnCleanSong.querySelector('.btn-label').textContent = `Quitar ${tweaks === 1 ? 'su ajuste' : `sus ${tweaks} ajustes`}`;
     el.btnCleanSong.title = 'Quita los saltos y las líneas en blanco de dentro de la canción y recupera los huecos. Las imágenes se quedan';
@@ -152,11 +152,13 @@ el.songStart.addEventListener('change', () => {
     const { slug } = songPanel;
     const { prevEnd, mark } = songRange(slug);
     pushUndo();
-    const between = state.lines.slice(prevEnd + 1, mark).filter((line) => !isBreak(line));
+    const gap = state.lines.slice(prevEnd + 1, mark);
+    const isFree = freePageMask(gap);
+    const between = gap.filter((line, i) => isFree[i] || !isBreak(line));
     if (el.songStart.value !== 'flow') {
-        // Detrás de lo que cuelgue de la canción anterior (imágenes, líneas en blanco)
-        const at = between.findLastIndex((line) => getManualMarkerType(line)) + 1;
-        between.splice(at, 0, buildMarkerLine(el.songStart.value, prevEnd));
+        // Detrás de lo que cuelgue de la canción anterior (imágenes, líneas en blanco, páginas añadidas)
+        const at = between.findLastIndex((line) => getManualMarkerType(line) || structure.isPageEnd(line)) + 1;
+        between.splice(at, 0, buildMarkerLine(el.songStart.value, prevEnd + 1));
     }
     state.lines.splice(prevEnd + 1, mark - prevEnd - 1, ...between);
     setDirty(true);
@@ -168,7 +170,9 @@ el.btnCleanSong.addEventListener('click', () => {
     const { mark, end } = songRange(slug);
     const original = Object.fromEntries(Object.entries(REMOVED_SPACE).map(([line, removed]) => [removed, line]));
     pushUndo();
-    const lines = state.lines.slice(mark, end + 1).filter((line) => !isSongTweak(line) || original[line.trim()]).map((line) => original[line.trim()] || line);
+    const range = state.lines.slice(mark, end + 1);
+    const isFree = freePageMask(range);
+    const lines = range.filter((line, i) => isFree[i] || !isSongTweak(line) || original[line.trim()]).map((line) => original[line.trim()] || line);
     state.lines.splice(mark, end - mark + 1, ...lines);
     setDirty(true);
     repaginate(true);

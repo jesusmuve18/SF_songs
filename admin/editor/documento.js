@@ -21,6 +21,7 @@ function setDocumentLoadedUI(loaded) {
     el.btnRefreshLyrics.disabled = !loaded;
     el.btnChordSheets.disabled = !loaded;
     el.btnSongs.disabled = !loaded;
+    el.btnInsPage.disabled = !loaded;
     el.btnCover.disabled = !loaded;
     el.btnBn.disabled = !loaded;
     el.chkBn.disabled = !loaded;
@@ -225,6 +226,13 @@ const MULTICOL_FIX = String.raw`\raggedcolumns
 \makeatother
 `;
 
+const OLD_INDEX_HEADING = String.raw`\vspace{0.85em}%
+  {\noindent\color{navy}\fontseries{b}\selectfont\small #1\par}%
+  \vspace{0.18em}{\noindent\color{linea}\rule{\linewidth}{0.85pt}\par}\vspace{0.3em}}`;
+const INDEX_HEADING = String.raw`\vspace{2.3em}%
+  {\noindent\color{navy}\fontseries{b}\selectfont\small #1\strut\par}%
+  \nointerlineskip\vspace{1.5pt}{\noindent\color{linea}\rule{\linewidth}{0.85pt}\par}\vspace{0.4em}}`;
+
 function upgradeLegacyLayoutTex(tex) {
     let out = tex;
     // 1. Sustituir el antiguo \needspace{7\baselineskip} en \cancion (que en multicols provoca saltos prematuros)
@@ -292,6 +300,10 @@ function upgradeLegacyLayoutTex(tex) {
     out = out.replace(/\\setlength\{\\columnsep\}\{8mm\}/g, '\\setlength{\\columnsep}{6mm}');
     // 5. Un salto de columna al final de un bloque descolocaba la última página (corregido también en plantillas/preambulo.tex)
     if (!out.includes('env/multicols*/end')) out = out.replace('\\raggedcolumns\n', () => MULTICOL_FIX);
+    // 6. Los títulos de dentro de los índices se confundían con lo de arriba (corregido también en plantillas/preambulo.tex)
+    out = out.replace(OLD_INDEX_HEADING, () => INDEX_HEADING);
+    // 7. La banda inferior era el doble de alta
+    out = out.replace('\\fill[apartado] (current page.south west) rectangle ([yshift=5mm]', '\\fill[apartado] (current page.south west) rectangle ([yshift=2.5mm]');
     return out;
 }
 
@@ -344,6 +356,7 @@ function setSaving(active) {
     el.btnSaveAs.disabled = active;
     el.btnRefreshLyrics.disabled = active;
     el.btnSongs.disabled = active;
+    el.btnInsPage.disabled = active;
     el.btnCover.disabled = active;
     el.btnSaveCompile.disabled = active || !state.hasLualatex;
 }

@@ -96,6 +96,20 @@ el.inputPageJump.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') goToPage(el.inputPageJump.value);
 });
 
+/** Pone en «Ir a» los índices de un solo apartado que lleve el libro. */
+function showBlockIndexJumps(indexes) {
+    el.quickJumps.querySelectorAll('.jump-block-index').forEach((node) => node.remove());
+    el.quickJumps.querySelector('[data-jump="songs"]').before(...indexes.map(({ title, pageNum }) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'jump-block-index';
+        btn.setAttribute('role', 'menuitem');
+        btn.textContent = title;
+        btn.addEventListener('click', () => goToPage(pageNum));
+        return btn;
+    }));
+}
+
 el.quickJumps.querySelectorAll('[data-jump]').forEach((btn) => {
     btn.addEventListener('click', () => {
         const key = btn.dataset.jump;

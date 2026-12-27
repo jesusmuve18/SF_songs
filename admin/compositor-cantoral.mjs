@@ -2,13 +2,20 @@
  * Compositor de cantorales: elige canciones, apartados, portada y opciones. Es la misma ventana para crear un
  * cantoral y para cambiar el que está abierto. No habla con el servidor salvo a través de lo que se le pasa.
  */
-import { INDEXES, MAX_INDEX_TITLE, MAX_NAME, MAX_PREFIX, autoIndexTitle, cleanName, cleanPrefix, indexPrefixes, sectionBlock, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import {
+    DEFAULT_COLOR, INDEX_ORDERS, MAX_INDEX_TITLE, MAX_NAME, MAX_PREFIX, autoIndexTitle, cleanName, cleanPrefix, indexId, indexPrefixes, numberSongs, parseIndex, sectionBlock, songVersion, sortKey, sortSongs,
+} from './estructura-cantoral.mjs';
+import { attachColorPicker } from './selector-color.mjs';
 import { plain } from '../javascript/modules/textos.mjs';
 
-const TABS = { songs: 'Canciones', cover: 'Portada y textos', options: 'Opciones' };
+const TABS = { songs: 'Canciones', cover: 'Portada y textos', indexes: 'Índices', options: 'Opciones' };
 const SORTS = { alpha: 'Alfabético', order: 'El del disco', manual: 'A mano' };
 const COLORS = { C0392B: 'Rojo', C85A17: 'Naranja', '1E4D8C': 'Azul', '1B1B1B': 'Negro' };
-const INDEX_NAMES = { titulo: 'Alfabético, por el título', orden: 'Por orden de aparición, con sus apartados', primeras: 'De comienzo de canción, para buscarla por su primera frase' };
+// Los que propone el selector de color para los apartados; se puede elegir cualquier otro
+const BLOCK_COLORS = {
+    [DEFAULT_COLOR]: 'Azul claro', E99469: 'Coral', F2B476: 'Melocotón', ECD189: 'Dorado', A8C686: 'Verde', '7FB7A6': 'Turquesa',
+    '5B8BB8': 'Azul', B79AC8: 'Morado', D98A9B: 'Rosa', C0392B: 'Rojo', '1E4D8C': 'Azul oscuro', '7A8694': 'Gris',
+};
 const NEW_BLOCK = 'new';
 
 const TEMPLATE = `
@@ -56,6 +63,11 @@ const TEMPLATE = `
             <div class="cb-page"><div data-ref="previewText"></div></div>
         </div>
     </section>
+    <section class="cb-indexes-tab" data-panel="indexes">
+        <p>Van al principio del libro, en este orden. El título en gris se pone solo; escribe encima si quieres otro.</p>
+        <div data-ref="indexes"></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-ref="addIndex"><i class="ico i-plus" aria-hidden="true"></i>Añadir índice</button>
+    </section>
     <section class="cb-options-tab" data-panel="options">
         <div class="cb-form">
             <div class="field">
@@ -71,12 +83,6 @@ const TEMPLATE = `
                 <label class="check-row"><input type="radio" name="cb-version" value="full"> <span>La larga</span></label>
                 <small data-ref="versionHelp"></small>
             </div>
-            <div class="field" role="group" aria-labelledby="cb-indexes-label">
-                <span class="chp-label" id="cb-indexes-label">Índices</span>
-                <div data-ref="indexes"></div>
-                <small>Los marcados salen al principio del libro, en este orden. Si dejas un título vacío, se usa el que se ve en gris.</small>
-            </div>
-            <label class="check-row"><input type="checkbox" data-ref="thumbs"> <span>Pestañas con la letra en el canto de la página (apartados en orden alfabético)</span></label>
             <label class="check-row"><input type="checkbox" data-ref="comments"> <span data-ref="commentsLabel">Comentarios de las canciones</span></label>
         </div>
         <div class="cb-form" data-ref="chordsBox">
@@ -130,7 +136,14 @@ export function createComposer(root, {
     const sectionById = new Map(library.map((s) => [s.id, s]));
 
     let nextId = 1;
-    const withId = (block) => ({ ...block, id: `b${nextId++}`, open: false });
+    const keys = new Set(book.blocks.map((b) => b.key)); // sin repetir ni los de apartados ya quitados
+    function newKey() {
+        let n = 1;
+        while (keys.has(`a${n}`)) n++;
+        keys.add(`a${n}`);
+        return `a${n}`;
+    }
+    const withId = (block) => ({ thumbs: true, ...block, key: block.key || newKey(), id: `b${nextId++}`, open: false, options: false }); // open: se ven sus canciones; options: sus opciones
     let blocks = book.blocks.map(withId);
     let target = NEW_BLOCK;
     const openSections = new Set();
@@ -220,6 +233,7 @@ export function createComposer(root, {
         upper.sections = [...new Set([...upper.sections, ...block.sections])];
         upper.skip.push(...block.skip);
         upper.disc = false;
+        upper.options ||= block.options; // a la vista queda «Separar por secciones»
         if (upper.sort === 'order' && !isOnlyPsalms) upper.sort = 'alpha';
         upper.songs.push(...block.songs);
         resort(upper);
@@ -246,6 +260,9 @@ export function createComposer(root, {
             resort(part);
             return part;
         });
+        // El primero sigue siendo el que era para los índices y la numeración
+        const { key, color, thumbs, band, continued, options: showsOptions } = block;
+        Object.assign(parts[0], { key, color, thumbs, band, continued, options: showsOptions });
         blocks.splice(blocks.indexOf(block), 1, ...parts);
         if (target === block.id) target = NEW_BLOCK;
     }
@@ -336,31 +353,48 @@ export function createComposer(root, {
         ref.blocks.querySelectorAll('.cb-prefix').forEach((input, i) => { input.placeholder = auto[i]; });
     };
 
-    function renderBlock(block, index, autoPrefix) {
+    function renderBlock(block, index, autoPrefix, nums) {
         const button = (act, name, title, disabled = false) => h('button.btn-solo.btn-tool', { type: 'button', 'data-act': act, title, 'aria-label': title, disabled }, icon(name));
         const local = (slug) => songs.get(slug) || { slug, title: slug, author: '' };
-        const number = (slug, i) => (block.disc && block.sort === 'order' && local(slug).order) || i + 1;
+        const check = (act, text, title) => h('label.check-row', { title }, h('input', { type: 'checkbox', 'data-act': act, checked: Boolean(block[act]) }), h('span', {}, text));
+        const hasThumbs = block.sort === 'alpha' && block.thumbs;
+        const canSplit = partsOf(block).length > 1;
+        const summary = [countLabel(block), sortName(block.sort, block), hasThumbs && 'Pestañas', block.band && 'Banda', index > 0 && block.continued && 'Continua'].filter(Boolean).join(' · ');
+        const color = h('input.cb-block-color', {
+            type: 'color', value: `#${(block.color || DEFAULT_COLOR).toLowerCase()}`, title: 'Color del apartado: el de su título, sus pestañas y su banda', 'aria-label': 'Color del apartado',
+        });
+        attachColorPicker(color, BLOCK_COLORS);
         return h(`article.cb-block${block.id === target ? '.is-target' : ''}`, { 'data-block': block.id },
             h('header.cb-block-head', {},
                 h('span.cb-grip', { draggable: 'true', title: 'Arrastra para cambiar el orden de los apartados' }, icon('grip')),
-                h(`button.cb-fold${block.open ? '.is-open' : ''}`, { type: 'button', 'data-act': 'fold', 'aria-expanded': String(block.open), title: block.open ? 'Ocultar canciones' : 'Ver canciones' }, icon('chevron')),
-                h('input.cb-name', { type: 'text', value: block.name, maxlength: MAX_NAME, placeholder: block.disc ? 'Título del disco' : 'Sin título en el libro', 'aria-label': 'Título del apartado', autocomplete: 'off' }),
-                h('small', {}, countLabel(block)),
+                h(`button.cb-fold${block.open ? '.is-open' : ''}`, { type: 'button', 'data-act': 'fold', 'aria-expanded': String(block.open), title: block.open ? 'Ocultar canciones' : 'Ver canciones', 'aria-label': 'Canciones' }, icon('chevron')),
+                color,
+                h('div.cb-block-title', {},
+                    h('input.cb-name', { type: 'text', value: block.name, maxlength: MAX_NAME, placeholder: block.disc ? 'Título del disco' : 'Sin título en el libro', 'aria-label': 'Título del apartado', autocomplete: 'off' }),
+                    h('small', { title: summary }, summary)),
+                h(`button.btn-tool.cb-more${block.options ? '.is-open' : ''}`, { type: 'button', 'data-act': 'options', 'aria-expanded': String(block.options), title: 'Orden, abreviatura, pestañas, banda y numeración' }, icon('sliders'), 'Opciones'),
                 button('up', 'up', 'Subir apartado', index === 0),
                 button('down', 'down', 'Bajar apartado', index === blocks.length - 1),
                 button('remove', 'trash', 'Quitar apartado')),
-            h('div.cb-block-tools', {},
-                h('label', {}, 'Orden ', h('select', { 'data-act': 'sort', value: block.sort },
-                    ...Object.keys(SORTS).filter((id) => id !== 'order' || block.disc || areAllPsalms(block)).map((id) => h('option', { value: id, selected: id === block.sort }, sortName(id, block))))),
-                h('label', { title: 'Va delante del número de sus canciones en los índices. Vacía, se usa la que se ve en gris' }, 'Abreviatura ',
-                    h('input.cb-prefix', { type: 'text', value: block.prefix || '', maxlength: MAX_PREFIX, placeholder: autoPrefix, autocomplete: 'off', spellcheck: 'false' })),
-                index > 0 && h('button.link-btn', { type: 'button', 'data-act': 'merge' }, 'Unir con el de arriba'),
-                partsOf(block).length > 1 && h('button.link-btn', { type: 'button', 'data-act': 'split' }, 'Separar por secciones')),
-            block.sections.length > 0 && h('div.cb-chips', {}, ...block.sections.map((id) => h('span.cb-chip', { title: 'Al actualizar letras se preguntará por las canciones nuevas de esta sección' },
-                `${sectionById.get(id)?.name || id}: sección entera`,
-                h('button', { type: 'button', 'data-act': 'unfollow', 'data-id': id, title: 'Dejar sus canciones, pero no preguntar por las nuevas', 'aria-label': 'Dejar de seguir la sección' }, '×')))),
+            block.options && h('div.cb-block-options', {},
+                h('div.cb-block-fields', {},
+                    h('label', {}, h('span', {}, 'Orden'), h('select', { 'data-act': 'sort' },
+                        ...Object.keys(SORTS).filter((id) => id !== 'order' || block.disc || areAllPsalms(block)).map((id) => h('option', { value: id, selected: id === block.sort }, sortName(id, block))))),
+                    h('label', { title: 'Va delante del número de sus canciones en los índices. Vacía, se usa la que se ve en gris' }, h('span', {}, 'Abreviatura'),
+                        h('input.cb-prefix', { type: 'text', value: block.prefix || '', maxlength: MAX_PREFIX, placeholder: autoPrefix, autocomplete: 'off', spellcheck: 'false' }))),
+                h('div.cb-block-checks', {},
+                    block.sort === 'alpha' && check('thumbs', 'Pestañas alfabéticas', 'La letra de cada página, en una pestaña en su canto y del color del apartado'),
+                    check('band', 'Banda inferior', 'Banda del color del apartado en el borde de abajo de sus páginas'),
+                    index > 0 && check('continued', 'Numeración continua', 'La primera canción lleva el número siguiente a la última del apartado anterior')),
+                block.sections.length > 0 && h('div.cb-chips', {}, h('span', {}, block.sections.length > 1 ? 'Secciones enteras' : 'Sección entera'),
+                    ...block.sections.map((id) => h('span.cb-chip', { title: 'Al actualizar letras se preguntará por las canciones nuevas de esta sección' },
+                        sectionById.get(id)?.name || id,
+                        h('button', { type: 'button', 'data-act': 'unfollow', 'data-id': id, title: 'Dejar sus canciones, pero no preguntar por las nuevas', 'aria-label': 'Dejar de seguir la sección' }, '×')))),
+                (index > 0 || canSplit) && h('div.cb-block-actions', {},
+                    index > 0 && h('button.btn-tool', { type: 'button', 'data-act': 'merge' }, 'Unir con el de arriba'),
+                    canSplit && h('button.btn-tool', { type: 'button', 'data-act': 'split' }, 'Separar por secciones'))),
             block.open && h('ol.cb-rows', {}, ...block.songs.map((slug, i) => h(`li.cb-row${slug === focusSlug ? '.is-focus' : ''}`, { draggable: 'true', tabindex: '0', 'data-slug': slug, title: 'Arrastra para moverla (Alt + ↑ ↓)' },
-                icon('grip'), h('span.cb-num', {}, `${number(slug, i)}.`), songText(local(slug)),
+                icon('grip'), h('span.cb-num', {}, `${nums[i]}.`), songText(local(slug)),
                 versionButton(local(slug)),
                 h('button', { type: 'button', 'data-act': 'remove-song', title: 'Quitar canción', 'aria-label': 'Quitar canción' }, '×')))));
     }
@@ -375,7 +409,8 @@ export function createComposer(root, {
             return;
         }
         const prefixes = autoPrefixes();
-        ref.blocks.replaceChildren(...blocks.map((block, i) => renderBlock(block, i, prefixes[i])));
+        const nums = numberSongs(blocks.map((b) => ({ ...b, songs: b.songs.map((slug) => songs.get(slug) || {}) })));
+        ref.blocks.replaceChildren(...blocks.map((block, i) => renderBlock(block, i, prefixes[i], nums[i])));
         ref.blocks.scrollTop = top;
     }
 
@@ -402,6 +437,7 @@ export function createComposer(root, {
         ref.library.scrollTop = top;
         renderBlocks();
         renderVersions();
+        renderIndexes();
         report();
     }
 
@@ -438,6 +474,7 @@ export function createComposer(root, {
         const index = blocks.indexOf(block);
         if (act === 'all') for (const s of library.filter((x) => !x.isPsalms)) addSection(s.id);
         else if (act === 'fold') block.open = !block.open;
+        else if (act === 'options') block.options = !block.options;
         else if (act === 'up') moveBlock(block, index - 1);
         else if (act === 'down') moveBlock(block, index + 2);
         else if (act === 'remove') { blocks.splice(index, 1); dropEmpty(); }
@@ -459,6 +496,7 @@ export function createComposer(root, {
             blockAt(ev.target).prefix = ev.target.value;
             refreshPrefixes();
         }
+        if (ev.target.matches('.cb-block-color')) blockAt(ev.target).color = ev.target.value.slice(1).toUpperCase();
         if (!ev.target.matches('.cb-name')) return;
         blockAt(ev.target).name = ev.target.value;
         renderTarget();
@@ -471,14 +509,21 @@ export function createComposer(root, {
             ev.target.value = block.name; // sin volver a pintar: puede que se esté pulsando otro botón
             refreshPrefixes();
             renderTarget();
+            renderIndexes();
         } else if (ev.target.matches('.cb-prefix')) {
             block.prefix = cleanPrefix(ev.target.value);
             ev.target.value = block.prefix;
+        } else if (ev.target.type === 'checkbox') {
+            const { act } = ev.target.dataset;
+            block[act] = ev.target.checked;
+            renderBlocks(); // cambian el resumen y, con la numeración continua, los números y las abreviaturas
+            ref.blocks.querySelector(`[data-block="${block.id}"] [data-act="${act}"]`).focus({ preventScroll: true });
         } else if (ev.target.matches('[data-act="sort"]')) {
             block.sort = ev.target.value;
             resort(block);
             if (block.sort === 'manual') block.open = true;
             render();
+            ref.blocks.querySelector(`[data-block="${block.id}"] [data-act="sort"]`).focus({ preventScroll: true });
         }
     });
     ref.blocks.addEventListener('keydown', (ev) => {
@@ -621,6 +666,7 @@ export function createComposer(root, {
         return swatch;
     }));
     ref.color.addEventListener('input', () => setColor(ref.color.value.slice(1)));
+    attachColorPicker(ref.color);
     setColor(options.color);
     root.querySelectorAll('[name="cb-version"]').forEach((radio) => radio.addEventListener('change', () => {
         version = radio.value;
@@ -632,41 +678,90 @@ export function createComposer(root, {
         render();
     });
 
-    // Primero los que lleva, en su orden, y detrás los demás
-    const indexes = [...new Set([...options.indices, ...Object.keys(INDEXES)])].map((id) => ({ id, isOn: options.indices.includes(id), title: options.titulosIndices?.[id] || '' }));
-    const chosenIndexes = () => indexes.filter((x) => x.isOn).map((x) => x.id);
+    // -----------------------------------------------------------------------
+    // ÍNDICES
+    // -----------------------------------------------------------------------
+    // keys: sus apartados, o null si es del libro entero
+    let indexes = options.indices.map((id) => ({ id: `i${nextId++}`, ...parseIndex(id), title: options.titulosIndices?.[id] || '' }));
+
+    /** Lo que de verdad lleva un índice: con todos los apartados es el del libro entero, y con uno solo no hay nada que separar. */
+    function scopeOf({ keys, order }) {
+        const own = blocks.map((b) => b.key).filter((key) => !keys || keys.includes(key));
+        const isWhole = !keys || own.length === blocks.length;
+        return { keys: isWhole ? null : own, order: order === 'split' && own.length === 1 ? 'alpha' : order, isSingle: own.length === 1 };
+    }
+    const finalId = (index) => {
+        const { keys, order } = scopeOf(index);
+        return indexId(keys, order);
+    };
+    const orderName = (order, isSingle) => ({
+        alpha: 'Alfabético', order: isSingle ? 'De aparición' : 'De aparición, por apartados', split: 'Alfabético, por apartados', first: 'Por la primera frase',
+    })[order];
+
     function renderIndexes() {
-        const move = (act, title, disabled) => h('button.btn-solo.btn-tool', { type: 'button', 'data-act': act, title, 'aria-label': title, disabled }, icon(act));
-        ref.indexes.replaceChildren(...indexes.map(({ id, isOn, title }, i) => h('div.cb-index', { 'data-index': id },
-            h('label.check-row', {}, h('input', { type: 'checkbox', checked: isOn }), h('span', {}, INDEX_NAMES[id])),
-            move('up', 'Subir índice', i === 0),
-            move('down', 'Bajar índice', i === indexes.length - 1),
-            isOn && h('input.cb-input', { type: 'text', value: title, maxlength: MAX_INDEX_TITLE, placeholder: autoIndexTitle(id, chosenIndexes()), 'aria-label': 'Título del índice', autocomplete: 'off' }))));
+        indexes = indexes.filter(({ keys }) => !keys || blocks.some((b) => keys.includes(b.key))); // fuera los de apartados que ya no están
+        const ids = indexes.map(finalId);
+        const button = (act, name, title, disabled) => h('button.btn-solo.btn-tool', { type: 'button', 'data-act': act, title, 'aria-label': title, disabled }, icon(name));
+        const chip = (key, text, isOn) => h(`button.tag-chip-btn${isOn ? '.selected' : ''}`, { type: 'button', 'data-act': 'scope', 'data-key': key, 'aria-pressed': String(isOn) }, text);
+        ref.indexes.replaceChildren(...indexes.map((index, i) => {
+            const { keys, order, isSingle } = scopeOf(index);
+            return h('article.cb-block', { 'data-index': index.id },
+                h('header.cb-block-head', {},
+                    h('input.cb-name', { type: 'text', value: index.title, maxlength: MAX_INDEX_TITLE, placeholder: autoIndexTitle(ids[i], ids, blocks), 'aria-label': 'Título del índice', autocomplete: 'off' }),
+                    button('up', 'up', 'Subir índice', i === 0),
+                    button('down', 'down', 'Bajar índice', i === indexes.length - 1),
+                    button('remove', 'trash', 'Quitar índice')),
+                h('div.cb-index-fields', {},
+                    h('span', {}, 'Canciones'),
+                    h('div', { role: 'group', 'aria-label': 'Canciones del índice' }, chip('', 'Todo el libro', !keys),
+                        ...(blocks.length > 1 ? blocks.map((b, n) => chip(b.key, blockLabel(b, n), Boolean(keys?.includes(b.key)))) : [])),
+                    h('span', {}, 'Orden'),
+                    h('select', { 'aria-label': 'Orden del índice' }, ...INDEX_ORDERS.filter((x) => x !== 'split' || !isSingle).map((x) => h('option', { value: x, selected: x === order }, orderName(x, isSingle))))),
+                ids.indexOf(ids[i]) < i && h('small.cb-warning', {}, 'Es igual que otro de arriba: solo saldrá una vez.'));
+        }));
+        if (indexes.length === 0) ref.indexes.append(h('p.cb-empty', {}, 'El libro no lleva ningún índice.'));
     }
     const indexAt = (node) => indexes.findIndex(({ id }) => id === node.closest('[data-index]').dataset.index);
-    ref.indexes.addEventListener('change', (ev) => {
-        if (ev.target.type !== 'checkbox') return;
-        const index = indexes[indexAt(ev.target)];
-        index.isOn = ev.target.checked;
-        renderIndexes(); // el título en gris depende de cuántos haya
-        ref.indexes.querySelector(`[data-index="${index.id}"] [type="checkbox"]`).focus();
-    });
+    const focusIndex = (id, sel) => ref.indexes.querySelector(`[data-index="${id}"] ${sel}`)?.focus();
     ref.indexes.addEventListener('input', (ev) => {
-        if (ev.target.type === 'text') indexes[indexAt(ev.target)].title = ev.target.value;
+        if (ev.target.matches('.cb-name')) indexes[indexAt(ev.target)].title = ev.target.value;
+    });
+    ref.indexes.addEventListener('change', (ev) => {
+        if (!ev.target.matches('select')) return;
+        const index = indexes[indexAt(ev.target)];
+        index.order = ev.target.value;
+        renderIndexes();
+        focusIndex(index.id, 'select');
     });
     ref.indexes.addEventListener('click', (ev) => {
         const button = ev.target.closest('button');
         if (!button) return;
-        const { act } = button.dataset;
+        const { act, key } = button.dataset;
         const at = indexAt(button);
-        const [moved] = indexes.splice(at, 1);
-        indexes.splice(at + (act === 'up' ? -1 : 1), 0, moved);
+        const index = indexes[at];
+        if (act === 'scope') {
+            // Desde «Todo el libro», pulsar un apartado deja solo ese; sin ninguno, vuelve a ser del libro entero
+            const now = scopeOf(index).keys || [];
+            const keys = now.includes(key) ? now.filter((k) => k !== key) : [...now, key];
+            index.keys = key && keys.length ? keys : null;
+        } else {
+            indexes.splice(at, 1);
+            if (act !== 'remove') indexes.splice(at + (act === 'up' ? -1 : 1), 0, index);
+        }
         renderIndexes();
-        const row = ref.indexes.querySelector(`[data-index="${moved.id}"]`);
-        (row.querySelector(`[data-act="${act}"]:not(:disabled)`) || row.querySelector('button:not(:disabled)')).focus();
+        if (act === 'scope') focusIndex(index.id, `[data-key="${key}"]`);
+        else if (act === 'remove') ref.addIndex.focus();
+        else focusIndex(index.id, indexes[act === 'up' ? 0 : indexes.length - 1] === index ? 'header button:not(:disabled)' : `[data-act="${act}"]`);
     });
-    renderIndexes();
-    ref.thumbs.checked = book.thumbs;
+    ref.addIndex.addEventListener('click', () => {
+        const ids = indexes.map(finalId);
+        const index = { id: `i${nextId++}`, keys: null, order: INDEX_ORDERS.find((order) => !ids.includes(finalId({ keys: null, order }))) || 'alpha', title: '' };
+        indexes.push(index);
+        renderIndexes();
+        ref.addIndex.scrollIntoView({ block: 'nearest' });
+        focusIndex(index.id, '[data-act="scope"]');
+    });
+
     ref.comments.checked = book.comments;
     if (!isNew) ref.commentsLabel.textContent += ' (se nota al actualizar letras)';
 
@@ -699,27 +794,32 @@ export function createComposer(root, {
         if (ev.target.dataset.tab) showTab(ev.target.dataset.tab);
     });
 
-    const getResult = () => ({
-        book: {
-            thumbs: ref.thumbs.checked,
-            comments: ref.comments.checked,
-            cover: activeCover(),
-            version,
-            versions: { ...versions },
-            tones: book.tones || {}, // estos se cambian en el panel de cada canción
-            capos: book.capos || {},
-            blocks: blocks.map(({ name, sections, sort, disc, skip, prefix = '', songs: list }) => ({ name, sections, sort, disc, skip, prefix, songs: list })),
-        },
-        options: {
-            titulo: field.titulo.value.trim(),
-            edicion: field.edicion.value.trim(),
-            presentacion: field.presentacion.value,
-            color: ref.color.value.slice(1).toUpperCase(),
-            indices: chosenIndexes(),
-            titulosIndices: Object.fromEntries(indexes.filter((x) => x.isOn && x.title.trim()).map((x) => [x.id, x.title.trim()])),
-        },
-        chords: isNew && ref.chordsOn.checked && chordPicker ? chordPicker.getConfig() : null,
-    });
+    const getResult = () => {
+        const titles = {}; // índice -> título escrito a mano; de dos iguales vale el primero
+        for (const index of indexes) titles[finalId(index)] ??= index.title.trim();
+        return {
+            book: {
+                comments: ref.comments.checked,
+                cover: activeCover(),
+                version,
+                versions: { ...versions },
+                tones: book.tones || {}, // estos se cambian en el panel de cada canción
+                capos: book.capos || {},
+                blocks: blocks.map(({ key, name, sections, sort, disc, skip, prefix = '', color = '', thumbs, band = false, continued = false, songs: list }) => ({
+                    key, name, sections, sort, disc, skip, prefix, color, thumbs, band, continued, songs: list,
+                })),
+            },
+            options: {
+                titulo: field.titulo.value.trim(),
+                edicion: field.edicion.value.trim(),
+                presentacion: field.presentacion.value,
+                color: ref.color.value.slice(1).toUpperCase(),
+                indices: Object.keys(titles),
+                titulosIndices: Object.fromEntries(Object.entries(titles).filter(([, title]) => title)),
+            },
+            chords: isNew && ref.chordsOn.checked && chordPicker ? chordPicker.getConfig() : null,
+        };
+    };
 
     const focusBlock = focusSlug && blockOf(focusSlug);
     if (focusBlock) {

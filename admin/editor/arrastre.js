@@ -14,8 +14,10 @@ function startDrag(ev, item) {
 
 /** Última línea colocada antes de una columna dada (para poder soltar en una columna vacía). */
 function lastLineBefore(pageNum, col) {
+    const { free } = state.pages[pageNum - 1];
     for (let p = pageNum; p >= 1; p--) {
         const page = state.pages[p - 1];
+        if (page.free !== free) return free ? free.line : -1; // no pasar de una página añadida a las de al lado
         if (page.kind !== 'songs') return -1;
         for (let c = p === pageNum ? col - 1 : 1; c >= 0; c--) {
             const items = page.cols[c];
@@ -28,8 +30,7 @@ function lastLineBefore(pageNum, col) {
 
 /** Índice donde insertar para quedar encima de una línea. */
 function indexBefore(line) {
-    // Encima de un título: también encima de la línea que identifica la canción
-    return /^%\s*\[sf:song:/.test((state.lines[line - 1] || '').trim()) ? line - 1 : line;
+    return slotBefore(state.lines, line);
 }
 
 /**
@@ -40,7 +41,7 @@ function findMoveTarget(from, dir) {
     if (!isMovableLine(state.lines[from])) return null;
     for (let i = from + dir; i >= 0 && i < state.lines.length; i += dir) {
         const t = state.lines[i].trim();
-        if (!getManualMarkerType(t) && /^\\(?:begin|end|cabecera|clearpage)/.test(t)) return null; // límite de la sección
+        if (structure.isPageEnd(t) || !getManualMarkerType(t) && /^\\(?:begin|end|cabecera|clearpage)/.test(t)) return null; // límite de la sección
         if (state.lineToPage[i] === undefined || isSongEnd(t)) continue;
         if (dir === -1) return indexBefore(i);
         // Tras la última línea de una canción, seguir hasta después de su cierre
@@ -93,8 +94,7 @@ function findDropTarget(x, y) {
     if (!page || page.kind !== 'songs') return null;
 
     const colEls = Array.from(pageEl.querySelectorAll('.wy-col'));
-    const split = (colEls[0].getBoundingClientRect().right + colEls[1].getBoundingClientRect().left) / 2;
-    const c = x < split ? 0 : 1;
+    const c = colEls[1] && x >= (colEls[0].getBoundingClientRect().right + colEls[1].getBoundingClientRect().left) / 2 ? 1 : 0;
     const localY = (y - colEls[c].getBoundingClientRect().top) / state.zoomScale;
     const boxes = Array.from(colEls[c].querySelectorAll(':scope > .wy-item'), (node) => ({
         line: Number(node.dataset.line), top: node.offsetTop, bottom: node.offsetTop + node.offsetHeight,
@@ -150,7 +150,7 @@ function moveLine(from, to, sameStep = false) {
     if (to === from || to === from + 1) return; // se ha soltado donde estaba
     if (!sameStep) pushUndo();
     const type = getManualMarkerType(state.lines[from]);
-    const line = type === 'pagebreak' ? buildMarkerLine('pagebreak', Math.min(to, state.lines.length - 1)) : state.lines[from];
+    const line = ['colbreak', 'pagebreak'].includes(type) ? buildMarkerLine(type, to) : fitToColumn(state.lines[from], columnWidthAt(from), columnWidthAt(to)); // según dónde caiga
     state.lines.splice(from, 1);
     const at = to > from ? to - 1 : to;
     state.lines.splice(at, 0, line);
@@ -218,9 +218,12 @@ function removeLineAt(lineIdx) {
         state.lines[lineIdx] = mark;
         if (state.selectedLineIdx === lineIdx) state.selectedLineIdx = -1;
     } else {
-        state.lines.splice(lineIdx, 1);
-        if (state.selectedLineIdx === lineIdx) state.selectedLineIdx = -1;
-        else if (state.selectedLineIdx > lineIdx) state.selectedLineIdx--;
+        // Una página añadida se quita entera
+        const last = structure.parsePageStart(state.lines[lineIdx]) ? freePageAround(lineIdx + 1).end : lineIdx;
+        const count = last - lineIdx + 1;
+        state.lines.splice(lineIdx, count);
+        if (state.selectedLineIdx > last) state.selectedLineIdx -= count;
+        else if (state.selectedLineIdx >= lineIdx) state.selectedLineIdx = -1;
     }
     setDirty(true);
     repaginate(true);

@@ -170,6 +170,7 @@ function paginateDocument(lines, metrics = null) {
     const songs = [];
     const lineToMulticol = {};
     const lineToPage = {};
+    const blockIndexes = []; // índices sin entrada propia en «Ir a»: { title, pageNum }
     const sectionPages = { cover: 1, index: 0, orderIndex: 0, firstLines: 0, songs: 0, albums: 0, chords: 0 };
     const songPageByUid = {};
     const sectionPageByName = {};
@@ -177,9 +178,7 @@ function paginateDocument(lines, metrics = null) {
     const removedLines = []; // espacios de la canción que se han borrado
 
     // Página 1: Portada
-    pages.push({ pageNum: 1, kind: 'cover', title: coverTitle });
-    // Página 2: Presentación
-    pages.push({ pageNum: 2, kind: 'presentation' });
+    pages.push({ pageNum: 1, kind: 'cover', title: coverTitle, slot: null });
 
     // Localizar los índices (INDEXES en estructura-cantoral.mjs) y los bloques de canciones
     const indexItems = [];
@@ -192,6 +191,9 @@ function paginateDocument(lines, metrics = null) {
     let thumbLetter = 'A';
     let thumbY = 16;
 
+    let blockTag = null; // línea de la marca del apartado que empieza
+    let beforeFree = null; // lo que había al abrir una página añadida
+
     // Primero recopilamos los elementos del índice y luego paginamos las canciones
     // para conocer los números de página reales y rellenar el índice en vivo
     const songStream = []; // eventos ordenados para paginar canciones
@@ -202,10 +204,33 @@ function paginateDocument(lines, metrics = null) {
         if (marker) totalManual++;
         lineToMulticol[i] = currentMulticol;
 
+        // Páginas añadidas: pueden estar entre dos partes del libro o en medio de las canciones
+        const free = structure?.parsePageStart(t);
+        if (free) {
+            inIndex = false;
+            beforeFree = { thumbActive, currentSection };
+            thumbActive = false;
+            currentSection = '';
+            songStream.push({ kind: 'pageStart', free: { line: i, ...free } });
+            continue;
+        }
+        if (beforeFree && structure.isPageEnd(t)) {
+            ({ thumbActive, currentSection } = beforeFree);
+            beforeFree = null;
+            songStream.push({ kind: 'pageEnd' });
+            continue;
+        }
+        if (t.startsWith('\\clearpage\\thispagestyle{empty}\\vspace*{\\fill}')) {
+            songStream.push({ kind: 'presentation', at: i });
+            continue;
+        }
+        if (t.startsWith('% [sf:block:') || t.startsWith('% [sf:chords:')) blockTag = i;
+
         if (t.startsWith('\\cabeceraindice{') || t.startsWith('\\seccion{Índice')) {
             inIndex = true;
             numMm = INDEX_NUM_MM;
             const title = t.match(/^\\cabeceraindice\{([^{}]*)\}/)?.[1] || 'Índice';
+            songStream.push({ kind: 'index', n: indexes.length });
             indexes.push({ title, line: i, start: indexItems.length });
             continue;
         }
@@ -239,7 +264,7 @@ function paginateDocument(lines, metrics = null) {
                 }
                 continue;
             }
-            if (t.startsWith('\\clearpage\\renewcommand{\\seccionactual}') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\cabeceradiscoimg{') || t.startsWith('\\seccion{')) {
+            if (t.startsWith('\\clearpage\\renewcommand{\\seccionactual}') || t.startsWith('\\clearpage\\estiloapartado{') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\cabeceradiscoimg{') || t.startsWith('\\seccion{')) {
                 inIndex = false;
                 // no hacemos continue para procesar esta línea como inicio de canciones
             } else {
@@ -250,7 +275,8 @@ function paginateDocument(lines, metrics = null) {
         // Hojas de acordes del final (admin/hojas-acordes.mjs)
         if (t.startsWith('\\clearpage\\thumbactivefalse\\renewcommand{\\seccionactual}')) {
             const mSec = t.match(/\\label\{sec:([^}]*)\}/);
-            songStream.push({ kind: 'chordsStart', title: mSec ? unescapeTex(mSec[1]) : '' });
+            songStream.push({ kind: 'chordsStart', at: blockTag ?? i, title: mSec ? unescapeTex(mSec[1]) : '' });
+            blockTag = null;
             continue;
         }
         if (t.endsWith('% [sf:chordpage]')) {
@@ -262,6 +288,13 @@ function paginateDocument(lines, metrics = null) {
             try {
                 songStream.push({ kind: 'chordsRow', row: JSON.parse(t.slice(chordRowAt + CHORD_ROW_TAG.length, -1)) });
             } catch { /* fila estropeada a mano: no se dibuja, pero sigue en el documento */ }
+            continue;
+        }
+
+        // Color y franja del apartado, delante de su cabecera; al acabar vuelven a los de siempre
+        const mStyle = t.match(/^\\clearpage\\estiloapartado\{([0-9A-F]{6})\}\{([0-9.]+)\}\{([01])\}$/);
+        if (mStyle) {
+            songStream.push({ kind: 'blockStyle', style: { color: `#${mStyle[1]}`, gray: Number(mStyle[2]), band: mStyle[3] === '1' } });
             continue;
         }
 
@@ -292,7 +325,9 @@ function paginateDocument(lines, metrics = null) {
                     kind: 'albumBanner',
                     title: currentSection,
                     image: imgBase,
+                    at: blockTag ?? i,
                 });
+                blockTag = null;
             }
             continue;
         }
@@ -302,14 +337,16 @@ function paginateDocument(lines, metrics = null) {
             if (a) {
                 currentSection = unescapeTex(a[0]);
                 thumbActive = false;
-                songStream.push({ kind: 'sectionHeader', title: currentSection });
+                songStream.push({ kind: 'sectionHeader', at: blockTag ?? i, title: currentSection });
+                blockTag = null;
             }
             continue;
         }
         if (t.startsWith('\\clearpage\\renewcommand{\\seccionactual}')) {
             const mSec = t.match(/\\renewcommand\{\\seccionactual\}\{([^}]*)\}/);
             currentSection = mSec ? unescapeTex(mSec[1]) : '';
-            songStream.push({ kind: 'startSongsPool', section: currentSection });
+            songStream.push({ kind: 'startSongsPool', at: blockTag ?? i, section: currentSection });
+            blockTag = null;
             continue;
         }
 
@@ -478,16 +515,21 @@ function paginateDocument(lines, metrics = null) {
     const isIndexStale = Boolean(measured) && (measured.lines.length !== indexItems.length || indexItems.some((it, i) => it.src !== measured.lines[i]));
     const indexAt = measured && !isIndexStale ? measured.positions : null;
 
-    // 2. Paginar primero los índices (con la posición real de cada entrada cuando LuaLaTeX ya la ha medido)
+    // 2. Los índices (con la posición real de cada entrada cuando LuaLaTeX ya la ha medido)
     const knownIndexes = structure?.findIndexes(lines) || [];
-    for (const [n, { title, line, start }] of indexes.entries()) {
+    function addIndex(n) {
+        const { title, line, start } = indexes[n];
         const end = indexes[n + 1]?.start ?? indexItems.length;
-        if (start === end) continue;
-        sectionPages[structure?.INDEXES[knownIndexes.find(({ at }) => at === line)?.id]?.page || 'index'] = pages.length + 1;
+        if (start === end) return;
+        const id = knownIndexes.find(({ at }) => at === line)?.id;
+        const page = id ? structure.INDEXES[id]?.page : 'index';
+        if (page) sectionPages[page] = pages.length + 1;
+        else blockIndexes.push({ title, pageNum: pages.length + 1 });
         let idxPage = {
             pageNum: pages.length + 1,
             kind: 'index',
             isFirstIndex: true,
+            slot: { at: /^% \[sf:index:/.test(lines[line - 1]?.trim()) ? line - 1 : line, isInline: false },
             sectionHeader: title,
             cols: [[], []],
         };
@@ -502,6 +544,7 @@ function paginateDocument(lines, metrics = null) {
                     pageNum: pages.length + 1,
                     kind: 'index',
                     isFirstIndex: false,
+                    slot: null,
                     sectionHeader: title,
                     cols: [[], []],
                 };
@@ -510,8 +553,10 @@ function paginateDocument(lines, metrics = null) {
             }
         }
 
+        // Se miden sin las páginas añadidas: cuenta la página dentro del índice
+        const shift = indexAt ? idxPage.pageNum - indexAt[start][0] : 0;
         const placed = indexAt
-            ? indexAt.slice(start, end).map(([pageNum, x, base]) => ({ pageNum, col: x * PX_PER_TEXPT > A5_W / 2 ? 1 : 0, base: base * PX_PER_TEXPT }))
+            ? indexAt.slice(start, end).map(([pageNum, x, base]) => ({ pageNum: pageNum + shift, col: x * PX_PER_TEXPT > A5_W / 2 ? 1 : 0, base: base * PX_PER_TEXPT }))
             : layoutIndex(indexItems.slice(start, end), idxPage.pageNum, Boolean(metrics));
         placed.forEach(({ pageNum, col: targetCol, base }, i) => {
             while (idxPage.pageNum < pageNum || (idxPage.pageNum === pageNum && col < targetCol)) nextIdxCol();
@@ -531,6 +576,9 @@ function paginateDocument(lines, metrics = null) {
     let maxH = fullH;
     let pending = [];
     let chordsTitle = '';
+    let blockStyle = null; // color y franja del apartado
+    let freePage = null; // { line, isInline, isClean, isSingle }: la página añadida que se está llenando
+    let styleBeforeFree = null;
 
     const thumbOf = (it) => (it.thumbActive ? { letter: it.thumbLetter, y: it.thumbY } : null);
 
@@ -542,6 +590,9 @@ function paginateDocument(lines, metrics = null) {
             banner: opts.banner || null,
             sectionTitle: opts.sectionTitle || null,
             thumb: opts.thumb || null,
+            style: blockStyle,
+            free: freePage,
+            slot: opts.at === undefined ? undefined : { at: opts.at, isInline: Boolean(freePage?.isInline) },
             cols: [[], []],
         };
         pages.push(curPage);
@@ -551,7 +602,7 @@ function paginateDocument(lines, metrics = null) {
     }
 
     function nextSongCol(itemMeta) {
-        if (curPage && col === 0) col = 1;
+        if (curPage && col === 0 && !freePage?.isSingle) col = 1;
         else newSongPage({ sectionHeader: itemMeta.section || '', thumb: thumbOf(itemMeta) });
     }
 
@@ -564,7 +615,7 @@ function paginateDocument(lines, metrics = null) {
     /** Coloca lo acumulado desde el último salto manual. Devuelve la altura a la que termina. */
     function flushPending() {
         if (pending.length === 0) return 0;
-        const colsLeftHere = 2 - col;
+        const colsLeftHere = (freePage?.isSingle ? 1 : 2) - col;
         const firstLimit = maxH;
         const { placed, lastCol, endY } = breakIntoColumns(
             pending, (n) => (n < colsLeftHere ? firstLimit : fullH), topSkip, maxDepth
@@ -595,10 +646,52 @@ function paginateDocument(lines, metrics = null) {
         return endY;
     }
 
+    /** Si la página en curso en papel no llega a salir: solo tiene espacios, que al empezar página no cuentan. */
+    const isPageEmpty = () => !curPage.free && !curPage.banner && !curPage.sectionTitle && curPage.cols.flat().every(({ kind }) => ['estrofa', 'fincancion'].includes(kind));
+    function dropEmptyPage() {
+        if (curPage && isPageEmpty()) pages.pop();
+        curPage = null;
+    }
+
+    if (!songStream.some(({ kind }) => kind === 'presentation')) pages.push({ pageNum: 2, kind: 'presentation', slot: null });
+
+    let isAfterFree = false; // tras una página añadida, lo que quede puede no llegar a ocupar la siguiente
     for (const item of songStream) {
+        if (item.kind === 'pageStart') {
+            flushPending();
+            dropEmptyPage();
+            styleBeforeFree = blockStyle;
+            blockStyle = null;
+            freePage = item.free;
+            newSongPage({ at: freePage.line });
+            lineToPage[freePage.line] = curPage.pageNum;
+            continue;
+        }
+        if (item.kind === 'pageEnd') {
+            flushPending();
+            freePage = null;
+            blockStyle = styleBeforeFree;
+            curPage = null;
+            isAfterFree = true;
+            continue;
+        }
+        if (isAfterFree && ['blockStyle', 'startSongsPool', 'albumBanner', 'sectionHeader', 'chordsStart'].includes(item.kind)) {
+            flushPending();
+            dropEmptyPage();
+            isAfterFree = false;
+        }
+        if (item.kind === 'presentation') {
+            pages.push({ pageNum: pages.length + 1, kind: 'presentation', slot: { at: item.at, isInline: false } });
+            continue;
+        }
+        if (item.kind === 'index') {
+            addIndex(item.n);
+            continue;
+        }
+
         if (item.kind === 'startSongsPool') {
             flushPending();
-            newSongPage({ sectionHeader: item.section });
+            newSongPage({ sectionHeader: item.section, at: item.at });
             if (!sectionPages.songs) sectionPages.songs = curPage.pageNum;
             continue;
         }
@@ -606,6 +699,7 @@ function paginateDocument(lines, metrics = null) {
             flushPending();
             newSongPage({
                 sectionHeader: item.title,
+                at: item.at,
                 banner: item.kind === 'albumBanner' ? { title: item.title, image: item.image } : null,
                 sectionTitle: item.kind === 'sectionHeader' ? item.title : null,
             });
@@ -615,10 +709,16 @@ function paginateDocument(lines, metrics = null) {
             continue;
         }
 
+        if (item.kind === 'blockStyle') {
+            flushPending();
+            blockStyle = item.style;
+            continue;
+        }
+
         if (item.kind === 'chordsStart' || item.kind === 'chordsPage') {
             flushPending();
             chordsTitle = item.title ?? chordsTitle;
-            pages.push({ pageNum: pages.length + 1, kind: 'chords', sectionHeader: chordsTitle, rows: [], cols: [[], []] });
+            pages.push({ pageNum: pages.length + 1, kind: 'chords', slot: item.at === undefined ? null : { at: item.at, isInline: false }, sectionHeader: chordsTitle, rows: [], cols: [[], []] });
             if (item.kind === 'chordsStart') {
                 sectionPages.chords = pages.length;
                 sectionPageByName[item.title] = pages.length;
@@ -634,8 +734,10 @@ function paginateDocument(lines, metrics = null) {
         if (item.kind === 'marker' && item.marker !== 'blank') {
             // El marcador se muestra al final de lo que hay antes del salto
             item.y = flushPending();
+            const isUseless = isAfterFree && isPageEmpty(); // justo tras una página añadida ya se empieza otra
             curPage.cols[col].push(item);
             lineToPage[item.lineIdx] = curPage.pageNum;
+            if (isUseless) continue;
             if (item.marker === 'colbreak') nextSongCol(item);
             else newSongPage({ sectionHeader: item.section || '', thumb: thumbOf(item) });
             continue;
@@ -643,8 +745,14 @@ function paginateDocument(lines, metrics = null) {
         pending.push({ item, nodes: itemNodes(item, lines[item.lineIdx].trim(), metrics) });
     }
     flushPending();
+    if (isAfterFree) dropEmptyPage();
 
     placeRemovedMarks(pages, removedLines);
+    for (const p of pages) {
+        if (p.slot !== undefined) continue;
+        const first = p.free ? null : p.cols.flat().reduce((min, { lineIdx }) => Math.min(min, lineIdx), Infinity);
+        p.slot = first === null || first === Infinity ? null : { at: slotBefore(lines, first), isInline: true };
+    }
 
     // 4. Rellenar páginas calculadas en los ítems del índice
     for (const p of pages) {
@@ -658,10 +766,16 @@ function paginateDocument(lines, metrics = null) {
     }
 
     const indexText = isIndexStale ? indexItems.map((it) => it.src).join('\n') : null; // índice sin medir
-    return { pages, songs, sectionPages, lineToMulticol, lineToPage, totalManual, chordColor, indexText };
+    return { pages, songs, sectionPages, blockIndexes, lineToMulticol, lineToPage, totalManual, chordColor, indexText };
 }
 
-/** Imágenes a dos columnas que pisan algo de la columna vecina: línea -> página. */
+/** Hueco para quedar encima de una línea: si es el título de una canción, también encima de las que la identifican. */
+function slotBefore(lines, index) {
+    let at = index;
+    while (/^(?:% \[sf:song:|\\setthumb)/.test(lines[at - 1]?.trim())) at--;
+    return at;
+}
+
 /**
  * Sitúa la marca de cada espacio borrado en la junta que ha quedado: page.removed = [{ lineIdx, col, y }].
  * No ocupa sitio ni cuenta como elemento de la columna, así que no altera el reparto.
@@ -683,6 +797,7 @@ function placeRemovedMarks(pages, removedLines) {
     }
 }
 
+/** Imágenes a dos columnas que pisan algo de la columna vecina: línea -> página. */
 function findOverlaps(pages) {
     const found = new Map();
     const INVISIBLE = ['estrofa', 'fincancion', 'marker'];

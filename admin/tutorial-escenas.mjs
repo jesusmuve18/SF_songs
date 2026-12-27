@@ -22,7 +22,7 @@ const inPage = (sel) => () => document.querySelector(`${PAGES} ${sel}`);
 const block = (n, sel = '') => `#composer .cb-block:nth-child(${n}) ${sel}`.trim();
 const row = (n, sel = '') => block(1, `.cb-row:nth-child(${n}) ${sel}`.trim());
 const checkRow = (ref) => () => document.querySelector(`#composer [data-ref="${ref}"]`)?.closest('label');
-const indexRow = (id) => () => document.querySelector(`#composer [data-index="${id}"] label`);
+const indexCard = (n, sel) => `#composer [data-index]:nth-child(${n}) ${sel}`;
 const radio = (value) => () => document.querySelector(`#composer [name="cb-cover"][value="${value}"]`)?.closest('label');
 
 // ---------------------------------------------------------------------------
@@ -57,9 +57,9 @@ const blockOrder = () => [...document.querySelectorAll('#composer .cb-block .cb-
 const songOrder = () => [...document.querySelectorAll('#composer .cb-row')].map((node) => node.dataset.slug).join('|');
 
 const SHORTCUTS = [
-    ['Insertar', [[['B'], 'línea en blanco'], [['C'], 'salto de columna'], [['P'], 'salto de página'], [['I'], 'imagen'], [['D'], 'debajo'], [['E'], 'encima']]],
+    ['Insertar', [[['B'], 'línea en blanco'], [['C'], 'salto de columna'], [['P'], 'salto de página'], [['I'], 'imagen'], [['T'], 'texto'], [['N'], 'página'], [['D'], 'debajo'], [['E'], 'encima']]],
     ['Lo seleccionado', [[['↑'], 'subir'], [['↓'], 'bajar'], [['Supr'], 'quitar'], [['Esc'], 'soltar'], [['Ctrl', 'Z'], 'deshacer'], [['Ctrl', 'Y'], 'rehacer']]],
-    ['Ver y guardar', [[['←'], 'página anterior'], [['→'], 'página siguiente'], [['Ctrl', 'K'], 'buscar canción'], [['Ctrl', '+'], 'acercar'], [['Ctrl', '−'], 'alejar'], [['Ctrl', '0'], 'ajustar'], [['M'], 'marcas'], [['Ctrl', 'S'], 'guardar']]],
+    ['Ver y guardar', [[['←'], 'página anterior'], [['→'], 'página siguiente'], [['A'], 'canciones y apartados'], [['Ctrl', 'K'], 'buscar canción'], [['Ctrl', '+'], 'acercar'], [['Ctrl', '−'], 'alejar'], [['Ctrl', '0'], 'ajustar'], [['M'], 'marcas'], [['Ctrl', 'S'], 'guardar']]],
 ];
 
 export const CHAPTERS = [
@@ -201,7 +201,9 @@ export const CHAPTERS = [
                     await t.click('#text-style [data-align="center"]', 'Céntralo');
                     await t.click('#text-colors [data-color="1E4D8C"]', 'Dale otro color');
                     await t.slide('#text-size-range', 11, 'Cambia el tamaño de la letra');
-                    await t.slide('#text-height-range', 24, 'Y ajusta el alto del bloque');
+                    await t.slide('#text-height-range', 24, 'Ajusta el alto del bloque');
+                    await t.click('#text-margins summary', 'Y, si quieres, sepáralo de los bordes');
+                    await t.type('#text-margins [data-side="ml"]', '8', 'Aquí, 8 mm por la izquierda');
                 },
             },
             {
@@ -224,6 +226,21 @@ export const CHAPTERS = [
                     await t.click(verse(5), 'Selecciona la última línea que quieres en esta página');
                     await t.click('#btn-ins-pagebreak', 'Pulsa «Salto de página»');
                     await t.point(inPage('.wy-marker'), 'Lo que seguía ha pasado a la página siguiente.');
+                },
+            },
+            {
+                title: 'Añadir una página',
+                text: 'Pon una página en blanco en cualquier sitio: tras la portada, entre dos canciones, en medio de una o al final. Dentro valen textos, imágenes, líneas en blanco y saltos.',
+                tips: [`${kbd('N')} abre la lista de sitios.`, 'Con la página seleccionada, lo que insertes va al final de ella. En su panel eliges si va a una o a dos columnas, y puedes quitarle la cabecera y el número, o quitarla entera.'],
+                look: [PAGES],
+                async play(t) {
+                    await t.click('#btn-ins-page', 'Pulsa «Página»');
+                    await t.click('#page-menu button:nth-child(2)', 'Elige dónde va');
+                    await t.click('#btn-ins-text', 'Ya está seleccionada: inserta un texto');
+                    await t.type('#text-content', 'Cantos para la vigilia', 'Escríbelo');
+                    await t.click('.wy-free-label', 'Pulsa en la página para volver a seleccionarla');
+                    await t.click('#page-columns [data-columns="1"]', 'A una columna, todo ocupa el ancho de la página');
+                    await t.click('#chk-page-header', 'Sin cabecera ni número');
                 },
             },
             {
@@ -388,20 +405,22 @@ export const CHAPTERS = [
         steps: [
             {
                 title: 'Cómo abrirla',
-                text: 'Es la misma ventana que sale al crear un cantoral, y puedes volver a ella siempre que quieras. Con el cantoral abierto hay tres maneras de llegar.',
+                text: 'Es la misma ventana que sale al crear un cantoral, y puedes volver a ella siempre que quieras. Con el cantoral abierto hay varias maneras de llegar.',
                 tips: [
                     'Botón «Canciones», arriba a la derecha.',
+                    `Tecla ${kbd('A')}, de apartados.`,
                     'Menú Edición → «Canciones y apartados…».',
                     'Menú Edición → «Portada y opciones…», que la abre ya en la portada.',
                     'Nada cambia en el libro hasta que pulsas «Aplicar», y después se puede deshacer.',
                 ],
                 async play(t) {
                     await t.click('#btn-songs', 'Pulsa «Canciones»');
-                    await t.point('#composer .cb-tabs', 'Tiene tres pestañas.');
+                    await t.point('#composer .cb-tabs', 'Tiene cuatro pestañas.');
                     await t.point('#composer [data-tab="songs"]', '«Canciones»: qué lleva el libro y en qué orden.');
                     await t.click('#composer [data-tab="cover"]', '«Portada y textos»: las dos primeras páginas');
-                    await t.click('#composer [data-tab="options"]', '«Opciones»: color, índices, pestañas y comentarios');
-                    await t.point('#btn-apply-composer', '«Aplicar» lleva los cambios de las tres pestañas al libro.');
+                    await t.click('#composer [data-tab="indexes"]', '«Índices»: los que quieras, con las canciones y el orden que elijas');
+                    await t.click('#composer [data-tab="options"]', '«Opciones»: color de los acordes, versiones y comentarios');
+                    await t.point('#btn-apply-composer', '«Aplicar» lleva los cambios de todas las pestañas al libro.');
                     await t.click('#btn-cancel-composer', '«Cancelar» la cierra sin cambiar nada');
                     await t.click(EDIT, 'También está en el menú Edición');
                     await t.point('#menubar [data-proxy="btn-songs"]', 'Esta entrada la abre en «Canciones».');
@@ -434,13 +453,14 @@ export const CHAPTERS = [
                 title: 'Canciones: secciones enteras',
                 text: '«Entera» añade de golpe todas las canciones de una sección. Además, el cantoral queda unido a ella: cuando actualices las letras, te preguntará si quieres añadir sus canciones nuevas.',
                 tips: [
-                    'La etiqueta «sección entera» del apartado indica que está unido a ella. Con su × conservas las canciones, pero ya no pregunta por las nuevas.',
+                    'En las opciones del apartado, la etiqueta con el nombre de la sección indica que está unido a ella. Con su × conservas las canciones, pero ya no pregunta por las nuevas.',
                     'Puedes añadir una sección entera y quitar después las que no quieras: no volverá a proponértelas.',
                 ],
                 setup: openSongs,
                 async play(t) {
                     await t.click('#composer .cb-section:last-child [data-act="add-section"]', 'Pulsa «Entera» en una sección');
                     await t.point('#composer .cb-block:last-child', 'Sus canciones forman un apartado nuevo.');
+                    await t.click('#composer .cb-block:last-child [data-act="options"]', 'Abre sus opciones');
                     await t.point('#composer .cb-block:last-child .cb-chip', 'La etiqueta dice que preguntará por las nuevas.');
                     await t.click('#composer .cb-section:last-child [data-act="remove-section"]', 'Púlsalo otra vez para quitarla entera');
                 },
@@ -450,7 +470,7 @@ export const CHAPTERS = [
                 text: 'El libro se divide en apartados, y cada uno empieza en página nueva. Si tiene título, sale en la página y en el índice; si lo dejas vacío, las canciones empiezan sin más.',
                 tips: [
                     'Arrástralos por los puntos, o usa sus flechas, para cambiarlos de orden. La papelera quita el apartado con sus canciones.',
-                    '«Unir con el de arriba» mezcla sus canciones, por ejemplo General y Oración, en un solo orden alfabético. «Separar por secciones» lo deshace.',
+                    'En «Opciones», «Unir con el de arriba» mezcla sus canciones, por ejemplo General y Oración, en un solo orden alfabético. «Separar por secciones» lo deshace.',
                     'Los discos llevan su portada y su propia numeración. Al unirlos con otro apartado la pierden.',
                 ],
                 setup: openSongs,
@@ -460,20 +480,43 @@ export const CHAPTERS = [
                     await t.click(block(1, '[data-act="fold"]'), 'Y vuelve a plegarlo');
                     await t.drag(block(2, '.cb-grip'), block(1), 'Arrástralo por sus puntos para cambiarlo de sitio', { at: 0.15, isNative: true, watch: blockOrder });
                     await t.click(block(2, '[data-act="up"]'), 'También con las flechas');
+                    await t.click(block(2, '[data-act="options"]'), 'Abre las opciones del segundo');
                     await t.click(block(2, '[data-act="merge"]'), 'Únelo con el de arriba');
                     await t.click(block(1, '[data-act="split"]'), 'Y vuelve a separarlos');
+                },
+            },
+            {
+                title: 'Canciones: el aspecto de cada apartado',
+                text: 'Cada apartado puede tener su color. Con él salen la raya de su título (o el fondo, en los discos) y, si las activas, las pestañas alfabéticas del canto de la página y una banda en su borde inferior.',
+                tips: [
+                    'Las pestañas solo se pueden poner en los apartados en orden alfabético.',
+                    'Con «Numeración continua», el apartado no empieza en el 1: sigue con la del apartado anterior.',
+                    'En blanco y negro, cada color sale en su gris.',
+                ],
+                setup: openSongs,
+                async play(t) {
+                    await t.point(block(1, '.cb-block-color'), 'Aquí eliges el color del apartado.');
+                    await t.click(block(1, '[data-act="options"]'), 'Lo demás está en sus opciones');
+                    await t.click(() => document.querySelector(block(1, '[data-act="band"]')).closest('label'), 'Ponle la banda inferior');
+                    await t.click(block(2, '[data-act="options"]'), 'Abre las del segundo');
+                    await t.click(() => document.querySelector(block(2, '[data-act="continued"]')).closest('label'), 'Haz que el segundo siga la numeración del primero');
+                    await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
+                    await t.until(isComposerClosed);
+                    await t.point(inPage('.wy-thumb'), 'Esta es una pestaña alfabética.');
+                    await t.point(inPage('.wy-band'), 'Y esta, la banda inferior.');
                 },
             },
             {
                 title: 'Canciones: el orden',
                 text: 'Cada apartado tiene su orden: alfabético, el del disco o a mano. Al arrastrar una canción dentro de su apartado, el orden pasa a ser «A mano». La numeración se rehace sola.',
                 tips: [
-                    'Cada apartado se numera desde el 1. Para distinguirlos, en los índices llevan delante sus iniciales, menos General: «Or. 1» es la primera de Oración. En «Abreviatura» puedes poner otras.',
+                    'Cada apartado se numera desde el 1. Para distinguirlos, en los índices llevan delante sus iniciales, menos General: «Or. 1» es la primera de Oración. En «Opciones», «Abreviatura», puedes poner otras.',
                     'También puedes arrastrar una canción a otro apartado.',
                     `Con una canción seleccionada, ${kbd('Alt', '↑')} y ${kbd('Alt', '↓')} la mueven y ${kbd('Supr')} la quita.`,
                 ],
                 setup: openFirstBlock,
                 async play(t) {
+                    await t.click(block(1, '[data-act="options"]'), 'Abre las opciones del apartado');
                     await t.point(block(1, 'select'), 'Aquí se elige el orden del apartado.');
                     await t.drag(row(4), row(1), 'Arrastra una canción al principio', { at: 0.2, isNative: true, watch: songOrder });
                     await t.point(block(1, 'select'), 'El orden ha pasado a «A mano».');
@@ -602,20 +645,20 @@ export const CHAPTERS = [
                 },
             },
             {
-                title: 'Opciones: los índices',
-                text: 'El libro puede llevar hasta tres índices, con el número y la página de cada canción. Marca los que quieras y ponlos en el orden que prefieras.',
+                title: 'Índices',
+                text: 'Cada ficha es un índice, con el número y la página de cada canción. Decides qué canciones lleva y en qué orden.',
                 tips: [
-                    '«Alfabético»: por el título. Lleva además los apartados, los discos y las hojas de acordes.',
-                    '«Por orden de aparición»: las canciones tal como van en el libro, separadas por apartados.',
-                    '«De comienzo de canción»: por la primera frase, para encontrar una canción de la que no recuerdas el título. «Al calor de la palabra» sale en la C: «Cerca del hogar...».',
-                    'Debajo de cada uno puedes escribir su título. Si lo dejas vacío y es el único, se llama solo «Índice».',
+                    '«Alfabético»: por el título, con sus iniciales. «Por la primera frase»: para encontrar una canción de la que no recuerdas el título. «Al calor de la palabra» sale en la C: «Cerca del hogar...».',
+                    '«De aparición»: tal como van en el libro. Si hay varios apartados, van uno detrás de otro, cada uno con su rótulo.',
+                    'El título en gris se pone solo. Escribe encima si quieres otro.',
                     'Los números de página se ponen al día solos.',
                 ],
-                setup: (t) => openSongs(t, { tab: 'options' }),
+                setup: (t) => openSongs(t, { tab: 'indexes' }),
                 async play(t) {
-                    await t.point(indexRow('titulo'), 'El índice alfabético ordena las canciones por su título.');
-                    await t.click(indexRow('primeras'), 'El de comienzo de canción, por su primera frase. Añádelo');
-                    await t.click('#composer [data-index="primeras"] [data-act="up"]', 'Con las flechas cambias el orden');
+                    await t.point(indexCard(1, '.cb-index-fields'), 'Este lleva todo el libro, en orden alfabético.');
+                    await t.click('#composer [data-ref="addIndex"]', 'Añade otro');
+                    await t.choose(indexCard(2, 'select'), 'first', 'Elige su orden: por la primera frase');
+                    await t.click(indexCard(2, '[data-act="up"]'), 'Con las flechas cambias cuál va antes');
                     await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
                     await t.until(isComposerClosed);
                     await t.click(GO, 'Abre el menú «Ir a»');
@@ -624,22 +667,28 @@ export const CHAPTERS = [
                 },
             },
             {
-                title: 'Opciones: pestañas y comentarios',
-                text: 'Las pestañas son las letras del borde de la página, que ayudan a encontrar una canción al hojear el libro. Los comentarios son las notas que llevan algunas canciones, en letra pequeña y cursiva.',
-                tips: [
-                    'Las pestañas solo salen en los apartados en orden alfabético.',
-                    'En un cantoral ya creado, los comentarios se añaden o se quitan cuando actualizas las letras (Edición → «Actualizar letras…»).',
-                ],
+                title: 'Índices de algunos apartados',
+                text: 'Un índice puede llevar solo unos apartados: por ejemplo, Oración, o todos los discos juntos en una cara. Pulsa sus nombres para ponerlos o quitarlos.',
+                tips: ['Si los marcas todos, es lo mismo que «Todo el libro».', 'Salen siempre en el orden que tienen en el libro.', 'Aparecen también en el menú «Ir a».'],
+                setup: (t) => openSongs(t, { tab: 'indexes' }),
                 async play(t) {
-                    await t.point(inPage('.wy-thumb'), 'Esto es una pestaña.');
-                    await t.click(EDIT, 'Abre el menú Edición');
-                    await t.click('#btn-cover', 'Pulsa «Portada y opciones»');
-                    await t.click('#composer [data-tab="options"]', 'Ve a «Opciones»');
-                    await t.click(checkRow('thumbs'), 'Desmarca las pestañas si no las quieres');
-                    await t.point(checkRow('comments'), 'Y aquí decides si se imprimen los comentarios.');
+                    await t.click('#composer [data-ref="addIndex"]', 'Añade un índice');
+                    await t.click(indexCard(2, '[data-act="scope"]:nth-child(3)'), 'Pulsa un apartado: llevará solo sus canciones');
+                    await t.choose(indexCard(2, 'select'), 'order', 'Decide en qué orden van');
                     await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
                     await t.until(isComposerClosed);
-                    await t.point(PAGES, 'Las pestañas ya no están.');
+                    await t.click(GO, 'Abre el menú «Ir a»');
+                    await t.click('#wy-quick-jumps .jump-block-index', 'Ve al índice nuevo');
+                    await t.point(PAGES, 'Solo lleva las canciones de ese apartado.');
+                },
+            },
+            {
+                title: 'Opciones: los comentarios',
+                text: 'Los comentarios son las notas que llevan algunas canciones, en letra pequeña y cursiva. Aquí decides si se imprimen.',
+                tips: ['En un cantoral ya creado, se añaden o se quitan cuando actualizas las letras (Edición → «Actualizar letras…»).'],
+                setup: (t) => openSongs(t, { tab: 'options' }),
+                async play(t) {
+                    await t.click(checkRow('comments'), 'Desmárcalos si no los quieres');
                 },
             },
         ],

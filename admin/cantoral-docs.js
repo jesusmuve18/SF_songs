@@ -15,7 +15,8 @@ const CHORDS_FILE = path.join(ROOT_DIR, 'data', 'chords.json');
 const KEEP_DAYS = 30;
 
 let format = null; // formato-cantoral.mjs, compartido con el navegador; el servidor espera a `ready`
-const ready = import('./formato-cantoral.mjs').then((module) => { format = module; });
+let structure = null; // estructura-cantoral.mjs, también compartido
+const ready = Promise.all([import('./formato-cantoral.mjs'), import('./estructura-cantoral.mjs')]).then((modules) => { [format, structure] = modules; });
 
 const CACHE_DIR = path.join(
     process.env.XDG_CACHE_HOME || (process.platform === 'win32' && process.env.LOCALAPPDATA) || path.join(os.homedir(), '.cache'),
@@ -145,22 +146,28 @@ function createDoc({ tex, files }, extractLayout) {
 // compilarlo. Se avisa una vez cuando su preámbulo no es conocido o su texto usa órdenes que el generador no usa.
 // ---------------------------------------------------------------------------
 const BODY_COMMANDS = new Set((
-    'Large MakeUppercase addfontfeature begin cabeceradiscoimg cabeceraindice cabeceraseccion cancion capo centering ch chbox chordfont '
+    'Large MakeUppercase estiloapartado addfontfeature begin cabeceradiscoimg cabeceraindice cabeceraseccion cancion capo centering ch chbox chordfont '
     + 'chordx chpre chshift clearpage clip color columnbreak columnsep comentario coordinate draw end entrada entradadisco estrofa fill '
     + 'fincancion fontseries fontsize footnotesize hfill hspace idxnumcolw includegraphics itshape label large lc letra linewidth lt node noindent '
     + 'nointerlineskip par parenfont pdfbookmark phantomsection quad reservedfont rule seccion seccionactual selectfont setlength setthumb '
     + 'small sobreletra soloacordes subseccionindice textasciicircum textasciitilde textbackslash textbf textit textoletra '
     + 'textperiodcentered textwidth thispagestyle thumbactivefalse thumbactivetrue useasboundingbox vfill vspace fcolorbox parbox '
-    + 'vbox hbox vss hsize normalfont lineskiplimit pretolerance rightskip leftskip parfillskip spaceskip fontdimen font frenchspacing exhyphenpenalty finalhyphendemerits doublehyphendemerits bfseries '
+    + 'vbox hbox vss kern hsize normalfont lineskiplimit pretolerance rightskip leftskip parfillskip spaceskip fontdimen font frenchspacing exhyphenpenalty finalhyphendemerits doublehyphendemerits bfseries '
     + 'ifdefined sfimagen else fi relax'
 ).split(' '));
 
 function trustKey(tex) {
+    const pageLines = new Set();
+    for (let kind = 0; kind < 8; kind++) {
+        const page = { isInline: Boolean(kind & 1), isClean: Boolean(kind & 2), isSingle: Boolean(kind & 4) };
+        for (const line of [...structure.pageEdges(page), ...Object.values(structure.pageBreaks(page))]) pageLines.add(line);
+    }
     const at = tex.indexOf('\\begin{document}');
     const preamble = tex.slice(0, at)
         .replace(format.FONT_PATH_RE, 'Path=')
         .replace(/(\\definecolor\{acorde\}\{HTML\})\{[0-9A-Fa-f]{6}\}/, '$1');
     const strange = tex.slice(at + '\\begin{document}'.length).split('\n').filter((raw) => {
+        if (pageLines.has(raw.trim())) return false; // las de las páginas añadidas, tal cual las escribe el editor
         const line = raw
             .replace(/\\renewcommand\{\\seccionactual\}\{[^\\{}]*\}/g, '')
             .replace(/\\\\/g, ' ')

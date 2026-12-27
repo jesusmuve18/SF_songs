@@ -634,9 +634,9 @@ async function insertImage(image) {
         const ratio = height / width;
         state.imageRatios[data.file] = ratio;
         // Tamaño inicial: a 150 ppp como mínimo, sin salirse de la columna
-        const size = fitImageSize((width / 150) * 25.4, ratio);
+        const insertAt = insertIndex();
+        const size = fitImageSize((width / 150) * 25.4, ratio, columnWidthAt(insertAt));
         pushUndo();
-        const insertAt = state.insertPos === 'before' ? state.selectedLineIdx : state.selectedLineIdx + 1;
         state.lines.splice(insertAt, 0, buildImageLine({ file: data.file, ...size, lock: true }));
         state.selectedLineIdx = insertAt;
         setDirty(true);

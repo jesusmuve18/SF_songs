@@ -5,11 +5,16 @@
  * \begin{document} y `% [sf:block:{…}]` delante de cada apartado. Las canciones no se repiten ahí: son las que
  * hay detrás de cada apartado (`% [sf:song:slug]`). Lo usan el servidor y el navegador.
  *
- * Apartado: { name, sections, sort, disc, skip, prefix, songs }
+ * Apartado: { key, name, sections, sort, disc, skip, prefix, color, thumbs, band, continued, songs }
+ *   key       su nombre interno, que no cambia: lo usan los índices de apartados
  *   sections  secciones que sigue enteras: al actualizar letras se pregunta por sus canciones nuevas
  *   sort      'alpha' | 'order' (el orden del disco, o el del año litúrgico en los salmos) | 'manual' (el de `songs`)
  *   disc      disco con portada y numeración propias
  *   prefix    abreviatura escrita a mano para los índices; vacía, la de indexPrefixes()
+ *   color     el del apartado (HTML, sin #); vacío, el azul de siempre
+ *   thumbs    pestañas con la letra en el canto (solo se ven en orden alfabético)
+ *   band      franja de su color al pie de sus páginas
+ *   continued sigue la numeración del apartado anterior
  *   skip      canciones de esas secciones que no se quieren, para no volver a preguntar
  */
 
@@ -19,28 +24,71 @@ const OLD_POOL = ['general', 'oracion'];
 const BOOK_RE = /^% \[sf:book:(\{.*\})\]$/;
 const BLOCK_RE = /^% \[sf:block:(\{.*\})\]$/;
 /**
- * Los índices que puede llevar. En el .tex van detrás de `% [sf:index:id]`; `title` es el título que tienen si no se
- * elige otro y hay varios (si es el único, «Índice»), y sirve para reconocerlos en los que no traen la marca. `page` es su nombre en sectionPages del editor,
- * y `sheets` dice si apunta también las hojas de acordes.
+ * Un índice es un orden y unos apartados. En qué orden van las canciones:
+ *   alpha  por el título, todas juntas y con sus iniciales
+ *   order  tal como van en el libro, cada apartado con su rótulo
+ *   split  cada apartado con su rótulo y, dentro, por el título
+ *   first  por su primera frase, todas juntas
+ */
+export const INDEX_ORDERS = ['alpha', 'order', 'split', 'first'];
+/**
+ * Los del libro entero. En el .tex van detrás de `% [sf:index:id]`; `title` es el título que tienen si no se elige otro
+ * y hay varios (si es el único, «Índice»), y sirve para reconocerlos en los que no traen la marca. `page` es su nombre en
+ * sectionPages del editor (sin él, sale en el menú «Ir a» con su título), y `sheets` dice si apunta también las hojas de acordes.
  */
 export const INDEXES = {
-    titulo: { title: 'Índice por orden alfabético', page: 'index', sheets: true },
-    orden: { title: 'Índice por orden de aparición', page: 'orderIndex', sheets: true },
-    primeras: { title: 'Índice de comienzo de canción', page: 'firstLines', sheets: false },
+    titulo: { order: 'alpha', title: 'Índice por orden alfabético', page: 'index', sheets: true },
+    orden: { order: 'order', title: 'Índice por orden de aparición', page: 'orderIndex', sheets: true },
+    apartados: { order: 'split', title: 'Índice por apartados', sheets: true },
+    primeras: { order: 'first', title: 'Índice de comienzo de canción', page: 'firstLines', sheets: false },
 };
+/** Los de algunos apartados: `apartado:<key>:<orden>`, o con varios, `apartado:<key>+<key>:<orden>`. */
+const BLOCK_INDEX_RE = /^apartado:(\w{1,12}(?:\+\w{1,12})*):(alpha|order|split|first)$/;
+/** `keys`: los apartados, en el orden del libro; null, el libro entero. */
+export const indexId = (keys, order) => (keys ? `apartado:${keys.join('+')}:${order}` : Object.keys(INDEXES).find((id) => INDEXES[id].order === order));
+/** { keys, order } de un índice; al revés que indexId(). */
+export function parseIndex(id) {
+    if (Object.hasOwn(INDEXES, id)) return { keys: null, order: INDEXES[id].order };
+    const m = String(id).match(BLOCK_INDEX_RE);
+    return m && { keys: [...new Set(m[1].split('+'))], order: m[2] };
+}
+/** El mismo índice sin los apartados que ya no están y con los demás en el orden del libro; null si no queda ninguno. */
+export function currentIndexId(id, blocks) {
+    const { keys: all, order } = parseIndex(id);
+    if (!all) return id;
+    const keys = blocks.map((b) => b.key).filter((key) => all.includes(key));
+    if (keys.length === 0) return null;
+    return indexId(keys, order === 'split' && keys.length === 1 ? 'alpha' : order); // con uno solo no hay nada que separar
+}
+export const isIndexId = (id) => Boolean(parseIndex(id));
+export const DEFAULT_COLOR = 'AEC4DB'; // sfblue
 const ONLY_INDEX_TITLE = 'Índice'; // el del único índice; antes, siempre el del alfabético
 export const MAX_INDEX_TITLE = 36; // más no cabe en una línea
+const TITLE_SUFFIX = { alpha: '', order: ' (en orden)', split: ' (por apartados)', first: ' (primera frase)' };
 
 /** Título de un índice cuando no se ha escrito ninguno. */
-export const autoIndexTitle = (id, indices) => (indices.length === 1 ? ONLY_INDEX_TITLE : INDEXES[id].title);
+export function autoIndexTitle(id, indices, blocks) {
+    const own = parseIndex(id);
+    if (!own.keys) return indices.length === 1 ? ONLY_INDEX_TITLE : INDEXES[id].title;
+    const list = blocks.filter((b) => own.keys.includes(b.key));
+    const names = list.map((b) => cleanName(b.name) || 'canciones');
+    const isJoined = list.length > 1;
+    const name = isJoined && list.every((b) => b.disc) ? 'discos' : names.length ? new Intl.ListFormat('es').format(names) : 'canciones';
+    // Si lleva varios de lo mismo, hay que distinguirlos
+    const isRepeated = INDEX_ORDERS.slice(0, INDEX_ORDERS.indexOf(own.order)).some((order) => indices.includes(indexId(own.keys, order)));
+    const suffix = isRepeated ? TITLE_SUFFIX[own.order] : '';
+    const title = `Índice de ${name}${suffix}`;
+    if (title.length <= MAX_INDEX_TITLE) return title;
+    return isJoined ? `Índice de apartados${suffix}` : cleanIndexTitle(name);
+}
 
 /** Índices de un cantoral, en su orden: [{ id, title, at }]. `at` es la línea de su cabecera. */
 export function findIndexes(lines) {
     return lines.flatMap((raw, at) => {
         const title = raw.trim().match(/^\\cabeceraindice\{([^{}]*)\}/)?.[1];
         if (title === undefined) return [];
-        const tagged = lines[at - 1]?.trim().match(/^% \[sf:index:(\w+)\]$/)?.[1];
-        const id = Object.hasOwn(INDEXES, tagged) ? tagged : title === ONLY_INDEX_TITLE ? 'titulo' : Object.keys(INDEXES).find((key) => INDEXES[key].title === title);
+        const tagged = lines[at - 1]?.trim().match(/^% \[sf:index:([\w:+]+)\]$/)?.[1];
+        const id = tagged && isIndexId(tagged) ? tagged : title === ONLY_INDEX_TITLE ? 'titulo' : Object.keys(INDEXES).find((key) => INDEXES[key].title === title);
         return id ? [{ id, title, at }] : [];
     });
 }
@@ -105,7 +153,18 @@ export const cleanIndexTitle = (title) => cleanName(title).slice(0, MAX_INDEX_TI
  * Letras que distinguen en los índices las canciones de cada apartado, porque todos se numeran desde el 1: «Or.»,
  * «QNTG.»… Si se ha escrito una a mano (`prefix`), esa. De las otras, no llevan el apartado de General (o, si no está, el primero sin título) ni el libro de un solo apartado.
  */
-export function indexPrefixes(blocks) {
+export function indexPrefixes(all) {
+    // Un apartado que sigue la numeración del anterior no la repite: lleva sus mismas letras
+    const blocks = all.filter((b, i) => i === 0 || !b.continued);
+    const heads = headPrefixes(blocks);
+    let last = '';
+    return all.map((b) => {
+        last = blocks.includes(b) ? heads[blocks.indexOf(b)] : cleanPrefix(b.prefix) || last;
+        return last;
+    });
+}
+
+function headPrefixes(blocks) {
     if (blocks.length < 2) return blocks.map((b) => cleanPrefix(b.prefix));
     const general = blocks.findIndex((b) => b.sections.includes('general') || sortKey(b.name) === 'general');
     const plain = general === -1 ? blocks.findIndex((b) => !b.name) : general;
@@ -125,10 +184,25 @@ export function indexPrefixes(blocks) {
     });
 }
 
+/**
+ * Número de cada canción, por apartados: [[1, 2…], [1…]]. Un disco en su orden usa el de cada pista (`order`).
+ * `songs` de cada apartado son objetos { order }.
+ */
+export function numberSongs(blocks) {
+    let last = 0;
+    return blocks.map(({ songs, disc, sort, continued }, b) => {
+        const from = continued && b > 0 ? last : 0;
+        const nums = songs.map((song, i) => from + ((disc && sort === 'order' && song.order) || i + 1));
+        last = Math.max(from, ...nums);
+        return nums;
+    });
+}
+
 /** Deja una estructura lista para el generador: sin canciones repetidas, títulos únicos ni apartados vacíos. */
 export function normalizeBook(book) {
     const seen = new Set();
     const names = new Set(RESERVED_NAMES);
+    const keys = new Set();
     const strings = (list) => [...new Set((Array.isArray(list) ? list : []).map(String))];
     const blocks = (book.blocks || []).map((block) => {
         const songs = strings(block.songs).filter((slug) => !seen.has(slug) && seen.add(slug));
@@ -142,18 +216,77 @@ export function normalizeBook(book) {
             disc: Boolean(block.disc && name),
             skip: strings(block.skip),
             prefix: cleanPrefix(block.prefix),
+            key: /^\w{1,12}$/.test(block.key) && !keys.has(block.key) && keys.add(block.key) ? block.key : '',
+            color: /^[0-9A-F]{6}$/.test(block.color) && block.color !== DEFAULT_COLOR ? block.color : '',
+            thumbs: block.thumbs ?? book.thumbs !== false, // antes se elegía para todo el libro
+            band: Boolean(block.band),
+            continued: Boolean(block.continued),
             songs,
         };
     }).filter((block) => block.songs.length > 0);
-    for (const block of blocks) block.skip = block.skip.filter((slug) => !seen.has(slug));
+    for (const block of blocks) {
+        block.skip = block.skip.filter((slug) => !seen.has(slug));
+        for (let n = 1; !block.key; n++) if (!keys.has(`a${n}`) && keys.add(`a${n}`)) block.key = `a${n}`;
+    }
     const cover = book.cover && /^cubierta-[0-9a-f]+\.(?:pdf|png|jpg)$/.test(book.cover.file) ? { file: book.cover.file, fill: Boolean(book.cover.fill) } : null;
     const bySong = (map, isValid) => Object.fromEntries(Object.entries(map || {}).filter(([slug, v]) => seen.has(slug) && isValid(v)));
     return {
-        thumbs: book.thumbs !== false, comments: book.comments !== false, cover, blocks, version: book.version === 'full' ? 'full' : 'usual',
+        comments: book.comments !== false, cover, blocks, version: book.version === 'full' ? 'full' : 'usual',
         versions: bySong(book.versions, (v) => ['full', 'short'].includes(v)),
         tones: bySong(book.tones, (n) => Number.isInteger(n) && n !== 0 && Math.abs(n) < 12),
         capos: bySong(book.capos, (n) => Number.isInteger(n) && n >= 0 && n < 12),
     };
+}
+
+// ---------------------------------------------------------------- páginas añadidas
+
+/**
+ * Una página añadida va entre dos líneas: la que la abre (`% [sf:page]`, con `:clean` si no lleva cabecera ni número y
+ * `:one` si es de una sola columna, `isSingle`) y la que la cierra. `isInline`: está en medio de las canciones de un apartado, y no entre dos partes del libro.
+ * Mientras dura no salen las pestañas, la banda ni el nombre del apartado; la caja vacía hace que la página exista
+ * aunque no tenga nada.
+ */
+const COLUMNS = '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
+const SINGLE = '\\begingroup\\fontsize{8.7}{9.9}\\selectfont';
+const EMPTY_BOX = '\\par\\nointerlineskip\\hbox{}';
+export function pageEdges({ isInline, isClean, isSingle }) {
+    return [
+        `${isInline ? '\\end{multicols*}' : ''}\\clearpage\\let\\sfpestanas\\ifthumbactive\\thumbactivefalse\\let\\sffranja\\franjaapartado\\gdef\\franjaapartado{0}`
+            + `\\let\\sfseccion\\seccionactual\\def\\seccionactual{}${isClean ? '\\pagestyle{empty}' : ''}${isSingle ? SINGLE : COLUMNS} % [sf:page${isClean ? ':clean' : ''}${isSingle ? ':one' : ''}]`,
+        `${EMPTY_BOX}${isSingle ? '\\clearpage\\endgroup' : '\\end{multicols*}\\clearpage'}\\let\\ifthumbactive\\sfpestanas\\global\\let\\franjaapartado\\sffranja\\let\\seccionactual\\sfseccion`
+            + `${isClean ? '\\pagestyle{fancy}' : ''}${isInline ? COLUMNS : ''} % [sf:page-end]`,
+    ];
+}
+/** { isInline, isClean, isSingle } si la línea abre una página añadida; si no, null. */
+export function parsePageStart(line) {
+    const m = String(line).match(/% \[sf:page(:clean)?(:one)?\]$/);
+    return m && { isInline: line.startsWith('\\end{multicols'), isClean: Boolean(m[1]), isSingle: Boolean(m[2]) };
+}
+export const isPageEnd = (line) => String(line).endsWith('% [sf:page-end]');
+/**
+ * Los saltos dentro de una página añadida: con la caja vacía valen también si no hay nada antes. Con una sola columna,
+ * la siguiente es la de otra página.
+ */
+export function pageBreaks({ isSingle }) {
+    if (isSingle) {
+        const pagebreak = `${EMPTY_BOX}\\clearpage % [sf:pagebreak]`;
+        return { colbreak: pagebreak, pagebreak };
+    }
+    return {
+        colbreak: `${EMPTY_BOX}\\columnbreak % [sf:colbreak]`,
+        pagebreak: `${EMPTY_BOX}\\end{multicols*}\\clearpage${COLUMNS} % [sf:pagebreak]`,
+    };
+}
+/** Las líneas sin las páginas añadidas, con lo que lleven dentro. */
+export function withoutPages(lines) {
+    let isInside = false;
+    return lines.filter((raw) => {
+        const line = raw.trim();
+        if (parsePageStart(line)) isInside = true;
+        const isKept = !isInside;
+        if (isPageEnd(line)) isInside = false;
+        return isKept;
+    });
 }
 
 // ---------------------------------------------------------------- bloques de texto
@@ -161,7 +294,11 @@ export function normalizeBook(book) {
 const TEXT_BLOCK_RE = /% \[sf:text:([0-9.]+)((?:;[a-z]+(?:=[0-9A-F.]+)?)*)\|([^\]]*)\]/;
 export const TEXT_BLOCK_MAX = 3000; // letras
 /** Aspecto de un bloque recién puesto: el de los versos. Sin `color`, el de la letra. */
-export const TEXT_BLOCK_STYLE = { size: 8.7, bold: false, italic: false, align: 'left', color: '' };
+export const TEXT_BLOCK_STYLE = { size: 8.7, bold: false, italic: false, align: 'left', color: '', ml: 0, mr: 0, mt: 0, mb: 0 };
+export const TEXT_MARGINS = ['ml', 'mr', 'mt', 'mb']; // izquierda, derecha, arriba y abajo, en mm
+const TEXT_MARGIN_MAX = 100;
+export const TEXT_ROOM = 11.5; // mm que tienen que quedar entre los márgenes de los lados
+const TEXT_SIDES_MAX = 129 - TEXT_ROOM; // en una columna de media página, el editor pone menos
 export const TEXT_SIZE = { min: 5, max: 40 }; // en puntos
 export const TEXT_LEADING = 1.3; // separación entre renglones, en proporción al tamaño
 const TEXT_ASCENT = 0.9908; // del borde de arriba a la primera línea base
@@ -171,13 +308,17 @@ const TEXT_ESC = {
 };
 // Márgenes que se estiran sin límite: todos los renglones le parecen igual de buenos a TeX, que entonces llena cada
 // uno antes de pasar al siguiente. Así parte el texto donde lo parte el navegador
-const TEXT_ALIGN = {
-    left: '\\rightskip0pt plus1fil',
-    center: '\\leftskip0pt plus1fil\\rightskip0pt plus1fil',
-    right: '\\leftskip0pt plus1fil',
-};
+const TEXT_ALIGN = { left: { right: true }, center: { left: true, right: true }, right: { left: true } }; // el lado que se estira
+const sideTex = (side, mm, isStretched) => (mm || isStretched ? `\\${side}skip${mm ? `${mm}mm` : '0pt'}${isStretched ? ' plus1fil' : ''}` : '');
+
+function cleanMargins(block) {
+    const margins = Object.fromEntries(TEXT_MARGINS.map((side) => [side, Math.round(Math.min(TEXT_MARGIN_MAX, Math.max(0, Number(block[side]) || 0)) * 10) / 10]));
+    margins.mr = Math.min(margins.mr, Math.round((TEXT_SIDES_MAX - margins.ml) * 10) / 10);
+    return margins;
+}
 
 const cleanTextStyle = (block) => ({
+    ...cleanMargins(block),
     size: Math.round(Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, Number(block.size) || TEXT_BLOCK_STYLE.size)) * 10) / 10,
     bold: Boolean(block.bold),
     italic: Boolean(block.italic),
@@ -197,7 +338,7 @@ export function parseTextLine(line) {
         h: Number(m[1]),
         text: m[3].replace(/%([0-9A-F]{2})/g, (_, code) => String.fromCharCode(parseInt(code, 16))),
         ...cleanTextStyle({
-            size: given.size, bold: 'bold' in given, italic: 'italic' in given, color: given.color,
+            ...given, bold: 'bold' in given, italic: 'italic' in given,
             align: 'center' in given ? 'center' : 'right' in given ? 'right' : 'left',
         }),
     };
@@ -210,11 +351,12 @@ export function parseTextLine(line) {
  */
 export function buildTextLine({ h, text, ...style }) {
     if (!(h > 0) || typeof text !== 'string') return null;
-    const { size, bold, italic, align, color } = cleanTextStyle(style);
+    const { size, bold, italic, align, color, ...margins } = cleanTextStyle(style);
     const clean = text.replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/\t/g, ' ').replace(/[\x00-\x09\x0b-\x1f\x7f]/g, '').slice(0, TEXT_BLOCK_MAX);
     const tag = clean.replace(/[%[\]\\^\n]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
     const options = [
         size !== TEXT_BLOCK_STYLE.size && `size=${size}`, bold && 'bold', italic && 'italic', align !== 'left' && align, color && `color=${color}`,
+        ...TEXT_MARGINS.map((side) => margins[side] && `${side}=${margins[side]}`),
     ].filter(Boolean).map((option) => `;${option}`).join('');
     const body = clean.trimEnd().split('\n').map((line) => `\\noindent\\rule{0pt}{${(size * TEXT_ASCENT).toFixed(2)}pt}`
         + line.trim().replace(/\s+/g, ' ').replace(/[\\&%$#_{}~^[]/g, (c) => TEXT_ESC[c])
@@ -223,7 +365,7 @@ export function buildTextLine({ h, text, ...style }) {
     const paint = color ? `\\ifdefined\\sfimagen\\color[gray]{${textGray(color)}}\\else\\color[HTML]{${color}}\\fi` : '';
     return `\\par\\nointerlineskip\\noindent\\vbox to${h.toFixed(2)}mm{\\hsize\\linewidth\\normalfont\\fontsize{${size}}{${(size * TEXT_LEADING).toFixed(2)}}`
         + `${bold ? '\\bfseries' : ''}${italic ? '\\itshape' : ''}\\selectfont\\addfontfeature{Ligatures=TeXOff}${paint}`
-        + `\\lineskiplimit-99pt\\pretolerance10000\\exhyphenpenalty0\\finalhyphendemerits0\\doublehyphendemerits0\\frenchspacing\\spaceskip\\fontdimen2\\font\\parfillskip0pt${TEXT_ALIGN[align]}\\relax${body}\\par\\vss}\\par % [sf:text:${h.toFixed(2)}${options}|${tag}]`;
+        + `\\lineskiplimit-99pt\\pretolerance10000\\exhyphenpenalty0\\finalhyphendemerits0\\doublehyphendemerits0\\frenchspacing\\spaceskip\\fontdimen2\\font\\parfillskip0pt${sideTex('left', margins.ml, TEXT_ALIGN[align].left)}${sideTex('right', margins.mr, TEXT_ALIGN[align].right)}\\relax${margins.mt ? `\\kern${margins.mt}mm` : ''}${body}\\par\\vss}\\par % [sf:text:${h.toFixed(2)}${options}|${tag}]`;
 }
 
 const unescapeTex = (s) => s.replace(/\\(textbackslash|textasciitilde|textasciicircum)\{\}|\\([&%$#_{}])/g,
@@ -254,6 +396,7 @@ export function readOptions(tex) {
     const color = tex.match(/\\definecolor\{acorde\}\{HTML\}\{([0-9A-Fa-f]{6})\}/);
     const indexes = findIndexes(tex.slice(docStart).split('\n'));
     const indices = indexes.map(({ id }) => id);
+    const blocks = indices.some((id) => parseIndex(id).keys) ? readBook(tex.slice(docStart).split('\n')).blocks : [];
     const tag = readBookTag(tex.slice(docStart, docStart + 4000).split('\n'));
     return {
         titulo: tag.title || unescapeTex(argAfter('\\addfontfeature{LetterSpace=10}\\MakeUppercase{')) || 'Cantoral',
@@ -261,7 +404,7 @@ export function readOptions(tex) {
         presentacion: argAfter('{\\centering\\itshape\\color{navy}\\large ').split('\\\\ ').map(unescapeTex).join('\n'),
         color: color ? color[1] : 'C0392B',
         indices, // en su orden
-        titulosIndices: Object.fromEntries(indexes.filter(({ id, title }) => title !== autoIndexTitle(id, indices)).map(({ id, title }) => [id, title])),
+        titulosIndices: Object.fromEntries(indexes.filter(({ id, title }) => title !== autoIndexTitle(id, indices, blocks)).map(({ id, title }) => [id, title])),
         demo: tex.includes('VERSIÓN DE PRUEBA DE DISEÑO'),
     };
 }
@@ -283,19 +426,19 @@ export function readBook(lines) {
         const song = line.match(/^% \[sf:song:([^\]]+)\]/);
         if (tag) {
             tagged = true;
-            blocks.push({ ...JSON.parse(tag[1]), songs: [] });
+            blocks.push({ thumbs, ...JSON.parse(tag[1]), songs: [] });
         } else if (song) {
             blocks[blocks.length - 1]?.songs.push(song[1]);
         } else if (!tagged) {
             const disc = line.match(/^\\cabeceradiscoimg\{(.*)\}\{portadas\/([^{}/]+)\.[a-z]+\}$/i);
             const plain = line.match(/^\\cabeceraseccion\{(.*)\}$/);
-            const base = { sections: [], sort: 'manual', disc: false, skip: [], songs: [] };
+            const base = { sections: [], sort: 'manual', disc: false, skip: [], thumbs, songs: [] };
             if (disc) blocks.push({ ...base, name: unescapeTex(disc[1]), sections: [disc[2]], sort: 'order', disc: true });
             else if (plain) blocks.push({ ...base, name: unescapeTex(plain[1]) });
             else if (line.startsWith('\\clearpage\\renewcommand{\\seccionactual}{}')) blocks.push({ ...base, name: '', sections: OLD_POOL.slice(), sort: 'alpha' });
         }
     }
-    return { thumbs, comments, cover, blocks, version, versions, tones, capos };
+    return { comments, cover, blocks, version, versions, tones, capos };
 }
 
 /** El texto sin las marcas de estructura, para saber si algo ha cambiado de verdad. */

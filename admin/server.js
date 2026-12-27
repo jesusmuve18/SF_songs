@@ -352,7 +352,7 @@ let indexMetrics = { source: null, result: null };
 
 /** Posición real de cada entrada de los índices, que van seguidos: { lines, positions: [[página, x, y]] } en puntos TeX, con y desde arriba. */
 async function measureIndex(fullTex, docPath) {
-    const tex = cantorales.withoutBnStyle(fullTex);
+    const tex = cantorales.withoutPages(cantorales.withoutBnStyle(fullTex).split('\n')).join('\n');
     const docStart = tex.indexOf('\\begin{document}');
     const start = tex.indexOf('\n\\cabeceraindice{', docStart);
     const end = tex.indexOf('\n\\end{multicols', tex.lastIndexOf('\n\\cabeceraindice{'));
