@@ -245,6 +245,16 @@ function renderPreviewHtml({ title, author, tone: manualTone, capo, baseTranspos
 </html>`;
 }
 
+/** Pasa las comprobaciones de scripts/comprobar.mjs, sobre una copia temporal. */
+function checkEverything() {
+    return new Promise((resolve) => {
+        execFile(process.execPath, [path.join(ROOT_DIR, 'scripts', 'comprobar.mjs')], { cwd: ROOT_DIR, timeout: 180000 }, (err, stdout, stderr) => {
+            const problems = stdout.split('\n').filter((line) => !line.startsWith('✓')).join('\n'); // solo interesa lo que falla
+            resolve({ failed: Boolean(err), text: [problems, err && stderr].filter(Boolean).join('\n').trim() || err?.message || '' });
+        });
+    });
+}
+
 function runGit(args) {
     return new Promise((resolve, reject) => {
         execFile('git', args, {
@@ -697,6 +707,24 @@ const server = http.createServer(async (req, res) => {
             });
         }
 
+        // Solo las categorías (admin/categorias.js): el resto del archivo se queda como está
+        if (pathname === '/api/song/tags' && req.method === 'POST') {
+            const { section, filename, tags } = await readJsonBody(req);
+            const known = listSections().sections.some((s) => s.id === section);
+            const filePath = known && path.join(getSectionDir(section), path.basename(filename || ''));
+            if (!filePath || !filePath.endsWith('.json') || !fs.existsSync(filePath)) {
+                return sendJson(res, 404, { error: 'La canción no existe. Recarga la página.' });
+            }
+            if (!Array.isArray(tags) || tags.some((t) => typeof t !== 'string')) {
+                return sendJson(res, 400, { error: 'Categorías no válidas.' });
+            }
+            const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+            data.tags = [...new Set(tags.map((t) => t.trim()).filter(Boolean))].sort();
+            fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8');
+            buildDb();
+            return sendJson(res, 200, { ok: true, tags: data.tags });
+        }
+
         if (pathname === '/api/song' && req.method === 'DELETE') {
             const body = await readJsonBody(req);
             const section = body.section || '';
@@ -747,6 +775,11 @@ const server = http.createServer(async (req, res) => {
                 } catch (err) {
                     console.error(`No se han podido medir las canciones: ${err.message}`);
                 }
+            }
+
+            if (!body.force) {
+                const report = await checkEverything();
+                if (report.failed) return sendJson(res, 409, { error: 'Algo no funciona: no se ha subido nada.', report: report.text });
             }
 
             await runGit(['add', '-A']);
@@ -1125,6 +1158,12 @@ const server = http.createServer(async (req, res) => {
         }
         if (pathname === '/salmos-admin') {
             return serveStaticFile(res, path.join(__dirname, 'salmos-admin.html'));
+        }
+        if (pathname === '/categorias') {
+            return serveStaticFile(res, path.join(__dirname, 'categorias.html'));
+        }
+        if (pathname === '/categorias.js') {
+            return serveStaticFile(res, path.join(__dirname, 'categorias.js'));
         }
         if (pathname === '/editor.css') {
             return serveStaticFile(res, path.join(__dirname, 'style.css'));

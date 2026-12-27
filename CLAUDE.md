@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 SF_songs is the songbook of the Grupo San Francisco (Granada): songs and psalms with chords, published as a static site on GitHub Pages (https://jesusmuve18.github.io/SF_songs/), plus a local admin panel and a LaTeX generator for the printed songbook ("cantoral"). UI text, comments and commit messages are in Spanish.
 
-It is plain HTML/CSS/ES modules and dependency-free Node scripts. There is no `package.json`, bundler, linter or test suite.
+It is plain HTML/CSS/ES modules and dependency-free Node scripts. There is no `package.json`, bundler or linter. `scripts/comprobar.mjs` is the only test: run it after any change.
 
 `README.md` is largely outdated: it describes `.dat` songs, `scripts/generate.sh`, `python/` and `cpp/`, none of which exist any more. `apuntes.txt` holds the owner's TODO list.
 
@@ -19,6 +19,7 @@ node scripts/bump-cache.js           # rewrites ?v=... on CSS/JS links in the ro
 node scripts/build-cantorales-page.js # admin/cantoral-editor.html -> cantorales.html (also run by bump-cache)
 node scripts/build-sw.js             # rewrites the file list in sw.js (also run by bump-cache)
 node scripts/measure-cantoral.mjs    # LuaLaTeX line measures -> data/cantoral-medidas.json (only measures new lines)
+node scripts/comprobar.mjs           # checks everything in headless Chrome, on a temporary copy (~20 s; --rapido: no browser; --solo=word: checks whose name has that word)
 node admin/server.js                 # admin panel on http://localhost:3456 (override with PORT)
 ./admin/start.sh                     # same, but first runs git pull --rebase --autostash and opens a browser
 python3 -m http.server               # serves the public site (pages use fetch and ES modules, so file:// fails)
@@ -32,11 +33,13 @@ The individual JSON files are the source of truth; `data/db.json`, `data/salmos-
 
 There are three ways content changes:
 
-1. **Local admin panel** (`admin/server.js`): writes the JSON file and rebuilds the database in-process. Its publish action (`/api/git/push`) runs `bump-cache`, updates the cantoral measures if LuaLaTeX is installed, then `git add -A`, commit, pull with rebase, and push, so it publishes everything in the working tree.
+1. **Local admin panel** (`admin/server.js`): writes the JSON file and rebuilds the database in-process. Its publish action (`/api/git/push`) runs `bump-cache`, updates the cantoral measures if LuaLaTeX is installed, runs `comprobar.mjs` (if something fails it answers 409 with the report and uploads nothing, unless `force`), then `git add -A`, commit, pull with rebase, and push, so it publishes everything in the working tree.
 2. **Mobile editors** (`editar.html`, `editar-salmos.html`): commit source JSON straight to `main` through the GitHub contents API, with a token kept in `localStorage` (`sf_gh_token`). They do not touch the generated databases.
 3. **Direct edits**: run the matching build script afterwards.
 
 `.github/workflows/build-db.yml` rebuilds the databases (not the measures, which need LuaLaTeX) when song, section or psalm sources are pushed to `main`, and commits the result with `[skip-db]`, which prevents the job from running again. The remote can therefore be ahead of a local clone.
+
+`.github/workflows/comprobar.yml` runs `comprobar.mjs --ci` on every push to `main`; it only warns, it does not stop GitHub Pages. `--ci` accepts databases that are out of date, because the mobile editors leave them so.
 
 The database `version` is a hash of the content, so rebuilding unchanged sources should produce no diff. Keep the builds deterministic.
 
@@ -64,8 +67,13 @@ The database `version` is a hash of the content, so rebuilding unchanged sources
 - `javascript/modules/liturgia.mjs` computes the liturgical calendar for Spain and matches dates to psalms by cycle, season and day.
 - `javascript/modules/sesion_en_curso.mjs` plays a session from start to end: a song opened with `&sesion=N&pos=M` gets the strip to move between songs, and its `ajustes` (key, capo, version) are applied and saved back to the session on every `sf-ajuste` event of `cancion.mjs`. Changes made by the page itself must go inside `withoutSaving()`. Moving between songs does not load a page: `goTo()` swaps the content (`prepare(id)` of `pintar_cancion.mjs` / `pintar_salmo.mjs` returns the function that paints it), rewrites the address with `history.replaceState`, so "back" returns to the session, and fires `sf-cancion`. Song and psalm pages must therefore keep the same markup, and no script may read the id from the URL only once.
 - Sessions, recents, theme and notation live only in `localStorage`; sessions are shared through a `#importar=` URL fragment.
+- `javascript/modules/copia_seguridad.mjs` saves and recovers those data as a file (Configuración). A new `localStorage` key worth keeping has to be added there; `sf_gh_token` must never be. `sesiones_datos.mjs` validates sessions that come from outside (links and backups).
 - Chord diagrams are drawn by `javascript/modules/chord_svg.mjs` from `data/chords.json`, which is edited in the admin panel. `scripts/init-chords-db.js` regenerates that file from templates and would discard those edits.
 - `bump-cache.js` works from a fixed list of pages (`ROOT_HTML_FILES`) that omits the psalm and editor pages. It deliberately leaves `.mjs` files, `db_client.js` and `search_engine.js` without `?v=`, because a second URL would load a duplicate module instance.
+
+## Categories
+
+`/categorias` (`admin/categorias.html/.js`) goes through the songs one by one to choose their `tags` with buttons or keys. `POST /api/song/tags` writes only that field. Which categories a song has is the owner's decision: the dashed outline is just a hint, never saved by itself.
 
 ## Admin panel styles
 

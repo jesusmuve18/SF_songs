@@ -8,16 +8,7 @@
  */
 import { cancion } from './cancion.mjs';
 import { normalizeSongHref } from '../db_client.js';
-
-/** Deja solo ajustes válidos: pueden venir de un enlace. Devuelve undefined si no queda ninguno. */
-export function cleanAdjustments(raw) {
-    if (!raw || typeof raw !== 'object') return undefined;
-    const out = {};
-    if (Number.isInteger(raw.tono) && raw.tono !== 0 && Math.abs(raw.tono) <= 12) out.tono = raw.tono;
-    if (Number.isInteger(raw.cejilla) && raw.cejilla >= 0 && raw.cejilla <= 24) out.cejilla = raw.cejilla;
-    if (['full', 'reduced'].includes(raw.version)) out.version = raw.version;
-    return Object.keys(out).length > 0 ? out : undefined;
-}
+import { cleanAdjustments } from './sesiones_datos.mjs';
 
 /** Los ajustes en una línea: «Tono +2 · Cejilla 3 · Reducida». */
 export function describeAdjustments({ tono, cejilla, version } = {}) {

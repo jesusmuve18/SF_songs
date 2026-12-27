@@ -56,6 +56,7 @@ const ARCHIVOS = [
     'javascript/modules/cancion.mjs',
     'javascript/modules/chord_svg.mjs',
     'javascript/modules/color_barra.mjs',
+    'javascript/modules/copia_seguridad.mjs',
     'javascript/modules/hueco_camara.mjs',
     'javascript/modules/liturgia.mjs',
     'javascript/modules/mesa.mjs',
@@ -64,6 +65,7 @@ const ARCHIVOS = [
     'javascript/modules/pintar_salmo.mjs',
     'javascript/modules/scroll.mjs',
     'javascript/modules/sesion_en_curso.mjs',
+    'javascript/modules/sesiones_datos.mjs',
     'javascript/modules/sin_conexion.mjs',
     'javascript/modules/tonalidades.mjs',
     'javascript/modules/tools.mjs',
@@ -115,11 +117,14 @@ async function guardarEstado(cambios) {
     return estado;
 }
 
-/** Pide un archivo preguntando siempre al servidor; si no ha cambiado, no se vuelve a descargar. */
+/**
+ * Pide un archivo preguntando siempre al servidor; si no ha cambiado, no se vuelve a descargar.
+ * Se lee entero: al pedir muchos a la vez, los que se quedan a medias ocupan las conexiones que necesitan los demás.
+ */
 async function pedir(ruta) {
     const res = await fetch(url(ruta), { cache: 'no-cache' });
     if (!res.ok || res.redirected) throw new Error(`No se ha podido descargar ${ruta}`);
-    return res;
+    return new Response(await res.blob(), { status: res.status, headers: res.headers });
 }
 
 const firma = (res) => (res.headers.get('etag') || res.headers.get('last-modified') || res.headers.get('content-length') || '').replace(/^W\//, '').replace(/-gzip(?="?$)/, '');

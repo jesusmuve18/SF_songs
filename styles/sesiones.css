@@ -484,12 +484,12 @@ li#entrada-sesion:hover {
 }
 
 /* DRAG & DROP */
-/* En el margen, para no mover la canción. También se arrastra desde el número, que es más fácil de coger */
+/* En el margen, para no mover la canción */
 .drag-handle {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: -18px;
+    left: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -502,20 +502,26 @@ li#entrada-sesion:hover {
     touch-action: none;
 }
 
-.cancion-editable #list-number { cursor: grab; user-select: none; touch-action: none; }
-#main ol li.cancion-editable:hover { background-color: transparent; cursor: default; }
+.cancion-editable #list-number { touch-action: none; }
 
 .drag-handle:active {
     cursor: grabbing;
     color: var(--blue);
 }
 
-li.cancion-editable {
+#main ol li#lista-canciones.cancion-editable {
     position: relative;
+    margin-left: -18px; /* llega hasta los puntitos, y la canción se queda donde estaba */
+    padding-left: 22px;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
     will-change: transform;
 }
 
-li.cancion-editable.dragging {
+#main ol li#lista-canciones.cancion-editable.dragging {
+    cursor: grabbing;
     z-index: 20;
     background-color: var(--surface) !important;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);

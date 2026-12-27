@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categorías — SF_songs</title>
+    <link rel="icon" href="/images/logo_sf.png">
+    <link rel="stylesheet" href="/editor.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">
+            <a href="/" class="btn btn-ghost btn-sm btn-solo" title="Volver al panel de administración"><i class="ico i-back" aria-hidden="true"></i></a>
+            <img src="/images/logo_sf.png" alt="Logo SF" class="brand-logo">
+            <div>
+                <h1>Categorías</h1>
+                <span class="brand-subtitle">Panel local · SF_songs</span>
+            </div>
+        </div>
+        <div class="topbar-actions">
+            <span id="cat-status" class="cat-status" role="status"></span>
+            <a href="/editor" class="btn btn-ghost btn-sm" title="Desde el editor de canciones se suben los cambios a GitHub"><i class="ico i-music" aria-hidden="true"></i>Editor de canciones</a>
+        </div>
+    </header>
+
+    <main class="cat-layout">
+        <aside class="panel cat-sidebar">
+            <div class="cat-progress">
+                <div class="cat-bar"><span id="cat-bar"></span></div>
+                <span id="cat-progress-text"></span>
+            </div>
+            <div class="sidebar-filters">
+                <input type="search" id="cat-search" placeholder="Buscar por título o autor..." autocomplete="off">
+                <select id="cat-show" aria-label="Qué canciones salen">
+                    <option value="pending">Pendientes</option>
+                    <option value="all">Todas</option>
+                    <option value="none">Revisadas sin categoría</option>
+                </select>
+                <select id="cat-section" aria-label="Sección"><option value="">Todas las secciones</option></select>
+            </div>
+            <ul id="cat-list" class="song-list"></ul>
+        </aside>
+
+        <section class="panel cat-song">
+            <div id="cat-empty" class="cat-empty hidden"></div>
+            <div id="cat-current" class="cat-current">
+                <header>
+                    <div>
+                        <h2 id="cat-title"></h2>
+                        <p id="cat-meta"></p>
+                    </div>
+                    <a id="cat-open" target="_blank" class="btn btn-ghost btn-sm" title="Ver la canción con sus acordes"><i class="ico i-external" aria-hidden="true"></i>Ver</a>
+                </header>
+                <div id="cat-tags" class="cat-tags" role="group" aria-label="Categorías"></div>
+                <form id="cat-new" class="cat-new">
+                    <input type="text" id="cat-new-name" placeholder="Otra categoría…" maxlength="30" autocomplete="off">
+                    <button type="submit" class="btn btn-ghost btn-sm"><i class="ico i-plus" aria-hidden="true"></i>Añadir</button>
+                </form>
+                <pre id="cat-lyrics" class="cat-lyrics"></pre>
+                <footer>
+                    <button type="button" id="cat-prev" class="btn btn-ghost"><i class="ico i-back" aria-hidden="true"></i>Anterior</button>
+                    <span class="cat-help">Letra: poner o quitar · <kbd>Intro</kbd> hecho · <kbd>←</kbd> <kbd>→</kbd> moverse sin marcar</span>
+                    <button type="button" id="cat-done" class="btn btn-primary"><i class="ico i-check" aria-hidden="true"></i><span class="btn-label">Hecho y siguiente</span></button>
+                </footer>
+            </div>
+        </section>
+    </main>
+    <script type="module" src="/categorias.js"></script>
+</body>
+</html>

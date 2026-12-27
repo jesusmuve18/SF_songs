@@ -1,0 +1,521 @@
+#!/usr/bin/env node
+/**
+ * Comprueba que todo funciona antes de publicar. Lo llama el panel al subir a GitHub y también GitHub en cada subida
+ * (.github/workflows/comprobar.yml).
+ *
+ *   node scripts/comprobar.mjs            todo
+ *   node scripts/comprobar.mjs --rapido   solo los archivos, sin abrir el navegador
+ *   node scripts/comprobar.mjs --solo=mesa solo las comprobaciones que llevan esa palabra en el nombre
+ *   node scripts/comprobar.mjs --ci       en GitHub: no exige las bases de datos al día (se rehacen allí mismo)
+ *
+ * Trabaja sobre una copia temporal: no toca nada del proyecto, ni los puertos ni el navegador de quien lo usa. Para
+ * abrir las páginas necesita Chrome o Chromium (o su ruta en CHROME) y Node 22. Termina con 1 si algo falla.
+ */
+import { execFile, spawn } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const ROOT = path.resolve(import.meta.dirname, '..');
+const flags = new Set(process.argv.slice(2));
+const isCi = flags.has('--ci');
+const only = process.argv.find((arg) => arg.startsWith('--solo='))?.slice(7).toLowerCase() || '';
+const TEST_MS = 60000;
+const MAX_LINE = 39;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-comprobar-'));
+const site = path.join(tmp, 'SF_songs');
+const children = [];
+const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+function cleanUp() {
+    for (const child of children) child.kill('SIGKILL');
+    try {
+        fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch { /* algún proceso lo está soltando: es una carpeta temporal */ }
+}
+process.on('exit', cleanUp);
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1));
+
+// ---------------------------------------------------------------- resultados
+
+let failures = 0;
+const warnings = [];
+
+const shorten = (list, max = 8) => (list.length > max ? [...list.slice(0, max), `… y ${list.length - max} más`] : list);
+
+/** Hace una comprobación. Falla si lanza un error o si devuelve una lista de problemas con algo dentro. */
+async function check(name, action) {
+    if (!name.toLowerCase().includes(only)) return;
+    const start = Date.now();
+    let problems;
+    try {
+        problems = await action() || [];
+    } catch (err) {
+        problems = [err.message];
+    }
+    if (problems.length > 0) failures++;
+    console.log(`${problems.length > 0 ? '✗' : '✓'} ${name} (${((Date.now() - start) / 1000).toFixed(1)} s)`);
+    for (const problem of shorten(problems)) console.log(`    ${problem}`);
+}
+
+function expect(condition, message) {
+    if (!condition) throw new Error(message);
+}
+
+// ---------------------------------------------------------------- copia temporal
+
+async function copySite() {
+    const { stdout } = await run('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: ROOT, maxBuffer: 32 * 1024 * 1024 });
+    for (const file of stdout.split('\0')) {
+        if (!file || file.startsWith('latex/') || !fs.existsSync(path.join(ROOT, file))) continue; // latex/: archivo antiguo
+        fs.mkdirSync(path.dirname(path.join(site, file)), { recursive: true });
+        fs.copyFileSync(path.join(ROOT, file), path.join(site, file));
+    }
+    await run('git', ['init', '-q'], { cwd: site }); // el panel pregunta por los cambios
+}
+
+const listFiles = (dir) => fs.readdirSync(path.join(site, dir), { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile() && !entry.parentPath.includes(`${path.sep}.git`))
+    .map((entry) => path.relative(site, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
+
+const read = (file, base = site) => fs.readFileSync(path.join(base, file), 'utf8');
+
+// ---------------------------------------------------------------- archivos
+
+function checkSongs() {
+    const { validateMarkup, isMarkupTagLine } = createRequire(path.join(site, 'scripts/'))('./build-db.js');
+    const problems = [];
+    const ids = new Map();
+    const long = [];
+    for (const file of listFiles('data/songs').filter((f) => f.endsWith('.json'))) {
+        let song;
+        try {
+            song = JSON.parse(read(file));
+        } catch (err) {
+            problems.push(`${file}: no se puede leer (${err.message})`);
+            continue;
+        }
+        const id = path.basename(file, '.json');
+        if (ids.has(id)) problems.push(`${file}: tiene la misma dirección que ${ids.get(id)}`);
+        ids.set(id, file);
+        if (!song.title?.trim()) problems.push(`${file}: no tiene título`);
+        if (!song.content?.trim()) problems.push(`${file}: no tiene letra`);
+        for (const [name, text] of [['', song.content], [' (reducida)', song.reducedContent]]) {
+            if (typeof text !== 'string') continue;
+            for (const { line, message } of validateMarkup(text)) problems.push(`${file}${name}: línea ${line}, ${message}`);
+            const tooLong = text.split('\n').some((line) => !isMarkupTagLine(line) && Array.from(line.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ')).length > MAX_LINE);
+            if (tooLong) long.push(id + name);
+        }
+    }
+    if (long.length > 0) warnings.push(`Canciones con líneas de más de ${MAX_LINE} caracteres: ${long.join(', ')}`);
+    return problems;
+}
+
+/** Lo que se genera tiene que coincidir con lo que está guardado; si no, se publicaría algo antiguo. */
+async function checkGenerated() {
+    const problems = [];
+    const outputs = [
+        ['build-db.js', ['data/db.json', 'data/cantoral-db.json']],
+        ['build-salmos-db.js', ['data/salmos-db.json']],
+        ['build-cantorales-page.js', ['cantorales.html']],
+        ['build-sw.js', ['sw.js']],
+    ];
+    for (const [script, files] of outputs) {
+        await run(process.execPath, [`scripts/${script}`], { cwd: site });
+        const clean = (text) => text.replace(/\?v=\d+/g, '');
+        // Lo demás lo rehace el panel al publicar; las bases de datos, GitHub
+        if (isCi && files[0].startsWith('data/')) continue;
+        for (const file of files) if (clean(read(file)) !== clean(read(file, ROOT))) problems.push(`${file} no está al día: ejecuta node scripts/${script}`);
+    }
+    return problems;
+}
+
+async function checkCode() {
+    const problems = [];
+    const files = ['javascript', 'admin', 'scripts'].flatMap(listFiles).concat('sw.js').filter((f) => /\.m?js$/.test(f) && f !== 'scripts/comprobar.mjs');
+    const exists = (from, ref) => fs.existsSync(path.join(site, path.dirname(from), ref));
+    const queue = [...files];
+    await Promise.all(Array.from({ length: 4 }, async () => {
+        for (let file = queue.pop(); file; file = queue.pop()) {
+            const text = read(file);
+            const isModule = file.endsWith('.mjs') || /^(?:import|export)\s/m.test(text);
+            const target = isModule && !file.endsWith('.mjs') ? path.join(tmp, `${file.replaceAll('/', '_')}.mjs`) : path.join(site, file);
+            if (!target.startsWith(site)) fs.writeFileSync(target, text);
+            await run(process.execPath, ['--check', target]).catch((err) => problems.push(`${file}: ${err.stderr.match(/\w*Error: .*/)?.[0] || 'no se puede leer'}`));
+            for (const [, ref] of text.matchAll(/(?:^import\s*|\bfrom\s*|\bimport\()['"](\.[^'"]+)['"]/gm)) {
+                if (!exists(file, ref)) problems.push(`${file}: importa ${ref}, que no existe`);
+            }
+        }
+    }));
+    for (const file of fs.readdirSync(site).filter((f) => f.endsWith('.html'))) {
+        for (const [, ref] of read(file).matchAll(/(?:src|href)=["'](?!https?:|data:|mailto:|#)([^"'?#]+)/g)) if (!exists(file, ref)) problems.push(`${file}: usa ${ref}, que no existe`);
+    }
+    return problems;
+}
+
+// ---------------------------------------------------------------- navegador
+
+/** Servidor de la web en /SF_songs/, como en GitHub Pages. */
+function serve() {
+    const server = http.createServer((req, res) => {
+        const { pathname } = new URL(req.url, 'http://localhost');
+        const file = path.join(tmp, path.normalize(decodeURIComponent(pathname)));
+        if (!file.startsWith(site) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end();
+        res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+        return fs.createReadStream(file).pipe(res);
+    });
+    return new Promise((resolve) => { server.listen(0, '127.0.0.1', () => resolve(server)); });
+}
+
+const urlOf = (server) => `http://localhost:${server.address().port}/SF_songs/`;
+
+/** Un puerto libre para los programas que lo reciben en PORT. */
+async function freePort() {
+    const server = http.createServer();
+    await new Promise((resolve) => { server.listen(0, '127.0.0.1', resolve); });
+    const { port } = server.address();
+    await new Promise((resolve) => { server.close(resolve); });
+    return port;
+}
+
+async function startProgram(script) {
+    const port = await freePort();
+    children.push(spawn(process.execPath, [path.join(site, script)], { cwd: site, stdio: 'ignore', env: { ...process.env, PORT: String(port), XDG_CACHE_HOME: path.join(tmp, 'cache') } }));
+    const base = `http://localhost:${port}/`;
+    for (let i = 0; i < 100; i++) {
+        if (await fetch(base).then((res) => res.ok, () => false)) return base;
+        await sleep(100);
+    }
+    throw new Error(`${script} no arranca`);
+}
+
+function findChrome() {
+    const names = ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'];
+    const inPath = (process.env.PATH || '').split(path.delimiter).flatMap((dir) => names.map((name) => path.join(dir, name)));
+    return [process.env.CHROME, ...inPath, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((file) => file && fs.existsSync(file));
+}
+
+/** Conversación con Chrome (Chrome DevTools Protocol). */
+async function connect(address) {
+    const socket = new WebSocket(address);
+    await new Promise((resolve, reject) => {
+        socket.onopen = resolve;
+        socket.onerror = () => reject(new Error('Chrome no responde'));
+    });
+    const waiting = new Map();
+    const listeners = new Set();
+    let count = 0;
+    socket.onmessage = ({ data }) => {
+        const message = JSON.parse(data);
+        if (!message.id) return listeners.forEach((listener) => listener(message));
+        const { resolve, reject } = waiting.get(message.id);
+        waiting.delete(message.id);
+        return message.error ? reject(new Error(message.error.message)) : resolve(message.result);
+    };
+    return {
+        listen: (listener) => listeners.add(listener),
+        send: (method, params = {}, sessionId = undefined) => new Promise((resolve, reject) => {
+            waiting.set(++count, { resolve, reject });
+            socket.send(JSON.stringify({ id: count, method, params, sessionId }));
+        }),
+    };
+}
+
+async function startChrome(file) {
+    const profile = path.join(tmp, 'chrome');
+    const args = ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--window-size=1400,900'];
+    if (process.env.CI) args.push('--no-sandbox');
+    const child = spawn(file, [...args, 'about:blank'], { stdio: 'ignore' });
+    children.push(child);
+    const closed = new Promise((resolve) => { child.on('exit', resolve); });
+    for (let i = 0; i < 150; i++) {
+        const [port, address] = (fs.existsSync(path.join(profile, 'DevToolsActivePort')) ? fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8') : '').split('\n');
+        if (address) {
+            const chrome = await connect(`ws://127.0.0.1:${port}${address}`);
+            // Cerrado por las buenas, suelta su carpeta y se puede borrar
+            chrome.close = () => Promise.race([Promise.all([chrome.send('Browser.close').catch(() => {}), closed]), sleep(3000)]);
+            return chrome;
+        }
+        await sleep(100);
+    }
+    throw new Error('Chrome no arranca');
+}
+
+/** Una pestaña con su propio almacenamiento. Apunta los errores de los programas y los archivos propios que faltan. */
+async function openTab(chrome) {
+    const { browserContextId } = await chrome.send('Target.createBrowserContext');
+    const { targetId } = await chrome.send('Target.createTarget', { url: 'about:blank', browserContextId });
+    const { sessionId } = await chrome.send('Target.attachToTarget', { targetId, flatten: true });
+    const send = (method, params) => chrome.send(method, params, sessionId);
+    const problems = [];
+    let where = '';
+    const note = (text) => problems.push(`${where}: ${text}`);
+    chrome.listen(({ sessionId: from, method, params }) => {
+        if (from !== sessionId) return;
+        if (method === 'Runtime.exceptionThrown') note((params.exceptionDetails.exception?.description || params.exceptionDetails.text).split('\n').slice(0, 2).join(' '));
+        if (method === 'Network.responseReceived' && params.response.status >= 400 && params.response.url.startsWith('http://localhost')) note(`${params.response.status} en ${new URL(params.response.url).pathname}`);
+        if (method === 'Page.javascriptDialogOpening') send('Page.handleJavaScriptDialog', { accept: true });
+    });
+    for (const domain of ['Page', 'Runtime', 'Network']) await send(`${domain}.enable`);
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 780, deviceScaleFactor: 1, mobile: true });
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+
+    const tab = { send, problems, where: () => where };
+    tab.run = async (code) => {
+        const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(async () => { ${code} })()`, awaitPromise: true, returnByValue: true, userGesture: true });
+        if (exceptionDetails) throw new Error(`${where}: ${(exceptionDetails.exception?.description || exceptionDetails.text).split('\n')[0]}`);
+        return result.value;
+    };
+    /** Espera a que se cumpla algo en la página. */
+    tab.until = async (condition, what) => {
+        const start = Date.now();
+        while (Date.now() - start < 15000) {
+            if (await tab.run(`return Boolean(${condition})`).catch(() => false)) return;
+            await sleep(60);
+        }
+        throw new Error([`${where}: no se consigue «${what}»`, ...problems].join(' · '));
+    };
+    tab.go = async (url) => {
+        where = new URL(url).pathname.split('/').pop() || 'inicio';
+        await send('Page.navigate', { url: 'about:blank' }); // si solo cambia lo de detrás de #, no se recargaría
+        await tab.until("location.href === 'about:blank'", 'cerrar la página anterior'); // si no, anularía la siguiente
+        await send('Page.navigate', { url });
+        await tab.until("location.href !== 'about:blank' && document.readyState === 'complete'", 'cargar'); // puede llevar a otra página
+    };
+    tab.click = (selector) => tab.run(`const n = document.querySelector(${JSON.stringify(selector)}); if (!n) throw new Error('falta ' + ${JSON.stringify(selector)}); n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));`);
+    return tab;
+}
+
+/** Comprobación en una pestaña nueva, con tiempo máximo. Los errores de los programas cuentan como fallo. */
+const inTab = (chrome, name, action) => check(name, async () => {
+    const tab = await openTab(chrome);
+    let timer;
+    const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Tarda demasiado (en ${tab.where()})`)), TEST_MS); });
+    try {
+        await Promise.race([action(tab), limit]);
+    } finally {
+        clearTimeout(timer);
+    }
+    return tab.problems;
+});
+
+const SONGS = ['adorando_sonido-joven', 'al-encuentro_brotes-de-olivo', 'amaos_kairoi'];
+
+/** Tres canciones y un salmo que existan: si se renombran las habituales, sirven otras. */
+function pickSongs() {
+    const { songs } = JSON.parse(read('data/db.json'));
+    const usual = SONGS.map((id) => songs.find((song) => song.id === id)).filter(Boolean);
+    const chosen = [...new Set([...usual, ...songs.filter((song) => !song.hidden && song.tone)])].slice(0, 3);
+    const [psalm] = JSON.parse(read('data/salmos-db.json')).salmos;
+    return [
+        ...chosen.map((song) => ({ titulo: song.title, autor: song.author, href: `./cancion.html?id=${encodeURIComponent(song.id)}` })),
+        { titulo: psalm.titulo, autor: '', href: `./salmo.html?id=${encodeURIComponent(psalm.id)}` },
+    ];
+}
+
+const setSessions = (tab, sessions) => tab.run(`localStorage.setItem('sesiones', ${JSON.stringify(JSON.stringify(sessions))})`);
+const title = "document.querySelector('#title')?.textContent";
+
+function browserChecks(chrome, base, songs) {
+    const inWeb = (name, action) => inTab(chrome, name, action);
+    const session = ['Misa de prueba', ...songs];
+    const [first, second] = songs;
+    return [
+        () => inWeb('Las páginas se abren sin errores', async (tab) => {
+            const pages = [...read('sw.js').matchAll(/const (?:PAGINAS|SOLO_EN_LINEA) = \[(.*?)\]/g)].flatMap(([, list]) => list.match(/[\w-]+\.html/g));
+            expect(pages.length > 9, 'No se encuentra la lista de páginas en sw.js');
+            for (const page of pages) {
+                await tab.go(base + page + (page === 'cancion.html' ? `?id=${first.href.split('id=')[1]}` : page === 'salmo.html' ? `?id=${songs[3].href.split('id=')[1]}` : ''));
+                await sleep(500);
+                const broken = await tab.run("return [...document.images].filter((i) => i.getAttribute('src') && i.complete && !i.naturalWidth).map((i) => i.getAttribute('src'))");
+                expect(broken.length === 0, `${page}: no se ven ${broken.join(', ')}`);
+                expect(!await tab.run('return document.documentElement.scrollWidth > innerWidth + 1') || page === 'cantorales.html', `${page}: se sale por un lado en el móvil`);
+            }
+        }),
+        ...[['cancion', 'canciones', 'db.json', 'songs'], ['salmo', 'salmos', 'salmos-db.json', 'salmos']].map(([kind, plural, file, key]) => () => inWeb(`Todos los ${plural === 'salmos' ? 'salmos' : 'textos de canciones'} se pintan y se transponen`, async (tab) => {
+            await tab.go(`${base}${kind}.html?id=${songs[kind === 'salmo' ? 3 : 0].href.split('id=')[1]}`);
+            await tab.until(`${title} && document.querySelector('#song-body').textContent.trim()`, 'ver la primera');
+            const bad = await tab.run(`
+                const { prepare } = await import('./javascript/modules/pintar_${kind}.mjs');
+                const { cancion } = await import('./javascript/modules/cancion.mjs');
+                const list = (await (await fetch('./data/${file}')).json()).${key};
+                const bad = [];
+                for (const { id, titulo, title } of list) {
+                    try {
+                        (await prepare(id))();
+                        cancion.incTone(1);
+                        const text = document.querySelector('#cuerpo').innerText;
+                        if (document.querySelector('#title').textContent !== (title ?? titulo)) bad.push(id + ': no sale su título');
+                        else if (/undefined|NaN|\\[object/.test(text)) bad.push(id + ': hay un acorde o un dato que no se entiende');
+                        cancion.clear();
+                    } catch (err) { bad.push(id + ': ' + err.message); }
+                }
+                return bad;`);
+            tab.problems.push(...bad);
+        })),
+        () => inWeb('Buscar una canción', async (tab) => {
+            await tab.go(`${base}indice.html`);
+            await tab.until("document.querySelectorAll('#indice li').length > 100", 'ver el índice');
+            await tab.run(`const s = document.querySelector('#buscador'); s.value = ${JSON.stringify(first.titulo)}; s.dispatchEvent(new Event('input', { bubbles: true }))`);
+            await tab.until(`document.querySelector('#indice li')?.innerText.includes(${JSON.stringify(first.titulo)}) && document.querySelectorAll('#indice li').length < 100`, 'encontrarla');
+        }),
+        () => inWeb('Tocar una sesión', async (tab) => {
+            await tab.go(`${base}sesiones.html`);
+            await setSessions(tab, [session]);
+            await tab.go(`${base}sesiones.html#sesion=0`);
+            await tab.click('.empezar-sesion');
+            await tab.until(`${title} === ${JSON.stringify(first.titulo)}`, 'empezar');
+            await tab.click('#inc-tone');
+            await tab.click('#inc-capo');
+            for (const { titulo } of songs.slice(1)) {
+                await tab.click('.sesion-flecha:last-of-type');
+                await tab.until(`${title} === ${JSON.stringify(titulo)} && !document.querySelector('.es-pasada')`, `pasar a ${titulo}`);
+                await sleep(80);
+            }
+            await tab.click('button.sesion-hoja');
+            await tab.click('.sesion-opcion');
+            await tab.until(`${title} === ${JSON.stringify(first.titulo)}`, 'volver a la primera con la lista');
+            expect(await tab.run("return document.querySelector('#input-ajuste-tono').value") === '1', 'No se recuerda el tono de la canción en la sesión');
+            expect(await tab.run('return JSON.parse(localStorage.sesiones)[0].slice(2).every((s) => !s.ajustes)'), 'Los ajustes de una canción han pasado a otra');
+        }),
+        () => inWeb('Editar una sesión y su copia de seguridad', async (tab) => {
+            await tab.go(`${base}sesiones.html`);
+            await setSessions(tab, [session]);
+            await tab.go(`${base}sesiones.html#sesion=0`);
+            await tab.click('#editar-sesion');
+            await tab.click('#cambiar-icono');
+            await tab.click('.icon-picker-btn[data-icon-key="gold"]');
+            await tab.run("const t = document.querySelector('#titulo-sesion'); t.focus(); t.textContent = 'Otro título'; t.blur()");
+            await tab.click('#eliminar-cancion');
+            await tab.click('.adv-btn-danger');
+            await tab.until("document.querySelectorAll('.cancion-editable').length === 3", 'quitar una canción');
+            await tab.click('#add-cancion');
+            await tab.until("document.querySelector('#lista-canciones-add li')", 'ver canciones para añadir');
+            await tab.click('#pagina-principal');
+            await tab.click('#guardar-sesion');
+            expect(await tab.run("return document.querySelector('.sesion-portada h2').textContent") === 'Otro título', 'No se guarda el título');
+            const before = await tab.run('return localStorage.sesiones');
+
+            await tab.go(`${base}config.html`);
+            const downloads = path.join(tmp, 'descargas');
+            fs.mkdirSync(downloads);
+            await tab.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+            await tab.run("localStorage.setItem('sf_gh_token', 'secreto')");
+            await tab.click('#btn-backup-save');
+            let file;
+            for (let i = 0; i < 100 && !file; i++) {
+                await sleep(50);
+                file = fs.readdirSync(downloads).find((name) => name.endsWith('.json'));
+            }
+            expect(file, 'No se descarga la copia');
+            expect(!fs.readFileSync(path.join(downloads, file), 'utf8').includes('secreto'), 'La copia lleva el token de administrador');
+            await tab.run('localStorage.clear()');
+            await tab.go(`${base}config.html`);
+            const { root } = await tab.send('DOM.getDocument');
+            const { nodeId } = await tab.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#backup-file' });
+            await tab.send('DOM.setFileInputFiles', { nodeId, files: [path.join(downloads, file)] });
+            await tab.until("document.querySelector('#backup-status').textContent.startsWith('Copia recuperada')", 'recuperar la copia');
+            expect(await tab.run('return localStorage.sesiones') === before, 'La copia no devuelve las mismas sesiones');
+            expect(await tab.run('return JSON.parse(localStorage.sesion_iconos)["Otro título"]') === 'gold', 'La copia no devuelve las imágenes');
+        }),
+        () => inWeb('Usar la web sin conexión', async (tab) => {
+            const server = await serve(); // uno aparte, para poder apagarlo
+            const own = urlOf(server);
+            await tab.go(`${own}index.html?sin-conexion=probar`);
+            await tab.until('navigator.serviceWorker.controller', 'guardar la web');
+            await tab.until("(await caches.keys()).length > 1 && await caches.match(new URL('data/db.json', location.href).href, { ignoreSearch: true })", 'guardar las canciones');
+            server.closeAllConnections();
+            await new Promise((resolve) => { server.close(resolve); });
+            await tab.go(`${own}cancion.html?id=${second.href.split('id=')[1]}`);
+            await tab.until(`${title} === ${JSON.stringify(second.titulo)}`, 'abrir una canción');
+            await tab.go(`${own}sesiones.html`);
+            await tab.until("document.querySelector('#nueva-sesion')", 'abrir las sesiones');
+        }),
+        () => inWeb('Silenciar la mesa de sonido (simulada)', async (tab) => {
+            const mixer = await startProgram('scripts/mesa-simulada.mjs');
+            await tab.go(`${mixer}config.html`);
+            await tab.run("localStorage.setItem('mesaSonido', JSON.stringify({ host: location.host, channels: [], isKnown: true }))");
+            await tab.go(`${mixer}cancion.html?id=${first.href.split('id=')[1]}`);
+            const state = "document.querySelector('#mesa-boton')?.dataset.state";
+            await tab.until(`['live', 'muted'].includes(${state})`, 'conectar');
+            const before = await tab.run(`return ${state}`);
+            await tab.click('#mesa-boton');
+            await tab.until(`${state} === '${before === 'live' ? 'muted' : 'live'}'`, 'cambiar al pulsar');
+        }),
+        () => inWeb('Crear un cantoral en la página pública', async (tab) => {
+            await tab.go(`${base}cantorales.html`);
+            await checkBook(tab);
+        }),
+        () => inWeb('El panel y sus páginas', async (tab) => {
+            const panel = await startProgram('admin/server.js');
+            await tab.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+            for (const page of ['', 'editor', 'acordes-admin', 'salmos-admin']) {
+                await tab.go(panel + page);
+                await sleep(500);
+            }
+            await tab.go(`${panel}categorias`);
+            await tab.until("document.querySelector('.cat-tag')", 'ver las categorías');
+            await tab.click('.cat-tag:not(.selected)');
+            await tab.until("document.querySelector('#cat-status').textContent === 'Guardado'", 'guardar una categoría');
+            // Guardar una canción sin cambiar nada no puede alterar lo que ya tenía
+            const [{ section, filename }] = JSON.parse(read('data/db.json')).songs.filter((s) => s.id === first.href.split('id=')[1]).map((s) => ({ section: s.section, filename: `${s.id}.json` }));
+            const file = `data/songs/${section}/${filename}`;
+            const before = read(file);
+            const answer = await fetch(`${panel}api/save`, { method: 'POST', body: JSON.stringify({ ...JSON.parse(before), section, originalSection: section, originalFilename: filename }) });
+            const after = JSON.parse(read(file));
+            const lost = Object.entries(JSON.parse(before)).filter(([key, value]) => JSON.stringify(after[key]) !== JSON.stringify(value)).map(([key]) => key);
+            expect(answer.ok && lost.length === 0, `Guardar ${file} sin cambiar nada modifica: ${lost.join(', ') || answer.status}`);
+            await tab.go(`${panel}cantorales`);
+            await checkBook(tab);
+        }),
+    ];
+}
+
+/** Crea un cantoral con la primera sección y mira que se maqueta. */
+async function checkBook(tab) {
+    await tab.until("typeof structure !== 'undefined' && structure", 'cargar el editor de cantorales');
+    await tab.run(`
+        const { sections } = await editorApi('library');
+        const made = await editorApi('create', { book: { blocks: [structure.sectionBlock(sections[0])] }, options: { titulo: 'Prueba', indice: true } });
+        await loadDocument(made, { name: 'prueba.cgsf', dirty: false });`);
+    await tab.until('state.metrics && !isMeasuring', 'medir el cantoral');
+    expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');
+}
+
+// ---------------------------------------------------------------- todo
+
+const start = Date.now();
+await copySite();
+await check('Las canciones están bien escritas', checkSongs);
+await Promise.all([
+    check('Lo que se genera está al día', checkGenerated),
+    check('Los programas se leen y no falta ningún archivo', checkCode),
+]);
+
+const chromeFile = findChrome();
+const cannotOpen = flags.has('--rapido') ? 'se ha pedido la rápida' : !chromeFile ? 'no se encuentra Chrome' : typeof WebSocket === 'undefined' ? 'hace falta Node 22' : '';
+if (cannotOpen) warnings.push(`No se han abierto las páginas: ${cannotOpen}.`);
+else {
+    try {
+        const [chrome, server] = await Promise.all([startChrome(chromeFile), serve()]);
+        const pending = browserChecks(chrome, urlOf(server), pickSongs());
+        await Promise.all(Array.from({ length: 3 }, async () => {
+            for (let next = pending.shift(); next; next = pending.shift()) await next();
+        }));
+        await chrome.close();
+    } catch (err) {
+        failures++;
+        console.log(`✗ No se han podido abrir las páginas: ${err.message}`);
+    }
+}
+
+for (const warning of warnings) console.log(`! ${warning}`);
+const seconds = Math.round((Date.now() - start) / 1000);
+console.log(failures === 0 ? `\nTodo bien (${seconds} s).` : `\n${failures === 1 ? 'Ha fallado 1 comprobación' : `Han fallado ${failures} comprobaciones`} (${seconds} s).`);
+process.exit(failures === 0 ? 0 : 1);

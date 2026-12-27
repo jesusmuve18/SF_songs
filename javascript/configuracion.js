@@ -1,4 +1,5 @@
 import { cleanHost, createMixer, forgetSettings, isOnMobileData, permissionState, readSettings, saveSettings } from './modules/mesa.mjs';
+import { abrirCopia, crearCopia, recuperarCopia } from './modules/copia_seguridad.mjs';
 import { ask, isEnabled, isSupported } from './modules/sin_conexion.mjs';
 
 const EUROPE = 'europe';
@@ -261,6 +262,51 @@ document.getElementById('btn-install').addEventListener('click', async () => {
         }
     });
 })();
+
+// COPIA DE SEGURIDAD
+{
+    const input = document.getElementById('backup-file');
+    const status = document.getElementById('backup-status');
+    const say = (text, kind = '') => {
+        status.textContent = text;
+        status.className = `admin-token-status ${kind}`;
+    };
+    const count = (n) => (n === 1 ? '1 sesión' : `${n} sesiones`);
+
+    document.getElementById('btn-backup-save').addEventListener('click', () => {
+        const now = new Date();
+        const copy = crearCopia(now);
+        const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(copy, null, 1)], { type: 'application/json' }));
+        link.download = `canciones-copia-${day}.json`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        say(`Copia descargada, con ${count(copy.sesiones.length)}. Guárdala fuera de este dispositivo.`, 'ok');
+    });
+
+    document.getElementById('btn-backup-load').addEventListener('click', () => input.click());
+    input.addEventListener('change', async () => {
+        const [file] = input.files;
+        input.value = ''; // para poder elegir otra vez el mismo
+        if (!file) return;
+        try {
+            const copy = await abrirCopia(file);
+            const { nuevas, repetidas } = recuperarCopia(copy);
+            sessionStorage.setItem('copia-recuperada', `Copia recuperada: ${nuevas > 0 ? `${count(nuevas)} más` : 'ninguna sesión nueva'}${repetidas > 0 ? ` (${count(repetidas)} ya ${repetidas === 1 ? 'estaba' : 'estaban'})` : ''}. Los ajustes son los de la copia.`);
+            location.reload(); // para que se vean los ajustes
+        } catch (err) {
+            say(err.name === 'QuotaExceededError' ? 'No queda sitio en este navegador para guardar la copia.' : err.message, 'err');
+        }
+    });
+
+    const done = sessionStorage.getItem('copia-recuperada');
+    sessionStorage.removeItem('copia-recuperada');
+    if (done) {
+        say(done, 'ok');
+        document.getElementById('btn-backup-save').scrollIntoView({ block: 'center' });
+    }
+}
 
 // MESA DE SONIDO
 {

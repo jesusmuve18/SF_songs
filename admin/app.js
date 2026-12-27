@@ -52,6 +52,8 @@ const el = {
     lineNumbers: document.getElementById('line-numbers'),
     lineCounter: document.getElementById('line-counter'),
     limitWarning: document.getElementById('limit-warning'),
+    lineMarks: document.getElementById('line-marks'),
+    notationBtns: document.querySelectorAll('[data-notation]'),
     ruler39: document.querySelector('.ruler-39'),
 
     btnNewSong: document.getElementById('btn-new-song'),
@@ -198,19 +200,70 @@ async function api(url, options = {}) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(data.error || `Error HTTP ${res.status}`);
+        throw Object.assign(new Error(data.error || `Error HTTP ${res.status}`), { report: data.report });
     }
     return data;
 }
 
 // --- 39-CHARACTER LIMIT ENFORCEMENT & EDITOR UI ---
 
+/**
+ * Pinta en rojo las líneas que están mal, con el motivo al pasar por su número. De las largas se marca más lo que sobra.
+ * problems: Map de número de línea a motivos.
+ */
+function paintLineProblems(lines, problems) {
+    el.lineNumbers.replaceChildren(...lines.map((_, i) => {
+        const number = document.createElement('div');
+        number.textContent = i + 1;
+        if (problems.has(i + 1)) {
+            number.className = 'is-wrong';
+            number.title = problems.get(i + 1).join('\n');
+        }
+        return number;
+    }));
+    el.lineMarks.replaceChildren(...[...problems.keys()].map((n) => {
+        const mark = document.createElement('div');
+        mark.className = 'line-mark';
+        mark.style.setProperty('--line', n - 1);
+        const extra = parseMarkupTagLine(lines[n - 1]) ? 0 : visibleLength(lines[n - 1]) - MAX_LINE_LEN;
+        if (extra > 0) {
+            const excess = document.createElement('span');
+            excess.style.left = `${Array.from(lines[n - 1]).length - extra}ch`;
+            excess.style.width = `${extra}ch`;
+            mark.append(excess);
+        }
+        return mark;
+    }));
+    syncEditorScroll();
+}
+
+function syncEditorScroll() {
+    const { scrollTop, scrollLeft } = el.inputContent;
+    el.lineNumbers.scrollTop = scrollTop;
+    el.ruler39.style.transform = `translateX(${-scrollLeft}px)`;
+    el.lineMarks.style.transform = `translate(${-scrollLeft}px, ${-scrollTop}px)`;
+}
+
+/** Líneas que no impiden guardar, pero que seguramente no son lo que se quería escribir. */
+function getSuspiciousLines(lines) {
+    const found = [];
+    lines.forEach((line, i) => {
+        const name = line.match(/^\s*\[([A-Za-zÀ-ÿ]{4,}[^\]]*)\]?\s*$/)?.[1];
+        if (name && !parseMarkupTagLine(line)) found.push({ line: i + 1, message: `«[${name}]» no es ninguna marca: saldrá escrita en la canción.` });
+        if (['[Acordes]', '[NoAcordes]'].includes((lines[i - 1] || '').trim()) || isChordLineText(line)) return;
+        // Casi todo acordes, separados como acordes, y algo que no lo es: la línea entera se toma por letra
+        const tokens = line.trim().split(/\s+/).map((token) => ({ token, ...splitChordToken(token) }));
+        const wrong = tokens.filter((t) => !t.isChord && !t.isReserved);
+        if (tokens.length - wrong.length > wrong.length && /\S\s{3,}\S/.test(line)) {
+            found.push({ line: i + 1, message: `parece de acordes, pero «${wrong.map((t) => t.token).join(' ')}» no lo es: saldrá como letra.` });
+        }
+    });
+    return found;
+}
+
 function updateEditorMetrics() {
     const text = el.inputContent.value.replace(/\r\n/g, '\n');
     const lines = text.split('\n');
-
-    // Line numbers
-    el.lineNumbers.textContent = lines.map((_, i) => i + 1).join('\n');
 
     // Current cursor line
     const cursorPos = el.inputContent.selectionStart || 0;
@@ -241,13 +294,25 @@ function updateEditorMetrics() {
         messages.push(`Marcas: ${markupErrors.slice(0, 3).join(' · ')}`);
     }
 
-    if (messages.length > 0) {
-        el.limitWarning.textContent = messages.join('  |  ');
-        el.limitWarning.classList.remove('hidden');
-        el.btnSave.disabled = true;
-    } else {
-        el.limitWarning.classList.add('hidden');
-        el.btnSave.disabled = false;
+    el.btnSave.disabled = messages.length > 0;
+    const suspicious = getSuspiciousLines(lines);
+    if (suspicious.length > 0) {
+        messages.push(`Revisa: ${suspicious.slice(0, 3).map((s) => `L${s.line} ${s.message}`).join(' · ')}`);
+    }
+    el.limitWarning.textContent = messages.join('  |  ');
+    el.limitWarning.classList.toggle('hidden', messages.length === 0);
+
+    const problems = new Map();
+    const addProblem = (line, message) => problems.set(line, [...(problems.get(line) || []), message]);
+    for (const v of violations) addProblem(v.line, `Tiene ${v.length} caracteres: sobran ${v.length - MAX_LINE_LEN}.`);
+    for (const error of markupErrors) addProblem(Number(error.match(/^L(\d+)/)[1]), error.replace(/^L\d+: /, ''));
+    for (const s of suspicious) addProblem(s.line, s.message);
+    paintLineProblems(lines, problems);
+
+    const notation = detectNotation(text);
+    for (const btn of el.notationBtns) {
+        btn.classList.toggle('active', btn.dataset.notation === notation);
+        btn.setAttribute('aria-pressed', String(btn.dataset.notation === notation));
     }
 }
 
@@ -301,10 +366,7 @@ el.inputContent.addEventListener('input', () => {
 
 el.inputContent.addEventListener('keyup', updateEditorMetrics);
 el.inputContent.addEventListener('click', updateEditorMetrics);
-el.inputContent.addEventListener('scroll', () => {
-    el.lineNumbers.scrollTop = el.inputContent.scrollTop;
-    el.ruler39.style.transform = `translateX(${-el.inputContent.scrollLeft}px)`;
-});
+el.inputContent.addEventListener('scroll', syncEditorScroll);
 
 // Toolbar helpers: marcas de bloque y directivas de línea
 function wrapSelectionWithBlock(openTag, closeTag) {
@@ -411,30 +473,53 @@ const NOTE_TO_SEMITONE = {
     gb: 6, g: 7, 'g#': 8, ab: 8, a: 9, 'a#': 10, bb: 10, b: 11,
 };
 
-const SINGLE_CHORD_STR = '(?:[dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(?:#|b)?(?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+\\-])*';
-const CHORD_LINE_TOKEN_RE = new RegExp(
-    `^(?:${SINGLE_CHORD_STR}(?:\\/${SINGLE_CHORD_STR})?|Intro:|Final:|Estribillo:|Puente:|\\*+|1ª:?|2ª:?|1º:?|2º:?|vez:?|-|\\/|\\(|\\)|\\[|\\]|x[0-9]+|[0-9]+x)$`
-);
-const SINGLE_CHORD_PARTS_RE = /^([dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(#|b)?(.*)$/;
+const SINGLE_CHORD_PARTS_RE = /^([dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(#|b)?((?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+-])*)$/;
+const RESERVED_TOKEN_RE = /^(?:Intro:|Final:|Estribillo:|Puente:|\*+|[12][ªº]:?|vez:?|-|\/|x[0-9]+|[0-9]+x)$/i;
+
+/** Separa un acorde de lo que lo envuelve: paréntesis, corchetes y etiquetas HTML. Igual que scripts/build-db.js. */
+function splitChordToken(token) {
+    const [, tagsBefore, before, rest] = token.match(/^((?:<[^>]+>)*)([(\[]*)(.*)$/);
+    const [, core, after, tagsAfter] = rest.match(/^(.*?)([)\],]*)((?:<[^>]+>)*)$/);
+    const parts = core.split('/');
+    const isChord = parts.length <= 2 && parts.every((part) => SINGLE_CHORD_PARTS_RE.test(part));
+    return { before: tagsBefore + before, core, after: after + tagsAfter, isChord, isReserved: !core || RESERVED_TOKEN_RE.test(core) };
+}
 
 function isChordLineText(line) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.includes('&nbsp;')) return false;
-    const tokens = trimmed.split(/\s+/);
-    let hasChord = false;
-    for (const tok of tokens) {
-        if (!CHORD_LINE_TOKEN_RE.test(tok)) return false;
-        if (/^(?:[dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])/.test(tok)) hasChord = true;
+    const tokens = trimmed.split(/\s+/).map(splitChordToken);
+    return tokens.every((t) => t.isChord || t.isReserved) && tokens.some((t) => t.isChord);
+}
+
+/** Cambia los acordes de una línea. Cada uno se queda en su columna, encima de su sílaba, mientras quepa. */
+function mapChords(line, change) {
+    let out = '';
+    for (const { 0: token, index } of line.matchAll(/\S+/g)) {
+        const { before, core, after, isChord } = splitChordToken(token);
+        const column = out ? Math.max(index, out.length + 1) : index;
+        out = out.padEnd(column) + before + (isChord ? core.split('/').map(change).join('/') : core) + after;
     }
-    return hasChord;
+    return out;
+}
+
+/** Aplica un cambio a las líneas de acordes, respetando [Acordes] y [NoAcordes]. */
+function mapChordLines(text, change) {
+    let count = 0;
+    let directive = '';
+    const lines = text.replace(/\r\n/g, '\n').split('\n').map((line) => {
+        const forced = directive;
+        directive = line.trim();
+        if (forced === '[NoAcordes]' || !(forced === '[Acordes]' || isChordLineText(line))) return line;
+        count++;
+        return mapChords(line, change);
+    });
+    return { text: lines.join('\n'), count };
 }
 
 function transposeSingleChord(chordStr, semitones) {
-    const m = chordStr.match(SINGLE_CHORD_PARTS_RE);
-    if (!m) return chordStr;
-    const [, root, acc = '', suffix = ''] = m;
-    const key = (root + acc).toLowerCase();
-    const idx = NOTE_TO_SEMITONE[key];
+    const [, root, acc = '', suffix] = chordStr.match(SINGLE_CHORD_PARTS_RE);
+    const idx = NOTE_TO_SEMITONE[(root + acc).toLowerCase()];
     if (idx === undefined) return chordStr;
 
     const newIdx = (idx + semitones + 120) % 12;
@@ -446,36 +531,62 @@ function transposeSingleChord(chordStr, semitones) {
     return newRoot + suffix;
 }
 
-function transposeChordToken(token, semitones) {
-    if (!/^(?:[dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])/.test(token)) {
-        return token;
-    }
-    if (token.includes('/')) {
-        return token.split('/').map((part) => transposeSingleChord(part, semitones)).join('/');
-    }
-    return transposeSingleChord(token, semitones);
-}
-
 function transposeSongContent(semitones) {
-    const lines = el.inputContent.value.replace(/\r\n/g, '\n').split('\n');
-    let changedCount = 0;
-
-    const transposed = lines.map((line) => {
-        if (!isChordLineText(line)) return line;
-        changedCount++;
-        return line.replace(/\S+/g, (tok) => transposeChordToken(tok, semitones));
-    });
-
-    if (changedCount === 0) {
+    const { text, count } = mapChordLines(el.inputContent.value, (chord) => transposeSingleChord(chord, semitones));
+    if (count === 0) {
         showToast('No se han detectado líneas de acordes para transponer.', 'warn');
         return;
     }
 
-    el.inputContent.value = transposed.join('\n');
+    el.inputContent.value = text;
     updateEditorMetrics();
     updatePreview();
-    showToast(`Tono transpuesto ${semitones > 0 ? '+½' : '−½'} (${changedCount} líneas de acordes). Recuerda pulsar «Guardar».`, 'info', 3000);
+    showToast(`Tono transpuesto ${semitones > 0 ? '+½' : '−½'} (${count} líneas de acordes). Recuerda pulsar «Guardar».`, 'info', 3000);
 }
+
+// --- NOTACIÓN DE LOS ACORDES: latina (Do, lam) o americana (C, Am) ---
+
+const LETTER_TO_LATIN = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
+const LATIN_TO_LETTER = Object.fromEntries(Object.entries(LETTER_TO_LATIN).map(([letter, latin]) => [latin.toLowerCase(), letter]));
+
+function chordToNotation(chord, notation) {
+    const [, root, acc = '', suffix] = chord.match(SINGLE_CHORD_PARTS_RE);
+    const isLatin = root.length > 1;
+    if (isLatin === (notation === 'latin')) return chord;
+    if (isLatin) return LATIN_TO_LETTER[root.toLowerCase()] + acc + suffix;
+    const latin = LETTER_TO_LATIN[root];
+    return (/^m(?!aj)/.test(suffix) ? latin.toLowerCase() : latin) + acc + suffix; // los menores, en minúscula
+}
+
+/** 'latin', 'american', 'mixed' o '' si no hay acordes. */
+function detectNotation(text) {
+    const found = new Set();
+    mapChordLines(text, (chord) => {
+        found.add(chord.match(SINGLE_CHORD_PARTS_RE)[1].length > 1 ? 'latin' : 'american');
+        return chord;
+    });
+    return found.size > 1 ? 'mixed' : [...found][0] || '';
+}
+
+/** Reescribe los acordes de las dos versiones de la letra. Volver atrás sin haber tocado nada deja el texto como estaba. */
+let lastNotationChange = null;
+
+function setNotation(notation) {
+    syncActiveContentToState();
+    const from = [state.fullContent, state.reducedContent];
+    const isUndo = lastNotationChange?.previous === notation && lastNotationChange.to.every((text, i) => text === from[i]);
+    const to = isUndo ? lastNotationChange.from : from.map((text) => mapChordLines(text, (chord) => chordToNotation(chord, notation)).text);
+    if (to.every((text, i) => text === from[i])) return;
+    lastNotationChange = { from, to, previous: detectNotation(from.join('\n')) };
+    [state.fullContent, state.reducedContent] = to;
+    const { scrollTop } = el.inputContent;
+    el.inputContent.value = state.activeVersion === 'reduced' ? state.reducedContent : state.fullContent;
+    el.inputContent.scrollTop = scrollTop;
+    updateEditorMetrics();
+    updatePreview();
+}
+
+for (const btn of el.notationBtns) btn.addEventListener('click', () => setNotation(btn.dataset.notation));
 
 el.btnTransposeDown.addEventListener('click', () => transposeSongContent(-1));
 el.btnTransposeUp.addEventListener('click', () => transposeSongContent(1));
@@ -1068,8 +1179,13 @@ async function openGitModal() {
     }
 }
 
+// Tras una comprobación fallida, el siguiente intento sube sin comprobar, salvo que se cierre la ventana
+let mustForcePush = false;
+
 function closeGitModal() {
     el.gitModal.classList.add('hidden');
+    mustForcePush = false;
+    if (!el.btnConfirmPush.disabled) setButtonLabel(el.btnConfirmPush, 'Confirmar y subir');
 }
 
 el.btnOpenGit.addEventListener('click', openGitModal);
@@ -1081,15 +1197,17 @@ el.gitModal.addEventListener('click', (e) => {
 
 el.btnConfirmPush.addEventListener('click', async () => {
     const message = el.gitCommitMsg.value.trim() || 'Actualizar canciones';
+    const force = mustForcePush;
+    mustForcePush = false;
     el.btnConfirmPush.disabled = true;
-    setButtonLabel(el.btnConfirmPush, 'Subiendo a GitHub...');
+    setButtonLabel(el.btnConfirmPush, force ? 'Subiendo a GitHub...' : 'Comprobando y subiendo...');
     el.gitOutput.classList.remove('hidden');
-    el.gitOutput.textContent = 'Ejecutando git add, git commit y git push...';
+    el.gitOutput.textContent = force ? 'Subiendo a GitHub...' : 'Comprobando que todo funciona antes de subir. Tarda menos de un minuto...';
 
     try {
         const res = await api('/api/git/push', {
             method: 'POST',
-            body: JSON.stringify({ message }),
+            body: JSON.stringify({ message, force }),
         });
         el.gitOutput.textContent = res.output || res.message;
         showToast(res.message, 'success', 4500);
@@ -1097,10 +1215,11 @@ el.btnConfirmPush.addEventListener('click', async () => {
         state.lastActionSummary = '';
         await refreshGitBadge();
     } catch (err) {
-        el.gitOutput.textContent = `Error:\n${err.message}`;
-        showToast('Error al subir a GitHub. Revisa el detalle en la ventana.', 'error', 5000);
+        mustForcePush = Boolean(err.report);
+        el.gitOutput.textContent = err.report ? `${err.message}\n\n${err.report}` : `Error:\n${err.message}`;
+        showToast(err.report ? err.message : 'Error al subir a GitHub. Revisa el detalle en la ventana.', 'error', 5000);
     } finally {
-        setButtonLabel(el.btnConfirmPush, 'Confirmar y subir');
+        setButtonLabel(el.btnConfirmPush, mustForcePush ? 'Subir igualmente' : 'Confirmar y subir');
         const data = await refreshGitBadge();
         el.btnConfirmPush.disabled = !data || data.count === 0;
     }

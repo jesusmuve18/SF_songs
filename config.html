@@ -11,12 +11,12 @@
 
     <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
 
-    <link rel="stylesheet" href="./styles/general.css?v=1798291672">
-    <link rel="stylesheet" href="./styles/cabecera.css?v=1798291672">
-    <link rel="stylesheet" href="./styles/configuracion.css?v=1798291672">
+    <link rel="stylesheet" href="./styles/general.css?v=1798368232">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1798368232">
+    <link rel="stylesheet" href="./styles/configuracion.css?v=1798368232">
 
-    <script type="module" src="javascript/cabecera2.js?v=1798291672"></script>
-    <script type="module" src="javascript/configuracion.js?v=1798291672"></script>
+    <script type="module" src="javascript/cabecera2.js?v=1798368232"></script>
+    <script type="module" src="javascript/configuracion.js?v=1798368232"></script>
 
     <link rel="icon" href="./images/logo_sf.png">
     <meta name="theme-color" content="#ffffff">
@@ -128,6 +128,20 @@
                     <button type="button" id="btn-install" class="config-btn-primary hidden">Instalar en este dispositivo</button>
                     <button type="button" id="btn-offline-check" class="config-btn-primary hidden">Buscar novedades</button>
                     <p id="install-help" class="admin-token-status hidden" role="status"></p>
+                </div>
+            </section>
+
+            <!-- COPIA DE SEGURIDAD -->
+            <section class="config-card">
+                <div class="config-card-head">
+                    <h2>Copia de seguridad</h2>
+                    <p>Tus sesiones y ajustes solo están en este dispositivo. Guárdalos en un archivo para no perderlos o para pasarlos a otro. Al recuperarlos no se borra ninguna sesión de las que ya tengas.</p>
+                </div>
+                <div class="config-card-body offline-actions">
+                    <button type="button" id="btn-backup-save" class="config-btn-primary">Guardar copia</button>
+                    <button type="button" id="btn-backup-load" class="config-btn-primary">Recuperar copia</button>
+                    <input type="file" id="backup-file" accept=".json,application/json" class="hidden" aria-label="Archivo de la copia">
+                    <p id="backup-status" class="admin-token-status" role="status"></p>
                 </div>
             </section>
 

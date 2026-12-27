@@ -1,7 +1,8 @@
 import { mountSongBrowser, songHref } from './search_engine.js';
-import { getDb, extractSongId } from './db_client.js';
+import { getDb } from './db_client.js';
 import { showAlert, showConfirm, showPrompt } from './modal.js';
-import { cleanAdjustments, describeAdjustments, sessionHref } from './modules/sesion_en_curso.mjs';
+import { describeAdjustments, sessionHref } from './modules/sesion_en_curso.mjs';
+import { cleanAdjustments, extraerBaseCancion, nombreLibre, validarYNormalizarSesion } from './modules/sesiones_datos.mjs';
 
 // MODELO
 const INICIAL = JSON.stringify([]);
@@ -30,12 +31,6 @@ function escaparHtml(texto) {
         .replace(/'/g, '&#39;');
 }
 
-function extraerBaseCancion(href) {
-    const id = extractSongId(href);
-    if (!id || id.includes('..') || id.includes('/') || id.includes('\\')) return null;
-    return id;
-}
-
 async function cargarMapaCanciones() {
     const map = new Map();
     try {
@@ -51,36 +46,6 @@ async function cargarMapaCanciones() {
         // Si no hay conexión, usamos fallback desde el slug
     }
     return map;
-}
-
-function capitalizar(texto) {
-    const t = String(texto || '').trim();
-    return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
-}
-
-function reconstruirCancionDesdeBase(base, songsById = null) {
-    if (typeof base !== 'string') return null;
-    const limpia = base.trim().replace(/\.html$/i, '');
-    if (!limpia || limpia.includes('..') || limpia.includes('/') || limpia.includes('\\')) return null;
-
-    const real = songsById && songsById.get(limpia);
-    if (real) {
-        return {
-            titulo: real.title,
-            autor: real.author || '',
-            href: `./cancion.html?id=${encodeURIComponent(limpia)}`,
-        };
-    }
-
-    // Fallback si no está en db.json: los slugs modernos usan "titulo-en-kebab_autor-en-kebab"
-    const sep = limpia.indexOf('_');
-    const titulo = capitalizar((sep >= 0 ? limpia.slice(0, sep) : limpia).replace(/-/g, ' '));
-    const autor = capitalizar((sep >= 0 ? limpia.slice(sep + 1) : '').replace(/[-_]/g, ' '));
-    return {
-        titulo,
-        autor,
-        href: `./cancion.html?id=${encodeURIComponent(limpia)}`,
-    };
 }
 
 function hidratarSesionesDesdeDb(songsById) {
@@ -106,49 +71,6 @@ function hidratarSesionesDesdeDb(songsById) {
     }
     if (changed) guardarSesiones();
     return changed;
-}
-
-function validarYNormalizarSesion(cruda, songsById = null) {
-    if (!Array.isArray(cruda) || typeof cruda[0] !== 'string') return null;
-    const tituloSesion = cruda[0].trim();
-    if (!tituloSesion) return null;
-
-    const resultado = [tituloSesion];
-
-    for (const item of cruda.slice(1)) {
-        if (typeof item === 'string') {
-            const cancion = reconstruirCancionDesdeBase(item, songsById);
-            if (!cancion) return null;
-            resultado.push(cancion);
-        } else if (item && typeof item === 'object' && typeof item.titulo === 'string' && typeof item.href === 'string') {
-            const salmoMatch = item.href.match(/salmo\.html\?id=([^&#]+)/i);
-            if (salmoMatch) {
-                let sid = salmoMatch[1];
-                try { sid = decodeURIComponent(sid); } catch { /* noop */ }
-                if (!sid || sid.includes('..') || sid.includes('/') || sid.includes('\\')) return null;
-                resultado.push({
-                    titulo: item.titulo.trim(),
-                    autor: typeof item.autor === 'string' ? item.autor.trim() : '',
-                    href: `./salmo.html?id=${encodeURIComponent(sid)}`,
-                });
-            } else {
-                const base = extraerBaseCancion(item.href);
-                if (!base) return null;
-                const real = songsById && songsById.get(base);
-                resultado.push({
-                    titulo: real ? real.title : item.titulo.trim(),
-                    autor: real ? (real.author || '') : (typeof item.autor === 'string' ? item.autor.trim() : ''),
-                    href: `./cancion.html?id=${encodeURIComponent(base)}`,
-                });
-            }
-        } else {
-            return null;
-        }
-        const ajustes = cleanAdjustments(item.ajustes);
-        if (ajustes) resultado.at(-1).ajustes = ajustes;
-    }
-
-    return resultado;
 }
 
 function generarEnlaceSesion(id) {
@@ -238,13 +160,7 @@ async function importarSesionDesdeEnlace(songsById = null) {
             if (sustituir) {
                 sesiones[idx] = nueva;
             } else {
-                let copia = 2;
-                let nombreCopia = `${nueva[0]} (${copia})`;
-                while (sesiones.some(s => s[0] === nombreCopia)) {
-                    copia++;
-                    nombreCopia = `${nueva[0]} (${copia})`;
-                }
-                nueva[0] = nombreCopia;
+                nueva[0] = nombreLibre(nueva[0], sesiones);
                 sesiones.push(nueva);
             }
         } else {
@@ -541,15 +457,9 @@ function activarDragAndDrop(sesionId) {
         }, 165);
     }
 
-    lista.addEventListener('pointerdown', (e) => {
-        const handle = e.target.closest('.drag-handle, #list-number');
-        if (!handle) return;
-        const li = handle.closest('li.cancion-editable');
-        if (!li) return;
-
-        e.preventDefault();
+    function empezarArrastre(li, clientY) {
         draggedLi = li;
-        lastClientY = e.clientY;
+        lastClientY = clientY;
         draggedLi.dataset.dragOffset = '0';
         draggedLi.style.transition = 'none';
         draggedLi.classList.add('dragging');
@@ -558,7 +468,39 @@ function activarDragAndDrop(sesionId) {
         document.addEventListener('pointermove', onPointerMove, { passive: false });
         document.addEventListener('pointerup', onPointerUp);
         document.addEventListener('pointercancel', onPointerUp);
+    }
+
+    // Se arrastra desde cualquier parte de la canción menos la papelera. Con el dedo, fuera de los puntitos y del
+    // número hay que mantener pulsado un momento: si no, no se podría desplazar la página.
+    let espera = null; // { timer, x, y } mientras se decide si es arrastre o desplazamiento
+    const cancelarEspera = () => {
+        clearTimeout(espera?.timer);
+        espera = null;
+    };
+
+    lista.addEventListener('pointerdown', (e) => {
+        cancelarEspera();
+        const li = e.target.closest('li.cancion-editable');
+        if (!li || draggedLi || e.button || !e.isPrimary || e.target.closest('#eliminar-cancion')) return;
+
+        if (e.pointerType === 'mouse' || e.target.closest('.drag-handle, #list-number')) {
+            e.preventDefault();
+            empezarArrastre(li, e.clientY);
+            return;
+        }
+        espera = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+            const { y } = espera;
+            espera = null;
+            navigator.vibrate?.(25);
+            empezarArrastre(li, y);
+        }, 280) };
     });
+    lista.addEventListener('pointermove', (e) => {
+        if (espera && Math.hypot(e.clientX - espera.x, e.clientY - espera.y) > 8) cancelarEspera();
+    });
+    for (const tipo of ['pointerup', 'pointercancel']) lista.addEventListener(tipo, cancelarEspera);
+    lista.addEventListener('touchmove', (e) => { if (draggedLi) e.preventDefault(); }, { passive: false }); // sin mover la página
+    lista.addEventListener('contextmenu', (e) => { if (draggedLi || espera) e.preventDefault(); });
 }
 
 // CONTROLADORES

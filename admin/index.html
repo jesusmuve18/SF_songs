@@ -223,6 +223,11 @@
                         <button type="button" id="btn-transpose-down" class="btn-tool" title="Bajar medio tono (-1 semitono)">−½</button>
                         <button type="button" id="btn-transpose-up" class="btn-tool" title="Subir medio tono (+1 semitono)">+½</button>
                     </div>
+                    <div class="transpose-group" role="group" aria-label="Notación de los acordes">
+                        <span class="transpose-label">Notación:</span>
+                        <button type="button" class="btn-tool btn-notation" data-notation="latin" title="Escribir los acordes en notación latina (Do, Re, lam)">Do</button>
+                        <button type="button" class="btn-tool btn-notation" data-notation="american" title="Escribir los acordes en notación americana (C, D, Am)">C</button>
+                    </div>
                 </div>
                 <div class="toolbar-right">
                     <span id="line-counter" class="counter-pill">Línea 1: 0 / 39</span>
@@ -232,6 +237,7 @@
             <div class="code-editor-wrapper">
                 <div id="line-numbers" class="line-numbers" aria-hidden="true">1</div>
                 <div class="textarea-stage">
+                    <div id="line-marks" class="line-marks" aria-hidden="true"></div>
                     <div class="ruler-39" aria-hidden="true" title="Límite máximo: 39 caracteres por línea"></div>
                     <textarea
                         id="input-content"
