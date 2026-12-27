@@ -1,3 +1,4 @@
+import './modules/practica.mjs'; // el primero: cambia dónde se guardan los datos
 import { linkLogo, paintNav } from './modules/cabecera.mjs';
 
 // Flecha de volver: su enlace es la página de la que cuelga esta (editores → Configuración → Inicio)

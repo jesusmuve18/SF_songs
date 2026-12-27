@@ -34,7 +34,7 @@ async function openComposer({ isNew = false, tab = 'songs' } = {}) {
     const turn = practiceTurn;
     try {
         const options = isNew
-            ? { titulo: 'Cantoral', edicion: `Edición ${new Date().getFullYear() + (new Date().getMonth() >= 8 ? 1 : 0)}`, presentacion: '', color: 'C0392B', indice: true, primeras: false }
+            ? { titulo: 'Cantoral', edicion: `Edición ${new Date().getFullYear() + (new Date().getMonth() >= 8 ? 1 : 0)}`, presentacion: '', color: 'C0392B', indices: ['titulo'] }
             : structure.readOptions(state.lines.join('\n'));
         if (!options) {
             showToast('Este cantoral se hizo con el generador genérico de antes: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.', 'error');
@@ -80,9 +80,10 @@ async function openComposer({ isNew = false, tab = 'songs' } = {}) {
             onlyImages: isWeb,
             chords: savedChords,
             paint: { cover: renderCoverPage, text: renderPresentationPage },
-            onChange: ({ count, blocks }) => {
-                el.composerCount.textContent = count === 0 ? 'Ninguna canción' : `${count} ${count === 1 ? 'canción' : 'canciones'} en ${blocks} ${blocks === 1 ? 'apartado' : 'apartados'}`;
-                el.btnApplyComposer.disabled = count === 0;
+            onChange: ({ songs, psalms, blocks }) => {
+                const counts = [songs && `${songs} ${songs === 1 ? 'canción' : 'canciones'}`, psalms && `${psalms} ${psalms === 1 ? 'salmo' : 'salmos'}`].filter(Boolean);
+                el.composerCount.textContent = counts.length === 0 ? 'Ninguna canción' : `${counts.join(' y ')} en ${blocks} ${blocks === 1 ? 'apartado' : 'apartados'}`;
+                el.btnApplyComposer.disabled = counts.length === 0;
             },
             onError: (msg) => showToast(msg, 'error'),
         });

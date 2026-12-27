@@ -1,0 +1,156 @@
+/* Tutorial de la web (tutorial.html): la página de verdad en un marco y, sin taparla, la ficha con la explicación */
+.tutorial {
+    display: flex;
+    height: 100dvh;
+    margin: 0;
+    padding: max(env(safe-area-inset-top), var(--hueco-top, 0px)) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.tutorial .hidden { display: none; }
+
+#escena {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#pagina-real {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: var(--bg);
+}
+
+#escena > :is(.tu-dim, .tu-ring, .tu-keys, .tu-cursor, .tu-bubble) { pointer-events: none; }
+#escena .tu-dim { fill: rgba(12, 14, 20, 0.38); }
+
+/* Delante de la página: solo deja pasar a lo que toca pulsar, por un agujero (tutorial.js) */
+#tapa {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+}
+
+#ficha {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 340px;
+    border-left: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+}
+
+#ficha header,
+#ficha footer,
+.ficha-demostracion {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+}
+
+#ficha-pasos {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.85rem;
+}
+
+#ficha-pasos :is(option, optgroup) { background: var(--bg); color: var(--text); }
+
+.ficha-texto {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 20px 12px;
+    overflow-y: auto;
+}
+
+.ficha-texto h1 { margin: 0 0 8px; font-size: 1.25rem; }
+.ficha-texto p { margin: 0; font-size: 0.95rem; line-height: 1.5; }
+
+.ficha-texto ul {
+    margin: 12px 0 0;
+    padding-left: 18px;
+    font-size: 0.87rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.ficha-texto ul:empty { display: none; }
+
+#ficha button {
+    padding: 8px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#ficha button:disabled { opacity: 0.4; cursor: default; }
+#ficha #ficha-siguiente { border-color: var(--peach); background: var(--peach); color: var(--peach-ink); }
+
+#ficha #ficha-salir {
+    display: flex;
+    padding: 7px;
+    border-color: transparent;
+}
+
+#ficha-salir svg { width: 20px; height: 20px; }
+
+.ficha-avance { height: 3px; flex-shrink: 0; background: var(--border); }
+
+.ficha-avance i {
+    display: block;
+    height: 100%;
+    background: var(--peach);
+    transition: width 0.25s;
+}
+
+#ficha-cuenta {
+    flex: 1;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+/* En el móvil, la ficha va debajo de la página */
+@media (max-width: 760px) and (orientation: portrait) {
+    .tutorial { flex-direction: column; }
+
+    #ficha {
+        width: auto;
+        height: 244px;
+        border-top: 1px solid var(--border);
+        border-left: 0;
+    }
+
+    #ficha header { padding: 4px 8px 0 12px; }
+    .ficha-texto { padding: 0 16px 6px; }
+    .ficha-texto h1 { margin-bottom: 4px; font-size: 1.08rem; }
+    .ficha-texto p { font-size: 0.9rem; line-height: 1.42; }
+    .ficha-demostracion { padding: 4px 12px 8px; }
+    #ficha footer { padding: 7px 12px; }
+    #ficha button { padding: 6px 13px; }
+}
+
+@media (max-width: 760px) and (orientation: landscape) {
+    #ficha { width: 270px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tutorial * { transition: none !important; animation: none !important; }
+}

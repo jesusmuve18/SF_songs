@@ -233,7 +233,7 @@ const state = {
     texts: { titulo: 'Cantoral', edicion: '', presentacion: '' }, // los de la portada y la presentación
     cover: null,          // portada propia: { file, fill }
     songs: [],            // [{ uid, num, title, author, section, pageNum, lineIdx }]
-    sectionPages: {},     // { cover, index, firstLines, songs, albums, chords }
+    sectionPages: {},     // { cover, index, orderIndex, firstLines, songs, albums, chords }
     lineToMulticol: {},   // lineIdx -> \begin{multicols}... activo en esa línea
     lineToPage: {},       // lineIdx -> pageNum (1-based)
     chordColor: '#C0392B',

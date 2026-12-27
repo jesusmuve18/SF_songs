@@ -2,12 +2,13 @@
  * Compositor de cantorales: elige canciones, apartados, portada y opciones. Es la misma ventana para crear un
  * cantoral y para cambiar el que está abierto. No habla con el servidor salvo a través de lo que se le pasa.
  */
-import { MAX_NAME, cleanName, sectionBlock, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { INDEXES, MAX_INDEX_TITLE, MAX_NAME, autoIndexTitle, cleanName, sectionBlock, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
 import { plain } from '../javascript/modules/textos.mjs';
 
 const TABS = { songs: 'Canciones', cover: 'Portada y textos', options: 'Opciones' };
 const SORTS = { alpha: 'Alfabético', order: 'El del disco', manual: 'A mano' };
 const COLORS = { C0392B: 'Rojo', C85A17: 'Naranja', '1E4D8C': 'Azul', '1B1B1B': 'Negro' };
+const INDEX_NAMES = { titulo: 'Alfabético, por el título', orden: 'Por orden de aparición, con sus apartados', primeras: 'De comienzo de canción, para buscarla por su primera frase' };
 const NEW_BLOCK = 'new';
 
 const TEMPLATE = `
@@ -16,7 +17,7 @@ const TEMPLATE = `
     </nav>
     <section class="cb-songs-tab" data-panel="songs">
         <div class="cb-side">
-            <input type="search" class="cb-input" data-ref="search" placeholder="Buscar canción o autor…" aria-label="Buscar canción o autor" autocomplete="off">
+            <input type="search" class="cb-input" data-ref="search" placeholder="Buscar canción, autor o salmo…" aria-label="Buscar canción, autor o salmo" autocomplete="off">
             <label class="cb-target">Añadir a <select data-ref="target"></select></label>
             <div class="cb-scroll" data-ref="library"></div>
         </div>
@@ -70,8 +71,11 @@ const TEMPLATE = `
                 <label class="check-row"><input type="radio" name="cb-version" value="full"> <span>La larga</span></label>
                 <small data-ref="versionHelp"></small>
             </div>
-            <label class="check-row"><input type="checkbox" data-ref="indice"> <span>Índice alfabético</span></label>
-            <label class="check-row"><input type="checkbox" data-ref="primeras"> <span>Índice de comienzo de canción, para buscarla por su primera frase</span></label>
+            <div class="field" role="group" aria-labelledby="cb-indexes-label">
+                <span class="chp-label" id="cb-indexes-label">Índices</span>
+                <div data-ref="indexes"></div>
+                <small>Los marcados salen al principio del libro, en este orden. Si dejas un título vacío, se usa el que se ve en gris.</small>
+            </div>
             <label class="check-row"><input type="checkbox" data-ref="thumbs"> <span>Pestañas con la letra en el canto de la página (apartados en orden alfabético)</span></label>
             <label class="check-row"><input type="checkbox" data-ref="comments"> <span data-ref="commentsLabel">Comentarios de las canciones</span></label>
         </div>
@@ -96,10 +100,11 @@ function h(spec, props = {}, ...children) {
 }
 const icon = (name) => h(`i.ico.i-${name}`, { 'aria-hidden': 'true' });
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const sortName = (id, block) => (id === 'order' && !block.disc ? 'Año litúrgico' : SORTS[id]);
 
 /**
  * Pinta el compositor en `root`.
- *   library       [{ id, name, sort, songs: [{ slug, title, author, order }] }] de este ordenador
+ *   library       [{ id, name, sort, isPsalms, songs: [{ slug, title, author, order, isPsalm }] }] de este ordenador
  *   book, options estructura y textos de partida (estructura-cantoral.mjs)
  *   docSongs      canciones del cantoral abierto, por si alguna no está en este ordenador: { slug: { title, author } }
  *   isNew         false al cambiar un cantoral abierto: sus hojas de acordes tienen ventana propia
@@ -141,9 +146,13 @@ export function createComposer(root, {
     // -----------------------------------------------------------------------
     const blockOf = (slug) => blocks.find((b) => b.songs.includes(slug));
     const blockById = (id) => blocks.find((b) => b.id === id);
+    const areAllPsalms = (block) => block.songs.every((slug) => songs.get(slug)?.isPsalm);
+    const countLabel = (block) => (areAllPsalms(block) ? plural(block.songs.length, 'salmo', 'salmos') : plural(block.songs.length, 'canción', 'canciones'));
     const isFollowed = (id) => blocks.some((b) => b.sections.includes(id));
 
     function resort(block) {
+        // Una canción no tiene sitio en el año litúrgico ni un salmo en un disco: se queda donde se ponga
+        if (block.sort === 'order' && (block.disc ? block.songs.some((slug) => songs.get(slug)?.isPsalm) : !areAllPsalms(block))) block.sort = 'manual';
         const known = block.songs.map((slug) => songs.get(slug) || { slug, title: slug, author: '', order: null });
         block.songs = sortSongs(known, block.sort).map((s) => s.slug);
     }
@@ -167,9 +176,10 @@ export function createComposer(root, {
             block = withId({ ...sectionBlock(section), songs: [] });
             blocks.push(block);
         } else if (!block.sections.includes(id)) {
+            const isOnlyPsalms = section.isPsalms && areAllPsalms(block);
             block.sections.push(id);
             block.disc = false; // con otras canciones ya no es un disco
-            if (block.sort === 'order') block.sort = 'alpha';
+            if (block.sort === 'order' && !isOnlyPsalms) block.sort = 'alpha';
         }
         append(block, rest);
     }
@@ -192,7 +202,8 @@ export function createComposer(root, {
     function addSong(slug) {
         let block = blockById(target);
         if (!block) {
-            block = withId({ name: blocks.length ? 'Selección' : '', sections: [], sort: 'alpha', disc: false, skip: [], songs: [] });
+            const { isPsalm } = songs.get(slug);
+            block = withId({ name: isPsalm ? 'Salmos' : blocks.length ? 'Selección' : '', sections: [], sort: isPsalm ? 'order' : 'alpha', disc: false, skip: [], songs: [] });
             block.open = true;
             blocks.push(block);
             target = block.id; // las siguientes, al mismo apartado
@@ -204,11 +215,12 @@ export function createComposer(root, {
     function merge(block) {
         const upper = blocks[blocks.indexOf(block) - 1];
         const isDefaultName = (b) => b.sections.length === 1 && cleanName(b.name) === cleanName(sectionById.get(b.sections[0])?.name);
-        if (isDefaultName(upper) && isDefaultName(block)) upper.name = cleanName(`${upper.name} y ${block.name}`);
+        const isOnlyPsalms = areAllPsalms(upper) && areAllPsalms(block);
+        if (isDefaultName(upper) && isDefaultName(block)) upper.name = isOnlyPsalms ? 'Salmos' : cleanName(`${upper.name} y ${block.name}`);
         upper.sections = [...new Set([...upper.sections, ...block.sections])];
         upper.skip.push(...block.skip);
         upper.disc = false;
-        if (upper.sort === 'order') upper.sort = 'alpha';
+        if (upper.sort === 'order' && !isOnlyPsalms) upper.sort = 'alpha';
         upper.songs.push(...block.songs);
         resort(upper);
         blocks.splice(blocks.indexOf(block), 1);
@@ -227,6 +239,7 @@ export function createComposer(root, {
             const base = id && sectionById.has(id)
                 ? sectionBlock(sectionById.get(id))
                 : { name: 'Selección', sections: [], sort: 'alpha', disc: false };
+            if (!id && areAllPsalms({ songs: slugs })) Object.assign(base, { name: 'Salmos', sort: 'order' });
             const skip = block.skip.filter((slug) => songs.get(slug)?.section === id);
             const part = withId({ ...base, skip, songs: slugs });
             if (block.sort === 'manual' && !part.disc) part.sort = 'manual'; // conserva el orden puesto a mano
@@ -261,7 +274,7 @@ export function createComposer(root, {
     // -----------------------------------------------------------------------
     // PINTAR
     // -----------------------------------------------------------------------
-    const songText = (song) => h('span.cb-song-text', {}, h('span', {}, song.title), song.author ? h('small', {}, song.author) : null);
+    const songText = (song) => h(`span.cb-song-text${song.isPsalm ? '.is-psalm' : ''}`, {}, h('span', {}, song.title), song.author ? h('small', {}, song.author) : null);
     const blockLabel = (block, i) => cleanName(block.name) || (i === 0 ? 'Principio (sin título)' : `Apartado ${i + 1} (sin título)`);
 
     function renderLibrary() {
@@ -279,7 +292,7 @@ export function createComposer(root, {
             if (found.length === 0) ref.library.append(h('p.cb-empty', {}, 'Sin resultados.'));
             return;
         }
-        ref.library.replaceChildren(...library.map((section) => {
+        const sectionBox = (section) => {
             const inside = section.songs.filter((s) => blockOf(s.slug)).length;
             const isOpen = openSections.has(section.id);
             const isWhole = inside === section.songs.length && isFollowed(section.id);
@@ -289,10 +302,14 @@ export function createComposer(root, {
                         icon('chevron'), h('strong', {}, section.name),
                         h('small', {}, inside && !isWhole ? `${inside} de ${section.songs.length}` : String(section.songs.length))),
                     isWhole
-                        ? h('button.btn-tool', { type: 'button', 'data-act': 'remove-section', 'data-id': section.id, title: 'Quitar del cantoral todas sus canciones' }, icon('check'), 'Entera')
-                        : h('button.btn-tool', { type: 'button', 'data-act': 'add-section', 'data-id': section.id, title: 'Añadir todas sus canciones. Al actualizar letras se preguntará por las nuevas' }, icon('plus'), 'Entera')),
+                        ? h('button.btn-tool', { type: 'button', 'data-act': 'remove-section', 'data-id': section.id, title: `Quitar del cantoral ${section.isPsalms ? 'todos sus salmos' : 'todas sus canciones'}` }, icon('check'), 'Entera')
+                        : h('button.btn-tool', { type: 'button', 'data-act': 'add-section', 'data-id': section.id, title: section.isPsalms ? 'Añadir todos sus salmos. Al actualizar letras se preguntará por los nuevos' : 'Añadir todas sus canciones. Al actualizar letras se preguntará por las nuevas' }, icon('plus'), 'Entera')),
                 isOpen ? h('div.cb-picks', {}, ...section.songs.map(songRow)) : null);
-        }));
+        };
+        const psalms = library.filter((s) => s.isPsalms);
+        ref.library.replaceChildren(
+            h('div', {}, ...library.filter((s) => !s.isPsalms).map(sectionBox)),
+            ...(psalms.length ? [h('div.cb-psalms', {}, h('h4', {}, 'Salmos'), ...psalms.map(sectionBox))] : []));
     }
 
     function renderTarget() {
@@ -321,13 +338,13 @@ export function createComposer(root, {
                 h('span.cb-grip', { draggable: 'true', title: 'Arrastra para cambiar el orden de los apartados' }, icon('grip')),
                 h(`button.cb-fold${block.open ? '.is-open' : ''}`, { type: 'button', 'data-act': 'fold', 'aria-expanded': String(block.open), title: block.open ? 'Ocultar canciones' : 'Ver canciones' }, icon('chevron')),
                 h('input.cb-name', { type: 'text', value: block.name, maxlength: MAX_NAME, placeholder: block.disc ? 'Título del disco' : 'Sin título en el libro', 'aria-label': 'Título del apartado', autocomplete: 'off' }),
-                h('small', {}, plural(block.songs.length, 'canción', 'canciones')),
+                h('small', {}, countLabel(block)),
                 button('up', 'up', 'Subir apartado', index === 0),
                 button('down', 'down', 'Bajar apartado', index === blocks.length - 1),
                 button('remove', 'trash', 'Quitar apartado')),
             h('div.cb-block-tools', {},
                 h('label', {}, 'Orden ', h('select', { 'data-act': 'sort', value: block.sort },
-                    ...Object.entries(SORTS).filter(([id]) => id !== 'order' || block.disc).map(([id, name]) => h('option', { value: id, selected: id === block.sort }, name)))),
+                    ...Object.keys(SORTS).filter((id) => id !== 'order' || block.disc || areAllPsalms(block)).map((id) => h('option', { value: id, selected: id === block.sort }, sortName(id, block))))),
                 index > 0 && h('button.link-btn', { type: 'button', 'data-act': 'merge' }, 'Unir con el de arriba'),
                 partsOf(block).length > 1 && h('button.link-btn', { type: 'button', 'data-act': 'split' }, 'Separar por secciones')),
             block.sections.length > 0 && h('div.cb-chips', {}, ...block.sections.map((id) => h('span.cb-chip', { title: 'Al actualizar letras se preguntará por las canciones nuevas de esta sección' },
@@ -345,7 +362,7 @@ export function createComposer(root, {
             ref.blocks.replaceChildren(h('div.cb-start', {},
                 h('p', {}, 'Añade secciones enteras o canciones sueltas desde la izquierda, o empieza con todas:'),
                 h('div', {},
-                    h('button.btn.btn-ghost.btn-sm', { type: 'button', 'data-act': 'all' }, 'Todas las secciones'))));
+                    h('button.btn.btn-ghost.btn-sm', { type: 'button', 'data-act': 'all' }, 'Todas las canciones'))));
             return;
         }
         let first = 1;
@@ -368,7 +385,9 @@ export function createComposer(root, {
     }
 
     function report() {
-        onChange({ count: blocks.reduce((n, b) => n + b.songs.length, 0), blocks: blocks.length });
+        const all = blocks.flatMap((b) => b.songs);
+        const psalms = all.filter((slug) => songs.get(slug)?.isPsalm).length;
+        onChange({ songs: all.length - psalms, psalms, blocks: blocks.length });
     }
 
     function render() {
@@ -412,7 +431,7 @@ export function createComposer(root, {
         const { act, id } = button.dataset;
         const block = blockAt(button);
         const index = blocks.indexOf(block);
-        if (act === 'all') for (const s of library) addSection(s.id);
+        if (act === 'all') for (const s of library.filter((x) => !x.isPsalms)) addSection(s.id);
         else if (act === 'fold') block.open = !block.open;
         else if (act === 'up') moveBlock(block, index - 1);
         else if (act === 'down') moveBlock(block, index + 2);
@@ -599,8 +618,41 @@ export function createComposer(root, {
         for (const slug of Object.keys(versions)) delete versions[slug];
         render();
     });
-    ref.indice.checked = options.indice;
-    ref.primeras.checked = Boolean(options.primeras);
+
+    // Primero los que lleva, en su orden, y detrás los demás
+    const indexes = [...new Set([...options.indices, ...Object.keys(INDEXES)])].map((id) => ({ id, isOn: options.indices.includes(id), title: options.titulosIndices?.[id] || '' }));
+    const chosenIndexes = () => indexes.filter((x) => x.isOn).map((x) => x.id);
+    function renderIndexes() {
+        const move = (act, title, disabled) => h('button.btn-solo.btn-tool', { type: 'button', 'data-act': act, title, 'aria-label': title, disabled }, icon(act));
+        ref.indexes.replaceChildren(...indexes.map(({ id, isOn, title }, i) => h('div.cb-index', { 'data-index': id },
+            h('label.check-row', {}, h('input', { type: 'checkbox', checked: isOn }), h('span', {}, INDEX_NAMES[id])),
+            move('up', 'Subir índice', i === 0),
+            move('down', 'Bajar índice', i === indexes.length - 1),
+            isOn && h('input.cb-input', { type: 'text', value: title, maxlength: MAX_INDEX_TITLE, placeholder: autoIndexTitle(id, chosenIndexes()), 'aria-label': 'Título del índice', autocomplete: 'off' }))));
+    }
+    const indexAt = (node) => indexes.findIndex(({ id }) => id === node.closest('[data-index]').dataset.index);
+    ref.indexes.addEventListener('change', (ev) => {
+        if (ev.target.type !== 'checkbox') return;
+        const index = indexes[indexAt(ev.target)];
+        index.isOn = ev.target.checked;
+        renderIndexes(); // el título en gris depende de cuántos haya
+        ref.indexes.querySelector(`[data-index="${index.id}"] [type="checkbox"]`).focus();
+    });
+    ref.indexes.addEventListener('input', (ev) => {
+        if (ev.target.type === 'text') indexes[indexAt(ev.target)].title = ev.target.value;
+    });
+    ref.indexes.addEventListener('click', (ev) => {
+        const button = ev.target.closest('button');
+        if (!button) return;
+        const { act } = button.dataset;
+        const at = indexAt(button);
+        const [moved] = indexes.splice(at, 1);
+        indexes.splice(at + (act === 'up' ? -1 : 1), 0, moved);
+        renderIndexes();
+        const row = ref.indexes.querySelector(`[data-index="${moved.id}"]`);
+        (row.querySelector(`[data-act="${act}"]:not(:disabled)`) || row.querySelector('button:not(:disabled)')).focus();
+    });
+    renderIndexes();
     ref.thumbs.checked = book.thumbs;
     ref.comments.checked = book.comments;
     if (!isNew) ref.commentsLabel.textContent += ' (se nota al actualizar letras)';
@@ -650,8 +702,8 @@ export function createComposer(root, {
             edicion: field.edicion.value.trim(),
             presentacion: field.presentacion.value,
             color: ref.color.value.slice(1).toUpperCase(),
-            indice: ref.indice.checked,
-            primeras: ref.primeras.checked,
+            indices: chosenIndexes(),
+            titulosIndices: Object.fromEntries(indexes.filter((x) => x.isOn && x.title.trim()).map((x) => [x.id, x.title.trim()])),
         },
         chords: isNew && ref.chordsOn.checked && chordPicker ? chordPicker.getConfig() : null,
     });

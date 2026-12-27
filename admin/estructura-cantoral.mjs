@@ -7,7 +7,7 @@
  *
  * Apartado: { name, sections, sort, disc, skip, songs }
  *   sections  secciones que sigue enteras: al actualizar letras se pregunta por sus canciones nuevas
- *   sort      'alpha' | 'order' (el orden del disco) | 'manual' (el de `songs`)
+ *   sort      'alpha' | 'order' (el orden del disco, o el del año litúrgico en los salmos) | 'manual' (el de `songs`)
  *   disc      disco con portada y numeración propias
  *   skip      canciones de esas secciones que no se quieren, para no volver a preguntar
  */
@@ -17,10 +17,33 @@ const OLD_POOL = ['general', 'oracion'];
 
 const BOOK_RE = /^% \[sf:book:(\{.*\})\]$/;
 const BLOCK_RE = /^% \[sf:block:(\{.*\})\]$/;
-// Título de cada índice
-export const INDEX_TITLE = 'Índice';
-export const FIRST_LINES_TITLE = 'Índice de comienzo de canción';
-const RESERVED_NAMES = [INDEX_TITLE.toLowerCase(), FIRST_LINES_TITLE.toLowerCase(), 'acordes de guitarra']; // ya son títulos de otras páginas
+/**
+ * Los índices que puede llevar. En el .tex van detrás de `% [sf:index:id]`; `title` es el título que tienen si no se
+ * elige otro y hay varios (si es el único, «Índice»), y sirve para reconocerlos en los que no traen la marca. `page` es su nombre en sectionPages del editor,
+ * y `sheets` dice si apunta también las hojas de acordes.
+ */
+export const INDEXES = {
+    titulo: { title: 'Índice por orden alfabético', page: 'index', sheets: true },
+    orden: { title: 'Índice por orden de aparición', page: 'orderIndex', sheets: true },
+    primeras: { title: 'Índice de comienzo de canción', page: 'firstLines', sheets: false },
+};
+const ONLY_INDEX_TITLE = 'Índice'; // el del único índice; antes, siempre el del alfabético
+export const MAX_INDEX_TITLE = 36; // más no cabe en una línea
+
+/** Título de un índice cuando no se ha escrito ninguno. */
+export const autoIndexTitle = (id, indices) => (indices.length === 1 ? ONLY_INDEX_TITLE : INDEXES[id].title);
+
+/** Índices de un cantoral, en su orden: [{ id, title, at }]. `at` es la línea de su cabecera. */
+export function findIndexes(lines) {
+    return lines.flatMap((raw, at) => {
+        const title = raw.trim().match(/^\\cabeceraindice\{([^{}]*)\}/)?.[1];
+        if (title === undefined) return [];
+        const tagged = lines[at - 1]?.trim().match(/^% \[sf:index:(\w+)\]$/)?.[1];
+        const id = Object.hasOwn(INDEXES, tagged) ? tagged : title === ONLY_INDEX_TITLE ? 'titulo' : Object.keys(INDEXES).find((key) => INDEXES[key].title === title);
+        return id ? [{ id, title, at }] : [];
+    });
+}
+const RESERVED_NAMES = ['índice', ...Object.values(INDEXES).map(({ title }) => title.toLowerCase()), 'acordes de guitarra']; // ya son títulos de otras páginas
 const LOWER_WORDS = new Set(('a al ante bajo con contra de del desde en entre hacia hasta para por según sin sobre tras el la los las '
     + 'un una unos unas y e o u ni mi mis tu tus su sus tan que').split(' '));
 
@@ -49,13 +72,13 @@ export function sortSongs(songs, sort) {
     return songs.slice().sort((a, b) => (a.order == null) - (b.order == null) || (a.order ?? 0) - (b.order ?? 0) || byTitle(a, b));
 }
 
-/** Apartado con una sección entera. `section` viene de la biblioteca: { id, name, sort, songs }. */
+/** Apartado con una sección entera. `section` viene de la biblioteca: { id, name, sort, songs, isPsalms }. */
 export function sectionBlock(section) {
-    const disc = section.sort === 'order';
+    const disc = section.sort === 'order' && !section.isPsalms;
     return {
         name: disc ? titleCase(section.name) : section.name,
         sections: [section.id],
-        sort: disc ? 'order' : 'alpha',
+        sort: section.sort === 'order' ? 'order' : 'alpha',
         disc,
         skip: [],
         songs: section.songs.map((s) => s.slug),
@@ -73,6 +96,7 @@ export const songSettings = (book, song) => JSON.stringify([songVersion(book, so
 
 /** Título de apartado válido: va a un \label de LaTeX, que no admite ciertos signos. */
 export const cleanName = (name) => String(name || '').replace(/&/g, 'y').replace(/[\\{}%#$_^~\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
+export const cleanIndexTitle = (title) => cleanName(title).slice(0, MAX_INDEX_TITLE).trim();
 
 /** Deja una estructura lista para el generador: sin canciones repetidas, títulos únicos ni apartados vacíos. */
 export function normalizeBook(book) {
@@ -130,14 +154,16 @@ export function readOptions(tex) {
         return '';
     };
     const color = tex.match(/\\definecolor\{acorde\}\{HTML\}\{([0-9A-Fa-f]{6})\}/);
+    const indexes = findIndexes(tex.slice(docStart).split('\n'));
+    const indices = indexes.map(({ id }) => id);
     const tag = readBookTag(tex.slice(docStart, docStart + 4000).split('\n'));
     return {
         titulo: tag.title || unescapeTex(argAfter('\\addfontfeature{LetterSpace=10}\\MakeUppercase{')) || 'Cantoral',
         edicion: unescapeTex(argAfter('\\begin{center}{\\fontseries{sb}\\selectfont\\color{navy}')),
         presentacion: argAfter('{\\centering\\itshape\\color{navy}\\large ').split('\\\\ ').map(unescapeTex).join('\n'),
         color: color ? color[1] : 'C0392B',
-        indice: tex.includes(`\n\\cabeceraindice{${INDEX_TITLE}}`),
-        primeras: tex.includes(`\n\\cabeceraindice{${FIRST_LINES_TITLE}}`),
+        indices, // en su orden
+        titulosIndices: Object.fromEntries(indexes.filter(({ id, title }) => title !== autoIndexTitle(id, indices)).map(({ id, title }) => [id, title])),
         demo: tex.includes('VERSIÓN DE PRUEBA DE DISEÑO'),
     };
 }
@@ -175,4 +201,4 @@ export function readBook(lines) {
 }
 
 /** El texto sin las marcas de estructura, para saber si algo ha cambiado de verdad. */
-export const withoutTags = (tex) => tex.replace(/^% \[sf:(?:book|block):.*\]\n/gm, '');
+export const withoutTags = (tex) => tex.replace(/^% \[sf:(?:book|block|index):.*\]\n/gm, '');

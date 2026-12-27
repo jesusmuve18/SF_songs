@@ -22,6 +22,7 @@ const inPage = (sel) => () => document.querySelector(`${PAGES} ${sel}`);
 const block = (n, sel = '') => `#composer .cb-block:nth-child(${n}) ${sel}`.trim();
 const row = (n, sel = '') => block(1, `.cb-row:nth-child(${n}) ${sel}`.trim());
 const checkRow = (ref) => () => document.querySelector(`#composer [data-ref="${ref}"]`)?.closest('label');
+const indexRow = (id) => () => document.querySelector(`#composer [data-index="${id}"] label`);
 const radio = (value) => () => document.querySelector(`#composer [name="cb-cover"][value="${value}"]`)?.closest('label');
 
 // ---------------------------------------------------------------------------
@@ -83,12 +84,12 @@ export const CHAPTERS = [
             },
             {
                 title: 'Crear un cantoral nuevo',
-                text: '«Nuevo» abre una ventana para elegir las canciones, la portada y las opciones. Puedes empezar con todas las secciones y quitar lo que no quieras, o añadirlas una a una.',
+                text: '«Nuevo» abre una ventana para elegir las canciones, la portada y las opciones. Puedes empezar con todas las canciones y quitar lo que no quieras, o añadir secciones y canciones una a una.',
                 tips: ['También está en la pantalla de inicio.', 'Todo lo que elijas se puede cambiar después. El capítulo «La ventana “Canciones y portada”» explica cada opción.'],
                 async play(t) {
                     await t.click(FILE, 'Abre el menú Archivo');
                     await t.click('#btn-new', 'Pulsa «Nuevo»');
-                    await t.click('#composer [data-act="all"]', 'Empieza con todas las secciones');
+                    await t.click('#composer [data-act="all"]', 'Empieza con todas las canciones');
                     await t.point('#composer [data-ref="blocks"]', 'Ya lleva sus canciones, repartidas en apartados.');
                     await t.click('#composer [data-tab="cover"]', 'Mira la portada y los textos');
                     await t.point('#btn-apply-composer', '«Crear cantoral» lo abre en el editor.');
@@ -397,6 +398,7 @@ export const CHAPTERS = [
                 text: 'A la izquierda están todas las canciones disponibles, agrupadas por secciones; a la derecha, las que lleva el libro. El + añade una canción. Las que ya están llevan una marca: púlsalas otra vez para quitarlas.',
                 tips: [
                     'El buscador mira en el título y en el autor, sin importar las tildes.',
+                    'Al final de la lista están los salmos, por tiempos litúrgicos. Se buscan también por su número o su día: «salmo 22», «domingo 5»…',
                     '«Añadir a» decide a qué apartado va lo que añadas: a uno de los que hay o a uno nuevo.',
                     'Lo que ya habías maquetado en las demás canciones se conserva.',
                 ],
@@ -586,21 +588,24 @@ export const CHAPTERS = [
             },
             {
                 title: 'Opciones: los índices',
-                text: 'El libro puede llevar dos índices, los dos en orden alfabético y con el número y la página de cada canción. Puedes poner los dos, uno o ninguno.',
+                text: 'El libro puede llevar hasta tres índices, con el número y la página de cada canción. Marca los que quieras y ponlos en el orden que prefieras.',
                 tips: [
-                    '«Índice alfabético»: por el título. Lleva además los apartados, los discos y las hojas de acordes.',
-                    '«Índice de comienzo de canción»: por la primera frase, para encontrar una canción de la que no recuerdas el título. «Al calor de la palabra» sale en la C: «Cerca del hogar...».',
+                    '«Alfabético»: por el título. Lleva además los apartados, los discos y las hojas de acordes.',
+                    '«Por orden de aparición»: las canciones tal como van en el libro, separadas por apartados.',
+                    '«De comienzo de canción»: por la primera frase, para encontrar una canción de la que no recuerdas el título. «Al calor de la palabra» sale en la C: «Cerca del hogar...».',
+                    'Debajo de cada uno puedes escribir su título. Si lo dejas vacío y es el único, se llama solo «Índice».',
                     'Los números de página se ponen al día solos.',
                 ],
                 setup: (t) => openSongs(t, { tab: 'options' }),
                 async play(t) {
-                    await t.point(checkRow('indice'), 'El índice alfabético ordena las canciones por su título.');
-                    await t.click(checkRow('primeras'), 'El de comienzo de canción, por su primera frase. Añádelo');
+                    await t.point(indexRow('titulo'), 'El índice alfabético ordena las canciones por su título.');
+                    await t.click(indexRow('primeras'), 'El de comienzo de canción, por su primera frase. Añádelo');
+                    await t.click('#composer [data-index="primeras"] [data-act="up"]', 'Con las flechas cambias el orden');
                     await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
                     await t.until(isComposerClosed);
                     await t.click(GO, 'Abre el menú «Ir a»');
                     await t.click('#wy-quick-jumps [data-jump="firstLines"]', 'Ve al índice nuevo');
-                    await t.point(PAGES, 'Va detrás del otro, con el mismo formato.');
+                    await t.point(PAGES, 'Tiene el mismo formato que el otro.');
                 },
             },
             {

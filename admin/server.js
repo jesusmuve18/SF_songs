@@ -14,7 +14,7 @@ const { psalmBodyHtml } = require('../javascript/modules/salmo_html.mjs');
 const { psalmSubtitle } = require('../javascript/modules/celebraciones.mjs');
 const { buildPsalmFile, newPsalmId, psalmError, usesId } = require('../javascript/modules/salmos_comun.mjs');
 const { escapeHtml, makeSlug, slugify } = require('../javascript/modules/textos.mjs');
-const { buildSalmosDb, compileSalmo } = require('../scripts/build-salmos-db.js');
+const { buildSalmosDb, cantoralPsalmSections, compileSalmo } = require('../scripts/build-salmos-db.js');
 const docs = require('./cantoral-docs.js');
 const { measureLines } = require('./medidas-tex.js');
 let cantorales = null; // módulos compartidos con el navegador; se cargan antes de escuchar
@@ -133,12 +133,6 @@ function listSections() {
         isTest: !!s.hidden,
     }));
     return { defaultTags, sections: result };
-}
-
-/** Si le queda algo que arreglar antes de poder guardarlo. */
-function hasPsalmErrors(id) {
-    const file = path.join(DATA_SALMOS_DIR, `${id}.json`);
-    return fs.existsSync(file) && Boolean(psalmError(JSON.parse(fs.readFileSync(file, 'utf8'))));
 }
 
 function listSongs() {
@@ -419,27 +413,29 @@ async function measureTexLines(fullTex, docPath) {
     return { page: cache.page, lines: Object.fromEntries(Array.from(wanted, (l) => [l, cache.lines.get(l)])) };
 }
 
-/** Canciones de este ordenador por secciones, para componer cantorales. */
+/** Canciones y salmos de este ordenador por secciones, para componer cantorales. */
 function cantoralLibrary() {
     const { sections } = loadSectionsConfig();
     const songs = listSongs();
-    return sections.filter((s) => !s.hidden).map(({ id, name, sort }) => ({
+    return [...sections.filter((s) => !s.hidden).map(({ id, name, sort }) => ({
         id,
         name,
         sort,
         songs: songs.filter((s) => s.section === id).map(({ base, title, author, order, capo, usual }) => ({ slug: base, title, author, order, capo, usual })),
-    })).filter((s) => s.songs.length > 0);
+    })).filter((s) => s.songs.length > 0), ...cantoralPsalmSections()];
 }
 
 /**
- * Compone el .tex de un cantoral con las letras de data/songs/. `dir` es la carpeta del documento, si ya existe:
+ * Compone el .tex de un cantoral con las letras de data/songs/ y data/salmos/. `dir` es la carpeta del documento, si ya existe:
  * sus portadas y diagramas tienen prioridad. `docSongs` son las canciones que conservan el texto que ya tenían.
  */
 function composeCantoral({ dir = null, book, options, layout, docSongs, previous, chords }) {
     const readTemplate = (name) => fs.readFileSync(path.join(CANTORAL_DIR, 'plantillas', name), 'utf8');
-    const library = Object.fromEntries(listSongs().map(({ section, filename, base }) => (
-        [base, cantoralSong(base, JSON.parse(fs.readFileSync(path.join(getSectionDir(section), filename), 'utf8')))]
-    )));
+    const library = Object.fromEntries([
+        ...listSongs().map(({ section, filename, base }) => (
+            [base, cantoralSong(base, JSON.parse(fs.readFileSync(path.join(getSectionDir(section), filename), 'utf8')))])),
+        ...cantoralPsalmSections().flatMap((s) => s.songs.map((psalm) => [psalm.slug, psalm])),
+    ]);
     const { tex, applied } = cantorales.composeBook({
         book, options, layout, docSongs, previous, library,
         sheets: chords,
@@ -866,9 +862,10 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/api/cantoral-editor/refresh-lyrics' && req.method === 'POST') {
             const body = await readJsonBody(req);
             const compose = composeInDoc(docs.docDir(body.id));
-            const known = new Set(listSongs().map((s) => s.base));
+            const sections = cantoralLibrary();
+            const known = new Set([...listSongs().map((s) => s.base), ...sections.flatMap((s) => s.songs.map((song) => song.slug))]);
             return sendJson(res, 200, await cantorales.refreshLyrics({
-                content: body.content, decisions: body.decisions, sections: cantoralLibrary(), known, compose,
+                content: body.content, decisions: body.decisions, sections, known, compose,
             }));
         }
 
@@ -916,9 +913,8 @@ const server = http.createServer(async (req, res) => {
             }
             const db = JSON.parse(fs.readFileSync(SALMOS_DB_FILE, 'utf8'));
             return sendJson(res, 200, {
-                salmos: (db.salmos || []).map(({ id, celebraciones, numero, titulo, hasChords }) => ({
-                    id, celebraciones, numero, titulo, hasChords,
-                    hasErrors: hasPsalmErrors(id),
+                salmos: (db.salmos || []).map(({ id, celebraciones, numero, titulo, hasChords, hasErrors = false }) => ({
+                    id, celebraciones, numero, titulo, hasChords, hasErrors,
                 })),
             });
         }

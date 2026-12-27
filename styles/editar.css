@@ -218,6 +218,22 @@
     border-color: var(--peach);
 }
 
+/* Puntito en la esquina: tiene algo que impide guardarla */
+.me-song-item.has-errors {
+    position: relative;
+}
+
+.me-song-item.has-errors::after {
+    content: '';
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #dc2626;
+}
+
 .me-item-num {
     width: 44px;
     height: 44px;

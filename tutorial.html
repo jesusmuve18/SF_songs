@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="google" content="notranslate">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Tutorial — Grupo San Francisco</title>
+    <meta name="description" content="Aprende a buscar canciones, cambiarlas de tono y preparar sesiones con una visita guiada.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Grupo San Francisco">
+    <meta property="og:locale" content="es_ES">
+    <meta property="og:title" content="Tutorial del cantoral del Grupo San Francisco">
+    <meta property="og:description" content="Aprende a buscar canciones, cambiarlas de tono y preparar sesiones con una visita guiada.">
+    <meta property="og:url" content="https://jesusmuve18.github.io/SF_songs/tutorial.html">
+    <meta property="og:image" content="https://jesusmuve18.github.io/SF_songs/images/icono-512.png">
+    <meta name="twitter:card" content="summary">
+
+    <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
+
+    <link rel="stylesheet" href="./styles/general.css?v=1798388145">
+    <link rel="stylesheet" href="./styles/demostracion.css?v=1798388145">
+    <link rel="stylesheet" href="./styles/tutorial.css?v=1798388145">
+
+    <script type="module" src="./javascript/tutorial.js?v=1798388145"></script>
+
+    <link rel="icon" href="./images/logo_sf.png">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="./images/icono-180.png">
+    <link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body class="tutorial">
+    <main id="escena">
+        <iframe id="pagina-real" name="sf-tutorial" title="La web, con datos de prácticas" tabindex="-1" inert></iframe>
+        <svg class="tu-dim" aria-hidden="true"><mask id="tu-mask"><rect width="100%" height="100%" fill="#fff"/><rect id="tu-hueco" rx="9" fill="#000"/></mask><rect width="100%" height="100%" mask="url(#tu-mask)"/></svg>
+        <div class="tu-ring hidden"></div>
+        <div class="tu-keys hidden"></div>
+        <div class="tu-cursor"></div>
+        <div class="tu-bubble hidden"><span class="tu-caption" role="status"></span></div>
+        <div id="tapa"></div>
+    </main>
+
+    <section id="ficha" aria-labelledby="ficha-titulo">
+        <header>
+            <select id="ficha-pasos" aria-label="Ir a un paso"></select>
+            <button type="button" id="ficha-salir" title="Salir del tutorial (Esc)" aria-label="Salir del tutorial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </header>
+        <div class="ficha-texto">
+            <h1 id="ficha-titulo"></h1>
+            <p id="ficha-explicacion"></p>
+            <ul id="ficha-consejos"></ul>
+        </div>
+        <div class="ficha-demostracion">
+            <button type="button" id="ficha-pausa"></button>
+            <button type="button" id="ficha-probar"></button>
+        </div>
+        <div class="ficha-avance" aria-hidden="true"><i></i></div>
+        <footer>
+            <span id="ficha-cuenta"></span>
+            <button type="button" id="ficha-anterior">Anterior</button>
+            <button type="button" id="ficha-siguiente"></button>
+        </footer>
+    </section>
+</body>
+</html>

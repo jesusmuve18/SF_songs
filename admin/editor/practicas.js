@@ -27,7 +27,7 @@ async function createPracticeBook() {
     const start = structure.sectionBlock({ ...first, songs: first.songs.slice(0, 10) });
     const book = { ...NEW_BOOK, blocks: [{ ...start, sections: [] }, ...(disc ? [structure.sectionBlock(disc)] : [])] };
     const [{ id, content }, images] = await Promise.all([
-        editorApi('create', { book, options: { titulo: 'Cantoral', edicion: 'Edición de prácticas', presentacion: '', color: 'C0392B', indice: true } }),
+        editorApi('create', { book, options: { titulo: 'Cantoral', edicion: 'Edición de prácticas', presentacion: '', color: 'C0392B', indices: ['titulo'] } }),
         Promise.all(PRACTICE_IMAGES.map(async ([url, name]) => {
             const file = new File([await (await get(BASE + url)).blob()], name.split('/').pop(), { type: 'image/png' });
             Object.defineProperty(file, 'webkitRelativePath', { value: `Imágenes/${name}` });

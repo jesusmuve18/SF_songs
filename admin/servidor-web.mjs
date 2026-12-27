@@ -1,7 +1,8 @@
 /**
  * Lo que en el panel hace admin/server.js, hecho en el propio navegador para la página pública (cantorales.html).
  * Los cantorales abiertos están en memoria y nada sale del ordenador de quien la usa. Las canciones, los diagramas
- * y las medidas son archivos que publica la web: data/cantoral-db.json, chords.json y cantoral-medidas.json.
+ * y las medidas son archivos que publica la web: data/cantoral-db.json, cantoral-salmos.json, chords.json
+ * y cantoral-medidas.json.
  *
  * request(ruta, cuerpo) atiende las mismas rutas que /api/cantoral-editor/ y devuelve lo mismo.
  */
@@ -41,7 +42,11 @@ const readJson = (path) => fromSite(path, (res) => res.json());
 const readText = (path) => fromSite(path, (res) => res.text());
 const readBytes = (path) => fromSite(path, async (res) => new Uint8Array(await res.arrayBuffer()));
 
-const readLibrary = () => readJson('data/cantoral-db.json');
+/** Canciones y salmos por secciones, y las portadas de los discos. */
+const readLibrary = async () => {
+    const [songs, psalms] = await Promise.all([readJson('data/cantoral-db.json'), readJson('data/cantoral-salmos.json')]);
+    return { ...songs, sections: [...songs.sections, ...psalms.sections] };
+};
 const readChords = () => readJson('data/chords.json');
 
 // ---------------------------------------------------------------- cantorales abiertos

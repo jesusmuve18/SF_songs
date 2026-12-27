@@ -1,6 +1,7 @@
 /** Pinta un salmo en la página. Lo usa salmo.html al abrirse y sesion_en_curso.mjs al pasar de una canción a otra. */
 import { cancion } from './cancion.mjs';
 import { psalmSubtitle } from './celebraciones.mjs';
+import { clearRecordings, showRecordings } from './grabaciones.mjs';
 import { applySession, withoutSaving } from './sesion_en_curso.mjs';
 import { psalmBodyHtml } from './salmo_html.mjs';
 
@@ -43,6 +44,7 @@ function renderSalmo(salmo, preserveAdjustments = false) {
 
     if (infoEl) {
         infoEl.classList.toggle('hidden', !salmo.hasChords);
+        if (!preserveAdjustments) showRecordings(salmo.audio, infoEl); // al girar el móvil sigue sonando
     }
     document.getElementById('ajuste-version')?.classList.add('hidden'); // los salmos solo tienen una
 
@@ -74,6 +76,7 @@ function renderSalmo(salmo, preserveAdjustments = false) {
 function renderMessage(title, text = '') {
     hideSongLoader();
     currentSalmo = null;
+    clearRecordings();
     document.title = 'Grupo San Francisco';
     document.getElementById('title').textContent = title;
     document.getElementById('artist').textContent = '';
@@ -121,7 +124,10 @@ export async function openFromUrl() {
     if (urlId() === id) paint(); // si no, ya se ha pasado a otra de la sesión
 }
 
-document.addEventListener('sf-cancion', () => { currentSalmo = null; }); // se va a pintar otra cosa
+document.addEventListener('sf-cancion', () => { // se va a pintar otra cosa
+    currentSalmo = null;
+    clearRecordings();
+});
 
 let resizeTimer = null;
 window.addEventListener('resize', () => {

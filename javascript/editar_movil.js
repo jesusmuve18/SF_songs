@@ -151,6 +151,7 @@ function renderSongList() {
         title: s.title,
         details: [s.author || 'Sin autor', s.sectionName || s.section],
         isActive: state.editing?.id === s.id,
+        hasErrors: s.hasErrors,
         onOpen: () => loadSongFromGithub(s),
     })));
 }
@@ -323,6 +324,11 @@ el.btnSave.addEventListener('click', async () => {
         const sha = await writeText(newPath, toJson(songObj), `${state.editing ? 'Editar' : 'Añadir'} canción (móvil): ${title}`, isRename ? undefined : state.editing?.sha);
         if (isRename) await deleteFile(state.editing.path, `Renombrar canción (móvil): ${state.editing.id} -> ${newSlug}`, state.editing.sha);
         state.editing = { section, id: newSlug, path: newPath, sha };
+        const saved = state.songs.find((s) => s.id === newSlug);
+        if (saved?.hasErrors) {
+            saved.hasErrors = false; // con errores no se habría guardado
+            renderSongList();
+        }
         state.aliases = aliases;
         state.dirty = false;
         el.modePill.textContent = 'Editando';

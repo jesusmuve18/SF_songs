@@ -1,21 +1,10 @@
 Mejoras futuras:
-- Poner display real en el ejemplo de visualización de la configuración
 - Añadir panel de salmos en el menú principal (Quitar la palabra "Sesiones" y poner "Salmos" y cambiar "Acordes" por "Sesiones")
 	- En la barra de navegación inferior cambiar el icono de acordes por uno de salmos
 	- Añadir el icono de acordes a la página de inicio (a la izquierda del icono de "Acerca de")
-- Añadir panel de edición de salmos para el móvil y unificar estilo de este y del de canciones con el resto de la página
-- Añadir animación de carga en lugar de poner "Cargando..." cuando se abra una canción.
-- Mejorar página del tutorial y hacerla real (con todas las mejoras y actualizaciones)
-- Quitar "Tus sesiones" de la página de inicio (accesibles a través del botón sesiones)
-- Mejorar scroll automático (tiene bugs y no se ve fluido)
-- Hacer que el botón "Versión" dentro de la configuración de la canción sea de tipo on/off (al pulsar una vez se cambiará a la otra opción, independientemente de si se hace sobre la palabra "Normal" o "Reducida". Además, habrá una animación que desplazará el indicador de selección hacia la nueva opción. Utiliza esta idea también para la configuración de la página principal en opciones como "Europeo" o "Americano". Quita las explicaciones de la página de configuración y deja solo los títulos excepto la del modo administrador. Aplicar también esta idea para cambiar el cifrado dentro de la pantalla de acordes.
-- Poner flecha de volver atrás en el menú de configuración y en acerca de
 
 
 Tareas pendientes:
-- Añadir salmos (enseñar antes a Pablo) <>
-- Añadir versiones reducidas <>
-- Ajustar los salmos al ancho reglamentario
 - Añadir categorías de las canciones
 
 
@@ -25,3 +14,24 @@ Cuestiones con el grupo de música:
 	- Tamaño de Letra
 	- Formato
 	- Organización de secciones
+	
+
+Cuestiones sobre el cantoral:
+	1. Cantoral igual para todos o uno para música y otro para la gente. En este caso:
+	  - Cantoral gente:
+	  		1. Todo junto, sin secciones (incluidos discos)
+	  		2. Sin acordes (ocupan menos las canciones, menos páginas pero no nos serviría a música) 
+	  		   pero la gente no podría tocar (yo lo haría con acordes)
+	  		3. Índice alfabético (o añadimos también inicio de canción)
+	  		4. Impresión blanco y negro
+	  		5. Hojas de acordes sí/no (por mí sí)
+	  - Cantoral música:
+	  		1. Todas las secciones (general, oración y discos)
+	  		2. Con acordes
+	  		3. Índice alfabético e inicio de canción
+	  		5. Impresión a color
+	  		6. Hojas de acordes sí
+	2. Portada pedida a Ángela
+	3. Dedicatoria, introducción, párrafo descriptivo... (alguien de música que la redacte)
+	4. Posibilidad de hacer cantoral de salmos (más adelante, solo para música) o añadirlo al cantoral general de música
+	  		

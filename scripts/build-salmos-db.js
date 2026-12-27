@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Compila todos los archivos data/salmos/*.json en data/salmos-db.json.
+ * Compila todos los archivos data/salmos/*.json en data/salmos-db.json, y en data/cantoral-salmos.json para los cantorales.
  * Empareja automáticamente líneas de acordes con líneas de letra para permitir
  * ajuste dinámico en pantallas estrechas (versículos largos) sin descuadrar acordes.
  */
@@ -11,12 +11,15 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { canonicalChord, canonicalTone, isChordLine, splitChordToken } = require('../javascript/modules/acordes.mjs');
-const { CICLOS, TIEMPOS, comparePsalms, readCelebrations } = require('../javascript/modules/celebraciones.mjs');
+const { CICLOS, TIEMPOS, comparePsalms, psalmSubtitle, readCelebrations } = require('../javascript/modules/celebraciones.mjs');
 const { parseMarkupLine } = require('../javascript/modules/marcas.mjs');
+const { psalmError } = require('../javascript/modules/salmos_comun.mjs');
+const { slugify } = require('../javascript/modules/textos.mjs');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const SALMOS_DIR = path.join(ROOT_DIR, 'data', 'salmos');
 const OUT_FILE = path.join(ROOT_DIR, 'data', 'salmos-db.json');
+const OUT_CANTORAL_FILE = path.join(ROOT_DIR, 'data', 'cantoral-salmos.json');
 
 /** Acorde de un salmo: { kind, lead, trail, a | a1 y a2 }, que es lo que pinta pintar_salmo.mjs. */
 function readChordToken(token, semitones) {
@@ -101,6 +104,7 @@ function compileSalmo(data, id) {
         baseTranspose: shift,
         tone: canonicalTone(data.tone, shift) || salmodia.firstTone || salmo.firstTone || '',
         hasChords: salmodia.hasChords || salmo.hasChords,
+        ...(psalmError(data) ? { hasErrors: true } : {}), // el puntito rojo de los editores
         audio: String(data.audio || '').trim(),
         salmodiaPairs: salmodia.pairs,
         salmoPairs: salmo.pairs,
@@ -108,21 +112,48 @@ function compileSalmo(data, id) {
     };
 }
 
+const readPsalmFiles = () => fs.readdirSync(SALMOS_DIR).filter((f) => f.endsWith('.json')).sort()
+    .map((file) => ({ id: file.replace(/\.json$/i, ''), data: JSON.parse(fs.readFileSync(path.join(SALMOS_DIR, file), 'utf8')) }));
+
+const SECTION_NAMES = { 'Tiempo Ordinario': 'Salmos del Tiempo Ordinario', 'Propio de los Santos': 'Salmos de los Santos' };
+
+/**
+ * Los salmos como canciones de un cantoral (cantoralSong() de build-db.js), en una sección por tiempo litúrgico y en
+ * el orden del año. El que se canta en varios tiempos va en el primero. Los que no tienen letra no salen.
+ */
+function cantoralPsalmSections(files = readPsalmFiles()) {
+    const sections = new Map();
+    files.map(({ id, data }) => ({ id, data, celebraciones: readCelebrations(data) }))
+        .filter(({ data }) => String(data.salmodia || '').trim() || String(data.salmo || '').trim())
+        .sort(comparePsalms)
+        .forEach(({ id, data, celebraciones }, order) => {
+            const { tiempo } = celebraciones[0];
+            if (!sections.has(tiempo)) {
+                sections.set(tiempo, { id: `salmos-${slugify(tiempo)}`, name: SECTION_NAMES[tiempo] || `Salmos de ${tiempo}`, sort: 'order', isPsalms: true, songs: [] });
+            }
+            const response = String(data.salmodia || '').trim() ? `[Estribillo]\n${data.salmodia}\n[FinEstribillo]\n\n` : '';
+            sections.get(tiempo).songs.push({
+                slug: id,
+                title: String(data.titulo || id).trim(),
+                author: psalmSubtitle({ numero: data.numero, celebraciones }), // sale debajo del título
+                order,
+                capo: Number(data.capo) || 0,
+                transpose: Number(data.baseTranspose) || 0,
+                text: response + String(data.salmo || ''),
+                isPsalm: true,
+                ...(data.aliases?.length > 0 ? { aliases: data.aliases } : {}),
+            });
+        });
+    return [...sections.values()];
+}
+
 function buildSalmosDb() {
     const t0 = Date.now();
     if (!fs.existsSync(SALMOS_DIR)) {
         fs.mkdirSync(SALMOS_DIR, { recursive: true });
     }
-    const files = fs.readdirSync(SALMOS_DIR).filter((f) => f.endsWith('.json')).sort();
-    const salmos = [];
-
-    for (const file of files) {
-        const data = JSON.parse(fs.readFileSync(path.join(SALMOS_DIR, file), 'utf8'));
-        const id = file.replace(/\.json$/i, '');
-        salmos.push(compileSalmo(data, id));
-    }
-
-    salmos.sort(comparePsalms);
+    const files = readPsalmFiles();
+    const salmos = files.map(({ id, data }) => compileSalmo(data, id)).sort(comparePsalms);
 
     const celebrations = salmos.flatMap((s) => s.celebraciones);
     const tiempos = [...new Set([...TIEMPOS, ...celebrations.map((c) => c.tiempo)])].filter((t) => celebrations.some((c) => c.tiempo === t));
@@ -137,6 +168,7 @@ function buildSalmosDb() {
     const db = { version, ...payload };
 
     fs.writeFileSync(OUT_FILE, JSON.stringify(db), 'utf8');
+    fs.writeFileSync(OUT_CANTORAL_FILE, JSON.stringify({ sections: cantoralPsalmSections(files) }), 'utf8');
     const elapsed = Date.now() - t0;
     const sizeKb = (fs.statSync(OUT_FILE).size / 1024).toFixed(1);
     return { count: salmos.length, sizeKb, elapsed, version: db.version };
@@ -147,5 +179,5 @@ if (require.main === module) {
     console.log(`Base de datos de salmos compilada: ${res.count} salmos (${res.sizeKb} KB) en ${res.elapsed} ms.`);
 }
 
-module.exports = { buildSalmosDb, compileSalmo };
+module.exports = { buildSalmosDb, cantoralPsalmSections, compileSalmo };
 

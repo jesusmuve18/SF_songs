@@ -89,6 +89,7 @@ function renderList() {
         title: s.titulo,
         details: [s.celebraciones.map(celebrationLabel).join(' / '), { className: `me-badge-chords${s.hasChords ? ' has' : ''}`, text: s.hasChords ? 'Acordes' : 'Letra' }],
         isActive: state.editing?.id === s.id,
+        hasErrors: s.hasErrors,
         onOpen: () => loadSalmoFromGithub(s),
     })));
 }
@@ -200,7 +201,7 @@ el.btnSave.addEventListener('click', async () => {
 
         // Actualizar lista local en memoria
         const idx = state.salmos.findIndex((s) => s.id === id);
-        const summary = { id, celebraciones, numero, titulo, hasChords: hasChords(salmoObj.salmodia, salmoObj.salmo) };
+        const summary = { id, celebraciones, numero, titulo, hasChords: hasChords(salmoObj.salmodia, salmoObj.salmo), hasErrors: false };
         if (idx >= 0) state.salmos[idx] = { ...state.salmos[idx], ...summary };
         else state.salmos.unshift(summary);
         renderList();

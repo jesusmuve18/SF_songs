@@ -30,6 +30,8 @@ function poolImage(src) {
 
 /** Alto máximo, en px, de un verso (con acordes y sin ellos) que ocupa un solo renglón. */
 const ONE_LINE_MAX = { lc: 27, lt: 18 };
+/** Lo que un encabezado puede pasar de su alto medido, en px, sin que le sobre un renglón. */
+const HEADING_SLACK = 12;
 
 function renderSongItem(item) {
     const div = document.createElement('div');
@@ -335,6 +337,21 @@ function renderPresentationPage(container, { edicion, presentacion }) {
     container.querySelector('strong').textContent = edicion;
 }
 
+/**
+ * TeX aprieta los espacios hasta un tercio para que un título entre en sus líneas; el navegador lo parte antes. Se
+ * aprietan aquí también en los encabezados que ocupan más de lo que ha medido LuaLaTeX.
+ */
+function fitHeadings(root) {
+    const isTall = (head) => head.firstChild.offsetHeight > head.clientHeight + HEADING_SLACK;
+    for (const head of [...root.querySelectorAll('.wy-cancion[style*="height"]')].filter(isTall)) {
+        for (let step = 2; step <= 13 && isTall(head); step++) {
+            head.style.wordSpacing = `${-Math.min(step, 9) / 100}em`;
+            head.style.letterSpacing = `${-Math.max(0, step - 9) / 200}em`; // y, si no basta, un pelo las letras
+        }
+        if (isTall(head)) head.style.wordSpacing = head.style.letterSpacing = '';
+    }
+}
+
 /** Dirección de la imagen con la que se ve una portada propia del cantoral abierto. */
 function ownCoverUrl(cover) {
     return cover ? assetUrl('portadas', cover.file.replace(/\.pdf$/, '-vista.png')) : null;
@@ -534,6 +551,7 @@ function renderSpread() {
 }
 
 function resolveChordCollisions(root = el.spread, scale = state.zoomScale || 1) {
+    fitHeadings(root);
     // Replica exacta del algoritmo \chordx de LaTeX: si dos acordes se solapan, desplaza el siguiente a la derecha
     const minGapPx = 3.8;
     const lcs = root.querySelectorAll('.wy-lc');

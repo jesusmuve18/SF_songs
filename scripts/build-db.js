@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { canonicalChord, canonicalTone, splitChordToken } = require('../javascript/modules/acordes.mjs');
+const { lyricsError } = require('../javascript/modules/ficha_cancion.mjs');
 const { renderSongMarkup } = require('../javascript/modules/marcas.mjs');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -161,6 +162,7 @@ function buildDb() {
                 defaultWebVersion: (data.defaultWebVersion === 'reduced' && reducedHtml) ? 'reduced' : 'full',
                 chordVariants: (data.chordVariants && typeof data.chordVariants === 'object') ? data.chordVariants : {},
                 ...(data.aliases?.length > 0 ? { aliases: data.aliases } : {}),
+                ...(lyricsError(data.content) || lyricsError(data.reducedContent) ? { hasErrors: true } : {}), // el puntito rojo de los editores
             };
         });
 

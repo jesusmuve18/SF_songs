@@ -123,7 +123,7 @@ async function checkGenerated() {
     const problems = [];
     const outputs = [
         ['build-db.js', ['data/db.json', 'data/cantoral-db.json']],
-        ['build-salmos-db.js', ['data/salmos-db.json']],
+        ['build-salmos-db.js', ['data/salmos-db.json', 'data/cantoral-salmos.json']],
         ['build-cantorales-page.js', ['cantorales.html']],
         ['build-sw.js', ['sw.js']],
     ];
@@ -360,6 +360,10 @@ function browserChecks(chrome, base, songs) {
                 }
                 return bad;`);
             tab.problems.push(...bad);
+            if (kind !== 'salmo') return;
+            const recorded = JSON.parse(read('data/salmos-db.json')).salmos.find(({ audio }) => /^[\w-]{20,}\|/.test(audio));
+            await tab.run(`(await (await import('./javascript/modules/pintar_salmo.mjs')).prepare('${recorded.id}'))()`);
+            expect(await tab.run("return document.querySelectorAll('.grabaciones button').length > 0 && !document.querySelector('.grabaciones iframe')"), 'No sale el botón de la grabación, o se carga sin pulsarlo');
         })),
         () => inWeb('Buscar una canción', async (tab) => {
             await tab.go(`${base}indice.html`);
@@ -450,6 +454,25 @@ function browserChecks(chrome, base, songs) {
             await tab.click('#mesa-boton');
             await tab.until(`${state} === '${before === 'live' ? 'muted' : 'live'}'`, 'cambiar al pulsar');
         }),
+        ...[0, 1].map((half) => () => inWeb(`El tutorial de la web, ${half + 1}.ª mitad`, async (tab) => {
+            // Con el reloj acelerado y sin animaciones
+            await tab.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+            await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: 'if (window === top) { const wait = setTimeout; window.setTimeout = (action, ms, ...args) => wait(action, ms > 10000 ? ms : ms / 12, ...args); }' });
+            await tab.go(`${base}index.html`);
+            await setSessions(tab, [session]);
+            const before = await tab.run('return JSON.stringify(localStorage)');
+            await tab.go(`${base}tutorial.html`);
+            const entries = await tab.run('return history.length');
+            const count = await tab.run("return document.querySelectorAll('#ficha-pasos option').length");
+            for (let i = half * Math.ceil(count / 2); i < Math.min(count, (half + 1) * Math.ceil(count / 2)); i++) {
+                await tab.run(`delete document.body.dataset.done; const p = document.querySelector('#ficha-pasos'); p.value = '${i}'; p.dispatchEvent(new Event('change'))`);
+                await tab.until(`document.body.dataset.done === '${i}'`, `terminar el paso ${i + 1}`);
+                const said = await tab.run("return document.querySelector('.tu-caption').textContent");
+                expect(!said, `Paso ${i + 1}: ${said}`);
+            }
+            expect(await tab.run('return history.length') === entries, 'El tutorial deja páginas en el historial: «atrás» no saldría de él');
+            expect(await tab.run('return JSON.stringify(localStorage)') === before, 'El tutorial cambia los datos de quien lo mira');
+        })),
         () => inWeb('Crear un cantoral en la página pública', async (tab) => {
             await tab.go(`${base}cantorales.html`);
             await checkBook(tab);
@@ -544,7 +567,11 @@ function browserChecks(chrome, base, songs) {
                         const bytes = new Uint8Array(await (await real('./' + file)).arrayBuffer());
                         return new Response(JSON.stringify({ sha: 'viejo', content: btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join('')) }));
                     };`);
-                if (page === 'editar-salmos') { // casi todos tienen aún líneas largas, y esos no se pueden guardar
+                const isMarked = await tab.run(`
+                    const { listItem } = await import('./javascript/modules/editor_movil.mjs');
+                    return [true, undefined].map((hasErrors) => listItem({ number: 1, title: '', details: [], hasErrors }).classList.contains('has-errors')).join();`);
+                expect(isMarked === 'true,false', 'La lista del móvil no señala lo que tiene errores');
+                if (page === 'editar-salmos') { // uno que se pueda guardar
                     const psalms = JSON.parse(read('data/salmos-db.json')).salmos.map(({ id }) => JSON.parse(read(`data/salmos/${id}.json`)));
                     const right = psalms.find((s) => !psalmError(s));
                     if (!right) continue;
@@ -612,16 +639,18 @@ async function checkPsalmMarks(tab, prefix) {
     expect(await tab.run(`return ['salmodia', 'salmo'].every((name) => document.querySelector('#${prefix}-' + name).value.startsWith('C   Am'))`), 'El cambio de notación de los salmos no funciona');
 }
 
-/** Crea un cantoral con la primera sección y mira que se maqueta. */
+/** Crea un cantoral con la primera sección y unos salmos, y mira que se maqueta. */
 async function checkBook(tab) {
     await tab.until("typeof structure !== 'undefined' && structure", 'cargar el editor de cantorales');
     await tab.run(`
         const { sections } = await editorApi('library');
-        const made = await editorApi('create', { book: { blocks: [structure.sectionBlock(sections[0])] }, options: { titulo: 'Prueba', indice: true } });
+        const made = await editorApi('create', { book: { blocks: [structure.sectionBlock(sections[0]), structure.sectionBlock(sections.find((s) => s.isPsalms))] }, options: { titulo: 'Prueba', indices: ['orden', 'titulo', 'primeras'], titulosIndices: { orden: 'Mi índice' } } });
         await loadDocument(made, { name: 'prueba.cgsf', dirty: false });`);
     // En el panel mide LuaLaTeX, que puede no estar instalado (en GitHub no lo está): entonces el reparto es aproximado
     await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral', 40000); // LuaLaTeX tarda unos 13 s con el equipo libre
     expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');
+    expect(await tab.run("const { blocks } = structure.readBook(state.lines); return blocks.length === 2 && blocks[1].songs.length > 0 && state.lines.includes(`% [sf:song:${blocks[1].songs[0]}]`)"), 'Los salmos no llegan al cantoral');
+    expect(await tab.run("return structure.readOptions(state.lines.join('\\n')).indices.join() === 'orden,titulo,primeras' && state.pages[2].sectionHeader === 'Mi índice' && state.sectionPages.orderIndex === 3 && state.sectionPages.index > 3 && state.sectionPages.firstLines > state.sectionPages.index"), 'Los índices no salen o no van en su orden');
 }
 
 // ---------------------------------------------------------------- todo

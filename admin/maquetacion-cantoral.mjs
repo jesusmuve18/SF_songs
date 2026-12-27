@@ -4,7 +4,7 @@
  * (admin/servidor-web.mjs), que solo se distinguen en cómo componen el texto (`compose`).
  */
 import { makeSlug } from '../javascript/modules/textos.mjs';
-import { normalizeBook, readBook, readOptions, withoutTags } from './estructura-cantoral.mjs';
+import { INDEXES, cleanIndexTitle, normalizeBook, readBook, readOptions, withoutTags } from './estructura-cantoral.mjs';
 
 const IMAGE_MARKER_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
 const OTHER_DESIGN = 'Este cantoral se hizo con el generador genérico, que ya no existe: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.';
@@ -343,8 +343,8 @@ export const cleanOptions = (o = {}) => ({
     edicion: oneLine(o.edicion),
     presentacion: String(o.presentacion ?? '').slice(0, 4000),
     color: /^#?[0-9A-Fa-f]{6}$/.test(o.color) ? o.color.replace('#', '') : 'C0392B',
-    indice: o.indice !== false,
-    primeras: Boolean(o.primeras),
+    indices: [...new Set(Array.isArray(o.indices) ? o.indices : ['titulo'])].filter((id) => Object.hasOwn(INDEXES, id)),
+    titulosIndices: Object.fromEntries(Object.keys(INDEXES).map((id) => [id, cleanIndexTitle(o.titulosIndices?.[id])]).filter(([, title]) => title)),
     demo: Boolean(o.demo),
 });
 

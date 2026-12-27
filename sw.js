@@ -14,7 +14,7 @@
 
 const ACTIVO = true;
 
-const PAGINAS = ['index.html', 'indice.html', 'cancion.html', 'sesiones.html', 'acordes.html', 'config.html', 'about.html', 'salmos.html', 'salmo.html'];
+const PAGINAS = ['index.html', 'indice.html', 'cancion.html', 'sesiones.html', 'acordes.html', 'config.html', 'about.html', 'salmos.html', 'salmo.html', 'tutorial.html'];
 const SOLO_EN_LINEA = ['cantorales.html', 'editar.html', 'editar-salmos.html'];
 const DATOS = ['data/db.json', 'data/salmos-db.json', 'data/chords.json'];
 
@@ -60,6 +60,8 @@ const ARCHIVOS = [
     'javascript/modules/chord_svg.mjs',
     'javascript/modules/color_barra.mjs',
     'javascript/modules/copia_seguridad.mjs',
+    'javascript/modules/demostracion.mjs',
+    'javascript/modules/grabaciones.mjs',
     'javascript/modules/hueco_camara.mjs',
     'javascript/modules/liturgia.mjs',
     'javascript/modules/mesa.mjs',
@@ -67,6 +69,7 @@ const ARCHIVOS = [
     'javascript/modules/palomas.mjs',
     'javascript/modules/pintar_cancion.mjs',
     'javascript/modules/pintar_salmo.mjs',
+    'javascript/modules/practica.mjs',
     'javascript/modules/salmo_html.mjs',
     'javascript/modules/scroll.mjs',
     'javascript/modules/sesion_en_curso.mjs',
@@ -75,10 +78,12 @@ const ARCHIVOS = [
     'javascript/modules/textos.mjs',
     'javascript/modules/tonalidades.mjs',
     'javascript/modules/tools.mjs',
+    'javascript/modules/tutorial_pasos.mjs',
     'javascript/salmo_page.js',
     'javascript/salmos.js',
     'javascript/search_engine.js',
     'javascript/sesiones.js',
+    'javascript/tutorial.js',
     'manifest.webmanifest',
     'salmo.html',
     'salmos.html',
@@ -89,11 +94,14 @@ const ARCHIVOS = [
     'styles/cabecera.css',
     'styles/cancion.css',
     'styles/configuracion.css',
+    'styles/demostracion.css',
     'styles/general.css',
     'styles/indice.css',
     'styles/inicio.css',
     'styles/salmos.css',
     'styles/sesiones.css',
+    'styles/tutorial.css',
+    'tutorial.html',
 ];
 const LETRAS = [
     'https://fonts.googleapis.com/css2?family=Fragment+Mono:ital@0;1&display=swap',

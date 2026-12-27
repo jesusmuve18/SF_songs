@@ -38,18 +38,19 @@ export function paintPills(host, options, selected, onSelect) {
     }));
 }
 
-/** Una fila de la lista: número, título, línea de datos (textos o nodos) y si es la que se está editando. */
-export function listItem({ number, title, details, isActive, onOpen }) {
+/** Una fila de la lista: número, título, línea de datos (textos o nodos) y si es la que se está editando. hasErrors: puntito rojo. */
+export function listItem({ number, title, details, isActive, hasErrors, onOpen }) {
     const make = (tag, className, ...children) => {
         const node = document.createElement(tag);
         if (className) node.className = className;
         node.append(...children);
         return node;
     };
-    const item = make('li', `me-song-item${isActive ? ' active' : ''}`,
+    const item = make('li', `me-song-item${isActive ? ' active' : ''}${hasErrors ? ' has-errors' : ''}`,
         make('span', 'me-item-num', String(number)),
         make('div', 'me-item-body', make('div', 'me-song-item-title', title),
             make('div', 'me-song-item-meta', ...details.map((detail) => (typeof detail === 'string' ? make('span', '', detail) : make('span', detail.className, detail.text))))));
+    if (hasErrors) item.title = 'Tiene líneas por arreglar';
     item.addEventListener('click', onOpen);
     return item;
 }

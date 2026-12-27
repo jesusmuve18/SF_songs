@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Mide con LuaLaTeX las líneas de las canciones para la página pública de cantorales: data/cantoral-medidas.json.
+// Mide con LuaLaTeX las líneas de las canciones y los salmos para la página pública de cantorales: data/cantoral-medidas.json.
 // Solo mide las que han cambiado desde la última vez. El panel lo ejecuta al publicar.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ const OUT_FILE = path.join(ROOT, 'data', 'cantoral-medidas.json');
 
 export async function measureCantoral() {
     const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
-    const songs = JSON.parse(read('data/cantoral-db.json')).sections.flatMap((s) => s.songs);
+    const songs = ['data/cantoral-db.json', 'data/cantoral-salmos.json'].flatMap((file) => JSON.parse(read(file)).sections).flatMap((s) => s.songs);
     const templates = { preamble: read('generador_cantoral/plantillas/preambulo.tex'), cover: '' };
     const { tex } = composeBook({
         book: normalizeBook({ blocks: [{ songs: [songs[0].slug] }] }), options: cleanOptions(), library: { [songs[0].slug]: songs[0] }, findCover: () => null, templates,

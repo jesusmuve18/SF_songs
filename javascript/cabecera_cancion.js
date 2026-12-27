@@ -1,3 +1,4 @@
+import './modules/practica.mjs'; // el primero: cambia dónde se guardan los datos
 import { linkLogo, NAV_ICONS, paintNav } from './modules/cabecera.mjs';
 import { openAddToSession } from './modules/anadir_a_sesion.mjs';
 import { currentAdjustments } from './modules/sesion_en_curso.mjs';

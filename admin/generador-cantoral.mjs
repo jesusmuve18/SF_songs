@@ -4,7 +4,7 @@
  * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { FIRST_LINES_TITLE, INDEX_TITLE, songSettings, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
+import { INDEXES, autoIndexTitle, songSettings, songVersion, sortKey, sortSongs } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -305,17 +305,45 @@ function firstLine(songLines) {
     return phrase && phrase[0].toUpperCase() + phrase.slice(1) + (/[!?]$/.test(phrase) ? '' : '...');
 }
 
-/** Índice alfabético a dos columnas. entries: [{ title, song }]. */
-function indexTex(title, entries, tail) {
-    const out = [`\\cabeceraindice{${title}}`, '\\setlength{\\columnsep}{9mm}', '\\begin{multicols*}{2}\\fontsize{8.2}{10.5}\\selectfont'];
+const entryTex = (song, title) => `\\entrada{${song.uid}}{${esc(song.label)}}{${esc(title)}}`;
+
+/** Filas de un índice alfabético, con sus letras. entries: [{ title, song }]. */
+function alphabeticRows(entries) {
+    const out = [];
     let letter = null;
     for (const { title: text, song } of sortSongs(entries, 'alpha')) {
         const first = firstLetter(text);
         if (first !== letter) out.push(`\\letra{${esc(first)}}`);
         letter = first;
-        out.push(`\\entrada{${song.uid}}{${esc(song.label)}}{${esc(text)}}`);
+        out.push(entryTex(song, text));
     }
-    return [...out, ...tail, '\\end{multicols*}', '\\setlength{\\columnsep}{6mm}'];
+    return out;
+}
+
+/** Filas de cada índice (INDEXES en estructura-cantoral.mjs). */
+const INDEX_ROWS = {
+    titulo(blocks) {
+        const out = alphabeticRows(blocks.flatMap((b) => b.songs).map((song) => ({ title: song.title, song })));
+        const parts = blocks.length > 1 ? blocks.filter((b) => b.name && !b.disc) : [];
+        for (const [heading, list] of [['Apartados', parts], ['Discos', blocks.filter((b) => b.disc)]]) {
+            if (list.length > 0) out.push(`\\subseccionindice{${heading}}`, ...list.map(({ name }) => `\\entradadisco{${esc(name)}}{${esc(name)}}`));
+        }
+        return out;
+    },
+    // Tal como van en el libro. Un apartado sin título solo necesita rótulo si va detrás de otro
+    orden: (blocks) => blocks.flatMap(({ name, songs }, i) => [
+        ...(name || i > 0 ? [`\\subseccionindice{${esc(name || 'Canciones')}}`] : []),
+        ...songs.map((song) => entryTex(song, song.title)),
+    ]),
+    primeras: (blocks) => alphabeticRows(blocks.flatMap((b) => b.songs).map((song) => ({ title: firstLine(song.body), song })).filter((e) => e.title)),
+};
+
+/** Un índice a dos columnas. */
+function indexTex(id, title, blocks, sheetRows) {
+    return [
+        `% [sf:index:${id}]`, `\\cabeceraindice{${title}}`, '\\setlength{\\columnsep}{9mm}', '\\begin{multicols*}{2}\\fontsize{8.2}{10.5}\\selectfont',
+        ...INDEX_ROWS[id](blocks), ...(INDEXES[id].sheets ? sheetRows : []), '\\end{multicols*}', '\\setlength{\\columnsep}{6mm}',
+    ];
 }
 
 const FONT_SETUP = '\\setmainfont{DMSans.ttf}[Path=fuentes/, Renderer=HarfBuzz, UprightFont=DMSans.ttf, BoldFont=DMSans.ttf, '
@@ -352,7 +380,8 @@ function groupCover(title, demo, template) {
 
 /**
  * Compone un cantoral. book viene de normalizeBook() y options de cleanOptions().
- *   library    { slug: { title, author, order, text, short, usual, capo, transpose } } (cantoralSong() de build-db.js)
+ *   library    { slug: { title, author, order, text, short, usual, capo, transpose } } (cantoralSong() de build-db.js; los
+ *              salmos, de build-salmos-db.js)
  *   docSongs   { slug: { title, author, tex } }: canciones que conservan el texto que ya tenían
  *   previous   el cantoral antes de cambiarlo: las canciones que pasan a otra versión, tono o cejilla no
  *              conservan su texto
@@ -434,17 +463,9 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         + `\\vspace*{\\fill}\\begin{center}${edition}{\\footnotesize\\color{gris}Grupo San Francisco \\textperiodcentered\\ `
         + 'Camino de Ronda 65, 18004, Granada\\\\www.gruposanfrancisco.org\\par}\\end{center}\\vspace*{4mm}');
 
-    // Índices: por título y por primera frase
-    if (options.indice) {
-        const tail = [];
-        const parts = blocks.length > 1 ? blocks.filter((b) => b.name && !b.disc) : [];
-        for (const [heading, list] of [['Apartados', parts], ['Discos', blocks.filter((b) => b.disc)]]) {
-            if (list.length > 0) tail.push(`\\subseccionindice{${heading}}`, ...list.map(({ name }) => `\\entradadisco{${esc(name)}}{${esc(name)}}`));
-        }
-        out.push(...indexTex(INDEX_TITLE, allSongs.map((song) => ({ title: song.title, song })), [...tail, ...chordPages.index]));
-    }
-    if (options.primeras) {
-        out.push(...indexTex(FIRST_LINES_TITLE, allSongs.map((song) => ({ title: firstLine(song.body), song })).filter((e) => e.title), []));
+    for (const id of options.indices) {
+        const title = options.titulosIndices[id] || autoIndexTitle(id, options.indices);
+        out.push(...indexTex(id, title, blocks, chordPages.index));
     }
 
     // Apartados

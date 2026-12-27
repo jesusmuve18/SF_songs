@@ -169,7 +169,7 @@ function paginateDocument(lines, metrics = null) {
     const songs = [];
     const lineToMulticol = {};
     const lineToPage = {};
-    const sectionPages = { cover: 1, index: 0, firstLines: 0, songs: 0, albums: 0, chords: 0 };
+    const sectionPages = { cover: 1, index: 0, orderIndex: 0, firstLines: 0, songs: 0, albums: 0, chords: 0 };
     const songPageByUid = {};
     const sectionPageByName = {};
     let totalManual = 0;
@@ -180,9 +180,9 @@ function paginateDocument(lines, metrics = null) {
     // Página 2: Presentación
     pages.push({ pageNum: 2, kind: 'presentation' });
 
-    // Localizar los índices (por título y por primera frase) y los bloques de canciones
+    // Localizar los índices (INDEXES en estructura-cantoral.mjs) y los bloques de canciones
     const indexItems = [];
-    const indexes = []; // { title, start }: dónde empieza cada uno en indexItems
+    const indexes = []; // { title, line, start }: dónde empieza cada uno en indexItems
     let inIndex = false;
     let currentSection = '';
     let currentMulticol = '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
@@ -203,7 +203,7 @@ function paginateDocument(lines, metrics = null) {
         if (t.startsWith('\\cabeceraindice{') || t.startsWith('\\seccion{Índice')) {
             inIndex = true;
             const title = t.match(/^\\cabeceraindice\{([^{}]*)\}/)?.[1] || 'Índice';
-            indexes.push({ title, start: indexItems.length });
+            indexes.push({ title, line: i, start: indexItems.length });
             continue;
         }
         if (inIndex) {
@@ -467,10 +467,11 @@ function paginateDocument(lines, metrics = null) {
     const indexAt = measured && !isIndexStale ? measured.positions : null;
 
     // 2. Paginar primero los índices (con la posición real de cada entrada cuando LuaLaTeX ya la ha medido)
-    for (const [n, { title, start }] of indexes.entries()) {
+    const knownIndexes = structure?.findIndexes(lines) || [];
+    for (const [n, { title, line, start }] of indexes.entries()) {
         const end = indexes[n + 1]?.start ?? indexItems.length;
         if (start === end) continue;
-        sectionPages[title === structure?.FIRST_LINES_TITLE ? 'firstLines' : 'index'] = pages.length + 1;
+        sectionPages[structure?.INDEXES[knownIndexes.find(({ at }) => at === line)?.id]?.page || 'index'] = pages.length + 1;
         let idxPage = {
             pageNum: pages.length + 1,
             kind: 'index',

@@ -1,0 +1,142 @@
+/* Cursor, bocadillo y foco de los tutoriales (javascript/modules/demostracion.mjs) */
+.tu-dim {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: rgba(12, 14, 20, 0.5);
+    transition: opacity 0.2s;
+}
+
+.tu-dim.is-off { opacity: 0; }
+
+.tu-ring {
+    position: absolute;
+    border: 3px solid #E99469;
+    border-radius: 10px;
+    transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+}
+
+.is-try .tu-ring { animation: tu-pulse 1.3s infinite; }
+
+@keyframes tu-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(233, 148, 105, 0.85); }
+    70%, 100% { box-shadow: 0 0 0 12px rgba(233, 148, 105, 0); }
+}
+
+.tu-cursor {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    z-index: 3;
+    width: 26px;
+    height: 26px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 2l6.2 17 2.8-7 7-2.8z' fill='%231b1b1b' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tu-cursor.is-dragging { transition: none; }
+.is-try .tu-cursor { display: none; }
+
+.tu-cursor::after {
+    content: '';
+    position: absolute;
+    top: -14px;
+    left: -14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(233, 148, 105, 0.6);
+    opacity: 0;
+}
+
+.tu-cursor.is-down::after { animation: tu-click 0.4s ease-out; }
+
+@keyframes tu-click {
+    0% { opacity: 1; transform: scale(0.2); }
+    100% { opacity: 0; transform: scale(1.2); }
+}
+
+.tu-ghost {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    opacity: 0.9;
+    list-style: none;
+    background: var(--surface);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+.tu-focus { outline: 2px solid var(--blue) !important; }
+
+.tu-keys {
+    position: absolute;
+    left: 50%;
+    bottom: 64px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 18px;
+    transform: translateX(-50%);
+    border-radius: 14px;
+    background: rgba(20, 20, 20, 0.88);
+    color: #fff;
+}
+
+.tu-tour .tu-keys kbd {
+    padding: 6px 15px;
+    border: none;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 0 #b9bec6;
+    color: #1b1b1b;
+    font-size: 20px;
+    font-weight: 700;
+    transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.tu-keys.is-down kbd {
+    transform: translateY(4px);
+    box-shadow: none !important;
+}
+
+.is-try .tu-keys {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+/* Bocadillo junto a lo que se señala: dice qué se está haciendo */
+.tu-bubble {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    width: max-content;
+    max-width: min(290px, calc(100vw - 24px));
+    padding: 9px 14px;
+    border-radius: 10px;
+    background: #E99469;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    color: #1b1b1b;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.35;
+    transition: transform 0.25s;
+}
+
+.tu-bubble::before {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: inherit;
+    transform: rotate(45deg);
+}
+
+.tu-bubble[data-side='bottom']::before { top: -5px; left: calc(var(--tip) - 6px); }
+.tu-bubble[data-side='top']::before { bottom: -5px; left: calc(var(--tip) - 6px); }
+.tu-bubble[data-side='right']::before { left: -5px; top: calc(var(--tip) - 6px); }
+.tu-bubble[data-side='left']::before { right: -5px; top: calc(var(--tip) - 6px); }
+.tu-bubble[data-side='inside']::before { display: none; }
