@@ -535,7 +535,8 @@ async function checkBook(tab) {
         const { sections } = await editorApi('library');
         const made = await editorApi('create', { book: { blocks: [structure.sectionBlock(sections[0])] }, options: { titulo: 'Prueba', indice: true } });
         await loadDocument(made, { name: 'prueba.cgsf', dirty: false });`);
-    await tab.until('state.metrics && !isMeasuring', 'medir el cantoral');
+    // En el panel mide LuaLaTeX, que puede no estar instalado (en GitHub no lo está): entonces el reparto es aproximado
+    await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral');
     expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');
 }
 
