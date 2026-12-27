@@ -281,8 +281,18 @@ li#entrada-sesion:hover {
 .acciones-sesion {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+/* Al lado de los botones, un título largo ocupa dos líneas antes de cortarse */
+#titulo > h2:has(+ .acciones-sesion) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
 }
 
 #editar-sesion {
@@ -290,16 +300,18 @@ li#entrada-sesion:hover {
 }
 
 #editar-sesion-icon {
-    height: 32px;
+    box-sizing: border-box;
+    width: 46px;
+    height: 46px;
     display: inline-flex;
     align-items: center;
-    padding: 0 14px;
-    border-radius: 999px;
+    justify-content: center;
+    border-radius: 50%;
     border: 2px solid var(--peach);
     color: var(--peach-outline-text);
-    font-weight: 600;
-    font-size: 0.88rem;
 }
+
+#editar-sesion-icon svg { width: 21px; height: 21px; }
 
 #editar-sesion-icon:hover {
     background-color: var(--peach);
@@ -693,17 +705,16 @@ li.cancion-editable.dragging {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    order: -1;
-    padding: 8px 26px;
-    border-radius: 999px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: 46px; /* como el botón de editar */
+    height: 46px;
+    border-radius: 50%;
     background-color: var(--peach);
     color: var(--peach-ink);
 }
 
-.empezar-sesion svg { width: 24px; height: 24px; }
-
-.acciones-sesion { gap: 12px; }
-.acciones-sesion #compartir-sesion { margin-left: auto; }
+.empezar-sesion svg { width: 26px; height: 26px; }
 
 .cancion-ajustes {
     margin-top: 2px;

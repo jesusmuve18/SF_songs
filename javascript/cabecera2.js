@@ -1,4 +1,5 @@
 import './modules/color_barra.mjs';
+import './modules/hueco_camara.mjs';
 import './modules/sin_conexion.mjs';
 // Aplicar tema y color de acordes guardados antes de pintar
 (function applySavedTheme() {

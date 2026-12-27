@@ -1,4 +1,5 @@
 import './modules/color_barra.mjs';
+import './modules/hueco_camara.mjs';
 import './modules/sin_conexion.mjs';
 import { currentAdjustments } from './modules/sesion_en_curso.mjs';
 import { showPrompt } from './modal.js';

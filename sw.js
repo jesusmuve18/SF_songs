@@ -59,6 +59,7 @@ const ARCHIVOS = [
     'javascript/modules/cancion.mjs',
     'javascript/modules/chord_svg.mjs',
     'javascript/modules/color_barra.mjs',
+    'javascript/modules/hueco_camara.mjs',
     'javascript/modules/liturgia.mjs',
     'javascript/modules/mesa.mjs',
     'javascript/modules/mesa_panel.mjs',
