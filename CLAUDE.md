@@ -80,7 +80,7 @@ The database `version` is a hash of the content, so rebuilding unchanged sources
 
 ## Admin panel styles
 
-The song and psalm editors share the same four-column layout (`cancion.css`, `admin/columnas.js`, same ids and stored widths); both previews come from `previewPage()` in `server.js`, and psalm HTML from `javascript/modules/salmo_html.mjs`, shared with the public page. The panel follows the system theme, never the one chosen on the site.
+The song and psalm editors share the same four-column layout (`cancion.css`, `admin/columnas.js`, same ids and stored widths) and the publish button with its dialog (`createPublisher()` in `admin/subir-github.mjs`); both previews come from `previewPage()` in `server.js`, and psalm HTML from `javascript/modules/salmo_html.mjs`, shared with the public page. The panel follows the system theme, never the one chosen on the site.
 
 Styles are in `admin/estilos/`: `base.css` goes first on every admin page, then the ones of that page. The server serves any `.css`, `.js` or `.mjs` under `admin/` from the root (`/estilos/base.css`, `/app.js`); the HTML pages are listed in `PANEL_PAGES`. Icons are CSS masks defined there, used as `<i class="ico i-save" aria-hidden="true"></i>`; icon-only buttons add `btn-solo` and need a `title`. Buttons whose text changes from JS keep it in a `.btn-label` span so the icon survives.
 

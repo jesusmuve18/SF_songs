@@ -4,6 +4,7 @@ import { createCelebrationsEditor } from '../javascript/modules/editor_celebraci
 import { createPsalmMarks, createVerseSplitter, insertLineAbove, paintLineCounter } from '../javascript/modules/editor_letra.mjs';
 import { filterPsalms, psalmError } from '../javascript/modules/salmos_comun.mjs';
 import { initColumns } from './columnas.js';
+import { createPublisher } from './subir-github.mjs';
 
 const state = {
     salmos: [],
@@ -61,6 +62,12 @@ function showToast(msg, type = 'success', duration = 3800) {
     el.toastContainer.appendChild(t);
     setTimeout(() => t.remove(), duration);
 }
+
+const publisher = createPublisher({
+    showToast,
+    defaultMessage: 'Actualizar salmos',
+    placeholder: 'Ej. Añadir salmo: Qué alegría cuando me dijeron',
+});
 
 const getSnapshot = () => JSON.stringify(getFields());
 
@@ -183,6 +190,7 @@ async function loadSalmo(id) {
 
 async function saveSalmo() {
     const payload = { originalId: state.editingId, ...getFields() };
+    const wasEditing = Boolean(state.editingId);
     const problem = psalmError(payload);
     if (problem) {
         showToast(problem, 'warn');
@@ -205,8 +213,9 @@ async function saveSalmo() {
         el.btnOpenWeb.href = data.url;
         el.btnOpenWeb.classList.remove('hidden');
         markClean();
+        publisher.setSummary(`${wasEditing ? 'Editar' : 'Añadir'} salmo: ${payload.titulo}`);
         showToast(data.message);
-        await fetchSalmosList();
+        await Promise.all([fetchSalmosList(), publisher.refresh()]);
     } catch (err) {
         showToast(err.message, 'error');
     } finally {
@@ -225,9 +234,10 @@ async function deleteSalmo() {
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error eliminando salmo');
+        publisher.setSummary(`Eliminar salmo: ${el.titulo.value || state.editingId}`);
         showToast(data.message);
         state.savedSnapshot = '';
-        await fetchSalmosList();
+        await Promise.all([fetchSalmosList(), publisher.refresh()]);
         setModeNew();
     } catch (err) {
         showToast(err.message, 'error');
@@ -297,7 +307,7 @@ window.addEventListener('beforeunload', (e) => {
 (async function init() {
     initColumns();
     try {
-        await fetchSalmosList();
+        await Promise.all([fetchSalmosList(), publisher.refresh()]);
         if (state.salmos.length > 0) await loadSalmo(state.salmos[0].id);
         else setModeNew();
     } catch (err) {

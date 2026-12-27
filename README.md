@@ -28,7 +28,7 @@ LuaLaTeX es opcional: con él, el editor de cantorales del panel mide las línea
 
 ## Añadir o cambiar canciones
 
-- **Desde el panel**, en «Canciones». El botón de publicar comprueba que todo funciona y lo sube a GitHub; publica todos los cambios que haya en la carpeta.
+- **Desde el panel**, en los editores de canciones y de salmos. El botón de publicar comprueba que todo funciona y lo sube a GitHub; publica todos los cambios que haya en la carpeta.
 - **Desde el móvil**, en Configuración → administración, con un token de GitHub. Cada cambio se publica al guardarlo.
 
 Si se cambia el título o el autor de una canción, cambia también su dirección, pero los enlaces, las sesiones y los cantorales que ya la tuvieran la siguen encontrando.

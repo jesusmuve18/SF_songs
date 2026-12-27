@@ -3,6 +3,7 @@ import { isChordLine, splitChordToken, transposeText } from '../javascript/modul
 import { createLyricsMarks, createNotationButtons, createVerseSplitter, insertLineAbove, paintLineCounter, wrapSelection } from '../javascript/modules/editor_letra.mjs';
 import { plain } from '../javascript/modules/textos.mjs';
 import { NOTES_AMERICAN_FLAT } from '../javascript/modules/tonalidades.mjs';
+import { createPublisher } from './subir-github.mjs';
 
 const state = {
     sections: [],
@@ -16,7 +17,6 @@ const state = {
     chordsDb: {},          // key -> { base, variation, bass?, diagrams: [...] }
     chordVariants: {},     // key -> diagramId
     savedSnapshot: '',     // snapshot JSON del último estado guardado/cargado
-    lastActionSummary: '',
     previewTimer: null,
 };
 
@@ -67,17 +67,6 @@ const el = {
     btnOpenSong: document.getElementById('btn-open-song'),
     previewFrame: document.getElementById('preview-frame'),
 
-    btnOpenGit: document.getElementById('btn-open-git'),
-    gitBadge: document.getElementById('git-badge'),
-    gitModal: document.getElementById('git-modal'),
-    btnCloseGit: document.getElementById('btn-close-git'),
-    btnCancelGit: document.getElementById('btn-cancel-git'),
-    btnConfirmPush: document.getElementById('btn-confirm-push'),
-    gitBranch: document.getElementById('git-branch'),
-    gitCount: document.getElementById('git-count'),
-    gitFilesList: document.getElementById('git-files-list'),
-    gitCommitMsg: document.getElementById('git-commit-msg'),
-    gitOutput: document.getElementById('git-output'),
 
     toastContainer: document.getElementById('toast-container'),
 };
@@ -90,6 +79,12 @@ function showToast(message, type = 'info', duration = 3500) {
     setTimeout(() => toast.remove(), duration);
 }
 
+const publisher = createPublisher({
+    showToast,
+    defaultMessage: 'Actualizar canciones',
+    placeholder: 'Ej. Añadir canción: Hermano Sol',
+});
+
 async function api(url, options = {}) {
     const res = await fetch(url, {
         headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
@@ -97,7 +92,7 @@ async function api(url, options = {}) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw Object.assign(new Error(data.error || `Error HTTP ${res.status}`), { report: data.report });
+        throw new Error(data.error || `Error HTTP ${res.status}`);
     }
     return data;
 }
@@ -667,7 +662,7 @@ el.btnSave.addEventListener('click', async () => {
         });
 
         state.editing = { section: res.section, filename: res.filename, base: res.base };
-        state.lastActionSummary = `${wasEditing ? 'Editar' : 'Añadir'} canción: ${res.title}`;
+        publisher.setSummary(`${wasEditing ? 'Editar' : 'Añadir'} canción: ${res.title}`);
 
         el.modePill.textContent = 'Editando';
         el.modePill.className = 'pill pill-edit';
@@ -683,7 +678,7 @@ el.btnSave.addEventListener('click', async () => {
 
         showToast(res.message, 'success');
         markClean();
-        await Promise.all([loadSongs(), loadChordsDbForEditor(), refreshGitBadge()]);
+        await Promise.all([loadSongs(), loadChordsDbForEditor(), publisher.refresh()]);
         updatePreview();
     } catch (err) {
         showToast(err.message, 'error', 5000);
@@ -706,9 +701,9 @@ el.btnDelete.addEventListener('click', async () => {
             method: 'DELETE',
             body: JSON.stringify({ section, filename }),
         });
-        state.lastActionSummary = `Eliminar canción: ${deletedTitle}`;
+        publisher.setSummary(`Eliminar canción: ${deletedTitle}`);
         showToast(res.message, 'success');
-        await Promise.all([loadSongs(), loadChordsDbForEditor(), refreshGitBadge()]);
+        await Promise.all([loadSongs(), loadChordsDbForEditor(), publisher.refresh()]);
         setModeNew();
     } catch (err) {
         showToast(err.message, 'error', 5000);
@@ -724,100 +719,12 @@ el.btnRegenerateAll.addEventListener('click', async () => {
     try {
         const res = await api('/api/regenerate-all', { method: 'POST' });
         showToast(res.output || 'Web regenerada correctamente.', 'success', 5000);
-        await refreshGitBadge();
+        await publisher.refresh();
     } catch (err) {
         showToast(err.message, 'error', 5000);
     } finally {
         el.btnRegenerateAll.disabled = false;
         setButtonLabel(el.btnRegenerateAll, 'Regenerar web');
-    }
-});
-
-// --- GITHUB SYNC MODAL ---
-
-async function refreshGitBadge() {
-    try {
-        const data = await api('/api/git/status');
-        if (data.count > 0) {
-            el.gitBadge.textContent = data.count;
-            el.gitBadge.classList.remove('hidden');
-        } else {
-            el.gitBadge.classList.add('hidden');
-        }
-        return data;
-    } catch {
-        return null;
-    }
-}
-
-async function openGitModal() {
-    el.gitOutput.classList.add('hidden');
-    el.gitOutput.textContent = '';
-    el.gitFilesList.textContent = 'Consultando estado de Git...';
-    el.gitModal.classList.remove('hidden');
-
-    const data = await refreshGitBadge();
-    if (!data) {
-        el.gitFilesList.textContent = 'No se pudo consultar Git.';
-        el.btnConfirmPush.disabled = true;
-        return;
-    }
-
-    el.gitBranch.textContent = data.branch || '(desconocida)';
-    el.gitCount.textContent = data.count;
-    el.gitFilesList.textContent = data.count > 0
-        ? data.files.join('\n')
-        : 'No hay cambios pendientes para subir.';
-
-    el.btnConfirmPush.disabled = data.count === 0;
-    if (!el.gitCommitMsg.value.trim()) {
-        el.gitCommitMsg.value = state.lastActionSummary || 'Actualizar canciones';
-    }
-}
-
-// Tras una comprobación fallida, el siguiente intento sube sin comprobar, salvo que se cierre la ventana
-let mustForcePush = false;
-
-function closeGitModal() {
-    el.gitModal.classList.add('hidden');
-    mustForcePush = false;
-    if (!el.btnConfirmPush.disabled) setButtonLabel(el.btnConfirmPush, 'Confirmar y subir');
-}
-
-el.btnOpenGit.addEventListener('click', openGitModal);
-el.btnCloseGit.addEventListener('click', closeGitModal);
-el.btnCancelGit.addEventListener('click', closeGitModal);
-el.gitModal.addEventListener('click', (e) => {
-    if (e.target === el.gitModal) closeGitModal();
-});
-
-el.btnConfirmPush.addEventListener('click', async () => {
-    const message = el.gitCommitMsg.value.trim() || 'Actualizar canciones';
-    const force = mustForcePush;
-    mustForcePush = false;
-    el.btnConfirmPush.disabled = true;
-    setButtonLabel(el.btnConfirmPush, force ? 'Subiendo a GitHub...' : 'Comprobando y subiendo...');
-    el.gitOutput.classList.remove('hidden');
-    el.gitOutput.textContent = force ? 'Subiendo a GitHub...' : 'Comprobando que todo funciona antes de subir. Tarda menos de un minuto...';
-
-    try {
-        const res = await api('/api/git/push', {
-            method: 'POST',
-            body: JSON.stringify({ message, force }),
-        });
-        el.gitOutput.textContent = res.output || res.message;
-        showToast(res.message, 'success', 4500);
-        el.gitCommitMsg.value = '';
-        state.lastActionSummary = '';
-        await refreshGitBadge();
-    } catch (err) {
-        mustForcePush = Boolean(err.report);
-        el.gitOutput.textContent = err.report ? `${err.message}\n\n${err.report}` : `Error:\n${err.message}`;
-        showToast(err.report ? err.message : 'Error al subir a GitHub. Revisa el detalle en la ventana.', 'error', 5000);
-    } finally {
-        setButtonLabel(el.btnConfirmPush, mustForcePush ? 'Subir igualmente' : 'Confirmar y subir');
-        const data = await refreshGitBadge();
-        el.btnConfirmPush.disabled = !data || data.count === 0;
     }
 });
 
@@ -855,7 +762,7 @@ async function init() {
     initColumns();
     try {
         await loadSections();
-        await Promise.all([loadSongs(), loadChordsDbForEditor(), refreshGitBadge()]);
+        await Promise.all([loadSongs(), loadChordsDbForEditor(), publisher.refresh()]);
         updateEditorMetrics();
         updatePreview();
         markClean();

@@ -460,6 +460,10 @@ function browserChecks(chrome, base, songs) {
             for (const page of ['', 'editor', 'acordes-admin', 'salmos-admin']) {
                 await tab.go(panel + page);
                 await sleep(500);
+                if (page !== 'editor' && page !== 'salmos-admin') continue;
+                await tab.click('#btn-open-git');
+                await tab.until("document.querySelector('#git-branch').textContent !== '...' && document.querySelector('#git-commit-msg').value", `abrir la ventana de subir a GitHub en ${page}`);
+                await tab.click('#btn-cancel-git');
             }
             await tab.until("document.querySelector('#sa-salmo').value", 'abrir el primer salmo');
             await checkPsalmMarks(tab, 'sa');
