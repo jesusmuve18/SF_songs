@@ -215,10 +215,17 @@ FONTSETUP
     \draw[linea,line width=0.9pt] (8.2mm,0) -- (\linewidth,0);
   \end{tikzpicture}\par\vspace{0.3em}}
 
+% Color de la raya del siguiente rótulo del índice, el de su apartado; sin él, o en blanco y negro, el de siempre
+\def\colorlinea{}
+\newcommand{\lineaindice}[1]{\gdef\colorlinea{#1}}
+\newcommand{\ponerlinea}{%
+  \ifdefined\sfimagen\gdef\colorlinea{}\fi
+  \ifx\colorlinea\empty\color{linea}\else
+    \definecolor{lineaapartado}{HTML}{\colorlinea}\color{lineaapartado}\gdef\colorlinea{}\fi}
 \newcommand{\subseccionindice}[1]{%
   \par\needspace{5\baselineskip}\vspace{2.3em}%
   {\noindent\color{navy}\fontseries{b}\selectfont\small #1\strut\par}%
-  \nointerlineskip\vspace{1.5pt}{\noindent\color{linea}\rule{\linewidth}{0.85pt}\par}\vspace{0.4em}}
+  \nointerlineskip\vspace{1.5pt}{\noindent\ponerlinea\rule{\linewidth}{0.85pt}\par}\vspace{0.4em}}
 
 \newlength{\idxnumcolw}
 \newlength{\idxlabelw}

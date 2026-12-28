@@ -234,6 +234,29 @@ const INDEX_HEADING = String.raw`\vspace{2.3em}%
   {\noindent\color{navy}\fontseries{b}\selectfont\small #1\strut\par}%
   \nointerlineskip\vspace{1.5pt}{\noindent\color{linea}\rule{\linewidth}{0.85pt}\par}\vspace{0.4em}}`;
 
+const HEADING_START = String.raw`\newcommand{\subseccionindice}[1]{%`;
+const HEADING_RULE = String.raw`\vspace{1.5pt}{\noindent\color{linea}\rule`;
+const HEADING_COLOR = String.raw`% Color de la raya del siguiente rótulo del índice, el de su apartado; sin él, o en blanco y negro, el de siempre
+\def\colorlinea{}
+\newcommand{\lineaindice}[1]{\gdef\colorlinea{#1}}
+\newcommand{\ponerlinea}{%
+  \ifdefined\sfimagen\gdef\colorlinea{}\fi
+  \ifx\colorlinea\empty\color{linea}\else
+    \definecolor{lineaapartado}{HTML}{\colorlinea}\color{lineaapartado}\gdef\colorlinea{}\fi}
+`;
+
+/** Da a los rótulos de los índices la raya del color de su apartado, en los cantorales que no la tenían. */
+function colorIndexHeadings(tex) {
+    if (tex.includes('\\newcommand{\\lineaindice}') || !tex.includes(HEADING_START) || !tex.includes(HEADING_RULE)) return tex;
+    const lines = tex.replace(HEADING_START, () => HEADING_COLOR + HEADING_START)
+        .replace(HEADING_RULE, () => HEADING_RULE.replace('\\color{linea}', '\\ponerlinea')).split('\n');
+    const colors = new Map(structure.readBook(lines).blocks.map(({ name, color }) => [name || 'Canciones', color]));
+    return lines.flatMap((line) => {
+        const title = line.match(/^\\subseccionindice\{(.*)\}$/)?.[1];
+        return title === undefined ? [line] : [...structure.indexLineTex(colors.get(unescapeTex(title))), line];
+    }).join('\n');
+}
+
 function upgradeLegacyLayoutTex(tex) {
     let out = tex;
     // 1. Sustituir el antiguo \needspace{7\baselineskip} en \cancion (que en multicols provoca saltos prematuros)
@@ -302,7 +325,7 @@ function upgradeLegacyLayoutTex(tex) {
     // 5. Un salto de columna al final de un bloque descolocaba la última página (corregido también en plantillas/preambulo.tex)
     if (!out.includes('env/multicols*/end')) out = out.replace('\\raggedcolumns\n', () => MULTICOL_FIX);
     // 6. Los títulos de dentro de los índices se confundían con lo de arriba (corregido también en plantillas/preambulo.tex)
-    out = out.replace(OLD_INDEX_HEADING, () => INDEX_HEADING);
+    out = colorIndexHeadings(out.replace(OLD_INDEX_HEADING, () => INDEX_HEADING));
     // 7. La banda inferior era el doble de alta
     out = out.replace('\\fill[apartado] (current page.south west) rectangle ([yshift=5mm]', '\\fill[apartado] (current page.south west) rectangle ([yshift=2.5mm]');
     return out;

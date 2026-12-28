@@ -185,6 +185,7 @@ function paginateDocument(lines, metrics = null) {
     const indexItems = [];
     const indexes = []; // { title, line, start }: dónde empieza cada uno en indexItems
     let inIndex = false;
+    let headingColor = ''; // color de la raya del siguiente rótulo del índice
     let numMm = INDEX_NUM_MM;
     let currentSection = '';
     let currentMulticol = '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
@@ -243,9 +244,15 @@ function paginateDocument(lines, metrics = null) {
                 if (a) indexItems.push({ src: t, kind: 'letter', letter: unescapeTex(a[0]) });
                 continue;
             }
+            const mLine = t.match(/^\\lineaindice\{([0-9A-F]{6})\}$/);
+            if (mLine) {
+                headingColor = `#${mLine[1]}`;
+                continue;
+            }
             if (t.startsWith('\\subseccionindice{')) {
                 const a = readMacroArgs(t, '\\subseccionindice', 1);
-                if (a) indexItems.push({ src: t, kind: 'subsec', title: unescapeTex(a[0]) });
+                if (a) indexItems.push({ src: t, kind: 'subsec', title: unescapeTex(a[0]), color: headingColor });
+                headingColor = '';
                 continue;
             }
             if (t.startsWith('\\entrada{')) {

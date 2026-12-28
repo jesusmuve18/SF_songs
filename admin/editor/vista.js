@@ -531,6 +531,7 @@ function renderPageInto(container, page, isOdd) {
                     const row = document.createElement('div');
                     row.className = 'wy-idx-subsec';
                     row.textContent = it.title;
+                    if (it.color && !state.isBn) row.style.borderColor = it.color;
                     place(row, it);
                 } else if (it.kind === 'entry') {
                     const row = document.createElement('div');

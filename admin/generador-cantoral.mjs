@@ -4,7 +4,7 @@
  * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { DEFAULT_COLOR, DISC_TEXT, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, imageSides, indexPrefixes, isOwnImage, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
+import { DEFAULT_COLOR, DISC_TEXT, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, imageSides, indexLineTex, indexPrefixes, isOwnImage, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -346,12 +346,12 @@ function indexRows({ keys, order }, all) {
     // Las letras que distinguen los apartados sobran si solo hay uno o si cada cual lleva su rótulo
     const own = (song) => (keys && (isGrouped || blocks.length === 1) ? { ...song, label: `${song.num}.` } : song);
     if (isGrouped) {
-        return blocks.flatMap(({ name, songs }, i) => {
+        return blocks.flatMap(({ name, color, songs }, i) => {
             // En el libro entero, un apartado sin título solo necesita rótulo si va detrás de otro
             const hasHeading = keys ? blocks.length > 1 : name || i > 0;
             const list = sortSongs(songs.map(own), order === 'split' ? 'alpha' : 'manual');
             return [
-                ...(hasHeading ? [`\\subseccionindice{${esc(name || 'Canciones')}}`] : []),
+                ...(hasHeading ? [...indexLineTex(color), `\\subseccionindice{${esc(name || 'Canciones')}}`] : []),
                 numColumnTex(Math.max(INDEX_NUM_W, ...list.map((song) => labelWidth(song.label)))),
                 ...list.map((song) => entryTex(song, song.title)),
             ];

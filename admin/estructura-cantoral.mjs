@@ -397,6 +397,9 @@ export function relabelRefs(line, songs) {
 /** Gris (0..1) con el que sale un color en un cantoral en blanco y negro. */
 export const textGray = (hex) => Number([0.299, 0.587, 0.114].reduce((sum, w, i) => sum + w * parseInt(hex.slice(i * 2, i * 2 + 2), 16) / 255, 0).toFixed(3));
 
+/** Línea que da a la raya del rótulo siguiente del índice el color de su apartado; sin color propio no hace falta. */
+export const indexLineTex = (color) => (color ? [`\\lineaindice{${color}}`] : []);
+
 /** Alto (mm), texto y aspecto de un bloque de texto, o null si la línea no lo es. */
 export function parseTextLine(line) {
     const m = String(line || '').match(TEXT_BLOCK_RE);
