@@ -190,7 +190,7 @@ export function extractLayoutFromTex(texContent) {
         if (indexAt.has(at)) return `indice:${indexAt.get(at)}`;
         const block = t.match(/^% \[sf:block:(\{.*\})\]$/);
         if (block) return `apartado:${JSON.parse(block[1]).key || `#${headings}`}`;
-        if (/^\\cabecera(?:seccion|discoimg)\{|^\\clearpage\\renewcommand\{\\seccionactual\}/.test(t)) return hasBlockTags ? null : `apartado:#${headings}`;
+        if (/^\\cabecera(?:seccion|discoimg)[[{]|^\\clearpage\\renewcommand\{\\seccionactual\}/.test(t)) return hasBlockTags ? null : `apartado:#${headings}`;
         if (t.startsWith('% [sf:chords:')) return 'acordes';
         return t === '\\end{document}' ? 'final' : null;
     };
@@ -263,7 +263,7 @@ export function extractLayoutFromTex(texContent) {
             continue;
         }
 
-        if (t.startsWith('\\cabeceradiscoimg{') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\clearpage\\renewcommand{\\seccionactual}')) {
+        if (t.startsWith('\\cabeceradiscoimg') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\clearpage\\renewcommand{\\seccionactual}')) {
             lastFinishedSlug = null;
             currentSlug = null;
             inSong = false;

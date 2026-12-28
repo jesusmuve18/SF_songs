@@ -430,20 +430,27 @@ function renderPageInto(container, page, isOdd) {
         return;
     }
 
-    // Banner de disco (sin cabecera superior)
+    // Cabecera en banda (sin cabecera superior)
     if (page.banner) {
         const banner = document.createElement('div');
         banner.className = `wy-album-banner${page.style && isDark(page.style) ? ' is-dark' : ''}`;
         banner.innerHTML = `
             <div class="wy-album-text">
-                <div class="wy-album-eyebrow">DISCO · GRUPO SAN FRANCISCO</div>
+                <div class="wy-album-eyebrow"></div>
                 <div class="wy-album-title"></div>
             </div>
         `;
-        const cover = poolImage(assetUrl('portadas', state.isBn ? bnName(page.banner.image) : page.banner.image));
-        cover.className = 'wy-album-cover';
-        cover.alt = '';
-        banner.prepend(cover);
+        const { image, text } = page.banner;
+        if (image) {
+            const cover = poolImage(assetUrl('portadas', state.isBn ? bnName(image) : image));
+            cover.className = 'wy-album-cover';
+            cover.alt = '';
+            banner.prepend(cover);
+        }
+        banner.classList.toggle('is-plain', !image);
+        const eyebrow = banner.querySelector('.wy-album-eyebrow');
+        eyebrow.textContent = text.toUpperCase();
+        eyebrow.classList.toggle('hidden', !text);
         banner.querySelector('.wy-album-title').textContent = page.banner.title;
         container.appendChild(banner);
     } else if (!page.free?.isClean) {
@@ -455,7 +462,7 @@ function renderPageInto(container, page, isOdd) {
     }
 
     // Uñero azul en el canto exterior
-    if (page.thumb) {
+    if (page.thumb && !page.banner) { // la página de la banda no lleva pestaña
         const tab = document.createElement('div');
         tab.className = `wy-thumb ${isOdd ? 'wy-thumb-right' : 'wy-thumb-left'}`;
         tab.style.top = `${(page.thumb.y / 210) * 100}%`;

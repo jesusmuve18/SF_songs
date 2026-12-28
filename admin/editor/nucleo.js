@@ -20,7 +20,7 @@ const MARKERS = {
 const A5_W = 559.4;
 const A5_H = 793.7;
 const COL_USABLE_H = 695;          // 183mm (518.74pt = 691.65px) + \maxdepth (~3.3px) exacto de LuaLaTeX
-const COL_USABLE_H_BANNER = 567;   // Descontando el banner de disco (36mm) + hueco
+const COL_USABLE_H_BANNER = 567;   // Descontando la cabecera en banda (36mm) + hueco
 const SECTION_TITLE_H = 93.9;      // Lo que baja las columnas un título de apartado (\cabeceraseccion)
 const COL_USABLE_H_INDEX = 693.4;  // Columnas de los índices
 const INDEX_TITLE_H = 77;          // Lo que baja las columnas el título de un índice, en su primera página
@@ -270,7 +270,7 @@ const state = {
     texts: { titulo: 'Cantoral', edicion: '', presentacion: '' }, // los de la portada y la presentación
     cover: null,          // portada propia: { file, fill }
     songs: [],            // [{ uid, num, title, author, section, pageNum, lineIdx }]
-    sectionPages: {},     // { cover, index, orderIndex, firstLines, songs, albums, chords }
+    sectionPages: {},     // { cover, index, orderIndex, firstLines, songs, banner, chords }
     lineToMulticol: {},   // lineIdx -> \begin{multicols}... activo en esa línea
     lineToPage: {},       // lineIdx -> pageNum (1-based)
     chordColor: '#C0392B',

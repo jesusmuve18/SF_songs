@@ -4,6 +4,7 @@
 
 const CHORDS_KEY = 'sf_hojas_acordes'; // la última selección de acordes, para el siguiente cantoral
 const NEW_BOOK = { comments: true, cover: null, blocks: [], version: 'usual', versions: {} };
+const BANNER_IMAGE_PX = 900; // de sobra para sus 28 mm
 let composer = null;        // compositor abierto
 let composerIsNew = false;
 
@@ -27,6 +28,20 @@ async function uploadCover(file) {
     if (image && image.width < 1200) notes.push('La imagen es pequeña y puede salir borrosa al imprimir.');
     if (!data.view) notes.push('Este ordenador no puede mostrarla aquí, pero saldrá al compilar.');
     return { file: data.file, fill: data.fill, url: data.url || (data.view && `/api/cantoral-editor/cover/${data.view}`), notes };
+}
+
+/** Sube la imagen de la cabecera de un apartado, recortada en cuadrado. Devuelve el nombre con que se guarda. */
+async function uploadBannerImage(file) {
+    const { blob } = await prepareImage(file);
+    const bmp = await createImageBitmap(blob);
+    const side = Math.min(bmp.width, bmp.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.min(side, BANNER_IMAGE_PX);
+    canvas.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const type = blob.type === 'image/jpeg' ? blob.type : 'image/png';
+    const square = await new Promise((done) => canvas.toBlob(done, type, 0.92));
+    return (await editorApi('cover', square)).file;
 }
 
 async function openComposer({ isNew = false, tab = 'songs' } = {}) {
@@ -76,6 +91,7 @@ async function openComposer({ isNew = false, tab = 'songs' } = {}) {
             focusSlug: isNew ? '' : selectedSlug(),
             coverUrl,
             uploadCover,
+            uploadBannerImage,
             createChordPicker: (root, opts) => createChordPicker(root, { editUrl: isWeb ? '' : '/acordes-admin', ...opts }),
             onlyImages: isWeb,
             chords: savedChords,

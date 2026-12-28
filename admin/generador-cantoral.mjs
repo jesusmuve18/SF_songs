@@ -4,7 +4,7 @@
  * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { DEFAULT_COLOR, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, indexPrefixes, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
+import { DEFAULT_COLOR, DISC_TEXT, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, indexPrefixes, isOwnImage, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -363,10 +363,8 @@ function indexRows({ keys, order }, all) {
     if (order === 'first') return alphabeticRows(songs.map((song) => ({ title: firstLine(song.body), song })).filter((e) => e.title));
     const out = alphabeticRows(songs.map((song) => ({ title: song.title, song })));
     if (keys) return out;
-    const parts = blocks.length > 1 ? blocks.filter((b) => b.name && !b.disc) : [];
-    for (const [heading, list] of [['Apartados', parts], ['Discos', blocks.filter((b) => b.disc)]]) {
-        if (list.length > 0) out.push(`\\subseccionindice{${heading}}`, ...list.map(({ name }) => `\\entradadisco{${esc(name)}}{${esc(name)}}`));
-    }
+    const parts = blocks.length > 1 ? blocks.filter((b) => b.name) : [];
+    if (parts.length > 0) out.push('\\subseccionindice{Apartados}', ...parts.map(({ name }) => `\\entradadisco{${esc(name)}}{${esc(name)}}`));
     return out;
 }
 
@@ -524,19 +522,19 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
     // Apartados
     let untitled = 0;
     for (const [n, block] of blocks.entries()) {
-        const { key, name, sections, sort, disc, skip, prefix, color, band, continued, songs } = block;
+        const { key, name, sections, sort, banner, tracks, skip, prefix, color, band, continued, songs } = block;
         const hasThumbs = block.thumbs && sort === 'alpha';
         addPages(({ before }) => before === `apartado:${key}` || before === `apartado:#${n}`);
         out.push(tag('block', {
-            key, name, sections, sort, disc, skip, ...(prefix ? { prefix } : {}), ...(color ? { color } : {}),
+            key, name, sections, sort, skip, ...(banner ? { banner } : {}), ...(tracks ? { tracks } : {}), ...(prefix ? { prefix } : {}), ...(color ? { color } : {}),
             ...(block.thumbs ? {} : { thumbs: false }), ...(band ? { band } : {}), ...(continued ? { continued } : {}),
         }));
         // En página nueva, porque el pie de la anterior aún es del otro apartado
         const hasStyle = band || color;
         if (hasStyle) out.push(`\\clearpage${blockStyleTex(color, band)}`);
-        const image = disc && sections.length > 0 ? findCover(sections[0]) : null;
-        if (image) {
-            out.push(`\\cabeceradiscoimg{${esc(name)}}{${image}}`);
+        const image = !banner?.image ? '' : isOwnImage(banner.image) ? `portadas/${banner.image}` : findCover(banner.image);
+        if (banner && image !== null) { // null: esa sección ya no tiene portada
+            out.push(`\\cabeceradiscoimg${banner.text === DISC_TEXT ? '' : `[{${esc(banner.text)}}]`}{${esc(name)}}{${image}}`);
         } else if (name) {
             out.push(`\\cabeceraseccion{${esc(name)}}`);
         } else {

@@ -413,6 +413,11 @@ async function measureTexLines(fullTex, docPath) {
     return { page: cache.page, lines: Object.fromEntries(Array.from(wanted, (l) => [l, cache.lines.get(l)])) };
 }
 
+/** Portada de una sección (un disco) en la primera carpeta que la tenga: `portadas/<sección>.png`, o null. */
+const findSectionCover = (folders, section) => folders
+    .flatMap((folder) => ['.jpg', '.jpeg', '.png'].map((ext) => ({ folder, file: `portadas/${section}${ext}` })))
+    .find(({ folder, file }) => fs.existsSync(path.join(folder, file)))?.file || null;
+
 /** Canciones y salmos de este ordenador por secciones, para componer cantorales. */
 function cantoralLibrary() {
     const { sections } = loadSectionsConfig();
@@ -421,6 +426,7 @@ function cantoralLibrary() {
         id,
         name,
         sort,
+        cover: Boolean(findSectionCover([CANTORAL_DIR], id)),
         songs: songs.filter((s) => s.section === id).map(({ base, title, author, order, capo, usual }) => ({ slug: base, title, author, order, capo, usual })),
     })).filter((s) => s.songs.length > 0), ...cantoralPsalmSections()];
 }
@@ -441,16 +447,14 @@ function composeCantoral({ dir = null, book, options, layout, docSongs, previous
         sheets: chords,
         diagrams: docs.mergedChords(dir).chords,
         templates: { preamble: readTemplate('preambulo.tex'), cover: readTemplate('portada.tex') },
-        findCover: (section) => [dir, CANTORAL_DIR].filter(Boolean)
-            .flatMap((folder) => ['.jpg', '.jpeg', '.png'].map((ext) => ({ folder, file: `portadas/${section}${ext}` })))
-            .find(({ folder, file }) => fs.existsSync(path.join(folder, file)))?.file || null,
+        findCover: (section) => findSectionCover([dir, CANTORAL_DIR].filter(Boolean), section),
     });
     return { tex, message: applied > 0 ? `${applied} ajustes de maquetación reaplicados` : '' };
 }
 
 /** Compositor para un cantoral abierto: usa sus portadas y diagramas, y deja el texto con rutas relativas. */
 const composeInDoc = (dir) => async (what) => {
-    docs.addCover(dir, what.book.cover);
+    docs.addCovers(dir, what.book);
     const { tex, message } = composeCantoral({ dir, ...what });
     return { tex: docs.makePortable(tex, dir), message };
 };
@@ -846,7 +850,7 @@ const server = http.createServer(async (req, res) => {
             const book = cantorales.normalizeBook(body.book || {});
             if (book.blocks.length === 0) return sendJson(res, 400, { error: 'Añade al menos una canción.' });
             const { tex } = composeCantoral({ book, options: cantorales.cleanOptions(body.options), chords: body.chords || null });
-            const doc = docs.createDoc({ tex, files: docs.readCoverFiles(book.cover) }, cantorales.extractLayoutFromTex);
+            const doc = docs.createDoc({ tex, files: docs.readCoverFiles(book) }, cantorales.extractLayoutFromTex);
             docs.trust(doc.tex); // lo acaba de hacer este ordenador
             return sendJson(res, 200, { id: doc.id, content: doc.tex, missing: docs.missingAssets(doc.dir, doc.tex) });
         }

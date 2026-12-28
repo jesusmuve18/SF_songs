@@ -7,7 +7,7 @@
  * request(ruta, cuerpo) atiende las mismas rutas que /api/cantoral-editor/ y devuelve lo mismo.
  */
 import { slugify } from '../javascript/modules/textos.mjs';
-import { normalizeBook } from './estructura-cantoral.mjs';
+import { normalizeBook, ownImages } from './estructura-cantoral.mjs';
 import { documentEntries, listAssets, mergeChords, portableTex, readEntries, readLooseTex } from './formato-cantoral.mjs';
 import { composeBook, lineKey } from './generador-cantoral.mjs';
 import { MEASURED_FIXED, MEASURED_PREFIXES, cleanOptions, extractLayoutFromTex, refreshLyrics, restructure } from './maquetacion-cantoral.mjs';
@@ -45,7 +45,8 @@ const readBytes = (path) => fromSite(path, async (res) => new Uint8Array(await r
 /** Canciones y salmos por secciones, y las portadas de los discos. */
 const readLibrary = async () => {
     const [songs, psalms] = await Promise.all([readJson('data/cantoral-db.json'), readJson('data/cantoral-salmos.json')]);
-    return { ...songs, sections: [...songs.sections, ...psalms.sections] };
+    const sections = songs.sections.map((section) => ({ ...section, cover: Object.hasOwn(songs.covers, section.id) }));
+    return { ...songs, sections: [...sections, ...psalms.sections] };
 };
 const readChords = () => readJson('data/chords.json');
 
@@ -68,15 +69,17 @@ async function addSiteCovers(doc, tex) {
     }));
 }
 
-function addOwnCover(doc, cover) {
-    const data = cover && covers.get(cover.file);
-    if (data) doc.files.set(`portadas/${cover.file}`, data);
+/** Añade al documento la portada y las imágenes de cabecera recién elegidas. */
+function addOwnCovers(doc, book) {
+    for (const file of [book.cover?.file, ...ownImages(book)]) {
+        if (covers.has(file)) doc.files.set(`portadas/${file}`, covers.get(file));
+    }
 }
 
-async function createDoc(rawTex, files, cover = null) {
+async function createDoc(rawTex, files, book = null) {
     const id = crypto.randomUUID();
     const doc = { tex: portableTex(rawTex), files, urls: new Map() };
-    addOwnCover(doc, cover);
+    if (book) addOwnCovers(doc, book);
     await addSiteCovers(doc, doc.tex);
     docs.set(id, doc);
     return { id, content: doc.tex, missing: missingAssets(doc, doc.tex) };
@@ -96,7 +99,7 @@ const composeFor = (doc, sheets) => async ({ book, options, layout, docSongs, pr
         readLibrary(), doc ? docChords(doc) : readChords(),
         readText('generador_cantoral/plantillas/preambulo.tex'), readText('generador_cantoral/plantillas/portada.tex'),
     ]);
-    if (doc) addOwnCover(doc, book.cover);
+    if (doc) addOwnCovers(doc, book);
     const own = (section) => ['.jpg', '.jpeg', '.png'].map((ext) => `portadas/${section}${ext}`).find((file) => doc?.files.has(file));
     const { tex, applied } = composeBook({
         book, options, layout, docSongs, previous, sheets,
@@ -207,7 +210,7 @@ const ROUTES = {
         const book = normalizeBook(wanted || {});
         if (book.blocks.length === 0) throw new Error('Añade al menos una canción.');
         const { tex } = await composeFor(null, chords || null)({ book, options: cleanOptions(options) });
-        return createDoc(tex, new Map(), book.cover);
+        return createDoc(tex, new Map(), book);
     },
 
     restructure: (_, { id, content, book, options }) => restructure({ content, book, options, compose: composeFor(getDoc(id)) }),

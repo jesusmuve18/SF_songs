@@ -226,7 +226,7 @@
     border-radius: 0 4px 4px 0;
 }
 
-/* BANNER DE DISCO */
+/* CABECERA EN BANDA */
 .wy-album-banner {
     position: absolute;
     top: 0;
@@ -253,6 +253,8 @@
     width: 325px;
     padding-top: 3.7px;
 }
+
+.wy-album-banner.is-plain .wy-album-text { width: 450px; }
 
 .wy-album-eyebrow {
     font-size: 9.96px;

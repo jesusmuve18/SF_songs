@@ -125,7 +125,7 @@ export const CHAPTERS = [
             },
             {
                 title: 'Buscar una canción',
-                text: 'Escribe parte del título o su número y elige la canción: el editor va directo a su página. El menú «Ir a» lleva también a la portada, el índice, los discos y los acordes.',
+                text: 'Escribe parte del título o su número y elige la canción: el editor va directo a su página. El menú «Ir a» lleva también a la portada, los índices, los apartados y los acordes.',
                 tips: [`${kbd('Ctrl', 'K')} abre el buscador.`],
                 look: [PAGES],
                 async play(t) {
@@ -502,7 +502,7 @@ export const CHAPTERS = [
                 tips: [
                     'Arrástralos por los puntos, o usa sus flechas, para cambiarlos de orden. La papelera quita el apartado con sus canciones.',
                     'En «Opciones», «Unir con el de arriba» mezcla sus canciones, por ejemplo General y Oración, en un solo orden alfabético. «Separar por secciones» lo deshace.',
-                    'Los discos llevan su portada y su propia numeración. Al unirlos con otro apartado la pierden.',
+                    'Un disco es un apartado más. Al añadir su sección ya viene con su portada, el orden de sus pistas y sus números, y todo se puede cambiar en «Opciones».',
                 ],
                 setup: openSongs,
                 async play(t) {
@@ -518,7 +518,7 @@ export const CHAPTERS = [
             },
             {
                 title: 'Canciones: el aspecto de cada apartado',
-                text: 'Cada apartado puede tener su color. Con él salen la raya de su título (o el fondo, en los discos) y, si las activas, las pestañas alfabéticas del canto de la página y una banda en su borde inferior.',
+                text: 'Cada apartado puede tener su color. Con él salen la raya de su título (o el fondo de su cabecera) y, si las activas, las pestañas alfabéticas del canto de la página y una banda en su borde inferior.',
                 tips: [
                     'Las pestañas solo se pueden poner en los apartados en orden alfabético.',
                     'Con «Numeración continua», el apartado no empieza en el 1: sigue con la del apartado anterior.',
@@ -538,8 +538,28 @@ export const CHAPTERS = [
                 },
             },
             {
+                title: 'Canciones: la cabecera de un apartado',
+                text: 'El título de un apartado puede ir con una línea debajo o en una banda de color con una imagen: la portada de un disco o una tuya. Sirve para cualquiera: una celebración, un tiempo litúrgico…',
+                tips: [
+                    'El texto pequeño va encima del título. Si lo dejas vacío, no sale.',
+                    'Las imágenes se recortan en cuadrado. Sin imagen, el título ocupa toda la banda.',
+                    'La banda lleva el color del apartado.',
+                ],
+                setup: openSongs,
+                async play(t) {
+                    await t.click(block(1, '[data-act="options"]'), 'Abre las opciones del apartado');
+                    await t.choose(block(1, '[data-act="banner"]'), 'band', 'Elige la banda de color');
+                    await t.point(block(1, '[data-act="banner-image"]'), 'Aquí se elige la imagen.');
+                    await t.type(block(1, '.cb-banner-text'), 'Grupo San Francisco', 'Escribe el texto pequeño');
+                    await t.type(block(1, '.cb-name'), 'Celebraciones', 'Y el título');
+                    await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
+                    await t.until(isComposerClosed);
+                    await t.point(inPage('.wy-album-banner'), 'Así queda la cabecera.');
+                },
+            },
+            {
                 title: 'Canciones: el orden',
-                text: 'Cada apartado tiene su orden: alfabético, el del disco o a mano. Al arrastrar una canción dentro de su apartado, el orden pasa a ser «A mano». La numeración se rehace sola.',
+                text: 'Cada apartado tiene su orden: alfabético, el de su sección (las pistas de un disco, el año litúrgico en los salmos) o a mano. Al arrastrar una canción dentro de su apartado, el orden pasa a ser «A mano». La numeración se rehace sola.',
                 tips: [
                     'Cada apartado se numera desde el 1. Para distinguirlos, en los índices llevan delante sus iniciales, menos General: «Or. 1» es la primera de Oración. En «Opciones», «Abreviatura», puedes poner otras.',
                     'También puedes arrastrar una canción a otro apartado.',
@@ -548,12 +568,12 @@ export const CHAPTERS = [
                 setup: openFirstBlock,
                 async play(t) {
                     await t.click(block(1, '[data-act="options"]'), 'Abre las opciones del apartado');
-                    await t.point(block(1, 'select'), 'Aquí se elige el orden del apartado.');
+                    await t.point(block(1, '[data-act="sort"]'), 'Aquí se elige el orden del apartado.');
                     await t.drag(row(4), row(1), 'Arrastra una canción al principio', { at: 0.2, isNative: true, watch: songOrder });
-                    await t.point(block(1, 'select'), 'El orden ha pasado a «A mano».');
+                    await t.point(block(1, '[data-act="sort"]'), 'El orden ha pasado a «A mano».');
                     await t.key('Alt', '↓', 'O muévela con el teclado', { on: row(1) });
                     await t.click(row(2, '[data-act="remove-song"]'), 'La × quita una canción');
-                    await t.choose(block(1, 'select'), 'alpha', 'Vuelve al orden alfabético');
+                    await t.choose(block(1, '[data-act="sort"]'), 'alpha', 'Vuelve al orden alfabético');
                 },
             },
             {
@@ -699,7 +719,7 @@ export const CHAPTERS = [
             },
             {
                 title: 'Índices de algunos apartados',
-                text: 'Un índice puede llevar solo unos apartados: por ejemplo, Oración, o todos los discos juntos en una cara. Pulsa sus nombres para ponerlos o quitarlos.',
+                text: 'Un índice puede llevar solo unos apartados: por ejemplo, Oración, o los discos juntos en una cara. Pulsa sus nombres para ponerlos o quitarlos.',
                 tips: ['Si los marcas todos, es lo mismo que «Todo el libro».', 'Salen siempre en el orden que tienen en el libro.', 'Aparecen también en el menú «Ir a».'],
                 setup: (t) => openSongs(t, { tab: 'indexes' }),
                 async play(t) {
@@ -709,7 +729,7 @@ export const CHAPTERS = [
                     await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
                     await t.until(isComposerClosed);
                     await t.click(GO, 'Abre el menú «Ir a»');
-                    await t.click('#wy-quick-jumps .jump-block-index', 'Ve al índice nuevo');
+                    await t.click('#wy-quick-jumps .jump-block', 'Ve al índice nuevo');
                     await t.point(PAGES, 'Solo lleva las canciones de ese apartado.');
                 },
             },
@@ -764,10 +784,10 @@ export const CHAPTERS = [
         steps: [
             {
                 title: 'Blanco y negro',
-                text: 'Pasa el cantoral a un diseño pensado para imprimir sin color. No es solo quitar el color: cambian los adornos y las portadas de los discos. No mueve ninguna línea de sitio.',
+                text: 'Pasa el cantoral a un diseño pensado para imprimir sin color. No es solo quitar el color: cambian los adornos, las cabeceras y las portadas. No mueve ninguna línea de sitio.',
                 tips: ['Se guarda con el cantoral. Vuelve a pulsar el botón para recuperar el color.'],
                 look: [PAGES],
-                setup: (t) => t.editor.goToPage(t.editor.state.sectionPages.albums || 1),
+                setup: (t) => t.editor.goToPage(t.editor.state.sectionPages.banner || 1),
                 async play(t) {
                     await t.click('#btn-bn', 'Pasa a blanco y negro');
                     await t.until(() => t.editor.state.isBn && !t.editor.state.isSaving);

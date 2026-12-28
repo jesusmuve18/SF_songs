@@ -47,19 +47,20 @@ function cleanOldDocs() {
     }
 }
 
-/** Archivos de una portada recién elegida, para meterlos en un cantoral nuevo. */
-function readCoverFiles(cover) {
+/** Archivos de la portada y las cabeceras recién elegidas, para meterlos en un cantoral nuevo. */
+function readCoverFiles(book) {
     const files = new Map();
-    for (const name of cover ? new Set([cover.file, format.coverView(cover.file)]) : []) {
+    const own = [...(book.cover ? [book.cover.file, format.coverView(book.cover.file)] : []), ...structure.ownImages(book)];
+    for (const name of new Set(own)) {
         const full = path.join(COVERS_DIR, name);
         if (fs.existsSync(full)) files.set(`portadas/${name}`, fs.readFileSync(full));
     }
     return files;
 }
 
-/** Añade a un cantoral abierto la portada recién elegida, si no la tenía ya. */
-function addCover(dir, cover) {
-    for (const [name, data] of readCoverFiles(cover)) {
+/** Añade a un cantoral abierto las imágenes recién elegidas, si no las tenía ya. */
+function addCovers(dir, book) {
+    for (const [name, data] of readCoverFiles(book)) {
         const to = path.join(dir, name);
         fs.mkdirSync(path.dirname(to), { recursive: true });
         if (!fs.existsSync(to)) fs.writeFileSync(to, data);
@@ -197,5 +198,5 @@ function trust(tex) {
 }
 
 module.exports = {
-    ready, CACHE_DIR, COVERS_DIR, readCoverFiles, addCover, docDir, cleanOldDocs, missingAssets, makePortable, mergedChords, writeDoc, packDoc, parseDoc, createDoc, isTrusted, trust,
+    ready, CACHE_DIR, COVERS_DIR, readCoverFiles, addCovers, docDir, cleanOldDocs, missingAssets, makePortable, mergedChords, writeDoc, packDoc, parseDoc, createDoc, isTrusted, trust,
 };

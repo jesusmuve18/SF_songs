@@ -662,6 +662,20 @@ async function checkBook(tab) {
             options.indices.join() === 'titulo,apartado:b:order,apartado:a+b:split,apartado:b:first,apartados' && Object.keys(options.titulosIndices).length === 0, blockIndexes.length === 4 && blockIndexes[0].pageNum > 3,
             pages.find((p) => p.sectionHeader === two.name).style.color === '#C0392B' && last.style.band && last.style.color === '#C0392B' && !pages.find((p) => p.kind === 'songs').style];`);
     expect(looks.every(Boolean), `El aspecto de los apartados o su índice no salen bien (${looks})`);
+    // Cabeceras en banda, y los cantorales de antes, que solo decían «disc»
+    const heads = await tab.run(`
+        const { sections } = await editorApi('library');
+        const disc = structure.sectionBlock(sections.find((s) => s.cover));
+        const plain = { ...structure.sectionBlock(sections[0]), songs: sections[0].songs.slice(0, 5).map((s) => s.slug), banner: { image: '', text: 'Texto [propio]' } };
+        const { content } = await editorApi('create', { book: { blocks: [plain, disc] }, options: { titulo: 'Prueba', indices: ['titulo'] } });
+        const lines = content.split('\\n');
+        const banners = paginateDocument(lines).pages.filter((p) => p.banner).map((p) => p.banner);
+        const [one, two] = structure.readBook(lines).blocks;
+        const old = lines.map((l) => (l.startsWith('% [sf:block:') && l.includes('"tracks":true') ? l.replace(/"banner":\\{.*?\\},"tracks":true/, '"disc":true') : l));
+        const upgraded = structure.readBook(old).blocks[1];
+        return [banners.length === 2 && banners[0].text === 'Texto [propio]' && !banners[0].image && banners[1].text === structure.DISC_TEXT && Boolean(banners[1].image),
+            one.banner.text === 'Texto [propio]' && !one.tracks && two.tracks, old.some((l) => l.includes('"disc":true')) && JSON.stringify(upgraded.banner) === JSON.stringify(two.banner) && upgraded.tracks];`);
+    expect(heads.every(Boolean), `Las cabeceras en banda no salen bien (${heads})`);
     // En el panel mide LuaLaTeX, que puede no estar instalado (en GitHub no lo está): entonces el reparto es aproximado
     await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral', 40000); // LuaLaTeX tarda unos 13 s con el equipo libre
     expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');

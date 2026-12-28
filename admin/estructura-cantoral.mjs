@@ -5,11 +5,13 @@
  * \begin{document} y `% [sf:block:{…}]` delante de cada apartado. Las canciones no se repiten ahí: son las que
  * hay detrás de cada apartado (`% [sf:song:slug]`). Lo usan el servidor y el navegador.
  *
- * Apartado: { key, name, sections, sort, disc, skip, prefix, color, thumbs, band, continued, songs }
+ * Apartado: { key, name, sections, sort, banner, tracks, skip, prefix, color, thumbs, band, continued, songs }
  *   key       su nombre interno, que no cambia: lo usan los índices de apartados
  *   sections  secciones que sigue enteras: al actualizar letras se pregunta por sus canciones nuevas
- *   sort      'alpha' | 'order' (el orden del disco, o el del año litúrgico en los salmos) | 'manual' (el de `songs`)
- *   disc      disco con portada y numeración propias
+ *   sort      'alpha' | 'order' (el de su sección: las pistas de un disco, el año litúrgico en los salmos) | 'manual' (el de `songs`)
+ *   banner    cabecera en una banda de color: { image, text }, o null si es un título con su línea. `image` es la sección
+ *             de la que toma la portada, una imagen propia (`cubierta-….png`) o nada; `text`, lo que va encima del título
+ *   tracks    en el orden de su sección, cada canción lleva su número de pista
  *   prefix    abreviatura escrita a mano para los índices; vacía, la de indexPrefixes()
  *   color     el del apartado (HTML, sin #); vacío, el azul de siempre
  *   thumbs    pestañas con la letra en el canto (solo se ven en orden alfabético)
@@ -61,6 +63,7 @@ export function currentIndexId(id, blocks) {
     return indexId(keys, order === 'split' && keys.length === 1 ? 'alpha' : order); // con uno solo no hay nada que separar
 }
 export const isIndexId = (id) => Boolean(parseIndex(id));
+export const DISC_TEXT = 'Disco · Grupo San Francisco'; // lo que llevan los discos encima del título
 export const DEFAULT_COLOR = 'AEC4DB'; // sfblue
 const ONLY_INDEX_TITLE = 'Índice'; // el del único índice; antes, siempre el del alfabético
 export const MAX_INDEX_TITLE = 36; // más no cabe en una línea
@@ -73,7 +76,7 @@ export function autoIndexTitle(id, indices, blocks) {
     const list = blocks.filter((b) => own.keys.includes(b.key));
     const names = list.map((b) => cleanName(b.name) || 'canciones');
     const isJoined = list.length > 1;
-    const name = isJoined && list.every((b) => b.disc) ? 'discos' : names.length ? new Intl.ListFormat('es').format(names) : 'canciones';
+    const name = names.length ? new Intl.ListFormat('es').format(names) : 'canciones';
     // Si lleva varios de lo mismo, hay que distinguirlos
     const isRepeated = INDEX_ORDERS.slice(0, INDEX_ORDERS.indexOf(own.order)).some((order) => indices.includes(indexId(own.keys, order)));
     const suffix = isRepeated ? TITLE_SUFFIX[own.order] : '';
@@ -121,14 +124,15 @@ export function sortSongs(songs, sort) {
     return songs.slice().sort((a, b) => (a.order == null) - (b.order == null) || (a.order ?? 0) - (b.order ?? 0) || byTitle(a, b));
 }
 
-/** Apartado con una sección entera. `section` viene de la biblioteca: { id, name, sort, songs, isPsalms }. */
+/** Apartado con una sección entera. `section` viene de la biblioteca: { id, name, sort, cover, songs, isPsalms }. */
 export function sectionBlock(section) {
-    const disc = section.sort === 'order' && !section.isPsalms;
+    const isDisc = section.sort === 'order' && !section.isPsalms; // sale con el aspecto de un disco; luego se cambia lo que se quiera
     return {
-        name: disc ? titleCase(section.name) : section.name,
+        name: isDisc ? titleCase(section.name) : section.name,
         sections: [section.id],
         sort: section.sort === 'order' ? 'order' : 'alpha',
-        disc,
+        banner: isDisc && section.cover ? { image: section.id, text: DISC_TEXT } : null,
+        tracks: isDisc,
         skip: [],
         songs: section.songs.map((s) => s.slug),
     };
@@ -185,17 +189,31 @@ function headPrefixes(blocks) {
 }
 
 /**
- * Número de cada canción, por apartados: [[1, 2…], [1…]]. Un disco en su orden usa el de cada pista (`order`).
+ * Número de cada canción, por apartados: [[1, 2…], [1…]]. Con `tracks` y en el orden de su sección, el de cada pista (`order`).
  * `songs` de cada apartado son objetos { order }.
  */
 export function numberSongs(blocks) {
     let last = 0;
-    return blocks.map(({ songs, disc, sort, continued }, b) => {
+    return blocks.map(({ songs, tracks, sort, continued }, b) => {
         const from = continued && b > 0 ? last : 0;
-        const nums = songs.map((song, i) => from + ((disc && sort === 'order' && song.order) || i + 1));
+        let at = 0;
+        const nums = songs.map((song) => {
+            at = (tracks && sort === 'order' && song.order) || at + 1;
+            return from + at;
+        });
         last = Math.max(from, ...nums);
         return nums;
     });
+}
+
+const OWN_IMAGE_RE = /^cubierta-[0-9a-f]+\.(?:png|jpg)$/;
+export const isOwnImage = (image) => OWN_IMAGE_RE.test(image);
+/** Imágenes propias de las cabeceras de un cantoral, que viajan con él. */
+export const ownImages = (book) => book.blocks.map((b) => b.banner?.image).filter(isOwnImage);
+
+function cleanBanner(banner) {
+    const image = String(banner.image || '');
+    return { image: /^[\w-]+$/.test(image) || isOwnImage(image) ? image : '', text: cleanName(banner.text) };
 }
 
 /** Deja una estructura lista para el generador: sin canciones repetidas, títulos únicos ni apartados vacíos. */
@@ -213,7 +231,8 @@ export function normalizeBook(book) {
             name,
             sections: strings(block.sections),
             sort: ['alpha', 'order'].includes(block.sort) ? block.sort : 'manual',
-            disc: Boolean(block.disc && name),
+            banner: block.banner && name ? cleanBanner(block.banner) : null,
+            tracks: Boolean(block.tracks),
             skip: strings(block.skip),
             prefix: cleanPrefix(block.prefix),
             key: /^\w{1,12}$/.test(block.key) && !keys.has(block.key) && keys.add(block.key) ? block.key : '',
@@ -437,6 +456,9 @@ export function readOptions(tex) {
     };
 }
 
+/** Los cantorales anteriores solo decían si un apartado era un disco, y eso decidía su cabecera y su numeración. */
+const upgradeBlock = ({ disc, ...block }) => ({ banner: disc && block.sections.length > 0 ? { image: block.sections[0], text: DISC_TEXT } : null, tracks: Boolean(disc), ...block });
+
 /** Portada propia del cantoral: { file, fill }, o null si lleva la del grupo. */
 export const readCover = (lines) => readBookTag(lines).cover || null;
 
@@ -454,14 +476,14 @@ export function readBook(lines) {
         const song = line.match(/^% \[sf:song:([^\]]+)\]/);
         if (tag) {
             tagged = true;
-            blocks.push({ thumbs, ...JSON.parse(tag[1]), songs: [] });
+            blocks.push(upgradeBlock({ thumbs, ...JSON.parse(tag[1]), songs: [] }));
         } else if (song) {
             blocks[blocks.length - 1]?.songs.push(song[1]);
         } else if (!tagged) {
             const disc = line.match(/^\\cabeceradiscoimg\{(.*)\}\{portadas\/([^{}/]+)\.[a-z]+\}$/i);
             const plain = line.match(/^\\cabeceraseccion\{(.*)\}$/);
-            const base = { sections: [], sort: 'manual', disc: false, skip: [], thumbs, songs: [] };
-            if (disc) blocks.push({ ...base, name: unescapeTex(disc[1]), sections: [disc[2]], sort: 'order', disc: true });
+            const base = { sections: [], sort: 'manual', skip: [], thumbs, songs: [] };
+            if (disc) blocks.push(upgradeBlock({ ...base, name: unescapeTex(disc[1]), sections: [disc[2]], sort: 'order', disc: true }));
             else if (plain) blocks.push({ ...base, name: unescapeTex(plain[1]) });
             else if (line.startsWith('\\clearpage\\renewcommand{\\seccionactual}{}')) blocks.push({ ...base, name: '', sections: OLD_POOL.slice(), sort: 'alpha' });
         }

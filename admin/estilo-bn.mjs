@@ -52,28 +52,31 @@ const STYLE = String.raw`% Cantoral en blanco y negro: para volver a color, borr
 \let\sfpestanaizq\drawthumbleft
 \renewcommand{\drawthumbright}{{\colorlet{sfblue}{sfpestana}\sfpestanader}}
 \renewcommand{\drawthumbleft}{{\colorlet{sfblue}{sfpestana}\sfpestanaizq}}
-% Discos: sin banda de color, con una raya que los separa de las canciones
-\renewcommand{\cabeceradiscoimg}[2]{%
+% Cabeceras en banda: sin color, con una raya que las separa de las canciones
+\renewcommand{\cabeceradiscoimg}[3][Disco \textperiodcentered\ Grupo San Francisco]{%
   \clearpage
   \thispagestyle{discostart}%
-  \renewcommand{\seccionactual}{#1}%
-  \pdfbookmark[1]{#1}{sec#1}%
-  \phantomsection\label{sec:#1}%
+  \renewcommand{\seccionactual}{#2}%
+  \pdfbookmark[1]{#2}{sec#2}%
+  \phantomsection\label{sec:#2}%
+  \if\relax\detokenize{#3}\relax\def\sfbandax{15.5mm}\def\sfbandaw{119mm}\else\def\sfbandax{48.5mm}\def\sfbandaw{86mm}\fi%
   \begin{tikzpicture}[remember picture,overlay]
+    \if\relax\detokenize{#3}\relax\else
     \begin{scope}
       \clip[rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
         rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
       \node[anchor=center,inner sep=0pt] at ([xshift=29.5mm,yshift=-18mm]current page.north west)
-        {\includegraphics[width=28mm,height=28mm,keepaspectratio]{#2}};
+        {\includegraphics[width=28mm,height=28mm,keepaspectratio]{#3}};
     \end{scope}
     \draw[black,line width=0.8pt,rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
       rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
+    \fi
     \draw[black,line width=0.8pt] ([xshift=15.5mm,yshift=-36mm]current page.north west)
       -- ([xshift=-15.5mm,yshift=-36mm]current page.north east);
-    \node[anchor=west,align=left,text width=86mm,text=black]
-      at ([xshift=48.5mm,yshift=-18mm]current page.north west) {%
-        {\fontseries{sb}\selectfont\fontsize{7.5}{9}\selectfont\color{gris}\MakeUppercase{Disco \textperiodcentered\ Grupo San Francisco}\par}\vspace{1.2mm}%
-        {\fontseries{eb}\selectfont\fontsize{19}{22}\selectfont\color{black}#1\par}%
+    \node[anchor=west,align=left,text width=\sfbandaw,text=black]
+      at ([xshift=\sfbandax,yshift=-18mm]current page.north west) {%
+        \if\relax\detokenize{#1}\relax\else{\fontseries{sb}\selectfont\fontsize{7.5}{9}\selectfont\color{gris}\MakeUppercase{#1}\par}\vspace{1.2mm}\fi%
+        {\fontseries{eb}\selectfont\fontsize{19}{22}\selectfont\color{black}#2\par}%
       };
   \end{tikzpicture}%
   \vspace*{25mm}}
@@ -84,7 +87,7 @@ export const bnName = (file) => file.replace(/\.[^.]*$/, '-bn.png');
 
 export const isBn = (lines) => lines.includes(START);
 
-/** Portadas que usa el cantoral: la del libro y las de los discos. */
+/** Portadas que usa el cantoral: la del libro y las de las cabeceras. */
 export const listCovers = (lines) => [...new Set(
     lines.slice(lines.indexOf('\\begin{document}')).flatMap((l) => [...l.matchAll(/\{(portadas\/[^{}\\/]+\.(?:png|jpe?g))\}/gi)].map((m) => m[1]))
 )];

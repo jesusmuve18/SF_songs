@@ -23,7 +23,7 @@ function lastLineBefore(pageNum, col) {
             const items = page.cols[c];
             if (items.length) return items[items.length - 1].lineIdx;
         }
-        if (page.banner || page.sectionTitle) return -1; // no salir del disco
+        if (page.banner || page.sectionTitle) return -1; // no salir del apartado
     }
     return -1;
 }

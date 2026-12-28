@@ -471,7 +471,7 @@
 
 .cb-block-fields label {
     display: grid;
-    grid-template-columns: 82px 136px;
+    grid-template-columns: 96px 190px;
     align-items: center;
     font-size: 0.82rem;
     color: var(--text-muted);
@@ -491,6 +491,11 @@
 .cb-block-fields :is(select, input):focus {
     outline: none;
     border-color: var(--blue);
+}
+
+.cb-banner-upload {
+    align-self: flex-start;
+    margin-left: 96px;
 }
 
 .cb-block-checks .check-row {

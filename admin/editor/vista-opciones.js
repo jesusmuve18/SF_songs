@@ -96,18 +96,21 @@ el.inputPageJump.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') goToPage(el.inputPageJump.value);
 });
 
-/** Pone en «Ir a» los índices de un solo apartado que lleve el libro. */
-function showBlockIndexJumps(indexes) {
-    el.quickJumps.querySelectorAll('.jump-block-index').forEach((node) => node.remove());
-    el.quickJumps.querySelector('[data-jump="songs"]').before(...indexes.map(({ title, pageNum }) => {
+/** Pone en «Ir a» los índices de algunos apartados y los apartados con título. */
+function showBlockJumps({ blockIndexes, blockPages }) {
+    el.quickJumps.querySelectorAll('.jump-block').forEach((node) => node.remove());
+    const buttons = (list) => list.map(({ title, pageNum }) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'jump-block-index';
+        btn.className = 'jump-block';
         btn.setAttribute('role', 'menuitem');
         btn.textContent = title;
         btn.addEventListener('click', () => goToPage(pageNum));
         return btn;
-    }));
+    });
+    const songs = el.quickJumps.querySelector('[data-jump="songs"]');
+    songs.before(...buttons(blockIndexes));
+    songs.after(...buttons(blockPages));
 }
 
 el.quickJumps.querySelectorAll('[data-jump]').forEach((btn) => {

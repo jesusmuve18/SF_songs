@@ -93,7 +93,7 @@ FONTSETUP
   \nobreak\vskip 0.58em\nobreak}
 \newcommand{\fincancion}{\par\vspace{0.75em}}
 
-% ---------- secciones (Índice y Discos)
+% ---------- secciones (índices y apartados)
 \newcommand{\seccionactual}{}
 \newcommand{\cabeceraindice}[1]{%
   \clearpage
@@ -115,29 +115,33 @@ FONTSETUP
   {\ponercolor\noindent\color{apartado}\rule{26mm}{1.8pt}\par}%
   \vspace{5mm}}
 
-\newcommand{\cabeceradiscoimg}[2]{%
+% [texto pequeño]{título}{imagen, o nada}
+\newcommand{\cabeceradiscoimg}[3][Disco \textperiodcentered\ Grupo San Francisco]{%
   \clearpage
   \thispagestyle{discostart}%
-  \renewcommand{\seccionactual}{#1}%
-  \pdfbookmark[1]{#1}{sec#1}%
-  \phantomsection\label{sec:#1}%
+  \renewcommand{\seccionactual}{#2}%
+  \pdfbookmark[1]{#2}{sec#2}%
+  \phantomsection\label{sec:#2}%
+  \if\relax\detokenize{#3}\relax\def\sfbandax{15.5mm}\def\sfbandaw{119mm}\else\def\sfbandax{48.5mm}\def\sfbandaw{86mm}\fi%
   {\ponercolor\begin{tikzpicture}[remember picture,overlay]
     % Banner liso a ancho completo, del color del apartado
     \fill[apartado] (current page.north west) rectangle ([yshift=-36mm]current page.north east);
-    % Portada cuadrada completa a la izquierda (ocupando casi todo el alto del banner)
+    % Imagen cuadrada a la izquierda (ocupando casi todo el alto del banner)
+    \if\relax\detokenize{#3}\relax\else
     \begin{scope}
       \clip[rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
         rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
       \node[anchor=center,inner sep=0pt] at ([xshift=29.5mm,yshift=-18mm]current page.north west)
-        {\includegraphics[width=28mm,height=28mm,keepaspectratio]{#2}};
+        {\includegraphics[width=28mm,height=28mm,keepaspectratio]{#3}};
     \end{scope}
     \draw[white,line width=0.8pt,rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
       rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
-    % Título del disco a la derecha de la portada
-    \node[anchor=west,align=left,text width=86mm,text=letraapartado]
-      at ([xshift=48.5mm,yshift=-18mm]current page.north west) {%
-        {\fontseries{sb}\selectfont\fontsize{7.5}{9}\selectfont\color{letraapartado!70}\MakeUppercase{Disco \textperiodcentered\ Grupo San Francisco}\par}\vspace{1.2mm}%
-        {\fontseries{eb}\selectfont\fontsize{19}{22}\selectfont\color{letraapartado}#1\par}%
+    \fi
+    % Título a la derecha de la imagen, con el texto pequeño encima
+    \node[anchor=west,align=left,text width=\sfbandaw,text=letraapartado]
+      at ([xshift=\sfbandax,yshift=-18mm]current page.north west) {%
+        \if\relax\detokenize{#1}\relax\else{\fontseries{sb}\selectfont\fontsize{7.5}{9}\selectfont\color{letraapartado!70}\MakeUppercase{#1}\par}\vspace{1.2mm}\fi%
+        {\fontseries{eb}\selectfont\fontsize{19}{22}\selectfont\color{letraapartado}#2\par}%
       };
   \end{tikzpicture}}%
   \vspace*{25mm}}

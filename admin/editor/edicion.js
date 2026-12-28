@@ -258,8 +258,8 @@ function repaginate(keepSpread = true) {
     state.pages = res.pages;
     state.songs = res.songs;
     state.sectionPages = res.sectionPages;
-    for (const key of ['index', 'orderIndex', 'firstLines', 'albums', 'chords']) el.quickJumps.querySelector(`[data-jump="${key}"]`).classList.toggle('hidden', !res.sectionPages[key]);
-    showBlockIndexJumps(res.blockIndexes);
+    for (const key of ['index', 'orderIndex', 'firstLines', 'chords']) el.quickJumps.querySelector(`[data-jump="${key}"]`).classList.toggle('hidden', !res.sectionPages[key]);
+    showBlockJumps(res);
     readTexts();
     state.lineToMulticol = res.lineToMulticol;
     state.lineToPage = res.lineToPage;

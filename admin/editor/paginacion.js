@@ -171,7 +171,8 @@ function paginateDocument(lines, metrics = null) {
     const lineToMulticol = {};
     const lineToPage = {};
     const blockIndexes = []; // índices sin entrada propia en «Ir a»: { title, pageNum }
-    const sectionPages = { cover: 1, index: 0, orderIndex: 0, firstLines: 0, songs: 0, albums: 0, chords: 0 };
+    const sectionPages = { cover: 1, index: 0, orderIndex: 0, firstLines: 0, songs: 0, banner: 0, chords: 0 };
+    const blockPages = []; // apartados con título: { title, pageNum }
     const songPageByUid = {};
     const sectionPageByName = {};
     let totalManual = 0;
@@ -264,7 +265,7 @@ function paginateDocument(lines, metrics = null) {
                 }
                 continue;
             }
-            if (t.startsWith('\\clearpage\\renewcommand{\\seccionactual}') || t.startsWith('\\clearpage\\estiloapartado{') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\cabeceradiscoimg{') || t.startsWith('\\seccion{')) {
+            if (t.startsWith('\\clearpage\\renewcommand{\\seccionactual}') || t.startsWith('\\clearpage\\estiloapartado{') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\cabeceradiscoimg') || t.startsWith('\\seccion{')) {
                 inIndex = false;
                 // no hacemos continue para procesar esta línea como inicio de canciones
             } else {
@@ -315,8 +316,9 @@ function paginateDocument(lines, metrics = null) {
             thumbY = parseFloat(mThumb[2]) || 16;
         }
 
-        if (t.startsWith('\\cabeceradiscoimg{')) {
-            const a = readMacroArgs(t, '\\cabeceradiscoimg', 2);
+        if (t.startsWith('\\cabeceradiscoimg')) {
+            const [start, own] = t.match(/^\\cabeceradiscoimg(?:\[\{(.*?)\}\](?=\{))?/);
+            const a = readMacroArgs(t, start, 2);
             if (a && a.length >= 2) {
                 currentSection = unescapeTex(a[0]);
                 thumbActive = false;
@@ -324,6 +326,7 @@ function paginateDocument(lines, metrics = null) {
                 songStream.push({
                     kind: 'albumBanner',
                     title: currentSection,
+                    text: own === undefined ? structure.DISC_TEXT : unescapeTex(own),
                     image: imgBase,
                     at: blockTag ?? i,
                 });
@@ -700,11 +703,12 @@ function paginateDocument(lines, metrics = null) {
             newSongPage({
                 sectionHeader: item.title,
                 at: item.at,
-                banner: item.kind === 'albumBanner' ? { title: item.title, image: item.image } : null,
+                banner: item.kind === 'albumBanner' ? { title: item.title, text: item.text, image: item.image } : null,
                 sectionTitle: item.kind === 'sectionHeader' ? item.title : null,
             });
             sectionPageByName[item.title] = curPage.pageNum;
-            if (item.kind === 'albumBanner') sectionPages.albums ||= curPage.pageNum;
+            blockPages.push({ title: item.title, pageNum: curPage.pageNum });
+            if (item.kind === 'albumBanner') sectionPages.banner ||= curPage.pageNum;
             sectionPages.songs ||= curPage.pageNum;
             continue;
         }
@@ -766,7 +770,7 @@ function paginateDocument(lines, metrics = null) {
     }
 
     const indexText = isIndexStale ? indexItems.map((it) => it.src).join('\n') : null; // índice sin medir
-    return { pages, songs, sectionPages, blockIndexes, lineToMulticol, lineToPage, totalManual, chordColor, indexText };
+    return { pages, songs, sectionPages, blockIndexes, blockPages, lineToMulticol, lineToPage, totalManual, chordColor, indexText };
 }
 
 /** Hueco para quedar encima de una línea: si es el título de una canción, también encima de las que la identifican. */
