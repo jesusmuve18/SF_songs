@@ -812,12 +812,14 @@ function findOverlaps(pages) {
                 if (it.kind !== 'image' || !it.image.wide) continue;
                 const top = it.y + IMG_GAP_MM * PX_PER_MM;
                 const bottom = top + it.image.h * PX_PER_MM;
-                const reach = it.image.w / 2 - (COL_STEP_MM - IMG_MAX_W_MM) / 2; // mm que entra en la otra columna
+                const left = (IMG_MAX_WIDE_MM - it.image.w) * it.image.x - (1 - c) * COL_STEP_MM; // mm desde el borde de la otra columna
                 const hit = page.cols[1 - c].some((other) => {
                     if (INVISIBLE.includes(other.kind)) return false;
-                    // El texto se considera a todo el ancho; una imagen está centrada y deja margen
-                    const margin = other.kind === 'image' && !other.image.wide ? (IMG_MAX_W_MM - other.image.w) / 2 : 0;
-                    return reach > margin && other.y + 1 < bottom && other.y + other.boxH - 1 > top;
+                    // El texto se considera a todo el ancho; una imagen puede dejar margen a los lados
+                    const isNarrow = other.kind === 'image' && !other.image.wide;
+                    const from = isNarrow ? (IMG_MAX_W_MM - other.image.w) * other.image.x : 0;
+                    const to = isNarrow ? from + other.image.w : IMG_MAX_W_MM;
+                    return left < to && left + it.image.w > from && other.y + 1 < bottom && other.y + other.boxH - 1 > top;
                 });
                 if (hit) found.set(it.lineIdx, page.pageNum);
             }

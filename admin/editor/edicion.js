@@ -96,6 +96,18 @@ function updateImagePanel(image) {
     el.imgWidth.max = String(limitW);
     el.btnWide.classList.toggle('hidden', isSinglePageAt(state.selectedLineIdx)); // ya ocupa todo el ancho
     el.btnWide.setAttribute('aria-pressed', String(image.wide));
+    const room = limitW - image.w; // hueco que se reparte a los lados
+    const isStuck = room < 0.1;
+    const isCustom = !isStuck && (![0, 0.5, 1].includes(image.x) || customAlignLine === state.selectedLineIdx);
+    el.imgAlign.title = isStuck ? 'Ocupa todo el ancho: hazla más pequeña para poder moverla' : '';
+    for (const btn of el.imgAlign.children) {
+        btn.disabled = isStuck;
+        btn.setAttribute('aria-pressed', String(btn.dataset.x ? !isCustom && Number(btn.dataset.x) === image.x : isCustom));
+    }
+    el.imgLeftField.classList.toggle('hidden', !isCustom);
+    el.imgLeft.value = (image.x * room).toFixed(1);
+    el.imgLeft.max = el.imgLeftRange.max = Math.max(room, 0).toFixed(1);
+    if (sizingWith !== el.imgLeftRange) setRange(el.imgLeftRange, image.x * room);
     el.imgOverlap.classList.toggle('hidden', !state.overlaps.has(state.selectedLineIdx));
     el.imgLock.setAttribute('aria-pressed', String(image.lock));
     el.imgLock.title = image.lock ? 'Proporción bloqueada: pulsa para desbloquearla' : 'Proporción libre: pulsa para bloquearla';

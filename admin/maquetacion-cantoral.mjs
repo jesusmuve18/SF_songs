@@ -4,9 +4,8 @@
  * (admin/servidor-web.mjs), que solo se distinguen en cómo componen el texto (`compose`).
  */
 import { makeSlug } from '../javascript/modules/textos.mjs';
-import { cleanIndexTitle, findIndexes, isIndexId, isPageEnd, normalizeBook, parsePageStart, parseTextLine, readBook, readOptions, withoutTags } from './estructura-cantoral.mjs';
+import { IMAGE_RE, cleanIndexTitle, findIndexes, isIndexId, isPageEnd, normalizeBook, parsePageStart, parseTextLine, readBook, readOptions, withoutTags } from './estructura-cantoral.mjs';
 
-const IMAGE_MARKER_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
 const OTHER_DESIGN = 'Este cantoral se hizo con el generador genérico, que ya no existe: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.';
 
 // Líneas cuya altura mide LuaLaTeX
@@ -153,7 +152,7 @@ export function extractLayoutFromTex(texContent) {
         if (t.includes('% [sf:pagebreak]')) return 'pagebreak';
         const text = parseTextLine(t);
         if (text) return { type: 'text', ...text };
-        const mImg = t.match(IMAGE_MARKER_RE);
+        const mImg = t.match(IMAGE_RE);
         if (mImg) {
             return {
                 type: 'image',
@@ -163,6 +162,7 @@ export function extractLayoutFromTex(texContent) {
                 lock: mImg[4] === '1',
                 ...(mImg[5] ? { crop: mImg.slice(5, 9).map(Number) } : {}), // izquierda, arriba, derecha, abajo (0..1)
                 ...(mImg[9] ? { wide: true } : {}), // ocupa las dos columnas
+                ...(mImg[10] ? { x: Number(mImg[10]) } : {}), // sin ella, centrada
             };
         }
         return null;

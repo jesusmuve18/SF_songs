@@ -401,6 +401,21 @@ export const CHAPTERS = [
                 },
             },
             {
+                title: 'Alinear una imagen',
+                text: 'Una imagen más estrecha que su columna sale en el centro. En su panel puedes llevarla a la izquierda, a la derecha o al punto exacto que quieras.',
+                tips: ['Si ocupa todo el ancho no hay sitio para moverla: hazla antes más pequeña.', 'También vale para las imágenes a dos columnas.'],
+                look: [songPage],
+                setup: (t) => imageAt(t, 3),
+                async play(t) {
+                    await t.click(inPage('.wy-image'), 'Selecciona la imagen');
+                    await t.slide('#img-zoom-range', 45, 'Hazla más pequeña, para que haya hueco');
+                    await t.click('#img-align [data-x="0"]', 'Llévala a la izquierda');
+                    await t.click('#img-align [data-x="1"]', 'O a la derecha');
+                    await t.click('#img-align button:last-child', 'Pulsa «Personalizada»');
+                    await t.slide('#img-left-range', 10, 'Y elige a cuántos milímetros del borde');
+                },
+            },
+            {
                 title: 'Recortar una imagen',
                 text: 'Pulsa «Recortar» y arrastra los bordes para quedarte con una parte; arrastra el centro para mover el encuadre. La imagen original no se toca: «Quitar recorte» la devuelve entera.',
                 tips: ['Doble clic en la imagen también abre el recorte.', `${kbd('Intro')} aplica · ${kbd('Esc')} cancela.`],

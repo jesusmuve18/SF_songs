@@ -146,6 +146,14 @@ el.imageModal.addEventListener('click', (ev) => {
 });
 el.imgWidth.addEventListener('change', () => updateSelectedImage({ w: parseFloat(el.imgWidth.value) }));
 el.imgHeight.addEventListener('change', () => updateSelectedImage({ h: parseFloat(el.imgHeight.value) }));
+el.imgLeft.addEventListener('change', () => updateSelectedImage({ left: parseFloat(el.imgLeft.value) }));
+el.imgAlign.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button');
+    if (!btn) return;
+    customAlignLine = btn.dataset.x ? -1 : state.selectedLineIdx;
+    if (btn.dataset.x) updateSelectedImage({ x: Number(btn.dataset.x) });
+    else updateToolbar();
+});
 const zoomToWidth = (percent) => {
     const image = parseImageLine(state.lines[state.selectedLineIdx]);
     return image ? (percent / 100) * Math.min(maxImageWidth(image), IMG_MAX_H_MM / visibleRatio(image)) : NaN;
@@ -154,6 +162,7 @@ for (const [range, apply] of [
     [el.imgWidthRange, (v) => updateSelectedImage({ w: v })],
     [el.imgHeightRange, (v) => updateSelectedImage({ h: v })],
     [el.imgZoomRange, (v) => updateSelectedImage({ w: zoomToWidth(v) })],
+    [el.imgLeftRange, (v) => updateSelectedImage({ left: v })],
     [el.blankHeightRange, updateSelectedBlank],
     [el.textHeightRange, (v) => updateSelectedText({ h: v })],
     [el.textSizeRange, (v) => updateSelectedText({ size: v })],
@@ -175,6 +184,7 @@ for (const [range, apply] of [
     });
 }
 function clearSelection() {
+    customAlignLine = -1;
     state.alsoSelected = [];
     state.selectedLineIdx = -1;
     renderSpread();

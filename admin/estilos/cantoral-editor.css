@@ -576,6 +576,7 @@ input[type="range"].cp-hue {
 .wy-text-style { display: flex; gap: 4px; }
 .wy-text-style .btn-tool { flex: 1; justify-content: center; padding: 5px 0; }
 .wy-text-style [data-align="left"] { margin-left: 6px; }
+.wy-img-align { display: grid; gap: 6px; }
 .wy-text-color { display: flex; align-items: center; justify-content: space-between; }
 .wy-text-color .color-swatches { margin-left: 2px; }
 .wy-text-color .color-swatch { width: 20px; height: 20px; }

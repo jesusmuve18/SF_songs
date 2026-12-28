@@ -14,6 +14,7 @@ function fitImageSize(w, ratio, limitW = IMG_MAX_W_MM) {
     return { w: width, h: clampNum(width * ratio, 0.01, IMG_MAX_H_MM) };
 }
 
+let customAlignLine = -1;   // imagen cuyo sitio se está eligiendo a mano, aunque ahora coincida con un lado o el centro
 let sizingWith = null;      // deslizador que se está arrastrando
 let sizingUndoSaved = false; // todo el arrastre cuenta como un solo paso de Deshacer
 
@@ -34,7 +35,10 @@ function updateSelectedImage(change) {
         size = fitImageSize(cur.w, ratio, limitW); // al volver a bloquear se recupera la proporción original
     }
 
-    const line = buildImageLine({ ...cur, ...size, lock });
+    const room = limitW - cur.w;
+    const x = change.x ?? (Number.isFinite(change.left) && room > 0 ? clampNum(change.left / room, 0, 1) : cur.x);
+
+    const line = buildImageLine({ ...cur, ...size, lock, x });
     if (line === state.lines[idx]) {
         updateToolbar(); // devolver a los campos el valor válido
         return;

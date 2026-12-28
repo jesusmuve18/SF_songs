@@ -308,6 +308,29 @@ export function withoutPages(lines) {
     });
 }
 
+// ---------------------------------------------------------------- imágenes
+
+/**
+ * Marca de una imagen insertada: archivo | ancho | alto | proporción bloqueada | recorte | dos columnas | sitio.
+ * El sitio, `x`, reparte el hueco que deja a los lados: 0 a la izquierda, 0.5 (sin marca) en el centro y 1 a la derecha.
+ */
+export const IMAGE_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?(?:\|x=([01]\.[0-9]{1,4}))?\]/;
+const FILL = '\\hss';
+// Imagen a dos columnas: reserva su alto en su columna y se extiende sobre la otra. TeX mira al componer la página en
+// qué columna ha caído
+const WIDE_BEFORE = String.raw`\latelua{pdf.print("origin","q 1 0 0 1 "..(pdf.getpos()>tex.dimen.paperwidth/2 and -191.339 or 0).." 0 cm ")}\hbox to0pt{\hbox to129mm{`;
+const WIDE_AFTER = String.raw`}\hss}\latelua{pdf.print("origin","Q ")}\hss`;
+
+/** Lo que va a cada lado de una imagen en su línea LaTeX, y el final de su marca. */
+export function imageSides({ wide, x = 0.5 }) {
+    const at = (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0.5).toFixed(4);
+    const isCentered = at === '0.5000';
+    const glue = (part) => (isCentered ? FILL : `\\hskip0pt plus${part}fil minus1fil`);
+    const before = glue(at);
+    const after = glue((1 - at).toFixed(4));
+    return { before: wide ? WIDE_BEFORE + before : before, after: wide ? after + WIDE_AFTER : after, tag: `${wide ? '|2col' : ''}${isCentered ? '' : `|x=${at}`}` };
+}
+
 // ---------------------------------------------------------------- bloques de texto
 
 const TEXT_BLOCK_RE = /% \[sf:text:([0-9.]+)((?:;[a-z]+(?:=[0-9A-F.]+)?)*)\|([^\]]*)\]/;

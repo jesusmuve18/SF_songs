@@ -15,11 +15,11 @@
     <meta name="google" content="notranslate">
     <title>Cantorales — Grupo San Francisco</title>
     <link rel="icon" href="./images/logo_sf.png">
-    <link rel="stylesheet" href="./admin/estilos/base.css?v=1798419469">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-editor.css?v=1798419469">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-pagina.css?v=1798419469">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-compositor.css?v=1798419469">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-tutorial.css?v=1798419469">
+    <link rel="stylesheet" href="./admin/estilos/base.css?v=1798450936">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-editor.css?v=1798450936">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-pagina.css?v=1798450936">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-compositor.css?v=1798450936">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-tutorial.css?v=1798450936">
 </head>
 <body class="wysiwyg-body">
     <!-- CABECERA: MENÚS · DOCUMENTO · ACCIONES PRINCIPALES -->
@@ -197,6 +197,20 @@
                 <label for="img-zoom-range">Zoom</label>
                 <span id="img-zoom-value"></span>
                 <input type="range" id="img-zoom-range" min="5" max="100" step="1">
+            </div>
+            <div class="wy-img-align">
+                <span>Alineación</span>
+                <div id="img-align" class="wy-text-style" role="group" aria-label="Alineación">
+                    <button type="button" class="btn-solo btn-tool" data-x="0" title="A la izquierda" aria-label="A la izquierda"><i class="ico i-align-left" aria-hidden="true"></i></button>
+                    <button type="button" class="btn-solo btn-tool" data-x="0.5" title="En el centro" aria-label="En el centro"><i class="ico i-align-center" aria-hidden="true"></i></button>
+                    <button type="button" class="btn-solo btn-tool" data-x="1" title="A la derecha" aria-label="A la derecha"><i class="ico i-align-right" aria-hidden="true"></i></button>
+                    <button type="button" class="btn-solo btn-tool" title="Personalizada" aria-label="Personalizada"><i class="ico i-sliders" aria-hidden="true"></i></button>
+                </div>
+            </div>
+            <div id="img-left-field" class="wy-img-field hidden" title="Distancia al borde izquierdo de la columna, o de la página si ocupa las dos">
+                <label for="img-left">Desde la izq.</label>
+                <span><input type="number" id="img-left" min="0" step="0.5"> mm</span>
+                <input type="range" id="img-left-range" min="0" step="0.5" aria-label="Distancia al borde izquierdo">
             </div>
             <div id="img-overlap" class="wy-img-warning hidden" role="status">Pisa contenido de la otra columna. Hazla más pequeña o mueve ese contenido con un salto.</div>
             <div class="wy-img-buttons">
@@ -530,23 +544,23 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script src="./admin/editor/nucleo.js?v=1798419469"></script>
-    <script src="./admin/editor/paginacion.js?v=1798419469"></script>
-    <script src="./admin/editor/vista.js?v=1798419469"></script>
-    <script src="./admin/editor/edicion.js?v=1798419469"></script>
-    <script src="./admin/editor/imagenes.js?v=1798419469"></script>
-    <script src="./admin/editor/arrastre.js?v=1798419469"></script>
-    <script src="./admin/editor/paginas.js?v=1798419469"></script>
-    <script src="./admin/editor/referencias.js?v=1798419469"></script>
-    <script src="./admin/editor/seleccion.js?v=1798419469"></script>
-    <script src="./admin/editor/documento.js?v=1798419469"></script>
-    <script src="./admin/editor/cancion.js?v=1798419469"></script>
-    <script src="./admin/editor/vista-opciones.js?v=1798419469"></script>
-    <script src="./admin/editor/hojas-acordes.js?v=1798419469"></script>
-    <script src="./admin/editor/compositor.js?v=1798419469"></script>
-    <script src="./admin/editor/letras.js?v=1798419469"></script>
-    <script src="./admin/editor/menus.js?v=1798419469"></script>
-    <script src="./admin/editor/practicas.js?v=1798419469"></script>
-    <script src="./admin/editor/eventos.js?v=1798419469"></script>
+    <script src="./admin/editor/nucleo.js?v=1798450936"></script>
+    <script src="./admin/editor/paginacion.js?v=1798450936"></script>
+    <script src="./admin/editor/vista.js?v=1798450936"></script>
+    <script src="./admin/editor/edicion.js?v=1798450936"></script>
+    <script src="./admin/editor/imagenes.js?v=1798450936"></script>
+    <script src="./admin/editor/arrastre.js?v=1798450936"></script>
+    <script src="./admin/editor/paginas.js?v=1798450936"></script>
+    <script src="./admin/editor/referencias.js?v=1798450936"></script>
+    <script src="./admin/editor/seleccion.js?v=1798450936"></script>
+    <script src="./admin/editor/documento.js?v=1798450936"></script>
+    <script src="./admin/editor/cancion.js?v=1798450936"></script>
+    <script src="./admin/editor/vista-opciones.js?v=1798450936"></script>
+    <script src="./admin/editor/hojas-acordes.js?v=1798450936"></script>
+    <script src="./admin/editor/compositor.js?v=1798450936"></script>
+    <script src="./admin/editor/letras.js?v=1798450936"></script>
+    <script src="./admin/editor/menus.js?v=1798450936"></script>
+    <script src="./admin/editor/practicas.js?v=1798450936"></script>
+    <script src="./admin/editor/eventos.js?v=1798450936"></script>
 </body>
 </html>

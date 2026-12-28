@@ -129,7 +129,7 @@ function renderSongItem(item) {
         const full = fullImageSize(item.image);
         div.classList.add('wy-image');
         if (item.image.wide) {
-            div.style.left = `${(((IMG_MAX_WIDE_MM - w) / 2 - item.col * COL_STEP_MM) * PX_PER_MM).toFixed(2)}px`;
+            div.style.left = `${(((IMG_MAX_WIDE_MM - w) * item.image.x - item.col * COL_STEP_MM) * PX_PER_MM).toFixed(2)}px`;
             div.style.right = 'auto';
             div.style.width = `${(w * PX_PER_MM).toFixed(2)}px`;
             div.classList.toggle('is-overlapping', state.overlaps.has(item.lineIdx));
@@ -138,6 +138,10 @@ function renderSongItem(item) {
         view.className = 'wy-image-view';
         view.style.width = `${(w * PX_PER_MM).toFixed(2)}px`;
         view.style.height = `${(h * PX_PER_MM).toFixed(2)}px`;
+        if (!item.image.wide && item.image.x !== 0.5) {
+            div.style.justifyContent = 'flex-start';
+            view.style.marginLeft = `calc((100% - ${view.style.width}) * ${item.image.x})`;
+        }
         const img = poolImage(imageAssetUrl(file));
         img.alt = file;
         img.style.width = `${(full.w * PX_PER_MM).toFixed(2)}px`;

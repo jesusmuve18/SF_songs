@@ -4,7 +4,7 @@
  * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { DEFAULT_COLOR, DISC_TEXT, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, indexPrefixes, isOwnImage, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
+import { DEFAULT_COLOR, DISC_TEXT, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, imageSides, indexPrefixes, isOwnImage, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -168,11 +168,8 @@ const LAYOUT_OP_TEX = {
     colbreak: '\\columnbreak % [sf:colbreak]',
     pagebreak: '\\end{multicols*}\\clearpage\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont % [sf:pagebreak]',
 };
-const WIDE_BEFORE = String.raw`\latelua{pdf.print("origin","q 1 0 0 1 "..(pdf.getpos()>tex.dimen.paperwidth/2 and -191.339 or 0).." 0 cm ")}\hbox to0pt{\hbox to129mm{\hss`;
-const WIDE_AFTER = String.raw`\hss}\hss}\latelua{pdf.print("origin","Q ")}\hss`;
-
 /** Línea LaTeX de una imagen insertada. Debe coincidir con buildImageLine() del editor. */
-function imageTex({ file, w, h, lock, crop, wide }) {
+function imageTex({ file, w, h, lock, crop, wide, x }) {
     if (!/^[A-Za-z0-9_-]+\.(?:png|jpe?g)$/.test(file) || !(w > 0) || !(h > 0)) return null;
     const mm = (v) => `${v.toFixed(2)}mm`;
     let graphic = `\\includegraphics[width=${mm(w)},height=${mm(h)}]{imagenes/${file}}`;
@@ -187,8 +184,9 @@ function imageTex({ file, w, h, lock, crop, wide }) {
             + `{\\includegraphics[width=${mm(fullW)},height=${mm(fullH)}]{imagenes/${file}}};\\end{tikzpicture}`;
         cropTag = `|${crop.map((v) => v.toFixed(4)).join(',')}`;
     }
-    return `\\par\\nointerlineskip\\noindent\\vbox{\\kern1.2mm\\hbox to\\linewidth{${wide ? WIDE_BEFORE : '\\hss'}${graphic}`
-        + `${wide ? WIDE_AFTER : '\\hss'}}\\kern1.2mm}\\par % [sf:image:${file}|${w.toFixed(2)}|${h.toFixed(2)}|${lock === false ? 0 : 1}${cropTag}${wide ? '|2col' : ''}]`;
+    const { before, after, tag } = imageSides({ wide, x });
+    return `\\par\\nointerlineskip\\noindent\\vbox{\\kern1.2mm\\hbox to\\linewidth{${before}${graphic}`
+        + `${after}}\\kern1.2mm}\\par % [sf:image:${file}|${w.toFixed(2)}|${h.toFixed(2)}|${lock === false ? 0 : 1}${cropTag}${tag}]`;
 }
 
 /** Una página añadida, con lo que lleva dentro. */

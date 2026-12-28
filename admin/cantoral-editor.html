@@ -212,6 +212,20 @@
                 <span id="img-zoom-value"></span>
                 <input type="range" id="img-zoom-range" min="5" max="100" step="1">
             </div>
+            <div class="wy-img-align">
+                <span>Alineación</span>
+                <div id="img-align" class="wy-text-style" role="group" aria-label="Alineación">
+                    <button type="button" class="btn-solo btn-tool" data-x="0" title="A la izquierda" aria-label="A la izquierda"><i class="ico i-align-left" aria-hidden="true"></i></button>
+                    <button type="button" class="btn-solo btn-tool" data-x="0.5" title="En el centro" aria-label="En el centro"><i class="ico i-align-center" aria-hidden="true"></i></button>
+                    <button type="button" class="btn-solo btn-tool" data-x="1" title="A la derecha" aria-label="A la derecha"><i class="ico i-align-right" aria-hidden="true"></i></button>
+                    <button type="button" class="btn-solo btn-tool" title="Personalizada" aria-label="Personalizada"><i class="ico i-sliders" aria-hidden="true"></i></button>
+                </div>
+            </div>
+            <div id="img-left-field" class="wy-img-field hidden" title="Distancia al borde izquierdo de la columna, o de la página si ocupa las dos">
+                <label for="img-left">Desde la izq.</label>
+                <span><input type="number" id="img-left" min="0" step="0.5"> mm</span>
+                <input type="range" id="img-left-range" min="0" step="0.5" aria-label="Distancia al borde izquierdo">
+            </div>
             <div id="img-overlap" class="wy-img-warning hidden" role="status">Pisa contenido de la otra columna. Hazla más pequeña o mueve ese contenido con un salto.</div>
             <div class="wy-img-buttons">
                 <button type="button" id="btn-wide" class="btn-tool" aria-pressed="false" title="Extender la imagen sobre las dos columnas"><i class="ico i-wide" aria-hidden="true"></i>Dos columnas</button>

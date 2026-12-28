@@ -49,10 +49,6 @@ const IMG_MIN_MM = 3;
 const IMG_MAX_W_MM = 61.5;         // Ancho exacto de columna
 const IMG_MAX_WIDE_MM = 129;       // Las dos columnas y el hueco entre ellas
 const COL_STEP_MM = 67.5;          // Distancia entre el inicio de una columna y el de la otra
-// Imagen a dos columnas: reserva su alto en su columna y se extiende sobre la otra. TeX mira al componer la
-// página en qué columna ha caído. Deben coincidir con los de generador-cantoral.mjs
-const WIDE_BEFORE = String.raw`\latelua{pdf.print("origin","q 1 0 0 1 "..(pdf.getpos()>tex.dimen.paperwidth/2 and -191.339 or 0).." 0 cm ")}\hbox to0pt{\hbox to129mm{\hss`;
-const WIDE_AFTER = String.raw`\hss}\hss}\latelua{pdf.print("origin","Q ")}\hss`;
 const IMG_MAX_H_MM = 180;          // 183 mm de columna menos los márgenes
 // Del borde superior del cuerpo de página a la línea base de cada fila del índice colocada arriba del todo
 const INDEX_BASELINE = { letter: 49 + 14.2, subsec: 49 + 11.4, entry: 49 + 12.37, albumEntry: 49 + 12.37 };
@@ -68,7 +64,6 @@ const INDEX_NUM_MM = 8.5;         // Columna de los números, si el índice no d
 const INDEX_LINE_H = 13.95;        // Cada renglón de más de una entrada
 const INDEX_LETTER_SLACK = 310;    // \needspace: hasta este hueco, TeX prefiere cortar la columna delante de una letra
 const TEX_MAXDEPTH_PX = 3.3;       // Parte de COL_USABLE_H que solo pueden ocupar los descendentes
-const IMAGE_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?\]/;
 const FOLDER_IMAGE_RE = /\.(?:png|jpe?g|webp|gif|bmp|avif)$/i;
 
 // Distancia (px) del borde superior a la línea base que da el CSS a cada tipo de línea; se compensa
@@ -173,6 +168,10 @@ const el = {
     btnCleanSong: document.getElementById('btn-clean-song'),
     btnFindSong: document.getElementById('btn-find-song'),
     btnRemoveSong: document.getElementById('btn-remove-song'),
+    imgAlign: document.getElementById('img-align'),
+    imgLeftField: document.getElementById('img-left-field'),
+    imgLeft: document.getElementById('img-left'),
+    imgLeftRange: document.getElementById('img-left-range'),
     imgZoomField: document.getElementById('img-zoom-field'),
     imgZoomRange: document.getElementById('img-zoom-range'),
     imgZoomValue: document.getElementById('img-zoom-value'),
@@ -358,7 +357,7 @@ function getManualMarkerType(line) {
     if (parseBlankHeight(t) !== null) return 'blank';
     if (t.includes(MARKERS.colbreak.tag)) return 'colbreak';
     if (t.includes(MARKERS.pagebreak.tag)) return 'pagebreak';
-    if (IMAGE_RE.test(t)) return 'image';
+    if (structure?.IMAGE_RE.test(t)) return 'image';
     if (structure?.parseTextLine(t)) return 'text';
     return null;
 }
@@ -378,10 +377,10 @@ function buildBlankLine(h = BLANK_DEFAULT_MM) {
 }
 
 function parseImageLine(line) {
-    const m = String(line || '').match(IMAGE_RE);
+    const m = structure && String(line || '').match(structure.IMAGE_RE);
     if (!m) return null;
     const crop = m[5] ? { l: Number(m[5]), t: Number(m[6]), r: Number(m[7]), b: Number(m[8]) } : null;
-    return { file: m[1], w: Number(m[2]), h: Number(m[3]), lock: m[4] === '1', crop, wide: Boolean(m[9]) };
+    return { file: m[1], w: Number(m[2]), h: Number(m[3]), lock: m[4] === '1', crop, wide: Boolean(m[9]), x: m[10] ? Number(m[10]) : 0.5 };
 }
 
 const NO_CROP = { l: 0, t: 0, r: 0, b: 0 };
@@ -402,7 +401,7 @@ function visibleRatio(image) {
 const maxImageWidth = (image, line = state.selectedLineIdx) => (image.wide ? IMG_MAX_WIDE_MM : columnWidthAt(line));
 
 // Debe coincidir con imageTex() de generador-cantoral.mjs
-function buildImageLine({ file, w, h, lock, crop, wide }) {
+function buildImageLine({ file, w, h, lock, crop, wide, x }) {
     const ws = w.toFixed(2);
     const hs = h.toFixed(2);
     let graphic = `\\includegraphics[width=${ws}mm,height=${hs}mm]{imagenes/${file}}`;
@@ -415,8 +414,9 @@ function buildImageLine({ file, w, h, lock, crop, wide }) {
             + `{\\includegraphics[width=${mm(full.w)},height=${mm(full.h)}]{imagenes/${file}}};\\end{tikzpicture}`;
         cropTag = `|${[crop.l, crop.t, crop.r, crop.b].map((v) => v.toFixed(4)).join(',')}`;
     }
-    return `\\par\\nointerlineskip\\noindent\\vbox{\\kern${IMG_GAP_MM}mm\\hbox to\\linewidth{${wide ? WIDE_BEFORE : '\\hss'}${graphic}`
-        + `${wide ? WIDE_AFTER : '\\hss'}}\\kern${IMG_GAP_MM}mm}\\par % [sf:image:${file}|${ws}|${hs}|${lock ? 1 : 0}${cropTag}${wide ? '|2col' : ''}]`;
+    const { before, after, tag } = structure.imageSides({ wide, x });
+    return `\\par\\nointerlineskip\\noindent\\vbox{\\kern${IMG_GAP_MM}mm\\hbox to\\linewidth{${before}${graphic}`
+        + `${after}}\\kern${IMG_GAP_MM}mm}\\par % [sf:image:${file}|${ws}|${hs}|${lock ? 1 : 0}${cropTag}${tag}]`;
 }
 
 /** Dirección de una imagen o portada del cantoral abierto: assetUrl('imagenes', 'foto.png'). */
