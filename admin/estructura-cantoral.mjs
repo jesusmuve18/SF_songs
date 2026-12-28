@@ -359,9 +359,10 @@ function cleanMargins(block) {
     return margins;
 }
 
+const cleanSize = (size) => Math.round(Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, Number(size) || TEXT_BLOCK_STYLE.size)) * 10) / 10;
 const cleanTextStyle = (block) => ({
     ...cleanMargins(block),
-    size: Math.round(Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, Number(block.size) || TEXT_BLOCK_STYLE.size)) * 10) / 10,
+    size: cleanSize(block.size),
     bold: Boolean(block.bold),
     italic: Boolean(block.italic),
     align: Object.hasOwn(TEXT_ALIGN, block.align) ? block.align : 'left',
@@ -369,29 +370,134 @@ const cleanTextStyle = (block) => ({
 });
 
 /**
- * Una referencia a una canción dentro de un texto: `{song:<id>:<uid>:<número>}`. El número es el del índice («Or. 12»), o
+ * Una referencia a una canción dentro de un texto: `{song:<id>:<uid>:<número>|<lo que se lee delante>}`. El número es el del índice («Or. 12»), o
  * nada si la canción no está en el cantoral, y entonces no sale; composeBook() los pone al día.
  */
-export const REF_RE = /\{song:([\w-]+):(\d*):([^{}]*)\}/g;
-export const songRef = ({ slug, uid = '', label = '' }) => `{song:${slug}:${label ? uid : ''}:${label}}`;
+export const REF_RE = /\{song:([\w-]+):(\d*):([^{}|]*)(?:\|([^{}]*))?\}/g;
+const cleanLabel = (text) => text.replace(/[{}|]/g, '').replace(/\s+/g, ' ').trim();
+export const songRef = ({ slug, uid = '', label = '', name = '' }) => `{song:${slug}:${label ? uid : ''}:${label}${cleanLabel(name) && `|${cleanLabel(name)}`}}`;
 
-/** El texto en trozos: { text } o { uid, label }, una referencia. */
-export function textParts(text) {
-    const parts = [];
+/**
+ * La dirección de una página o de un correo, completa y lista para un enlace, o '' si no vale. Los documentos pueden venir
+ * de otras personas: solo salen http, https y mailto, y sin ningún signo que LaTeX pueda entender como una orden.
+ */
+export function linkAddress(written) {
+    const text = String(written || '').trim();
+    const mail = text.replace(/^mailto:/i, '');
+    if (/^[\w.+-]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}$/i.test(mail)) return `mailto:${mail}`;
+    const isWhole = /^https?:\/\//i.test(text);
+    if (!isWhole && !/^[\p{L}\d-]+(\.[\p{L}\d-]+)*\.\p{L}{2,}(:\d+)?([/?#]|$)/u.test(text)) return '';
+    if (text.length > 1000) return '';
+    try {
+        const url = new URL(isWhole ? text : `https://${text}`);
+        if (url.username || url.password) return '';
+        const href = url.href.replace(/[^\w\-.:/?#@!&()*+,;=%]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+        return /^https?:\/\/[\x21-\x7e]+$/.test(href) ? href : '';
+    } catch {
+        return '';
+    }
+}
+
+/** Un enlace dentro de un texto: `{link:<dirección codificada>:<lo que se lee>}`. */
+const LINK_RE = /\{link:([^{}:\s]+):([^{}]*)\}/g;
+export const textLink = (address, label) => `{link:${encodeURIComponent(address)}:${label.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim() || shownAddress(address)}}`;
+/** Una dirección como se suele escribir: sin `https://` ni `mailto:`. */
+export const shownAddress = (address) => address.replace(/^(https?:\/\/|mailto:)/, '').replace(/^([^/]+)\/$/, '$1');
+
+const readAddress = (code) => {
+    try {
+        return linkAddress(decodeURIComponent(code));
+    } catch {
+        return '';
+    }
+};
+
+/**
+ * Aspecto de una parte del texto, en lo que cambia respecto al de su bloque: `{style:bold;size=12;color=C0392B}` vale
+ * hasta la marca siguiente, y `{style:}` vuelve al del bloque.
+ */
+const STYLE_RE = /\{style:([^{}]*)\}/;
+
+function parseRunStyle(key) {
+    const given = new Map(key.split(';').map((part) => part.split('=')));
+    const style = {};
+    for (const name of ['bold', 'italic']) if (given.has(name) || given.has(`no${name}`)) style[name] = given.has(name);
+    if (Number(given.get('size')) > 0) style.size = cleanSize(given.get('size'));
+    if (/^[0-9A-F]{6}$/.test(given.get('color'))) style.color = given.get('color');
+    return style;
+}
+
+/** Lo contrario: un aspecto, siempre escrito igual. */
+export const runStyleKey = ({ bold, italic, size, color }) => [
+    bold !== undefined && (bold ? 'bold' : 'nobold'), italic !== undefined && (italic ? 'italic' : 'noitalic'), size && `size=${cleanSize(size)}`, color && `color=${color}`,
+].filter(Boolean).join(';');
+
+/** El texto en tramos del mismo aspecto: [{ text, key, style }]. `text` ya no lleva marcas de aspecto. */
+export function textRuns(text) {
+    const pieces = ['', ...text.split(new RegExp(STYLE_RE.source, 'g'))]; // aspecto, texto, aspecto, texto…
+    const runs = [];
+    for (let i = 0; i < pieces.length; i += 2) {
+        const style = parseRunStyle(pieces[i]);
+        if (pieces[i + 1]) runs.push({ text: pieces[i + 1], key: runStyleKey(style), style });
+    }
+    return runs;
+}
+
+/** El texto con sus marcas a partir de sus tramos ({ text, key }). */
+export function joinRuns(runs) {
+    let last = '';
+    return runs.filter(({ text }) => text).map(({ text, key }) => {
+        const mark = key === last ? '' : `{style:${key}}`;
+        last = key;
+        return mark + text;
+    }).join('');
+}
+
+/** El texto en trozos, cada uno con lo que hay escrito (`raw`): { text }, { slug, uid, label, name } (canción) o { href, label } (enlace). */
+export function textTokens(text) {
+    const tokens = [];
     let from = 0;
-    for (const m of text.matchAll(REF_RE)) {
+    const add = (part) => { if (part.raw) tokens.push(part); };
+    for (const m of text.matchAll(new RegExp(`${REF_RE.source}|${LINK_RE.source}`, 'g'))) {
         const before = text.slice(from, m.index);
-        parts.push({ text: m[3] ? before : before.replace(/ $/, '') }); // sin número, tampoco el espacio que lo separaba
-        if (m[3]) parts.push({ uid: m[2], label: m[3] });
+        add({ raw: before, text: before });
+        add(m[1] ? { raw: m[0], slug: m[1], uid: m[2], label: m[3], name: m[4] || '' } : { raw: m[0], href: readAddress(m[5]), label: m[6] });
         from = m.index + m[0].length;
     }
-    return [...parts, { text: text.slice(from) }].filter((part) => part.text !== '');
+    add({ raw: text.slice(from), text: text.slice(from) });
+    return tokens;
 }
+
+/**
+ * Lo que sale en la página: { text }, { uid, label } (el número de una canción) o { href, label } (un enlace), con el
+ * aspecto (`style`) de los que tienen uno propio.
+ */
+export const textParts = (text) => textRuns(text).flatMap(({ text: own, key, style }) => {
+    const parts = partsOf(own);
+    return key ? parts.map((part) => ({ ...part, style })) : parts;
+});
+
+function partsOf(text) {
+    const tokens = textTokens(text);
+    return tokens.flatMap((part, i) => {
+        if (part.slug) return [{ text: part.name && part.label ? `${part.name} ` : part.name }, part.label ? part : { text: '' }];
+        if (part.text === undefined) return part.href ? part : { text: part.label };
+        const next = tokens[i + 1];
+        return next?.slug && !next.label && !next.name ? { text: part.text.replace(/ $/, '') } : part; // sin número, tampoco el espacio que lo separaba
+    }).filter((part) => part.text !== '');
+}
+
+/**
+ * Lo que se lee en un enlace, en trozos: [{ text }]. Una dirección es una palabra larga, y solo se parte tras
+ * uno de sus signos (`pieces`): así cae por el mismo sitio en la página y en el PDF.
+ */
+export const linkWords = (label) => label.split(/( )/).filter(Boolean).map((word) => (
+    /[/@]|\..*\./.test(word) ? { pieces: word.match(/[^/@.?&=_-]*[/@.?&=_-]+|[^/@.?&=_-]+$/g) } : { text: word }));
 
 /** La línea de un bloque de texto con los números al día. songs: Map id -> { uid, label } de las que hay en el cantoral. */
 export function relabelRefs(line, songs) {
     const block = line.includes('{song:') ? parseTextLine(line) : null;
-    return block ? buildTextLine({ ...block, text: block.text.replace(REF_RE, (_, slug) => songRef({ slug, ...songs.get(slug) })) }) : line;
+    return block ? buildTextLine({ ...block, text: block.text.replace(REF_RE, (_, slug, uid, label, name) => songRef({ slug, ...songs.get(slug), name })) }) : line;
 }
 
 /** Gris (0..1) con el que sale un color en un cantoral en blanco y negro. */
@@ -415,8 +521,60 @@ export function parseTextLine(line) {
     };
 }
 
+/** Un texto sin los signos que no puede llevar un bloque. */
+export const cleanText = (text) => text.replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/\t/g, ' ').replace(/[\x00-\x09\x0b-\x1f\x7f]/g, '');
+
 const escText = (text) => text.replace(/[\\&%$#_{}~^[]/g, (c) => TEXT_ESC[c]).replace(/-(?=\d)/g, '\\hbox{-}'); // «13,4-7» no se parte por el guion
+
+/** Puntal invisible con el alto de un renglón de ese tamaño, para que cada uno ocupe lo que pide su letra más grande. */
+const strutTex = (size) => `\\rule[-${(size * (TEXT_LEADING - TEXT_ASCENT)).toFixed(2)}pt]{0pt}{${(size * TEXT_LEADING).toFixed(2)}pt}`;
+/** Un puntal en cada palabra, o en cada parte de ella que pueda empezar renglón: con él, TeX ya no parte solo por el guion. */
+const withStruts = (text, strut) => text.split(/( )/).map((word) => (word.trim() ? strut + escText(word).replace(/-(?=[^\d}-])/g, `-\\allowbreak ${strut}`) : word)).join('');
+const colorTex = (color) => `\\ifdefined\\sfimagen\\color[gray]{${textGray(color)}}\\else\\color[HTML]{${color}}\\fi`; // \sfimagen solo existe en los cantorales en blanco y negro (estilo-bn.mjs)
+
+/** Un renglón sin espacios de más, ni entre trozos de distinto aspecto. */
+function trimParts(parts) {
+    let isSpaced = true;
+    const clean = parts.map((part) => {
+        if (part.text === undefined) {
+            isSpaced = false;
+            return part;
+        }
+        const text = part.text.replace(/\s+/g, ' ').replace(isSpaced ? /^ / : /^$/, '');
+        if (text) isSpaced = text.endsWith(' ');
+        return { ...part, text };
+    }).filter((part) => part.text !== '');
+    const last = clean.at(-1);
+    return last?.text ? [...clean.slice(0, -1), { ...last, text: last.text.trimEnd() }] : clean;
+}
+
+/** Texto LaTeX de un bloque que tiene partes con su propio aspecto. */
+function styledBodyTex(text, block) {
+    const lines = [[]];
+    for (const part of textParts(text.trimEnd())) {
+        if (part.text === undefined) lines.at(-1).push(part);
+        else part.text.split('\n').forEach((piece, i) => {
+            if (i > 0) lines.push([]);
+            lines.at(-1).push({ ...part, text: piece });
+        });
+    }
+    const isUneven = lines.flat().some(({ style }) => style?.size);
+    const partTex = (part) => {
+        const { size, bold, italic, color } = part.style || {};
+        const strut = isUneven ? strutTex(Math.max(block.size, size || 0)) : '';
+        const own = part.href ? linkTex(part, strut) : part.label ? strut + refTex(part) : isUneven ? withStruts(part.text, strut) : escText(part.text);
+        if (!part.style) return own;
+        const font = (size ? `\\fontsize{${size}}{${(size * TEXT_LEADING).toFixed(2)}}` : '')
+            + (bold === undefined ? '' : bold ? '\\bfseries' : '\\mdseries') + (italic === undefined ? '' : italic ? '\\itshape' : '\\upshape');
+        return `{${font}${font ? '\\selectfont\\spaceskip\\fontdimen2\\font\\relax' : ''}${color ? colorTex(color) : ''}{}${own}}`; // sin {}, TeX se comería un espacio al principio
+    };
+    const start = isUneven ? strutTex(block.size) : `\\rule{0pt}{${(block.size * TEXT_ASCENT).toFixed(2)}pt}`;
+    return `${isUneven ? '\\baselineskip0pt\\lineskip0pt\\lineskiplimit0pt\\relax' : ''}${lines.map((parts) => `\\noindent${start}${trimParts(parts).map(partTex).join('')}`).join('\\par ')}`;
+}
+
 const refTex = ({ uid, label }) => `\\hyperref[c${uid}]{\\hbox{\\bfseries(${escText(label)})}}`;
+const linkTex = ({ href, label }, strut = '') => `\\href{${href.replace(/[%&#]/g, '\\$&')}}{${linkWords(label)
+    .map(({ text, pieces }) => (pieces ? pieces.map((piece) => `\\hbox{${strut}${escText(piece)}}`).join('\\allowbreak ') : strut ? withStruts(text, strut) : escText(text))).join('')}}`;
 
 /**
  * Línea LaTeX de un bloque de texto: una caja del alto elegido, con el texto arriba, sin partir palabras ni cambiar
@@ -426,16 +584,15 @@ const refTex = ({ uid, label }) => `\\hyperref[c${uid}]{\\hbox{\\bfseries(${escT
 export function buildTextLine({ h, text, ...style }) {
     if (!(h > 0) || typeof text !== 'string') return null;
     const { size, bold, italic, align, color, ...margins } = cleanTextStyle(style);
-    const clean = text.replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/\t/g, ' ').replace(/[\x00-\x09\x0b-\x1f\x7f]/g, '').slice(0, TEXT_BLOCK_MAX);
+    const clean = cleanText(text).slice(0, TEXT_BLOCK_MAX);
     const tag = clean.replace(/[%[\]\\^\n]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
     const options = [
         size !== TEXT_BLOCK_STYLE.size && `size=${size}`, bold && 'bold', italic && 'italic', align !== 'left' && align, color && `color=${color}`,
         ...TEXT_MARGINS.map((side) => margins[side] && `${side}=${margins[side]}`),
     ].filter(Boolean).map((option) => `;${option}`).join('');
-    const body = clean.trimEnd().split('\n').map((line) => `\\noindent\\rule{0pt}{${(size * TEXT_ASCENT).toFixed(2)}pt}`
-        + textParts(line.trim().replace(/\s+/g, ' ')).map((part) => (part.label ? refTex(part) : escText(part.text))).join('')).join('\\par ');
-    // \sfimagen solo existe en los cantorales en blanco y negro (estilo-bn.mjs)
-    const paint = color ? `\\ifdefined\\sfimagen\\color[gray]{${textGray(color)}}\\else\\color[HTML]{${color}}\\fi` : '';
+    const body = STYLE_RE.test(clean) ? styledBodyTex(clean, { size }) : clean.trimEnd().split('\n').map((line) => `\\noindent\\rule{0pt}{${(size * TEXT_ASCENT).toFixed(2)}pt}`
+        + textParts(line.trim().replace(/\s+/g, ' ')).map((part) => (part.href ? linkTex(part) : part.label ? refTex(part) : escText(part.text))).join('')).join('\\par ');
+    const paint = color ? colorTex(color) : '';
     return `\\par\\nointerlineskip\\noindent\\vbox to${h.toFixed(2)}mm{\\hsize\\linewidth\\normalfont\\fontsize{${size}}{${(size * TEXT_LEADING).toFixed(2)}}`
         + `${bold ? '\\bfseries' : ''}${italic ? '\\itshape' : ''}\\selectfont\\addfontfeature{Ligatures=TeXOff}${paint}`
         + `\\lineskiplimit-99pt\\pretolerance10000\\exhyphenpenalty0\\finalhyphendemerits0\\doublehyphendemerits0\\frenchspacing\\spaceskip\\fontdimen2\\font\\parfillskip0pt${sideTex('left', margins.ml, TEXT_ALIGN[align].left)}${sideTex('right', margins.mr, TEXT_ALIGN[align].right)}\\relax${margins.mt ? `\\kern${margins.mt}mm` : ''}${body}\\par\\vss}\\par % [sf:text:${h.toFixed(2)}${options}|${tag}]`;

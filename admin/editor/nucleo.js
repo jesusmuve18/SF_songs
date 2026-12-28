@@ -87,6 +87,7 @@ const el = {
     textContent: document.getElementById('text-content'),
     textHeight: document.getElementById('text-height'),
     textHeightRange: document.getElementById('text-height-range'),
+    textScope: document.getElementById('text-scope'),
     textStyle: document.getElementById('text-style'),
     textSize: document.getElementById('text-size'),
     btnResetTextSize: document.getElementById('btn-reset-text-size'),
@@ -94,6 +95,20 @@ const el = {
     textColors: document.getElementById('text-colors'),
     textColor: document.getElementById('text-color'),
     btnTextRef: document.getElementById('btn-text-ref'),
+    btnTextLink: document.getElementById('btn-text-link'),
+    linkModal: document.getElementById('link-modal'),
+    linkForm: document.getElementById('link-form'),
+    linkTitle: document.getElementById('link-title'),
+    linkAddress: document.getElementById('link-address'),
+    linkAddressField: document.getElementById('link-address-field'),
+    linkSongField: document.getElementById('link-song-field'),
+    linkSong: document.getElementById('link-song'),
+    linkLabel: document.getElementById('link-label'),
+    linkError: document.getElementById('link-error'),
+    btnCloseLink: document.getElementById('btn-close-link'),
+    btnCancelLink: document.getElementById('btn-cancel-link'),
+    btnRemoveLink: document.getElementById('btn-remove-link'),
+    stage: document.getElementById('wy-stage'),
     textRefWarning: document.getElementById('text-ref-warning'),
     multiPanel: document.getElementById('multi-panel'),
     multiCount: document.getElementById('multi-count'),
@@ -542,3 +557,7 @@ const parseLcContent = memoize((rawBody) => {
     }
     return { parts, bold, italic, plainText: plainText.trim() };
 });
+
+/** Si en ese elemento se escribe. Deslizadores y casillas no cuentan: con ellos siguen valiendo los atajos. */
+const isWritingField = (node) => Boolean(node?.isContentEditable)
+    || (['INPUT', 'TEXTAREA', 'SELECT'].includes(node?.tagName) && !['range', 'checkbox'].includes(node.type));

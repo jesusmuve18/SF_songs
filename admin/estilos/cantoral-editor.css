@@ -481,8 +481,7 @@ input[type="range"].cp-hue {
 
 #text-content {
     width: 100%;
-    min-height: 60px;
-    max-height: 50vh;
+    height: var(--panel-text-h, 148px);
     padding: 6px 8px;
     border: 1px solid var(--border-strong);
     border-radius: 6px;
@@ -490,11 +489,66 @@ input[type="range"].cp-hue {
     color: var(--text);
     font: inherit;
     font-size: 0.84rem;
-    line-height: 1.4;
-    resize: vertical;
+    line-height: 1.5;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: text;
+}
+#text-content.is-empty::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    color: var(--text-muted);
+    pointer-events: none;
 }
 
-#btn-text-ref { justify-content: center; white-space: nowrap; font-size: 0.78rem; }
+/* Canciones y enlaces dentro del texto */
+.wy-chip {
+    display: inline-block;
+    max-width: 100%;
+    line-height: 1.3;
+    cursor: pointer;
+    padding: 0 6px 0 4px;
+    border-radius: 6px;
+    background: var(--blue);
+    color: var(--blue-ink);
+    font-size: 0.94em;
+    font-weight: 600;
+}
+.wy-chip .ico { width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; }
+.wy-chip.is-link { background: var(--gold); }
+.wy-chip.is-missing { background: var(--danger-bg); color: var(--danger); }
+
+::highlight(wy-chosen) { background-color: var(--peach); color: var(--peach-ink); }
+.wy-text-scope { margin-bottom: -8px; color: var(--text-muted); font-size: 0.76rem; }
+.wy-text-scope.is-part { color: var(--text); font-weight: 600; }
+
+.wy-text-insert { display: flex; gap: 6px; }
+.wy-text-insert .btn-tool { flex: 1; padding-left: 4px; padding-right: 4px; justify-content: center; white-space: nowrap; font-size: 0.78rem; }
+
+.wy-link-modal { max-width: 420px; }
+.wy-link-modal .modal-body { gap: 4px; }
+.wy-link-modal label { font-size: 0.82rem; color: var(--text-muted); }
+.wy-link-modal .wy-img-warning { margin: -4px 0 8px; }
+#link-song { text-align: left; cursor: pointer; }
+#link-song:hover { border-color: var(--blue); }
+#btn-remove-link { margin-right: auto; }
+
+/* Bordes de los paneles que se arrastran */
+.wy-panel-edge { position: absolute; touch-action: none; outline: none; }
+.wy-panel-edge.is-left { top: 0; bottom: 0; left: -5px; width: 10px; cursor: ew-resize; }
+.wy-panel-edge.is-bottom { left: 10px; right: 0; bottom: -5px; height: 10px; cursor: ns-resize; }
+.wy-panel-edge::after {
+    content: '';
+    position: absolute;
+    border-radius: 2px;
+    background: var(--border-strong);
+    transition: background-color 0.15s;
+}
+.wy-panel-edge.is-left::after { top: calc(50% - 14px); left: 6px; width: 3px; height: 28px; }
+.wy-panel-edge.is-bottom::after { left: calc(50% - 19px); bottom: 6px; width: 28px; height: 3px; }
+.wy-panel-edge:hover::after, .wy-panel-edge:focus-visible::after, .wy-panel-edge.is-dragging::after { background: var(--peach); }
 #btn-text-ref kbd { font-family: inherit; color: var(--text-muted); }
 
 .wy-text-margins summary {
@@ -775,7 +829,7 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
     position: absolute;
     top: 10px;
     right: 8px;
-    width: 196px;
+    width: var(--panel-w, 196px);
     padding: 8px 12px 12px;
     display: flex;
     flex-direction: column;
@@ -789,7 +843,7 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
 }
 
 /* Panel de la canción */
-.wy-song-panel { width: 212px; }
+.wy-song-panel { width: var(--panel-w, 212px); }
 .wy-song-panel.is-busy .wy-img-fields { opacity: 0.6; pointer-events: none; }
 .wy-song-panel .wy-img-fields { display: flex; flex-direction: column; gap: 12px; }
 .wy-song-panel .cb-fold { margin-left: -6px; }
@@ -827,7 +881,7 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
 }
 
 .wy-song-panel .link-btn { align-self: flex-start; }
-.has-song-panel .wy-nav-next { right: 228px; }
+.wy-stage:has(> .wy-img-panel:not(.hidden)) .wy-nav-next { right: calc(var(--panel-w, 212px) + 16px); }
 
 .wy-img-head {
     display: flex;

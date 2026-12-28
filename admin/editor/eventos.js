@@ -165,7 +165,7 @@ for (const [range, apply] of [
     [el.imgLeftRange, (v) => updateSelectedImage({ left: v })],
     [el.blankHeightRange, updateSelectedBlank],
     [el.textHeightRange, (v) => updateSelectedText({ h: v })],
-    [el.textSizeRange, (v) => updateSelectedText({ size: v })],
+    [el.textSizeRange, (v) => setTextStyle({ size: v })],
 ]) {
     let frame = 0;
     range.addEventListener('input', () => {
@@ -210,31 +210,33 @@ el.textContent.addEventListener('focus', () => { // todo lo que se escribe de un
     sizingUndoSaved = false;
 });
 el.textContent.addEventListener('input', (ev) => {
-    const cur = structure.parseTextLine(state.lines[state.selectedLineIdx]);
-    if (cur) updateSelectedText({ text: readRefs(el.textContent.value, cur.text) });
+    updateSelectedText({ text: el.textContent.value });
     if (ev.data === '@') askRef(true);
 });
 el.textContent.addEventListener('blur', () => { if (sizingWith === el.textContent) sizingWith = null; });
 el.textHeight.addEventListener('change', () => updateSelectedText({ h: parseFloat(el.textHeight.value) }));
 el.btnFitText.addEventListener('click', () => updateSelectedText({ h: textFitHeight(structure.parseTextLine(state.lines[state.selectedLineIdx]), columnWidthAt(state.selectedLineIdx)) }));
-el.textSize.addEventListener('change', () => updateSelectedText({ size: parseFloat(el.textSize.value) || undefined }));
-el.btnResetTextSize.addEventListener('click', () => updateSelectedText({ size: structure.TEXT_BLOCK_STYLE.size }));
+el.textSize.addEventListener('change', () => setTextStyle({ size: parseFloat(el.textSize.value) || undefined }));
+el.btnResetTextSize.addEventListener('click', () => setTextStyle({ size: null }));
+// Los botones de la letra no quitan el cursor del texto: se ve qué se está cambiando
+for (const box of [el.textStyle, el.textColors]) box.addEventListener('mousedown', (ev) => { if (document.activeElement === el.textContent) ev.preventDefault(); });
 el.textStyle.addEventListener('click', (ev) => {
     const btn = ev.target.closest('button');
     if (!btn) return;
     const { style, align } = btn.dataset;
-    updateSelectedText(style ? { [style]: btn.getAttribute('aria-pressed') !== 'true' } : { align });
+    if (style) setTextStyle({ [style]: btn.getAttribute('aria-pressed') !== 'true' });
+    else updateSelectedText({ align });
 });
 el.textColors.addEventListener('click', (ev) => {
     const swatch = ev.target.closest('button');
-    if (swatch) updateSelectedText({ color: swatch.dataset.color });
+    if (swatch) setTextStyle({ color: swatch.dataset.color });
 });
 el.textColor.addEventListener('input', () => { // mientras se busca el color, todo es un solo paso de Deshacer
     if (sizingWith !== el.textColor) {
         sizingWith = el.textColor;
         sizingUndoSaved = false;
     }
-    updateSelectedText({ color: el.textColor.value.slice(1).toUpperCase() });
+    setTextStyle({ color: el.textColor.value.slice(1).toUpperCase() });
 });
 el.textColor.addEventListener('change', () => { sizingWith = null; });
 import('../selector-color.mjs').then(({ attachColorPicker }) => attachColorPicker(el.textColor));
@@ -295,7 +297,7 @@ window.addEventListener('resize', () => applyZoom());
 document.addEventListener('keydown', (ev) => {
     const active = document.activeElement;
     // Deslizadores y casillas no son campos de texto: Ctrl+Z, Supr o las teclas de insertar siguen valiendo
-    const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(active?.tagName) && !['range', 'checkbox'].includes(active.type);
+    const inInput = isWritingField(active);
     if (answerRepeat) { // el aviso va encima del selector de imágenes
         if (ev.key === 'Escape') answerRepeat(false);
         else if (ev.key === 'Tab') { // el foco no sale de sus dos botones
@@ -349,6 +351,7 @@ document.addEventListener('keydown', (ev) => {
     }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
         ev.preventDefault();
+        if (linkAsk) return;
         openJumpModal();
         return;
     }
@@ -359,6 +362,7 @@ document.addEventListener('keydown', (ev) => {
         return;
     }
     if (ev.key === 'Escape') {
+        if (linkAsk) { closeLink(); el.textContent.focus(); return; }
         if (drag) { endDrag(); return; }
         if (!document.querySelector('.modal-backdrop:not(.hidden)') && state.selectedLineIdx >= 0) clearSelection();
         el.jumpModal.classList.add('hidden');

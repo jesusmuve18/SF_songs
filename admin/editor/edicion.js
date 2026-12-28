@@ -136,17 +136,24 @@ function updateSelectedBlank(height) {
 
 const textHeights = new Map(); // alto que pide cada texto ya medido
 
+/** Letra de un texto de la página, o de una parte: solo lo que se diga. */
+function styleRun(node, { size, bold, italic, color }) {
+    if (size) {
+        const px = size * PX_PER_TEXPT;
+        node.style.fontSize = `${px.toFixed(3)}px`;
+        node.style.lineHeight = `${(px * structure.TEXT_LEADING).toFixed(3)}px`;
+        node.style.fontVariationSettings = `'opsz' ${Math.min(40, Math.max(9, size))}`; // LaTeX elige la variante óptica por el tamaño
+    }
+    if (bold !== undefined) node.style.fontWeight = bold ? '700' : '400';
+    if (italic !== undefined) node.style.fontStyle = italic ? 'italic' : 'normal';
+    if (color) node.style.color = state.isBn ? `rgb(${Array(3).fill(Math.round(structure.textGray(color) * 255)).join(', ')})` : `#${color}`;
+}
+
 /** Da a un texto de la página el aspecto elegido. */
-function styleTextBody(node, { size, bold, italic, align, color, ml, mr, mt, mb }) {
-    const px = size * PX_PER_TEXPT;
-    node.style.fontSize = `${px.toFixed(3)}px`;
-    node.style.lineHeight = `${(px * structure.TEXT_LEADING).toFixed(3)}px`;
-    node.style.fontWeight = bold ? '700' : '400';
-    node.style.fontVariationSettings = `'opsz' ${Math.min(40, Math.max(9, size))}`; // LaTeX elige la variante óptica por el tamaño
-    node.style.fontStyle = italic ? 'italic' : 'normal';
+function styleTextBody(node, { align, ml, mr, mt, mb, ...style }) {
+    styleRun(node, style);
     node.style.textAlign = align;
     node.style.padding = [mt, mr, mb, ml].map((mm) => `${(mm * PX_PER_MM).toFixed(2)}px`).join(' ');
-    if (color) node.style.color = state.isBn ? `rgb(${Array(3).fill(Math.round(structure.textGray(color) * 255)).join(', ')})` : `#${color}`;
 }
 
 /** Alto (mm) que ocupa un texto en una columna de ese ancho. */
@@ -160,9 +167,11 @@ function textFitHeight(block, width) {
     styleTextBody(probe, { ...block, mt: 0, mb: 0 });
     renderText(probe, block.text.trimEnd() || ' ');
     document.body.append(probe);
-    const rows = Math.max(1, Math.round(probe.getBoundingClientRect().height / parseFloat(probe.style.lineHeight)));
+    const row = parseFloat(probe.style.lineHeight);
+    const seen = Math.max(row, probe.getBoundingClientRect().height);
     probe.remove();
-    const height = Math.ceil((rows * block.size * structure.TEXT_LEADING * PX_PER_TEXPT / PX_PER_MM + block.mt + block.mb) * 100) / 100;
+    const isUneven = structure.textRuns(block.text).some(({ style }) => style.size); // los renglones no son todos iguales
+    const height = Math.ceil(((isUneven ? seen : Math.round(seen / row) * row) / PX_PER_MM + block.mt + block.mb) * 100) / 100;
     if (document.fonts.check('400 11px DMSansPrint')) { // sin la letra cargada, la medida no vale para luego
         if (textHeights.size > 500) textHeights.clear();
         textHeights.set(key, height);
@@ -173,22 +182,13 @@ function textFitHeight(block, width) {
 function updateTextPanel(block) {
     el.textPanel.classList.toggle('hidden', !block);
     if (!block) return;
-    const shown = showRefs(block.text);
-    if (el.textContent.value !== shown) el.textContent.value = shown;
+    if (el.textContent.value !== block.text) el.textContent.value = block.text;
     const missing = [...block.text.matchAll(structure.REF_RE)].filter(([, , , label]) => !label).map(([, slug]) => slug);
     el.textRefWarning.classList.toggle('hidden', missing.length === 0);
     el.textRefWarning.textContent = `No ${missing.length === 1 ? 'está' : 'están'} en el cantoral, y su número no sale: ${missing.join(', ')}`;
     el.textHeight.value = String(block.h);
     if (sizingWith !== el.textHeightRange) setRange(el.textHeightRange, block.h);
-    el.textSize.value = String(block.size);
-    el.btnResetTextSize.classList.toggle('hidden', block.size === structure.TEXT_BLOCK_STYLE.size);
-    if (sizingWith !== el.textSizeRange) setRange(el.textSizeRange, block.size);
-    for (const btn of el.textStyle.children) {
-        const { style, align } = btn.dataset;
-        btn.setAttribute('aria-pressed', String(style ? block[style] : block.align === align));
-    }
-    for (const swatch of el.textColors.children) swatch.classList.toggle('active', swatch.dataset.color === block.color);
-    if (sizingWith !== el.textColor) el.textColor.value = `#${(block.color || el.textColor.dataset.base).toLowerCase()}`;
+    showTextStyle(block);
     const margins = structure.TEXT_MARGINS.map((side) => block[side]);
     const width = columnWidthAt(state.selectedLineIdx);
     for (const input of el.textMargins.querySelectorAll('input')) {
@@ -199,6 +199,33 @@ function updateTextPanel(block) {
     const fit = textFitHeight(block, width);
     el.textWarning.classList.toggle('hidden', fit <= block.h + 0.05);
     el.btnFitText.classList.toggle('hidden', Math.abs(fit - block.h) < 0.05 || fit > TEXT_MAX_MM);
+}
+
+/** Enseña en los botones el aspecto de lo elegido dentro del texto o, sin nada elegido, el del bloque. */
+function showTextStyle(block = structure?.parseTextLine(state.lines[state.selectedLineIdx])) {
+    if (!block) return;
+    const chosen = chosenStyle(block);
+    const { size, color, ...style } = { ...block, ...chosen };
+    el.textScope.textContent = chosen ? 'Solo lo seleccionado' : 'Todo el texto';
+    el.textScope.classList.toggle('is-part', Boolean(chosen));
+    el.textSize.value = String(size);
+    el.btnResetTextSize.classList.toggle('hidden', size === (chosen ? block.size : structure.TEXT_BLOCK_STYLE.size));
+    el.btnResetTextSize.title = chosen ? 'Volver al tamaño del bloque' : 'Volver al tamaño de los versos';
+    if (sizingWith !== el.textSizeRange) setRange(el.textSizeRange, size);
+    for (const btn of el.textStyle.querySelectorAll('button')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.style ? style[btn.dataset.style] : block.align === btn.dataset.align));
+    }
+    const { base } = el.textColor.dataset;
+    for (const swatch of el.textColors.children) swatch.classList.toggle('active', (swatch.dataset.color || base) === (color || base));
+    if (sizingWith !== el.textColor) el.textColor.value = `#${(color || base).toLowerCase()}`;
+}
+
+/** Cambia la letra (`size`, `bold`, `italic`, `color`) de lo elegido dentro del texto o, sin nada elegido, la del bloque. */
+function setTextStyle(changes) {
+    const block = structure.parseTextLine(state.lines[state.selectedLineIdx]);
+    if (!block) return;
+    if (chosenStyle(block)) styleInField(changes, block);
+    else updateSelectedText(changes);
 }
 
 /**

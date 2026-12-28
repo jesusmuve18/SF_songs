@@ -156,9 +156,7 @@ function pasteText(text) {
 
 /** Si copiar y pegar son para el cantoral, y no para un campo o una ventana. */
 function isForBook() {
-    const active = document.activeElement;
-    const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(active?.tagName) && !['range', 'checkbox'].includes(active.type);
-    return state.docId && !inField && !state.crop && !composer && !document.querySelector('.modal-backdrop:not(.hidden)');
+    return state.docId && !isWritingField(document.activeElement) && !state.crop && !composer && !document.querySelector('.modal-backdrop:not(.hidden)');
 }
 
 document.addEventListener('copy', (ev) => {

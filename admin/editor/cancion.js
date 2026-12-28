@@ -28,7 +28,6 @@ const isSongTweak = (line) => isBreak(line) || getManualMarkerType(line) === 'bl
 async function updateSongPanel(slug) {
     const range = slug ? songRange(slug) : null;
     el.songPanel.classList.toggle('hidden', !range);
-    el.viewport.parentElement.classList.toggle('has-song-panel', Boolean(range));
     if (!range) {
         songPanel = null;
         return;

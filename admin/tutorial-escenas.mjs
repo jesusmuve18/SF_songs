@@ -207,16 +207,60 @@ export const CHAPTERS = [
                 },
             },
             {
+                title: 'Resaltar parte de un texto',
+                text: 'Selecciona unas palabras dentro del cuadro y la negrita, la cursiva, el tamaño y el color se aplican solo a ellas. Sin nada seleccionado, cambian todo el texto.',
+                tips: ['Encima de los botones pone qué se va a cambiar. La alineación es siempre la de todo el texto.'],
+                look: [songPage, '#text-panel'],
+                async play(t) {
+                    await t.click(verse(3), 'Selecciona una línea');
+                    await t.click('#btn-ins-text', 'Pulsa «Texto»');
+                    await t.type('#text-content', 'Todos en pie', 'Escribe el texto');
+                    await t.point('#text-content', 'Selecciona unas palabras');
+                    t.editor.selectText(9, 12);
+                    await t.click('#text-style [data-style="bold"]', 'Ponlas en negrita');
+                    await t.click('#text-colors [data-color="C0392B"]', 'Y en rojo');
+                    await t.point(inPage('.wy-run'), 'Solo ha cambiado lo que has elegido.');
+                },
+            },
+            {
                 title: 'Nombrar canciones por su número',
                 text: 'Dentro de un texto puedes poner el título y el número de una canción del cantoral, por ejemplo para una lista de cantos recomendados. Si luego cambias las canciones, el número se corrige solo.',
-                tips: [`${kbd('@')} mientras escribes también abre el buscador.`, 'En el panel el número se ve entre llaves: {Or. 12}. El título de delante lo puedes cambiar.'],
+                tips: [`${kbd('@')} mientras escribes también abre el buscador.`, 'En el panel es una ficha azul con su título: púlsala para cambiar la canción o lo que se lee delante del número.'],
                 look: [songPage],
                 async play(t) {
                     await t.click(verse(3), 'Selecciona una línea');
                     await t.click('#btn-ins-text', 'Pulsa «Texto»');
-                    await t.click('#btn-text-ref', 'Pulsa «Número de canción»');
+                    await t.click('#btn-text-ref', 'Pulsa «Canción»');
                     await t.click('#jump-results li:nth-child(3)', 'Elige una');
                     await t.point(inPage('.wy-ref'), 'Ahí está, con su número.');
+                },
+            },
+            {
+                title: 'Enlaces a páginas y correos',
+                text: 'Un texto también puede llevar enlaces a una página de internet o a un correo: en el PDF se abren al pulsarlos.',
+                tips: ['Si antes eliges unas palabras, el enlace se pone en ellas.', 'En el panel es una ficha amarilla: púlsala para cambiar el enlace o quitarlo.'],
+                look: [songPage],
+                async play(t) {
+                    await t.click(verse(3), 'Selecciona una línea');
+                    await t.click('#btn-ins-text', 'Pulsa «Texto»');
+                    await t.click('#btn-text-link', 'Pulsa «Enlace»');
+                    await t.type('#link-address', 'www.ejemplo.es', 'Escribe la dirección, o un correo');
+                    await t.type('#link-label', 'Nuestra página', 'Y lo que quieres que se lea');
+                    await t.click('#btn-apply-link', 'Acepta');
+                    await t.point(inPage('.wy-link'), 'Ahí está. En el PDF se puede pulsar.');
+                },
+            },
+            {
+                title: 'Agrandar los paneles',
+                text: 'Los paneles de la derecha se ensanchan arrastrando su borde izquierdo. El de un texto se estira también por abajo, para escribir con más sitio.',
+                tips: ['Se queda así para la próxima vez. Doble clic en el borde: el tamaño de siempre.'],
+                look: ['#text-panel'],
+                async play(t) {
+                    const watch = () => t.find('#text-panel').offsetWidth + t.find('#text-content').offsetHeight;
+                    await t.click(verse(3), 'Selecciona una línea');
+                    await t.click('#btn-ins-text', 'Pulsa «Texto»');
+                    await t.drag('#text-panel .wy-panel-edge.is-left', [-120, 0], 'Arrastra el borde izquierdo', { watch });
+                    await t.drag('#text-panel .wy-panel-edge.is-bottom', [0, 60], 'Y el de abajo', { watch });
                 },
             },
             {

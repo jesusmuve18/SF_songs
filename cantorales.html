@@ -15,11 +15,11 @@
     <meta name="google" content="notranslate">
     <title>Cantorales — Grupo San Francisco</title>
     <link rel="icon" href="./images/logo_sf.png">
-    <link rel="stylesheet" href="./admin/estilos/base.css?v=1798462057">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-editor.css?v=1798462057">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-pagina.css?v=1798462057">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-compositor.css?v=1798462057">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-tutorial.css?v=1798462057">
+    <link rel="stylesheet" href="./admin/estilos/base.css?v=1798464283">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-editor.css?v=1798464283">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-pagina.css?v=1798464283">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-compositor.css?v=1798464283">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-tutorial.css?v=1798464283">
 </head>
 <body class="wysiwyg-body">
     <!-- CABECERA: MENÚS · DOCUMENTO · ACCIONES PRINCIPALES -->
@@ -328,9 +328,13 @@
                 <strong>Texto</strong>
                 <button type="button" id="btn-close-text-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
             </div>
-            <textarea id="text-content" rows="7" maxlength="3000" placeholder="Escribe aquí" aria-label="Texto del bloque"></textarea>
-            <button type="button" id="btn-text-ref" class="btn-tool" title="Escribe el título y el número de una canción; el número se corrige solo (@)"><i class="ico i-music" aria-hidden="true"></i>Número de canción <kbd>@</kbd></button>
+            <div id="text-content" contenteditable="plaintext-only" role="textbox" aria-multiline="true" data-placeholder="Escribe aquí" aria-label="Texto del bloque" spellcheck="true"></div>
+            <div class="wy-text-insert">
+                <button type="button" id="btn-text-ref" class="btn-tool" title="Escribe el título y el número de una canción; el número se corrige solo (@)"><i class="ico i-music" aria-hidden="true"></i>Canción <kbd>@</kbd></button>
+                <button type="button" id="btn-text-link" class="btn-tool" title="Enlace a una página de internet o a un correo"><i class="ico i-link" aria-hidden="true"></i>Enlace</button>
+            </div>
             <div id="text-ref-warning" class="wy-img-warning hidden"></div>
+            <small id="text-scope" class="wy-text-scope" aria-live="polite">Todo el texto</small>
             <div id="text-style" class="wy-text-style" role="group" aria-label="Estilo y alineación">
                 <button type="button" class="btn-solo btn-tool" data-style="bold" aria-pressed="false" title="Negrita"><i class="ico i-bold" aria-hidden="true"></i></button>
                 <button type="button" class="btn-solo btn-tool" data-style="italic" aria-pressed="false" title="Cursiva"><i class="ico i-italic" aria-hidden="true"></i></button>
@@ -441,6 +445,34 @@
         </div>
     </div>
 
+    <!-- ENLACE DENTRO DE UN TEXTO -->
+    <div id="link-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="link-title">
+        <form id="link-form" class="modal wy-link-modal" novalidate autocomplete="off">
+            <div class="modal-header">
+                <h3 id="link-title">Poner un enlace</h3>
+                <button type="button" id="btn-close-link" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="link-address-field">
+                    <label for="link-address">Página de internet o correo</label>
+                    <input type="text" id="link-address" class="wy-jump-input" inputmode="url" spellcheck="false" placeholder="www.ejemplo.es o nombre@ejemplo.es" aria-describedby="link-error">
+                    <p id="link-error" class="wy-img-warning hidden" role="alert">Esa dirección no parece completa.</p>
+                </div>
+                <div id="link-song-field" class="hidden">
+                    <label for="link-song">Canción</label>
+                    <button type="button" id="link-song" class="wy-jump-input" title="Elegir otra canción"></button>
+                </div>
+                <label for="link-label">Texto que se lee</label>
+                <input type="text" id="link-label" class="wy-jump-input" placeholder="Si lo dejas vacío, la dirección">
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btn-remove-link" class="btn btn-ghost btn-sm hidden">Quitar enlace</button>
+                <button type="button" id="btn-cancel-link" class="btn btn-ghost btn-sm">Cancelar</button>
+                <button type="submit" id="btn-apply-link" class="btn btn-primary btn-sm">Aceptar</button>
+            </div>
+        </form>
+    </div>
+
     <!-- AVISO: LA IMAGEN YA ESTÁ EN EL CANTORAL -->
     <div id="repeat-modal" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="repeat-title" aria-describedby="repeat-text">
         <div class="modal wy-repeat-modal">
@@ -544,23 +576,25 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script src="./admin/editor/nucleo.js?v=1798462057"></script>
-    <script src="./admin/editor/paginacion.js?v=1798462057"></script>
-    <script src="./admin/editor/vista.js?v=1798462057"></script>
-    <script src="./admin/editor/edicion.js?v=1798462057"></script>
-    <script src="./admin/editor/imagenes.js?v=1798462057"></script>
-    <script src="./admin/editor/arrastre.js?v=1798462057"></script>
-    <script src="./admin/editor/paginas.js?v=1798462057"></script>
-    <script src="./admin/editor/referencias.js?v=1798462057"></script>
-    <script src="./admin/editor/seleccion.js?v=1798462057"></script>
-    <script src="./admin/editor/documento.js?v=1798462057"></script>
-    <script src="./admin/editor/cancion.js?v=1798462057"></script>
-    <script src="./admin/editor/vista-opciones.js?v=1798462057"></script>
-    <script src="./admin/editor/hojas-acordes.js?v=1798462057"></script>
-    <script src="./admin/editor/compositor.js?v=1798462057"></script>
-    <script src="./admin/editor/letras.js?v=1798462057"></script>
-    <script src="./admin/editor/menus.js?v=1798462057"></script>
-    <script src="./admin/editor/practicas.js?v=1798462057"></script>
-    <script src="./admin/editor/eventos.js?v=1798462057"></script>
+    <script src="./admin/editor/nucleo.js?v=1798464283"></script>
+    <script src="./admin/editor/paginacion.js?v=1798464283"></script>
+    <script src="./admin/editor/vista.js?v=1798464283"></script>
+    <script src="./admin/editor/edicion.js?v=1798464283"></script>
+    <script src="./admin/editor/imagenes.js?v=1798464283"></script>
+    <script src="./admin/editor/arrastre.js?v=1798464283"></script>
+    <script src="./admin/editor/paginas.js?v=1798464283"></script>
+    <script src="./admin/editor/referencias.js?v=1798464283"></script>
+    <script src="./admin/editor/campo-texto.js?v=1798464283"></script>
+    <script src="./admin/editor/paneles.js?v=1798464283"></script>
+    <script src="./admin/editor/seleccion.js?v=1798464283"></script>
+    <script src="./admin/editor/documento.js?v=1798464283"></script>
+    <script src="./admin/editor/cancion.js?v=1798464283"></script>
+    <script src="./admin/editor/vista-opciones.js?v=1798464283"></script>
+    <script src="./admin/editor/hojas-acordes.js?v=1798464283"></script>
+    <script src="./admin/editor/compositor.js?v=1798464283"></script>
+    <script src="./admin/editor/letras.js?v=1798464283"></script>
+    <script src="./admin/editor/menus.js?v=1798464283"></script>
+    <script src="./admin/editor/practicas.js?v=1798464283"></script>
+    <script src="./admin/editor/eventos.js?v=1798464283"></script>
 </body>
 </html>

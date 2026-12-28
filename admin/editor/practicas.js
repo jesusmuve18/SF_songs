@@ -56,6 +56,7 @@ function closeWindows() {
     closeComposer();
     answerLyrics?.(false);
     closePrint();
+    closeLink();
     for (const node of [el.jumpModal, el.logModal, el.pdfOverlay, el.toast]) node.classList.add('hidden');
 }
 
@@ -72,6 +73,10 @@ const practiceEditor = {
     closeWindows,
     linkFolder: linkPracticeFolder,
     insert: insertElement,
+    selectText(from, to) {
+        el.textContent.focus();
+        selectInField(from, to);
+    },
     goToPage,
 
     /** Aparta el cantoral abierto y pone el de prácticas. */
@@ -110,6 +115,7 @@ const practiceEditor = {
         showFileName(PRACTICE_NAME);
         setDirty(false);
         updatePdfLink(null);
+        loadPanelSizes();
         setDocumentLoadedUI(true);
         showInsertPos();
         setShowMarkers(true);
@@ -138,6 +144,7 @@ const practiceEditor = {
         closeWindows();
         practice = null;
         Object.assign(state, kept);
+        loadPanelSizes();
         [el.btnLinkImages.textContent, el.btnLinkImages.title] = ui.folder;
         askedIndexText = ui.askedIndexText;
         setDocumentLoadedUI(Boolean(state.docId));

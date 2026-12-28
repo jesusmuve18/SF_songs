@@ -709,7 +709,9 @@ async function checkBook(tab) {
     // Copiar y pegar, y el número de una canción dentro de un texto: se corrige al quitar otra y no sale si falta la suya
     const refs = await tab.run(`
         const [, second, third] = structure.readBook(state.lines).blocks[0].songs;
-        updateSelectedText({ text: readRefs('Uno {2} y dos {3}', '') });
+        const songs = refTargets();
+        const token = (slug) => structure.songRef({ slug, ...songs.get(slug) });
+        updateSelectedText({ text: 'Uno ' + token(second) + ' y dos ' + token(third) });
         copySelected();
         await pasteClip();
         const copies = state.lines.filter((l) => l.includes('{song:'));
@@ -719,6 +721,54 @@ async function checkBook(tab) {
         const texts = content.split('\\n').filter((l) => l.includes('{song:')).map((l) => plainText(structure.parseTextLine(l).text));
         return [copies.length === 2 && copies[0] === copies[1], copies[0].includes(third), texts.length === 2 && texts.every((t) => t === 'Uno y dos (2)')];`);
     expect(refs.every(Boolean), `Copiar y pegar o los números dentro de un texto fallan (${refs})`);
+    // Parte de un texto con su propia letra: solo cambia lo elegido, se quita al volver a la del bloque y crece el alto
+    const partial = await tab.run(`
+        const field = el.textContent;
+        const kept = state.lines[state.selectedLineIdx];
+        const text = () => structure.parseTextLine(state.lines[state.selectedLineIdx]).text;
+        field.focus();
+        field.value = 'Uno dos tres';
+        changedField();
+        const low = Number(el.textHeight.value);
+        selectInField(4, 7);
+        for (const changes of [{ bold: false }, { color: '1E4D8C' }, { size: 24 }]) setTextStyle(changes);
+        const marked = text();
+        const run = document.querySelector('.wy-text-body .wy-run')?.textContent;
+        const high = Number(el.textHeight.value);
+        const tex = state.lines[state.selectedLineIdx];
+        const { bold, size, color } = structure.parseTextLine(tex);
+        for (const changes of [{ bold: true }, { color: 'C0392B' }, { size: null }]) setTextStyle(changes);
+        const plain = text();
+        state.lines[state.selectedLineIdx] = kept;
+        repaginate(true);
+        return [marked === 'Uno {style:nobold;size=24;color=1E4D8C}dos{style:} tres', [...document.querySelectorAll('.wy-run')].length === 0, run === 'dos', high > low * 1.5,
+            tex.includes('fontsize{24}'), [bold, size, color].join() === [structure.parseTextLine(kept).bold, structure.parseTextLine(kept).size, structure.parseTextLine(kept).color].join(), plain === 'Uno dos tres'];`);
+    expect(partial.every(Boolean), `El aspecto de una parte de un texto falla (${partial})`);
+    // Escribir en el campo con fichas y poner un enlace; de una dirección que no sea de internet o de correo solo queda el texto
+    const links = await tab.run(`
+        const field = el.textContent;
+        field.focus();
+        const chips = field.querySelectorAll('.wy-chip').length;
+        field.value = 'Mira ';
+        writeInField(structure.textLink(structure.linkAddress('ejemplo.es/a_b?c=1&d=%20#e'), 'la web'));
+        writeInField('\\ny ' + structure.textLink('file:///etc/passwd', 'esto'));
+        const line = state.lines[state.selectedLineIdx];
+        const shown = [...document.querySelectorAll('.wy-text-body')].map((node) => node.textContent);
+        const bad = ['javascript:alert(1)', 'file:///a', 'run:a', 'https://a@b.es', 'hola', '\\\\input{x}'].map(structure.linkAddress).join('');
+        const before = field.value;
+        // El título escrito delante, como se hacía antes, pasa a la ficha; en la página se lee lo mismo
+        const [slug, song] = [...refTargets()][1];
+        const old = 'Uno ' + song.title + ' ' + structure.songRef({ slug, ...song });
+        const kept = state.lines[state.selectedLineIdx];
+        state.lines[state.selectedLineIdx] = structure.buildTextLine({ ...structure.parseTextLine(kept), text: old });
+        adoptRefTitles();
+        const { text } = structure.parseTextLine(state.lines[state.selectedLineIdx]);
+        const isAdopted = text === 'Uno ' + structure.songRef({ slug, ...song, name: song.title }) && plainText(text) === plainText(old);
+        state.lines[state.selectedLineIdx] = kept;
+        field.dispatchEvent(new InputEvent('beforeinput', { inputType: 'deleteContentBackward', cancelable: true }));
+        return [chips === 2, isAdopted, shown.includes('Mira la web\\ny esto'), line.includes('\\\\href{https://ejemplo.es/a_b?c=1\\\\&d=\\\\%20\\\\#e}{'), !line.includes('{file'), bad === '',
+            field.value === before.slice(0, before.lastIndexOf('{')), structure.linkAddress('a.b@c.es') === 'mailto:a.b@c.es'];`);
+    expect(links.every(Boolean), `Los enlaces o el campo de un texto fallan (${links})`);
     expect(await tab.run("return structure.readOptions(state.lines.join('\\n')).indices.join() === 'orden,titulo,primeras' && state.pages[2].sectionHeader === 'Mi índice' && state.lines.some((l) => l.includes('}{SDA. 1}{')) && state.sectionPages.orderIndex === 3 && state.sectionPages.index > 3 && state.sectionPages.firstLines > state.sectionPages.index"), 'Los índices no salen o no van en su orden');
 }
 

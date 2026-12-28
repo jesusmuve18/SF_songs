@@ -187,6 +187,7 @@ async function loadDocument({ id, content }, { name, handle = null, dirty = fals
 
     state.metrics = null;
     repaginate(false);
+    adoptRefTitles();
     loadMetrics();
 }
 
@@ -247,11 +248,16 @@ const HEADING_COLOR = String.raw`% Color de la raya del siguiente rótulo del í
 
 /** Da a los rótulos de los índices la raya del color de su apartado, en los cantorales que no la tenían. */
 function colorIndexHeadings(tex) {
-    if (tex.includes('\\newcommand{\\lineaindice}') || !tex.includes(HEADING_START) || !tex.includes(HEADING_RULE)) return tex;
-    const lines = tex.replace(HEADING_START, () => HEADING_COLOR + HEADING_START)
-        .replace(HEADING_RULE, () => HEADING_RULE.replace('\\color{linea}', '\\ponerlinea')).split('\n');
+    let out = tex;
+    if (out.includes(HEADING_START) && out.includes(HEADING_RULE)) {
+        out = out.replace(HEADING_START, () => HEADING_COLOR + HEADING_START).replace(HEADING_RULE, () => HEADING_RULE.replace('\\color{linea}', '\\ponerlinea'));
+    }
+    if (!out.includes('\\newcommand{\\lineaindice}')) return out;
+    // Aparte de lo anterior: un panel sin reiniciar pudo poner el preámbulo nuevo y no los colores
+    const lines = out.split('\n');
     const colors = new Map(structure.readBook(lines).blocks.map(({ name, color }) => [name || 'Canciones', color]));
-    return lines.flatMap((line) => {
+    return lines.flatMap((line, i) => {
+        if (lines[i - 1]?.startsWith('\\lineaindice{')) return [line];
         const title = line.match(/^\\subseccionindice\{(.*)\}$/)?.[1];
         return title === undefined ? [line] : [...structure.indexLineTex(colors.get(unescapeTex(title))), line];
     }).join('\n');
@@ -500,6 +506,13 @@ async function preparePrint() {
             link.href = `#pagina-${row.dataset.page}`;
             link.append(...row.childNodes);
             row.replaceWith(link);
+        }
+        for (const text of sheet.querySelectorAll('.wy-link')) {
+            const link = document.createElement('a');
+            link.className = text.className;
+            link.href = text.dataset.href;
+            link.append(...text.childNodes);
+            text.replaceWith(link);
         }
         await Promise.all([document.fonts.ready, ...Array.from(sheet.querySelectorAll('img'), (img) => img.decode().catch(() => {}))]);
         if (turn !== practiceTurn) return;

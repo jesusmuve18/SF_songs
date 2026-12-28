@@ -154,7 +154,7 @@ const BODY_COMMANDS = new Set((
     + 'small sobreletra soloacordes subseccionindice textasciicircum textasciitilde textbackslash textbf textit textoletra '
     + 'textperiodcentered textwidth thispagestyle thumbactivefalse thumbactivetrue useasboundingbox vfill vspace fcolorbox parbox '
     + 'vbox hbox vss kern hsize normalfont lineskiplimit pretolerance rightskip leftskip parfillskip spaceskip fontdimen font frenchspacing exhyphenpenalty finalhyphendemerits doublehyphendemerits bfseries '
-    + 'ifdefined sfimagen else fi relax hskip lineaindice'
+    + 'ifdefined sfimagen else fi relax hskip lineaindice allowbreak baselineskip lineskip mdseries upshape'
 ).split(' '));
 
 function trustKey(tex) {
@@ -172,6 +172,7 @@ function trustKey(tex) {
         const line = raw
             .replace(/\\renewcommand\{\\seccionactual\}\{[^\\{}]*\}/g, '')
             .replace(/\\\\/g, ' ')
+            .replace(/\\href\{(?:https?:\/\/|mailto:)(?:[^\\{}]|\\[%&#])*\}/g, '') // un enlace a otra cosa (un archivo, un programa) sí se pregunta
             .replace(/\\(?:begin|end)\{(?:center|document|scope|tikzpicture|multicols\*?)\}/g, '');
         return line.includes('^^') || /\\(?:begin|end)(?![A-Za-z@])/.test(line)
             || Array.from(line.matchAll(/\\([A-Za-z@]+)/g)).some((m) => !BODY_COMMANDS.has(m[1]));
