@@ -326,6 +326,32 @@ const cleanTextStyle = (block) => ({
     color: /^[0-9A-F]{6}$/.test(block.color) ? block.color : '',
 });
 
+/**
+ * Una referencia a una canción dentro de un texto: `{song:<id>:<uid>:<número>}`. El número es el del índice («Or. 12»), o
+ * nada si la canción no está en el cantoral, y entonces no sale; composeBook() los pone al día.
+ */
+export const REF_RE = /\{song:([\w-]+):(\d*):([^{}]*)\}/g;
+export const songRef = ({ slug, uid = '', label = '' }) => `{song:${slug}:${label ? uid : ''}:${label}}`;
+
+/** El texto en trozos: { text } o { uid, label }, una referencia. */
+export function textParts(text) {
+    const parts = [];
+    let from = 0;
+    for (const m of text.matchAll(REF_RE)) {
+        const before = text.slice(from, m.index);
+        parts.push({ text: m[3] ? before : before.replace(/ $/, '') }); // sin número, tampoco el espacio que lo separaba
+        if (m[3]) parts.push({ uid: m[2], label: m[3] });
+        from = m.index + m[0].length;
+    }
+    return [...parts, { text: text.slice(from) }].filter((part) => part.text !== '');
+}
+
+/** La línea de un bloque de texto con los números al día. songs: Map id -> { uid, label } de las que hay en el cantoral. */
+export function relabelRefs(line, songs) {
+    const block = line.includes('{song:') ? parseTextLine(line) : null;
+    return block ? buildTextLine({ ...block, text: block.text.replace(REF_RE, (_, slug) => songRef({ slug, ...songs.get(slug) })) }) : line;
+}
+
 /** Gris (0..1) con el que sale un color en un cantoral en blanco y negro. */
 export const textGray = (hex) => Number([0.299, 0.587, 0.114].reduce((sum, w, i) => sum + w * parseInt(hex.slice(i * 2, i * 2 + 2), 16) / 255, 0).toFixed(3));
 
@@ -344,6 +370,9 @@ export function parseTextLine(line) {
     };
 }
 
+const escText = (text) => text.replace(/[\\&%$#_{}~^[]/g, (c) => TEXT_ESC[c]).replace(/-(?=\d)/g, '\\hbox{-}'); // «13,4-7» no se parte por el guion
+const refTex = ({ uid, label }) => `\\hyperref[c${uid}]{\\hbox{\\bfseries(${escText(label)})}}`;
+
 /**
  * Línea LaTeX de un bloque de texto: una caja del alto elegido, con el texto arriba, sin partir palabras ni cambiar
  * comillas o guiones. Lo que se escribió viaja en la marca, con los signos que confundirían a quien lee el .tex como
@@ -359,8 +388,7 @@ export function buildTextLine({ h, text, ...style }) {
         ...TEXT_MARGINS.map((side) => margins[side] && `${side}=${margins[side]}`),
     ].filter(Boolean).map((option) => `;${option}`).join('');
     const body = clean.trimEnd().split('\n').map((line) => `\\noindent\\rule{0pt}{${(size * TEXT_ASCENT).toFixed(2)}pt}`
-        + line.trim().replace(/\s+/g, ' ').replace(/[\\&%$#_{}~^[]/g, (c) => TEXT_ESC[c])
-        .replace(/-(?=\d)/g, '\\hbox{-}')).join('\\par '); // «13,4-7» no se parte por el guion
+        + textParts(line.trim().replace(/\s+/g, ' ')).map((part) => (part.label ? refTex(part) : escText(part.text))).join('')).join('\\par ');
     // \sfimagen solo existe en los cantorales en blanco y negro (estilo-bn.mjs)
     const paint = color ? `\\ifdefined\\sfimagen\\color[gray]{${textGray(color)}}\\else\\color[HTML]{${color}}\\fi` : '';
     return `\\par\\nointerlineskip\\noindent\\vbox to${h.toFixed(2)}mm{\\hsize\\linewidth\\normalfont\\fontsize{${size}}{${(size * TEXT_LEADING).toFixed(2)}}`

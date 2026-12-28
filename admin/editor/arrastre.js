@@ -183,7 +183,7 @@ window.addEventListener('pointermove', (ev) => {
             img.src = imageAssetUrl(drag.item.image.file);
             drag.ghost.appendChild(img);
         } else {
-            drag.ghost.textContent = drag.item.kind === 'text' ? drag.item.block.text.trim().slice(0, 40) || 'Texto' : MARKERS[drag.item.marker].label;
+            drag.ghost.textContent = drag.item.kind === 'text' ? plainText(drag.item.block.text).trim().slice(0, 40) || 'Texto' : MARKERS[drag.item.marker].label;
         }
         document.body.appendChild(drag.ghost);
     }
@@ -245,6 +245,7 @@ function restoreFrom(source, target) {
     target.push(snapshot());
     const saved = source.pop();
     state.lines = saved.lines;
+    state.alsoSelected = [];
     state.selectedLineIdx = saved.selectedLineIdx;
     state.spreadIndex = saved.spreadIndex;
     setDirty(true);

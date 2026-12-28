@@ -58,7 +58,7 @@ const songOrder = () => [...document.querySelectorAll('#composer .cb-row')].map(
 
 const SHORTCUTS = [
     ['Insertar', [[['B'], 'línea en blanco'], [['C'], 'salto de columna'], [['P'], 'salto de página'], [['I'], 'imagen'], [['T'], 'texto'], [['N'], 'página'], [['D'], 'debajo'], [['E'], 'encima']]],
-    ['Lo seleccionado', [[['↑'], 'subir'], [['↓'], 'bajar'], [['Supr'], 'quitar'], [['Esc'], 'soltar'], [['Ctrl', 'Z'], 'deshacer'], [['Ctrl', 'Y'], 'rehacer']]],
+    ['Lo seleccionado', [[['↑'], 'subir'], [['↓'], 'bajar'], [['Ctrl', 'clic'], 'elegir varios'], [['Ctrl', 'C'], 'copiar'], [['Ctrl', 'X'], 'cortar'], [['Ctrl', 'V'], 'pegar'], [['Supr'], 'quitar'], [['Esc'], 'soltar'], [['Ctrl', 'Z'], 'deshacer'], [['Ctrl', 'Y'], 'rehacer']]],
     ['Ver y guardar', [[['←'], 'página anterior'], [['→'], 'página siguiente'], [['A'], 'canciones y apartados'], [['Ctrl', 'K'], 'buscar canción'], [['Ctrl', '+'], 'acercar'], [['Ctrl', '−'], 'alejar'], [['Ctrl', '0'], 'ajustar'], [['M'], 'marcas'], [['Ctrl', 'S'], 'guardar']]],
 ];
 
@@ -207,6 +207,19 @@ export const CHAPTERS = [
                 },
             },
             {
+                title: 'Nombrar canciones por su número',
+                text: 'Dentro de un texto puedes poner el título y el número de una canción del cantoral, por ejemplo para una lista de cantos recomendados. Si luego cambias las canciones, el número se corrige solo.',
+                tips: [`${kbd('@')} mientras escribes también abre el buscador.`, 'En el panel el número se ve entre llaves: {Or. 12}. El título de delante lo puedes cambiar.'],
+                look: [songPage],
+                async play(t) {
+                    await t.click(verse(3), 'Selecciona una línea');
+                    await t.click('#btn-ins-text', 'Pulsa «Texto»');
+                    await t.click('#btn-text-ref', 'Pulsa «Número de canción»');
+                    await t.click('#jump-results li:nth-child(3)', 'Elige una');
+                    await t.point(inPage('.wy-ref'), 'Ahí está, con su número.');
+                },
+            },
+            {
                 title: 'Salto de columna',
                 text: 'Lo que viene después pasa al principio de la columna siguiente. Sirve para no partir una estrofa o para empezar una canción arriba.',
                 tips: [`${kbd('C')} inserta un salto de columna.`],
@@ -253,6 +266,24 @@ export const CHAPTERS = [
                     await t.drag(inPage('.wy-marker'), verse(7), 'Arrastra la marca más abajo', { at: 0.8 });
                     await t.click(inPage('.wy-marker'), 'Selecciónala');
                     await t.key('↑', 'Súbela con el teclado');
+                },
+            },
+            {
+                title: 'Copiar y pegar',
+                text: 'Pulsa con Ctrl los elementos que quieras juntar, cópialos y pégalos en otro sitio con el mismo formato. Así puedes hacer un título con su texto y repetirlo.',
+                tips: [`${kbd('Ctrl', 'clic')} añade o quita un elemento · ${kbd('Ctrl', 'C')} copia · ${kbd('Ctrl', 'X')} corta · ${kbd('Ctrl', 'V')} pega.`, 'También se copia una página añadida entera, si la seleccionas.'],
+                look: [songPage],
+                setup(t) {
+                    insertAt(t, 2, 'text');
+                    insertAt(t, 3, 'blank');
+                },
+                async play(t) {
+                    await t.click(inPage('.wy-text'), 'Selecciona el primero');
+                    await t.click(inPage('.wy-m-blank'), 'Y el otro, con Ctrl pulsado', 1, true);
+                    await t.click('#btn-copy-multi', 'Cópialos');
+                    await t.click(verse(7), 'Ve a donde los quieras');
+                    await t.click(EDIT, 'Abre «Edición»');
+                    await t.click('#btn-paste', 'Y pégalos');
                 },
             },
             {

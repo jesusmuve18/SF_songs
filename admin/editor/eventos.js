@@ -28,6 +28,10 @@ function renderJumpResults() {
         li.querySelector('.song-item-tag').textContent = `Pág. ${s.pageNum}`;
         li.addEventListener('click', () => {
             el.jumpModal.classList.add('hidden');
+            if (onJumpPick) {
+                onJumpPick(s);
+                return;
+            }
             state.selectedLineIdx = s.lineIdx;
             goToPage(s.pageNum);
             updateToolbar();
@@ -37,7 +41,11 @@ function renderJumpResults() {
     el.jumpResults.appendChild(frag);
 }
 
-function openJumpModal() {
+let onJumpPick = null; // qué hacer con la canción; si no, se va a ella
+
+function openJumpModal(onPick = null) {
+    onJumpPick = onPick;
+    el.jumpTitle.textContent = onPick ? 'Referencia a una canción' : 'Ir a canción';
     el.jumpModal.classList.remove('hidden');
     el.jumpSearch.value = '';
     renderJumpResults();
@@ -167,6 +175,7 @@ for (const [range, apply] of [
     });
 }
 function clearSelection() {
+    state.alsoSelected = [];
     state.selectedLineIdx = -1;
     renderSpread();
     updateToolbar();
@@ -190,7 +199,11 @@ el.textContent.addEventListener('focus', () => { // todo lo que se escribe de un
     sizingWith = el.textContent;
     sizingUndoSaved = false;
 });
-el.textContent.addEventListener('input', () => updateSelectedText({ text: el.textContent.value }));
+el.textContent.addEventListener('input', (ev) => {
+    const cur = structure.parseTextLine(state.lines[state.selectedLineIdx]);
+    if (cur) updateSelectedText({ text: readRefs(el.textContent.value, cur.text) });
+    if (ev.data === '@') askRef(true);
+});
 el.textContent.addEventListener('blur', () => { if (sizingWith === el.textContent) sizingWith = null; });
 el.textHeight.addEventListener('change', () => updateSelectedText({ h: parseFloat(el.textHeight.value) }));
 el.btnFitText.addEventListener('click', () => updateSelectedText({ h: textFitHeight(structure.parseTextLine(state.lines[state.selectedLineIdx]), columnWidthAt(state.selectedLineIdx)) }));
@@ -221,9 +234,7 @@ el.blankHeight.addEventListener('change', () => updateSelectedBlank(parseFloat(e
 el.toast.addEventListener('click', () => el.toast.classList.add('hidden'));
 el.imgLock.addEventListener('click', () => updateSelectedImage({ lock: el.imgLock.getAttribute('aria-pressed') !== 'true' }));
 el.btnDelMarker.addEventListener('click', () => {
-    if (state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {
-        removeLineAt(state.selectedLineIdx);
-    }
+    removeSelected();
 });
 
 el.fileName.addEventListener('focus', () => el.fileName.select());
@@ -247,7 +258,7 @@ if (isWeb) {
     el.btnClosePrint.addEventListener('click', closePrint);
 }
 
-el.btnJumpSong.addEventListener('click', openJumpModal);
+el.btnJumpSong.addEventListener('click', () => openJumpModal());
 el.btnCloseJump.addEventListener('click', () => el.jumpModal.classList.add('hidden'));
 el.jumpModal.addEventListener('click', (ev) => {
     if (ev.target === el.jumpModal) el.jumpModal.classList.add('hidden');
@@ -348,7 +359,7 @@ document.addEventListener('keydown', (ev) => {
         return;
     }
     if (inInput || document.querySelector('.modal-backdrop:not(.hidden)')) return;
-    if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !ev.ctrlKey && !ev.metaKey && isMovableLine(state.lines[state.selectedLineIdx])) {
+    if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !ev.ctrlKey && !ev.metaKey && !isMultiple() && isMovableLine(state.lines[state.selectedLineIdx])) {
         ev.preventDefault(); // con un elemento seleccionado, las flechas lo mueven en vez de desplazar la vista
         moveSelected(ev.key === 'ArrowUp' ? -1 : 1, ev.repeat);
         return;
@@ -369,7 +380,7 @@ document.addEventListener('keydown', (ev) => {
     else if (ev.key.toLowerCase() === 'i' && state.selectedLineIdx >= 0) { ev.preventDefault(); openImageModal(); }
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {
         ev.preventDefault();
-        removeLineAt(state.selectedLineIdx);
+        removeSelected();
     }
 });
 

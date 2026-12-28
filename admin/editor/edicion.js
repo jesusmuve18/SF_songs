@@ -9,17 +9,19 @@ function updateToolbar() {
     el.btnInsPagebreak.disabled = !hasSel;
     el.btnInsImage.disabled = !hasSel;
     el.btnInsText.disabled = !hasSel;
-    const selImage = hasSel ? parseImageLine(state.lines[state.selectedLineIdx]) : null;
+    const isSeveral = isMultiple(); // con varios, ninguno de los paneles de uno
+    updateMultiPanel();
+    const selImage = hasSel && !isSeveral ? parseImageLine(state.lines[state.selectedLineIdx]) : null;
     updateImagePanel(selImage);
-    const blankHeight = hasSel ? parseBlankHeight(state.lines[state.selectedLineIdx]) : null;
+    const blankHeight = hasSel && !isSeveral ? parseBlankHeight(state.lines[state.selectedLineIdx]) : null;
     updateBlankPanel(blankHeight);
-    const selText = hasSel ? structure.parseTextLine(state.lines[state.selectedLineIdx]) : null;
+    const selText = hasSel && !isSeveral ? structure.parseTextLine(state.lines[state.selectedLineIdx]) : null;
     updateTextPanel(selText);
     const selPage = selectedFreePage();
     updatePagePanel(selPage);
-    updateSongPanel(hasSel && !selImage && !selText && blankHeight === null && !selPage && !freePageAround(state.selectedLineIdx) ? selectedSlug() : '');
-    el.btnMoveUp.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, -1) === null;
-    el.btnMoveDown.disabled = !hasSel || findMoveTarget(state.selectedLineIdx, 1) === null;
+    updateSongPanel(hasSel && !isSeveral && !selImage && !selText && blankHeight === null && !selPage && !freePageAround(state.selectedLineIdx) ? selectedSlug() : '');
+    el.btnMoveUp.disabled = !hasSel || isSeveral || findMoveTarget(state.selectedLineIdx, -1) === null;
+    el.btnMoveDown.disabled = !hasSel || isSeveral || findMoveTarget(state.selectedLineIdx, 1) === null;
     el.btnUndo.disabled = state.undoStack.length === 0;
     el.btnRedo.disabled = state.redoStack.length === 0;
 
@@ -34,12 +36,16 @@ function updateToolbar() {
     el.btnDelMarker.classList.toggle('hidden', !isRemovableLine(raw));
 
     let preview = '';
+    if (isSeveral) {
+        el.selectionHint.textContent = `${selectedLines().length} elementos seleccionados`;
+        return;
+    }
     if (selPage) {
         preview = 'Página añadida';
     } else if (selImage) {
         preview = `Imagen ${selImage.file}`;
     } else if (selText) {
-        preview = `Texto ${selText.text.trim().replace(/\s+/g, ' ').slice(0, 34)}`;
+        preview = `Texto ${plainText(selText.text).trim().replace(/\s+/g, ' ').slice(0, 34)}`;
     } else if (markerType) {
         preview = MARKERS[markerType].label;
     } else if (raw.trim().startsWith('\\cancion{')) {
@@ -140,7 +146,7 @@ function textFitHeight(block, width) {
     probe.className = 'wy-text-body wy-text-probe';
     probe.style.width = `${width * PX_PER_MM}px`;
     styleTextBody(probe, { ...block, mt: 0, mb: 0 });
-    probe.textContent = block.text.trimEnd() || ' ';
+    renderText(probe, block.text.trimEnd() || ' ');
     document.body.append(probe);
     const rows = Math.max(1, Math.round(probe.getBoundingClientRect().height / parseFloat(probe.style.lineHeight)));
     probe.remove();
@@ -155,7 +161,11 @@ function textFitHeight(block, width) {
 function updateTextPanel(block) {
     el.textPanel.classList.toggle('hidden', !block);
     if (!block) return;
-    if (el.textContent.value !== block.text) el.textContent.value = block.text;
+    const shown = showRefs(block.text);
+    if (el.textContent.value !== shown) el.textContent.value = shown;
+    const missing = [...block.text.matchAll(structure.REF_RE)].filter(([, , , label]) => !label).map(([, slug]) => slug);
+    el.textRefWarning.classList.toggle('hidden', missing.length === 0);
+    el.textRefWarning.textContent = `No ${missing.length === 1 ? 'está' : 'están'} en el cantoral, y su número no sale: ${missing.join(', ')}`;
     el.textHeight.value = String(block.h);
     if (sizingWith !== el.textHeightRange) setRange(el.textHeightRange, block.h);
     el.textSize.value = String(block.size);
@@ -232,6 +242,7 @@ function snapshot() {
 function pushUndo() {
     state.undoStack.push(snapshot());
     if (state.undoStack.length > 60) state.undoStack.shift();
+    state.alsoSelected = [];
     state.redoStack = []; // un cambio nuevo descarta lo que se podía rehacer
 }
 

@@ -106,6 +106,7 @@ function adoptLines(lines) {
     pushUndo();
     state.lines = lines;
     state.selectedLineIdx = -1;
+    growRefTexts();
     setDirty(true);
     repaginate(true);
     loadMetrics();

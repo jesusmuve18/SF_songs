@@ -98,6 +98,17 @@ const el = {
     textSizeRange: document.getElementById('text-size-range'),
     textColors: document.getElementById('text-colors'),
     textColor: document.getElementById('text-color'),
+    btnTextRef: document.getElementById('btn-text-ref'),
+    textRefWarning: document.getElementById('text-ref-warning'),
+    multiPanel: document.getElementById('multi-panel'),
+    multiCount: document.getElementById('multi-count'),
+    btnCopyMulti: document.getElementById('btn-copy-multi'),
+    btnRemoveMulti: document.getElementById('btn-remove-multi'),
+    btnCloseMulti: document.getElementById('btn-close-multi'),
+    btnCopy: document.getElementById('btn-copy'),
+    btnCut: document.getElementById('btn-cut'),
+    btnPaste: document.getElementById('btn-paste'),
+    jumpTitle: document.getElementById('jump-title'),
     textMargins: document.getElementById('text-margins'),
     textMarginsNow: document.getElementById('text-margins-now'),
     textWarning: document.getElementById('text-warning'),
@@ -265,6 +276,8 @@ const state = {
     chordColor: '#C0392B',
     spreadIndex: 0,       // 0 => (-, 1), 1 => (2, 3), 2 => (4, 5)...
     selectedLineIdx: -1,
+    alsoSelected: [],     // con varios elementos elegidos, todos ellos (selectedLines())
+    clip: null,           // lo copiado (readSelection())
     insertPos: 'after',   // 'after' | 'before'
     showMarkers: true,
     isBn: false,          // cantoral en blanco y negro (bloque [sf:bn] del preámbulo)

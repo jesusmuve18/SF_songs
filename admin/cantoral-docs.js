@@ -146,7 +146,7 @@ function createDoc({ tex, files }, extractLayout) {
 // compilarlo. Se avisa una vez cuando su preámbulo no es conocido o su texto usa órdenes que el generador no usa.
 // ---------------------------------------------------------------------------
 const BODY_COMMANDS = new Set((
-    'Large MakeUppercase estiloapartado addfontfeature begin cabeceradiscoimg cabeceraindice cabeceraseccion cancion capo centering ch chbox chordfont '
+    'Large MakeUppercase hyperref estiloapartado addfontfeature begin cabeceradiscoimg cabeceraindice cabeceraseccion cancion capo centering ch chbox chordfont '
     + 'chordx chpre chshift clearpage clip color columnbreak columnsep comentario coordinate draw end entrada entradadisco estrofa fill '
     + 'fincancion fontseries fontsize footnotesize hfill hspace idxnumcolw includegraphics itshape label large lc letra linewidth lt node noindent '
     + 'nointerlineskip par parenfont pdfbookmark phantomsection quad reservedfont rule seccion seccionactual selectfont setlength setthumb '

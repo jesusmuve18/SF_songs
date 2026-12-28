@@ -4,7 +4,7 @@
  * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { DEFAULT_COLOR, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, indexPrefixes, numberSongs, pageBreaks, pageEdges, parseIndex, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
+import { DEFAULT_COLOR, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, indexPrefixes, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -564,7 +564,9 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
     out.push(...chordPages.block);
     addPages(() => true);
     out.push('\\end{document}');
-    return { tex: out.join('\n'), applied };
+    // Los textos pueden nombrar canciones por su número, que quizá ya no es el mismo
+    const numbered = new Map(allSongs.map((song) => [song.slug, { uid: song.uid, label: song.label.replace(/^(\d+)\.$/, '$1') }]));
+    return { tex: out.join('\n').split('\n').map((line) => relabelRefs(line, numbered)).join('\n'), applied };
 }
 
 // ---------------------------------------------------------------- medidas de LuaLaTeX hechas de antemano

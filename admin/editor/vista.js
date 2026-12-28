@@ -47,6 +47,7 @@ function renderSongItem(item) {
         if (state.metrics?.lines[state.lines[item.lineIdx]] && item.boxH < ONE_LINE_MAX[item.kind]) div.style.whiteSpace = 'pre';
     }
 
+    if (item.lineIdx !== state.selectedLineIdx && selectedLines().includes(item.lineIdx)) div.classList.add('selected');
     if (item.lineIdx === state.selectedLineIdx) {
         div.classList.add('selected', state.insertPos === 'before' ? 'pos-before' : 'pos-after');
     }
@@ -54,12 +55,17 @@ function renderSongItem(item) {
     if (['marker', 'image', 'text'].includes(item.kind)) {
         div.classList.add('wy-draggable');
         div.addEventListener('pointerdown', (ev) => startDrag(ev, item));
-        if (item.lineIdx === state.selectedLineIdx && !state.crop) div.appendChild(buildMoveButtons());
+        if (item.lineIdx === state.selectedLineIdx && !state.crop && !isMultiple()) div.appendChild(buildMoveButtons());
     }
 
     div.addEventListener('click', (ev) => {
         if (ev.target.closest('.wy-m-del')) return;
         ev.stopPropagation();
+        if ((ev.ctrlKey || ev.metaKey) && canJoin(item.lineIdx) && !state.crop) {
+            toggleSelected(item.lineIdx);
+            return;
+        }
+        state.alsoSelected = [];
         state.selectedLineIdx = item.lineIdx;
         // Doble clic (no «dblclick»: el primer clic ya ha vuelto a dibujar la página)
         if (item.kind === 'image' && ev.detail === 2) {
@@ -98,7 +104,7 @@ function renderSongItem(item) {
         const body = document.createElement('div');
         body.className = 'wy-text-body';
         styleTextBody(body, item.block);
-        body.textContent = text.trimEnd();
+        renderText(body, text.trimEnd());
         if (!text.trim() && state.showMarkers) {
             body.classList.add('is-empty');
             body.textContent = 'Texto';

@@ -178,6 +178,7 @@ async function loadDocument({ id, content }, { name, handle = null, dirty = fals
     state.lines = await refreshBnStyle(upgradeLegacyLayoutTex(content).split('\n'));
     state.imageRatios = {};
     state.selectedLineIdx = -1;
+    state.alsoSelected = [];
     state.undoStack = [];
     state.redoStack = [];
     setDirty(dirty);

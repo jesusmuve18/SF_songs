@@ -1,0 +1,23 @@
+{
+  "id": "salmo-s-semana-santa-viernes-santo-a",
+  "legacyId": null,
+  "celebraciones": [
+    {
+      "tiempo": "Semana Santa",
+      "dia": "Viernes Santo",
+      "ciclos": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  ],
+  "numero": "",
+  "titulo": "Salmos Vigilia Pascual",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "",
+  "salmodia": "",
+  "salmo": "   Mi         La       Mi\n1. Envía tu espíritu Señor \n                 La        Si7 Mi\n   y repuebla la faz de la tierra\n\n   Do                      Fa       Do\n2. Protégeme Dios mío me refugio en Ti\n\n   Mi\n3. Cantemos al Señor, \n      La            Mi\n   sublime es su victoria\n\n   Do\n4. Te ensalzaré Señor \n   Fa     Sol      Do\n   porque me has librado\n\n   do#m     Mi        do#m\n5. Sacaréis aguas con gozo \n          Si      La          do#m\n   de las fuentes de la salvación\n\n   Mi                 La\n6. Señor, tu tienes palabras \n      Si7   Mi\n   de vida eterna\n\n   Do            Fa\n7. Como busca la cierva \n     Sol         Do\n   corrientes de agua\n         lam      Fa             Sol Do\n   así mi alma te busca a Ti, Dios mío"
+}

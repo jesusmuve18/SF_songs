@@ -114,17 +114,17 @@ export function createRun({ extra, scene, cursor, keys, caption, isTry, isStill,
         }
     }
 
-    async function click(target, text, times = 1) {
+    async function click(target, text, times = 1, ctrlKey = false) {
         await aim(target);
         say(text);
         if (isTry) {
             const isHit = isOn(target);
-            await byHand(target, (done) => listenTo('click', (ev) => isHit(ev) && (ev.detail === 0 || ev.detail >= times), done));
+            await byHand(target, (done) => listenTo('click', (ev) => isHit(ev) && (!ctrlKey || ev.ctrlKey || ev.metaKey) && (ev.detail === 0 || ev.detail >= times), done));
             return;
         }
         const node = await moveTo(target);
         await press(times);
-        node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: times }));
+        node.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: times, ctrlKey }));
         await wait(650);
     }
 

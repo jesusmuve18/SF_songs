@@ -190,9 +190,15 @@ export function createComposer(root, {
             blocks.push(block);
         } else if (!block.sections.includes(id)) {
             const isOnlyPsalms = section.isPsalms && areAllPsalms(block);
+            const isSameDisc = sectionBlock(section).disc && block.songs.every((slug) => songs.get(slug)?.section === id);
             block.sections.push(id);
-            block.disc = false; // con otras canciones ya no es un disco
-            if (block.sort === 'order' && !isOnlyPsalms) block.sort = 'alpha';
+            if (isSameDisc) { // se había dejado de seguir: vuelve a ser el disco que era
+                if (!block.disc) block.sort = 'order';
+                block.disc = true;
+            } else {
+                block.disc = false; // con otras canciones ya no es un disco
+                if (block.sort === 'order' && !isOnlyPsalms) block.sort = 'alpha';
+            }
         }
         append(block, rest);
     }

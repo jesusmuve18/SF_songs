@@ -424,6 +424,7 @@ function renameSongs(tex, sections) {
     if (renamed.size === 0) return tex;
     return tex.split('\n').map((line) => {
         if (/^% \[sf:(?:book|block):/.test(line)) return line.replace(/"([^"\\]+)"/g, (text, slug) => (renamed.has(slug) ? `"${renamed.get(slug)}"` : text));
+        if (line.includes('{song:') && parseTextLine(line)) return line.replace(/(\{song:)([\w-]+)(?=:)/g, (text, start, slug) => start + (renamed.get(slug) || slug));
         return line.replace(/^(% \[sf:song:)([^\]]+)(\])/, (text, start, slug, end) => start + (renamed.get(slug) || slug) + end);
     }).join('\n');
 }

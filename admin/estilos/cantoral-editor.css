@@ -494,6 +494,9 @@ input[type="range"].cp-hue {
     resize: vertical;
 }
 
+#btn-text-ref { justify-content: center; white-space: nowrap; font-size: 0.78rem; }
+#btn-text-ref kbd { font-family: inherit; color: var(--text-muted); }
+
 .wy-text-margins summary {
     display: flex;
     align-items: center;

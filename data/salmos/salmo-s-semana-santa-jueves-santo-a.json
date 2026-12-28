@@ -1,0 +1,23 @@
+{
+  "id": "salmo-s-semana-santa-jueves-santo-a",
+  "legacyId": null,
+  "celebraciones": [
+    {
+      "tiempo": "Semana Santa",
+      "dia": "Jueves Santo",
+      "ciclos": [
+        "A",
+        "B",
+        "C"
+      ]
+    }
+  ],
+  "numero": "",
+  "titulo": "Salmo Jueves Santo",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "",
+  "salmodia": "Re                Sol\nEl Cáliz que bendecimos\nLa                   Sol       La  Re\nes la Comunión de la Sangre de Cristo.",
+  "salmo": ""
+}

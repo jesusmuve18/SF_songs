@@ -692,6 +692,19 @@ async function checkBook(tab) {
         const again = await editorApi('restructure', { id: state.docId, content: state.lines.join('\\n'), book: structure.readBook(state.lines), options: structure.readOptions(state.lines.join('\\n')) });
         return [text === seen[0], Number(seen[1]) > 11, state.lines[state.selectedLineIdx].includes(';size=12;bold;center;color=C0392B|'), (again.content || '').includes(state.lines[state.selectedLineIdx])];`);
     expect(texts.every(Boolean), `El bloque de texto se pierde o cambia (${texts})`);
+    // Copiar y pegar, y el número de una canción dentro de un texto: se corrige al quitar otra y no sale si falta la suya
+    const refs = await tab.run(`
+        const [, second, third] = structure.readBook(state.lines).blocks[0].songs;
+        updateSelectedText({ text: readRefs('Uno {2} y dos {3}', '') });
+        copySelected();
+        await pasteClip();
+        const copies = state.lines.filter((l) => l.includes('{song:'));
+        const book = structure.readBook(state.lines);
+        book.blocks[0].songs = book.blocks[0].songs.filter((slug) => slug !== second);
+        const { content } = await editorApi('restructure', { id: state.docId, content: state.lines.join('\\n'), book });
+        const texts = content.split('\\n').filter((l) => l.includes('{song:')).map((l) => plainText(structure.parseTextLine(l).text));
+        return [copies.length === 2 && copies[0] === copies[1], copies[0].includes(third), texts.length === 2 && texts.every((t) => t === 'Uno y dos (2)')];`);
+    expect(refs.every(Boolean), `Copiar y pegar o los números dentro de un texto fallan (${refs})`);
     expect(await tab.run("return structure.readOptions(state.lines.join('\\n')).indices.join() === 'orden,titulo,primeras' && state.pages[2].sectionHeader === 'Mi índice' && state.lines.some((l) => l.includes('}{SDA. 1}{')) && state.sectionPages.orderIndex === 3 && state.sectionPages.index > 3 && state.sectionPages.firstLines > state.sectionPages.index"), 'Los índices no salen o no van en su orden');
 }
 

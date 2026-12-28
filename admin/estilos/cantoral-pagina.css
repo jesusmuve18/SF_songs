@@ -661,6 +661,9 @@
     white-space: pre-line;
 }
 
+/* Número de una canción dentro de un texto */
+.wy-ref { font-weight: 700; white-space: nowrap; }
+
 /* Línea en blanco de la canción que se ha borrado: raya sobre la junta, sin ocupar sitio */
 .wy-removed {
     position: absolute;

@@ -15,11 +15,11 @@
     <meta name="google" content="notranslate">
     <title>Cantorales — Grupo San Francisco</title>
     <link rel="icon" href="./images/logo_sf.png">
-    <link rel="stylesheet" href="./admin/estilos/base.css?v=1798413277">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-editor.css?v=1798413277">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-pagina.css?v=1798413277">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-compositor.css?v=1798413277">
-    <link rel="stylesheet" href="./admin/estilos/cantoral-tutorial.css?v=1798413277">
+    <link rel="stylesheet" href="./admin/estilos/base.css?v=1798418544">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-editor.css?v=1798418544">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-pagina.css?v=1798418544">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-compositor.css?v=1798418544">
+    <link rel="stylesheet" href="./admin/estilos/cantoral-tutorial.css?v=1798418544">
 </head>
 <body class="wysiwyg-body">
     <!-- CABECERA: MENÚS · DOCUMENTO · ACCIONES PRINCIPALES -->
@@ -48,6 +48,10 @@
                     <div class="mb-drop hidden" role="menu">
                         <button type="button" role="menuitem" data-proxy="btn-undo">Deshacer <kbd>Ctrl+Z</kbd></button>
                         <button type="button" role="menuitem" data-proxy="btn-redo">Rehacer <kbd>Ctrl+Y</kbd></button>
+                        <hr>
+                        <button type="button" role="menuitem" id="btn-cut" disabled>Cortar <kbd>Ctrl+X</kbd></button>
+                        <button type="button" role="menuitem" id="btn-copy" disabled>Copiar <kbd>Ctrl+C</kbd></button>
+                        <button type="button" role="menuitem" id="btn-paste" disabled>Pegar <kbd>Ctrl+V</kbd></button>
                         <hr>
                         <button type="button" role="menuitem" id="btn-move-up" disabled>Subir elemento <kbd>↑</kbd></button>
                         <button type="button" role="menuitem" id="btn-move-down" disabled>Bajar elemento <kbd>↓</kbd></button>
@@ -274,6 +278,18 @@
             </div>
         </aside>
 
+        <!-- PANEL LATERAL CON VARIOS ELEMENTOS SELECCIONADOS -->
+        <aside id="multi-panel" class="wy-img-panel hidden" aria-label="Elementos seleccionados">
+            <div class="wy-img-head">
+                <strong id="multi-count"></strong>
+                <button type="button" id="btn-close-multi" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="wy-img-buttons">
+                <button type="button" id="btn-copy-multi" class="btn-tool" title="Copiar (Ctrl+C)"><i class="ico i-copy" aria-hidden="true"></i>Copiar</button>
+                <button type="button" id="btn-remove-multi" class="btn-tool" title="Quitar (Supr)"><i class="ico i-trash" aria-hidden="true"></i>Quitar</button>
+            </div>
+        </aside>
+
         <!-- PANEL LATERAL DE LA PÁGINA AÑADIDA SELECCIONADA -->
         <aside id="page-panel" class="wy-img-panel hidden" aria-label="Página añadida">
             <div class="wy-img-head">
@@ -300,6 +316,8 @@
                 <button type="button" id="btn-close-text-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
             </div>
             <textarea id="text-content" rows="7" maxlength="3000" placeholder="Escribe aquí" aria-label="Texto del bloque"></textarea>
+            <button type="button" id="btn-text-ref" class="btn-tool" title="Escribe el título y el número de una canción; el número se corrige solo (@)"><i class="ico i-music" aria-hidden="true"></i>Número de canción <kbd>@</kbd></button>
+            <div id="text-ref-warning" class="wy-img-warning hidden"></div>
             <div id="text-style" class="wy-text-style" role="group" aria-label="Estilo y alineación">
                 <button type="button" class="btn-solo btn-tool" data-style="bold" aria-pressed="false" title="Negrita"><i class="ico i-bold" aria-hidden="true"></i></button>
                 <button type="button" class="btn-solo btn-tool" data-style="italic" aria-pressed="false" title="Cursiva"><i class="ico i-italic" aria-hidden="true"></i></button>
@@ -367,7 +385,7 @@
     <div id="jump-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Ir a canción">
         <div class="modal wy-jump-modal">
             <div class="modal-header">
-                <h3>Ir a canción</h3>
+                <h3 id="jump-title">Ir a canción</h3>
                 <button type="button" id="btn-close-jump" class="btn-icon" aria-label="Cerrar">&times;</button>
             </div>
             <div class="modal-body">
@@ -513,21 +531,23 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script src="./admin/editor/nucleo.js?v=1798413277"></script>
-    <script src="./admin/editor/paginacion.js?v=1798413277"></script>
-    <script src="./admin/editor/vista.js?v=1798413277"></script>
-    <script src="./admin/editor/edicion.js?v=1798413277"></script>
-    <script src="./admin/editor/imagenes.js?v=1798413277"></script>
-    <script src="./admin/editor/arrastre.js?v=1798413277"></script>
-    <script src="./admin/editor/paginas.js?v=1798413277"></script>
-    <script src="./admin/editor/documento.js?v=1798413277"></script>
-    <script src="./admin/editor/cancion.js?v=1798413277"></script>
-    <script src="./admin/editor/vista-opciones.js?v=1798413277"></script>
-    <script src="./admin/editor/hojas-acordes.js?v=1798413277"></script>
-    <script src="./admin/editor/compositor.js?v=1798413277"></script>
-    <script src="./admin/editor/letras.js?v=1798413277"></script>
-    <script src="./admin/editor/menus.js?v=1798413277"></script>
-    <script src="./admin/editor/practicas.js?v=1798413277"></script>
-    <script src="./admin/editor/eventos.js?v=1798413277"></script>
+    <script src="./admin/editor/nucleo.js?v=1798418544"></script>
+    <script src="./admin/editor/paginacion.js?v=1798418544"></script>
+    <script src="./admin/editor/vista.js?v=1798418544"></script>
+    <script src="./admin/editor/edicion.js?v=1798418544"></script>
+    <script src="./admin/editor/imagenes.js?v=1798418544"></script>
+    <script src="./admin/editor/arrastre.js?v=1798418544"></script>
+    <script src="./admin/editor/paginas.js?v=1798418544"></script>
+    <script src="./admin/editor/referencias.js?v=1798418544"></script>
+    <script src="./admin/editor/seleccion.js?v=1798418544"></script>
+    <script src="./admin/editor/documento.js?v=1798418544"></script>
+    <script src="./admin/editor/cancion.js?v=1798418544"></script>
+    <script src="./admin/editor/vista-opciones.js?v=1798418544"></script>
+    <script src="./admin/editor/hojas-acordes.js?v=1798418544"></script>
+    <script src="./admin/editor/compositor.js?v=1798418544"></script>
+    <script src="./admin/editor/letras.js?v=1798418544"></script>
+    <script src="./admin/editor/menus.js?v=1798418544"></script>
+    <script src="./admin/editor/practicas.js?v=1798418544"></script>
+    <script src="./admin/editor/eventos.js?v=1798418544"></script>
 </body>
 </html>

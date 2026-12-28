@@ -103,7 +103,7 @@ const practiceEditor = {
         closeWindows();
         Object.assign(state, {
             docId: doc.id, fileHandle: null, lines: doc.lines.slice(), metrics: doc.metrics, imageRatios: { [doc.image.file]: doc.image.ratio },
-            selectedLineIdx: -1, insertPos: 'after', undoStack: [], redoStack: [], crop: null, zoomMode: 'fit', hasLualatex: true,
+            selectedLineIdx: -1, alsoSelected: [], clip: null, insertPos: 'after', undoStack: [], redoStack: [], crop: null, zoomMode: 'fit', hasLualatex: true,
             imageDirHandle: null, imageFiles: null, imageFolderName: '', imagePath: '',
         });
         [el.btnLinkImages.textContent] = ui.folder;
@@ -118,6 +118,7 @@ const practiceEditor = {
     },
 
     select(lineIdx) {
+        state.alsoSelected = [];
         state.selectedLineIdx = lineIdx;
         renderSpread();
         updateToolbar();
