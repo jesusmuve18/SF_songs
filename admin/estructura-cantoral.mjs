@@ -9,16 +9,19 @@
  *   key       su nombre interno, que no cambia: lo usan los índices de apartados
  *   sections  secciones que sigue enteras: al actualizar letras se pregunta por sus canciones nuevas
  *   sort      'alpha' | 'order' (el de su sección: las pistas de un disco, el año litúrgico en los salmos) | 'manual' (el de `songs`)
- *   banner    cabecera en una banda de color: { image, text }, o null si es un título con su línea. `image` es la sección
- *             de la que toma la portada, una imagen propia (`cubierta-….png`) o nada; `text`, lo que va encima del título
+ *   banner    cabecera ilustrada: { image, text, style }, o null si es un título con su línea. `image` es la sección
+ *             de la que toma la portada, una imagen propia (`cubierta-….png`) o nada; `text`, lo que va encima del título;
+ *             `style`, uno de estilos-cabecera.mjs (el primero no se escribe)
  *   tracks    en el orden de su sección, cada canción lleva su número de pista
  *   prefix    abreviatura escrita a mano para los índices; vacía, la de indexPrefixes()
  *   color     el del apartado (HTML, sin #); vacío, el azul de siempre
  *   thumbs    pestañas con la letra en el canto (solo se ven en orden alfabético)
- *   band      franja de su color al pie de sus páginas
+ *   band      lo que llevan sus páginas al pie, de su color (cleanBand()); null, nada
  *   continued sigue la numeración del apartado anterior
  *   skip      canciones de esas secciones que no se quieren, para no volver a preguntar
  */
+import { DEFAULT_HEAD, headStyle } from './estilos-cabecera.mjs';
+import { coverStyle } from './estilos-portada.mjs';
 
 // Secciones del apartado sin título en los cantorales anteriores a las marcas de estructura
 const OLD_POOL = ['general', 'oracion'];
@@ -65,6 +68,32 @@ export function currentIndexId(id, blocks) {
 export const isIndexId = (id) => Boolean(parseIndex(id));
 export const DISC_TEXT = 'Disco · Grupo San Francisco'; // lo que llevan los discos encima del título
 export const DEFAULT_COLOR = 'AEC4DB'; // sfblue
+
+/** Lo que puede llevar al pie un apartado, con sus medidas en milímetros: [la de siempre, mínima, máxima]. Más altas taparían el número de página o la letra. */
+export const BANDS = {
+    line: { name: 'Línea', h: [2.5, 0.5, 6] },
+    corner: { name: 'Cuadro en la esquina', w: [9, 2, 60], h: [9, 2, 13] },
+};
+/** { type, w, h } con medidas válidas, o null si no lleva nada. Antes solo había línea y se guardaba `true`. */
+export function cleanBand(band) {
+    const { type, ...sizes } = band === true ? { type: 'line' } : band || {};
+    if (!Object.hasOwn(BANDS, type)) return null;
+    const size = (key) => {
+        const [usual, min, max] = BANDS[type][key];
+        const value = Number.parseFloat(sizes[key]);
+        return Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value * 10) / 10)) : usual;
+    };
+    return { type, ...(BANDS[type].w ? { w: size('w') } : {}), h: size('h') };
+}
+/** Color de un apartado, el gris que le toca en blanco y negro y lo que lleva al pie: la orden de LaTeX y su lectura. */
+export function blockStyleTex(color, gray, band) {
+    const sizes = band && `${band.w || 0}x${band.h}`;
+    return `\\estiloapartado${sizes && sizes !== '0x2.5' ? `[${sizes}]` : ''}{${color}}{${gray}}{${band ? Object.keys(BANDS).indexOf(band.type) + 1 : 0}}`;
+}
+export function parseBlockStyle(line) {
+    const m = line.match(/^\\clearpage\\estiloapartado(?:\[([0-9.]+)x([0-9.]+)\])?\{([0-9A-F]{6})\}\{([0-9.]+)\}\{([012])\}$/);
+    return m && { color: `#${m[3]}`, gray: Number(m[4]), band: cleanBand({ type: Object.keys(BANDS)[m[5] - 1], w: m[1], h: m[2] }) };
+}
 const ONLY_INDEX_TITLE = 'Índice'; // el del único índice; antes, siempre el del alfabético
 export const MAX_INDEX_TITLE = 36; // más no cabe en una línea
 const TITLE_SUFFIX = { alpha: '', order: ' (en orden)', split: ' (por apartados)', first: ' (primera frase)' };
@@ -213,7 +242,8 @@ export const ownImages = (book) => book.blocks.map((b) => b.banner?.image).filte
 
 function cleanBanner(banner) {
     const image = String(banner.image || '');
-    return { image: /^[\w-]+$/.test(image) || isOwnImage(image) ? image : '', text: cleanName(banner.text) };
+    const style = headStyle(banner.style).id;
+    return { image: /^[\w-]+$/.test(image) || isOwnImage(image) ? image : '', text: cleanName(banner.text), ...(style === DEFAULT_HEAD ? {} : { style }) };
 }
 
 /** Deja una estructura lista para el generador: sin canciones repetidas, títulos únicos ni apartados vacíos. */
@@ -238,7 +268,7 @@ export function normalizeBook(book) {
             key: /^\w{1,12}$/.test(block.key) && !keys.has(block.key) && keys.add(block.key) ? block.key : '',
             color: /^[0-9A-F]{6}$/.test(block.color) && block.color !== DEFAULT_COLOR ? block.color : '',
             thumbs: block.thumbs ?? book.thumbs !== false, // antes se elegía para todo el libro
-            band: Boolean(block.band),
+            band: cleanBand(block.band),
             continued: Boolean(block.continued),
             songs,
         };
@@ -250,7 +280,7 @@ export function normalizeBook(book) {
     const cover = book.cover && /^cubierta-[0-9a-f]+\.(?:pdf|png|jpg)$/.test(book.cover.file) ? { file: book.cover.file, fill: Boolean(book.cover.fill) } : null;
     const bySong = (map, isValid) => Object.fromEntries(Object.entries(map || {}).filter(([slug, v]) => seen.has(slug) && isValid(v)));
     return {
-        comments: book.comments !== false, cover, blocks, version: book.version === 'full' ? 'full' : 'usual',
+        comments: book.comments !== false, cover, coverStyle: coverStyle(book.coverStyle).id, blocks, version: book.version === 'full' ? 'full' : 'usual',
         versions: bySong(book.versions, (v) => ['full', 'short'].includes(v)),
         tones: bySong(book.tones, (n) => Number.isInteger(n) && n !== 0 && Math.abs(n) < 12),
         capos: bySong(book.capos, (n) => Number.isInteger(n) && n >= 0 && n < 12),
@@ -608,7 +638,7 @@ const readBookTag = (lines) => {
 
 /** Textos y opciones con los que se generó un cantoral, leídos de su propio texto; null si es de otro diseño. */
 export function readOptions(tex) {
-    if (!tex.includes('\\newcommand{\\cabeceradiscoimg}')) return null;
+    if (!/\\(?:newcommand|NewDocumentCommand)\{\\cabeceradiscoimg\}/.test(tex)) return null;
     const docStart = tex.indexOf('\\begin{document}');
     const argAfter = (marker) => {
         const at = tex.indexOf(marker, docStart);
@@ -624,10 +654,11 @@ export function readOptions(tex) {
         return '';
     };
     const color = tex.match(/\\definecolor\{acorde\}\{HTML\}\{([0-9A-Fa-f]{6})\}/);
-    const indexes = findIndexes(tex.slice(docStart).split('\n'));
+    const lines = tex.slice(docStart).split('\n');
+    const indexes = findIndexes(lines);
     const indices = indexes.map(({ id }) => id);
-    const blocks = indices.some((id) => parseIndex(id).keys) ? readBook(tex.slice(docStart).split('\n')).blocks : [];
-    const tag = readBookTag(tex.slice(docStart, docStart + 4000).split('\n'));
+    const blocks = indices.some((id) => parseIndex(id).keys) ? readBook(lines).blocks : [];
+    const tag = readBookTag(lines);
     return {
         titulo: tag.title || unescapeTex(argAfter('\\addfontfeature{LetterSpace=10}\\MakeUppercase{')) || 'Cantoral',
         edicion: unescapeTex(argAfter('\\begin{center}{\\fontseries{sb}\\selectfont\\color{navy}')),
@@ -639,18 +670,23 @@ export function readOptions(tex) {
     };
 }
 
-/** Los cantorales anteriores solo decían si un apartado era un disco, y eso decidía su cabecera y su numeración. */
-const upgradeBlock = ({ disc, ...block }) => ({ banner: disc && block.sections.length > 0 ? { image: block.sections[0], text: DISC_TEXT } : null, tracks: Boolean(disc), ...block });
+/** Los cantorales anteriores solo decían si un apartado era un disco, y eso decidía su cabecera y su numeración; al pie solo podían llevar una línea. */
+const upgradeBlock = ({ disc, ...block }) => ({
+    banner: disc && block.sections.length > 0 ? { image: block.sections[0], text: DISC_TEXT } : null, tracks: Boolean(disc), ...block, band: cleanBand(block.band),
+});
 
-/** Portada propia del cantoral: { file, fill }, o null si lleva la del grupo. */
-export const readCover = (lines) => readBookTag(lines).cover || null;
+/** Portada del cantoral: `cover`, la propia ({ file, fill }) o null; `coverStyle`, la del grupo que lleva si no la tiene. */
+export function readCover(lines) {
+    const { cover = null, coverStyle: style } = readBookTag(lines);
+    return { cover, coverStyle: coverStyle(style).id };
+}
 
 /**
  * Estructura de un cantoral abierto. En los anteriores a las marcas se deduce de sus cabeceras: la bolsa
  * alfabética sigue a General y Oración, y cada disco a su sección.
  */
 export function readBook(lines) {
-    const { thumbs = true, comments = true, cover = null, version = 'usual', versions = {}, tones = {}, capos = {} } = readBookTag(lines);
+    const { thumbs = true, comments = true, cover = null, coverStyle: style, version = 'usual', versions = {}, tones = {}, capos = {} } = readBookTag(lines);
     const blocks = [];
     let tagged = false;
     for (const raw of lines.slice(lines.indexOf('\\begin{document}'))) {
@@ -671,7 +707,7 @@ export function readBook(lines) {
             else if (line.startsWith('\\clearpage\\renewcommand{\\seccionactual}{}')) blocks.push({ ...base, name: '', sections: OLD_POOL.slice(), sort: 'alpha' });
         }
     }
-    return { comments, cover, blocks, version, versions, tones, capos };
+    return { comments, cover, coverStyle: coverStyle(style).id, blocks, version, versions, tones, capos };
 }
 
 /** El texto sin las marcas de estructura, para saber si algo ha cambiado de verdad. */

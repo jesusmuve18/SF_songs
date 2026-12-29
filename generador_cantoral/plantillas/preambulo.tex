@@ -115,36 +115,7 @@ FONTSETUP
   {\ponercolor\noindent\color{apartado}\rule{26mm}{1.8pt}\par}%
   \vspace{5mm}}
 
-% [texto pequeño]{título}{imagen, o nada}
-\newcommand{\cabeceradiscoimg}[3][Disco \textperiodcentered\ Grupo San Francisco]{%
-  \clearpage
-  \thispagestyle{discostart}%
-  \renewcommand{\seccionactual}{#2}%
-  \pdfbookmark[1]{#2}{sec#2}%
-  \phantomsection\label{sec:#2}%
-  \if\relax\detokenize{#3}\relax\def\sfbandax{15.5mm}\def\sfbandaw{119mm}\else\def\sfbandax{48.5mm}\def\sfbandaw{86mm}\fi%
-  {\ponercolor\begin{tikzpicture}[remember picture,overlay]
-    % Banner liso a ancho completo, del color del apartado
-    \fill[apartado] (current page.north west) rectangle ([yshift=-36mm]current page.north east);
-    % Imagen cuadrada a la izquierda (ocupando casi todo el alto del banner)
-    \if\relax\detokenize{#3}\relax\else
-    \begin{scope}
-      \clip[rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
-        rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
-      \node[anchor=center,inner sep=0pt] at ([xshift=29.5mm,yshift=-18mm]current page.north west)
-        {\includegraphics[width=28mm,height=28mm,keepaspectratio]{#3}};
-    \end{scope}
-    \draw[white,line width=0.8pt,rounded corners=3.5pt] ([xshift=15.5mm,yshift=-4mm]current page.north west)
-      rectangle ([xshift=43.5mm,yshift=-32mm]current page.north west);
-    \fi
-    % Título a la derecha de la imagen, con el texto pequeño encima
-    \node[anchor=west,align=left,text width=\sfbandaw,text=letraapartado]
-      at ([xshift=\sfbandax,yshift=-18mm]current page.north west) {%
-        \if\relax\detokenize{#1}\relax\else{\fontseries{sb}\selectfont\fontsize{7.5}{9}\selectfont\color{letraapartado!70}\MakeUppercase{#1}\par}\vspace{1.2mm}\fi%
-        {\fontseries{eb}\selectfont\fontsize{19}{22}\selectfont\color{letraapartado}#2\par}%
-      };
-  \end{tikzpicture}}%
-  \vspace*{25mm}}
+CABECERASILUSTRADAS
 
 % ---------- índice de uñero (thumb index) en el canto exterior para la bolsa alfabética
 \newif\ifthumbactive
@@ -153,19 +124,28 @@ FONTSETUP
 \newcommand{\thumby}{18}
 \newcommand{\setthumb}[2]{\gdef\thumbletter{#1}\gdef\thumby{#2}}
 
-% Color del apartado, el gris que le toca en blanco y negro (\sfimagen solo existe en ese modo) y si lleva franja al pie
+% Color del apartado, el gris que le toca en blanco y negro (\sfimagen solo existe en ese modo) y lo que lleva al pie:
+% 0 nada, 1 una línea de lado a lado, 2 un cuadro en la esquina de fuera; sus medidas, ancho x alto, en milímetros
 \newcommand{\colorapartado}{AEC4DB}
 \newcommand{\grisapartado}{0.671}
 \newcommand{\franjaapartado}{0}
-\newcommand{\estiloapartado}[3]{\gdef\colorapartado{#1}\gdef\grisapartado{#2}\gdef\franjaapartado{#3}}
+\newcommand{\medidasfranja}{0x2.5}
+\newcommand{\estiloapartado}[4][0x2.5]{\gdef\medidasfranja{#1}\gdef\colorapartado{#2}\gdef\grisapartado{#3}\gdef\franjaapartado{#4}}
 \newcommand{\ponercolor}{%
   \ifdefined\sfimagen\definecolor{apartado}{gray}{\grisapartado}\else\definecolor{apartado}{HTML}{\colorapartado}\fi
   \ifdim\grisapartado pt<0.55pt\colorlet{letraapartado}{white}\else\colorlet{letraapartado}{navy}\fi}
-% Franja al pie, en el borde inferior
+% Línea o cuadro del pie, hasta el borde de la hoja
+\def\leerfranja#1x#2;{\def\anchofranja{#1}\def\altofranja{#2}}
 \newcommand{\drawband}{%
-  \ifnum\franjaapartado=1{\ponercolor
+  \ifnum\franjaapartado>0{\ponercolor\expandafter\leerfranja\medidasfranja;%
     \begin{tikzpicture}[remember picture,overlay]
-      \fill[apartado] (current page.south west) rectangle ([yshift=2.5mm]current page.south east);
+      \ifnum\franjaapartado=1
+        \fill[apartado] (current page.south west) rectangle ([yshift=\altofranja mm]current page.south east);
+      \else\ifodd\value{page}
+        \fill[apartado] (current page.south east) rectangle ([xshift=-\anchofranja mm,yshift=\altofranja mm]current page.south east);
+      \else
+        \fill[apartado] (current page.south west) rectangle ([xshift=\anchofranja mm,yshift=\altofranja mm]current page.south west);
+      \fi\fi
     \end{tikzpicture}}%
   \fi}
 \newcommand{\drawthumbright}{%

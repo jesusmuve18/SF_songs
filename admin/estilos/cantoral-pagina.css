@@ -45,9 +45,6 @@
 /* PORTADA Y PRESENTACIÓN */
 .a5-cover {
     background: #ffffff;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
 }
 
 .wy-cover-svg {
@@ -58,71 +55,21 @@
     pointer-events: none;
 }
 
-.wy-cover-inner {
-    position: relative;
-    left: 1.9px; /* centrado entre los márgenes, no en la página: el interior es 1 mm más ancho */
-    z-index: 2;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: 228.5px;
-}
-
-.wy-cover-badge {
-    width: 174px;
-    height: 174px;
-    border-radius: 50%;
-    background: #AEC4DB;
+.wy-cover-logo {
+    position: absolute;
     display: flex;
     align-items: center;
     justify-content: center;
+    border-radius: 50%;
     overflow: hidden;
-    margin-bottom: 36.5px;
 }
 
-.wy-cover-badge img {
-    width: 128px;
+.wy-cover-logo img {
+    flex: none;
     height: auto;
-    object-fit: contain;
 }
 
-.wy-cover-title {
-    font-size: 43.84px;
-    font-weight: 850;
-    letter-spacing: 0.1em;
-    padding-left: 0.1em; /* el espacio que sobra tras la última letra, también delante para centrar */
-    color: #1E2D3D;
-}
-
-.wy-cover-title.is-long,
-.wy-cover-title.is-longer {
-    max-width: 487px;
-    font-size: 25.24px;
-    line-height: 30.55px;
-}
-
-.wy-cover-title.is-longer {
-    font-size: 24.2px;
-    line-height: 30.7px;
-}
-
-.wy-cover-sub {
-    font-size: 14.61px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    padding-left: 0.14em;
-    color: #1E2D3D;
-    margin-top: 3.6px;
-}
-
-.wy-cover-city {
-    font-size: 12.62px;
-    letter-spacing: 0.26em;
-    padding-left: 0.26em;
-    color: #7A8694;
-    margin-top: 5px;
-}
+.wy-cover-text { position: absolute; }
 
 .a5-presentation {
     display: flex;
@@ -212,7 +159,6 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 9.45px; /* 2,5 mm, como \drawband */
     pointer-events: none;
 }
 
@@ -226,54 +172,24 @@
     border-radius: 0 4px 4px 0;
 }
 
-/* CABECERA EN BANDA */
-.wy-album-banner {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 136px;
-    background: var(--wy-section, #AEC4DB);
-    display: flex;
-    align-items: center;
-    gap: 23px;
-    padding: 0 0 0 58px;
-}
+/* CABECERA ILUSTRADA: el dibujo, los colores y las medidas vienen de estilos-cabecera.mjs */
+.wy-album-banner { position: absolute; inset: 0 0 auto; height: 151px; }
+.wy-album-banner svg { position: absolute; top: 0; left: 0; width: 100%; }
 
-.wy-album-cover {
-    width: 106px;
-    height: 106px;
-    border-radius: 6px;
-    border: 1.5px solid #ffffff;
-    object-fit: cover;
-    flex-shrink: 0;
-}
+.wy-album-frame { position: absolute; overflow: hidden; }
+.wy-album-cover { display: block; width: 100%; height: 100%; object-fit: contain; }
 
-.wy-album-text {
-    width: 325px;
-    padding-top: 3.7px;
-}
+.wy-album-middle { position: absolute; top: 0; display: flex; flex-direction: column; justify-content: center; }
+.wy-album-eyebrow { font-weight: 600; color: var(--wy-gris); }
+.wy-album-title { font-family: 'DMSansPrint', 'Open Sans', sans-serif; font-optical-sizing: none; font-weight: 850; color: var(--wy-navy); } /* la letra, también aquí: se mide fuera de la página */
+.is-placed { position: absolute; white-space: nowrap; }
+.is-placed.is-long { white-space: normal; }
+.is-on-section .wy-album-eyebrow { color: color-mix(in srgb, var(--wy-navy) 85%, #fff); }
+.is-on-section.is-dark :is(.wy-album-eyebrow, .wy-album-title) { color: #fff; }
 
-.wy-album-banner.is-plain .wy-album-text { width: 450px; }
-
-.wy-album-eyebrow {
-    font-size: 9.96px;
-    font-weight: 600;
-    color: rgba(30, 45, 61, 0.72);
-    margin-bottom: 7.7px;
-    word-spacing: 0.17em;
-}
-
-.wy-album-title {
-    font-size: 25.24px;
-    font-weight: 850;
-    line-height: 29.22px;
-    color: #1E2D3D;
-    word-spacing: -0.09em;
-}
-
-/* En blanco y negro no hay fondo */
-.a5-page:not(.a5-bn) .is-dark :is(.wy-album-eyebrow, .wy-album-title) { color: #fff; }
+/* Miniatura para elegirla (buildHeadThumb()) */
+.wy-head-thumb { position: relative; display: block; overflow: hidden; border-radius: 5px; background: #fff; }
+.wy-head-thumb-page { position: absolute; top: 0; left: 0; border-radius: 0; box-shadow: none; transform-origin: 0 0; text-align: left; pointer-events: none; }
 
 /* CUERPO DE 2 COLUMNAS (inner=10mm=37.8px, outer=9mm=34px, columnsep=6mm=22.7px) */
 .wy-page-body {
@@ -720,12 +636,12 @@
     --wy-blue: #C1C1C1;
 }
 
-.a5-bn :is(.wy-idx-num, .wy-idx-title, .wy-idx-pg, .wy-idx-subsec, .wy-cover-title, .wy-cover-sub, .wy-pres-quote,
+.a5-bn :is(.wy-idx-num, .wy-idx-title, .wy-idx-pg, .wy-idx-subsec, .wy-pres-quote,
     .wy-pres-footer strong, .wy-album-title, .wy-lc, .wy-lt, .wy-par, .wy-solo, .wy-cancion-capo, .wy-text-body) {
     color: #000;
 }
 
-.a5-bn :is(.wy-cover-city, .wy-pres-footer, .wy-album-eyebrow) { color: #4D4D4D; }
+.a5-bn :is(.wy-pres-footer, .wy-album-eyebrow) { color: #4D4D4D; }
 .a5-bn .wy-pres-rule { background: #C1C1C1; }
 .a5-bn .wy-section-heading::after { background: var(--wy-section, #ABABAB); }
 .a5-bn .wy-section-heading { color: #000; }
@@ -742,28 +658,8 @@
 
 .a5-bn .wy-thumb { background: #ABABAB; color: #000; }
 
-.a5-bn .wy-album-banner { background: none; }
-
-.a5-bn .wy-album-banner::after {
-    content: '';
-    position: absolute;
-    left: 58px;
-    right: 58px;
-    bottom: 0;
-    height: 1.1px;
-    background: #000;
-}
-
-.a5-bn .wy-album-cover { border: 1.1px solid #000; }
 .a5-bn .wy-image img { filter: grayscale(1); }
 
-.a5-bn .wy-cover-svg polygon[fill="#1E2D3D"] { fill: #000; }
-.a5-bn .wy-cover-svg polygon[fill="#E99469"] { fill: #A9A9A9; }
-.a5-bn .wy-cover-svg polygon[fill="#F2B476"] { fill: #BFBFBF; }
-.a5-bn .wy-cover-svg polygon[fill="#AEC4DB"] { fill: #C1C1C1; }
-.a5-bn .wy-cover-svg polygon[fill="#CFDDED"] { fill: #DADADA; }
-.a5-bn .wy-cover-svg polygon[fill="#ECD189"] { fill: #D1D1D1; }
-.a5-bn .wy-cover-badge { background: #C1C1C1; }
 
 .a5-bn .wy-chord-row :is([fill="#1E2D3D"], [fill="#263038"]) { fill: #000; }
 .a5-bn .wy-chord-row [fill="#AEC4DB"] { fill: #C1C1C1; }

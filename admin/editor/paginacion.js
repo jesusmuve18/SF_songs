@@ -272,7 +272,7 @@ function paginateDocument(lines, metrics = null) {
                 }
                 continue;
             }
-            if (t.startsWith('\\clearpage\\renewcommand{\\seccionactual}') || t.startsWith('\\clearpage\\estiloapartado{') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\cabeceradiscoimg') || t.startsWith('\\seccion{')) {
+            if (t.startsWith('\\clearpage\\renewcommand{\\seccionactual}') || t.startsWith('\\clearpage\\estiloapartado') || t.startsWith('\\cabeceraseccion{') || t.startsWith('\\cabeceradiscoimg') || t.startsWith('\\seccion{')) {
                 inIndex = false;
                 // no hacemos continue para procesar esta línea como inicio de canciones
             } else {
@@ -299,10 +299,10 @@ function paginateDocument(lines, metrics = null) {
             continue;
         }
 
-        // Color y franja del apartado, delante de su cabecera; al acabar vuelven a los de siempre
-        const mStyle = t.match(/^\\clearpage\\estiloapartado\{([0-9A-F]{6})\}\{([0-9.]+)\}\{([01])\}$/);
-        if (mStyle) {
-            songStream.push({ kind: 'blockStyle', style: { color: `#${mStyle[1]}`, gray: Number(mStyle[2]), band: mStyle[3] === '1' } });
+        // Color y pie del apartado, delante de su cabecera; al acabar vuelven a los de siempre
+        const style = structure.parseBlockStyle(t);
+        if (style) {
+            songStream.push({ kind: 'blockStyle', style });
             continue;
         }
 
@@ -335,6 +335,7 @@ function paginateDocument(lines, metrics = null) {
                     title: currentSection,
                     text: own === undefined ? structure.DISC_TEXT : unescapeTex(own),
                     image: imgBase,
+                    style: headArt.readHeadStyle(t),
                     at: blockTag ?? i,
                 });
                 blockTag = null;
@@ -586,7 +587,7 @@ function paginateDocument(lines, metrics = null) {
     let maxH = fullH;
     let pending = [];
     let chordsTitle = '';
-    let blockStyle = null; // color y franja del apartado
+    let blockStyle = null; // color y pie del apartado
     let freePage = null; // { line, isInline, isClean, isSingle }: la página añadida que se está llenando
     let styleBeforeFree = null;
 
@@ -710,7 +711,7 @@ function paginateDocument(lines, metrics = null) {
             newSongPage({
                 sectionHeader: item.title,
                 at: item.at,
-                banner: item.kind === 'albumBanner' ? { title: item.title, text: item.text, image: item.image } : null,
+                banner: item.kind === 'albumBanner' ? { title: item.title, text: item.text, image: item.image, style: item.style } : null,
                 sectionTitle: item.kind === 'sectionHeader' ? item.title : null,
             });
             sectionPageByName[item.title] = curPage.pageNum;

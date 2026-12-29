@@ -417,6 +417,11 @@ async function measureTexLines(fullTex, docPath) {
 const findSectionCover = (folders, section) => folders
     .flatMap((folder) => ['.jpg', '.jpeg', '.png'].map((ext) => ({ folder, file: `portadas/${section}${ext}` })))
     .find(({ folder, file }) => fs.existsSync(path.join(folder, file)))?.file || null;
+/** Dirección de esa portada, desde la raíz de la web. */
+const sectionCoverUrl = (section) => {
+    const file = findSectionCover([CANTORAL_DIR], section);
+    return file ? `generador_cantoral/${file}` : '';
+};
 
 /** Canciones y salmos de este ordenador por secciones, para componer cantorales. */
 function cantoralLibrary() {
@@ -426,7 +431,7 @@ function cantoralLibrary() {
         id,
         name,
         sort,
-        cover: Boolean(findSectionCover([CANTORAL_DIR], id)),
+        cover: sectionCoverUrl(id),
         songs: songs.filter((s) => s.section === id).map(({ base, title, author, order, capo, usual }) => ({ slug: base, title, author, order, capo, usual })),
     })).filter((s) => s.songs.length > 0), ...cantoralPsalmSections()];
 }
@@ -436,7 +441,6 @@ function cantoralLibrary() {
  * sus portadas y diagramas tienen prioridad. `docSongs` son las canciones que conservan el texto que ya tenían.
  */
 function composeCantoral({ dir = null, book, options, layout, docSongs, previous, chords }) {
-    const readTemplate = (name) => fs.readFileSync(path.join(CANTORAL_DIR, 'plantillas', name), 'utf8');
     const library = Object.fromEntries([
         ...listSongs().map(({ section, filename, base }) => (
             [base, cantoralSong(base, JSON.parse(fs.readFileSync(path.join(getSectionDir(section), filename), 'utf8')))])),
@@ -446,7 +450,7 @@ function composeCantoral({ dir = null, book, options, layout, docSongs, previous
         book, options, layout, docSongs, previous, library,
         sheets: chords,
         diagrams: docs.mergedChords(dir).chords,
-        templates: { preamble: readTemplate('preambulo.tex'), cover: readTemplate('portada.tex') },
+        templates: { preamble: fs.readFileSync(path.join(CANTORAL_DIR, 'plantillas/preambulo.tex'), 'utf8') },
         findCover: (section) => findSectionCover([dir, CANTORAL_DIR].filter(Boolean), section),
     });
     return { tex, message: applied > 0 ? `${applied} ajustes de maquetación reaplicados` : '' };

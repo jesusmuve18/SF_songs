@@ -209,10 +209,14 @@ async function pickDocument() {
 }
 
 let structure = null; // módulo admin/estructura-cantoral.mjs
+let headArt = null; // módulo admin/cabeceras.mjs
+let coverArt = null; // módulo admin/portadas.mjs
 
 async function loadEditorStatus() {
     setDocumentLoadedUI(false);
     try {
+        headArt = await import('../cabeceras.mjs');
+        coverArt = await import('../portadas.mjs');
         structure = await import('../estructura-cantoral.mjs');
         state.hasLualatex = (await editorApi('status')).hasLualatex;
         if (!state.hasLualatex) el.btnSaveCompile.title = 'LuaLaTeX no está instalado en este ordenador';
@@ -245,6 +249,29 @@ const HEADING_COLOR = String.raw`% Color de la raya del siguiente rótulo del í
   \ifx\colorlinea\empty\color{linea}\else
     \definecolor{lineaapartado}{HTML}{\colorlinea}\color{lineaapartado}\gdef\colorlinea{}\fi}
 `;
+
+const OLD_BAND_STYLE = String.raw`\newcommand{\estiloapartado}[3]{\gdef\colorapartado{#1}\gdef\grisapartado{#2}\gdef\franjaapartado{#3}}`;
+const BAND_STYLE = String.raw`\newcommand{\medidasfranja}{0x2.5}
+\newcommand{\estiloapartado}[4][0x2.5]{\gdef\medidasfranja{#1}\gdef\colorapartado{#2}\gdef\grisapartado{#3}\gdef\franjaapartado{#4}}`;
+const OLD_BAND = String.raw`\newcommand{\drawband}{%
+  \ifnum\franjaapartado=1{\ponercolor
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[apartado] (current page.south west) rectangle ([yshift=2.5mm]current page.south east);
+    \end{tikzpicture}}%
+  \fi}`;
+const BAND = String.raw`\def\leerfranja#1x#2;{\def\anchofranja{#1}\def\altofranja{#2}}
+\newcommand{\drawband}{%
+  \ifnum\franjaapartado>0{\ponercolor\expandafter\leerfranja\medidasfranja;%
+    \begin{tikzpicture}[remember picture,overlay]
+      \ifnum\franjaapartado=1
+        \fill[apartado] (current page.south west) rectangle ([yshift=\altofranja mm]current page.south east);
+      \else\ifodd\value{page}
+        \fill[apartado] (current page.south east) rectangle ([xshift=-\anchofranja mm,yshift=\altofranja mm]current page.south east);
+      \else
+        \fill[apartado] (current page.south west) rectangle ([xshift=\anchofranja mm,yshift=\altofranja mm]current page.south west);
+      \fi\fi
+    \end{tikzpicture}}%
+  \fi}`;
 
 /** Da a los rótulos de los índices la raya del color de su apartado, en los cantorales que no la tenían. */
 function colorIndexHeadings(tex) {
@@ -334,7 +361,10 @@ function upgradeLegacyLayoutTex(tex) {
     out = colorIndexHeadings(out.replace(OLD_INDEX_HEADING, () => INDEX_HEADING));
     // 7. La banda inferior era el doble de alta
     out = out.replace('\\fill[apartado] (current page.south west) rectangle ([yshift=5mm]', '\\fill[apartado] (current page.south west) rectangle ([yshift=2.5mm]');
-    return out;
+    // 8. Al pie solo podía ir una línea, siempre igual de alta
+    if (out.includes(OLD_BAND_STYLE) && out.includes(OLD_BAND)) out = out.replace(OLD_BAND_STYLE, () => BAND_STYLE).replace(OLD_BAND, () => BAND);
+    // 9. Las cabeceras ilustradas, con los estilos de ahora
+    return headArt.upgradeHeads(out);
 }
 
 /** Pregunta dónde guardar. null si se cancela; { handle: null } si el navegador solo permite descargar. */

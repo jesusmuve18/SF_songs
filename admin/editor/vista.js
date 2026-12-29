@@ -294,8 +294,8 @@ function buildRemovedMark({ lineIdx, y }) {
     return mark;
 }
 
-/** Portada (página 1). `cover` es la propia, { file }, con la dirección de su imagen en `url`; null, la del grupo. */
-function renderCoverPage(container, { title, cover = null, url = null, logoUrl = `${BASE}images/logo_sf.png` }) {
+/** Portada (página 1). `cover` es la propia, { file }, con la dirección de su imagen en `url`; null, la del grupo, con el diseño `style`. */
+function renderCoverPage(container, { title, style: styleId, cover = null, url = null, logoUrl = `${BASE}generador_cantoral/portadas/logo_portada.png`, isBn = false }) {
     container.classList.add('a5-page', 'a5-cover');
     if (cover) {
         container.innerHTML = '';
@@ -311,47 +311,53 @@ function renderCoverPage(container, { title, cover = null, url = null, logoUrl =
         container.appendChild(view);
         return;
     }
-    container.innerHTML = `
-        <svg class="wy-cover-svg" viewBox="0 0 148 210" preserveAspectRatio="none" aria-hidden="true">
-            <polygon points="0,14 17,46 0,88" fill="#E99469"/>
-            <polygon points="0,0 17,0 17,46 0,14" fill="#1E2D3D"/>
-            <polygon points="17,0 34,0 17,46" fill="#E99469"/>
-            <polygon points="29,13 52,48 25,22" fill="#1E2D3D"/>
-            <polygon points="34,0 52,0 52,48" fill="#F2B476"/>
-            <polygon points="52,0 62,0 52,48" fill="#1E2D3D"/>
-            <polygon points="62,0 88,0 52,48" fill="#E99469"/>
-            <polygon points="88,0 102,0 52,48" fill="#AEC4DB"/>
-            <polygon points="86,15 148,0 148,13" fill="#1E2D3D"/>
-            <polygon points="102,0 148,0 86,15" fill="#CFDDED"/>
-            <polygon points="98,156 0,174 0,179" fill="#1E2D3D"/>
-            <polygon points="98,156 0,179 0,184" fill="#E99469"/>
-            <polygon points="98,156 0,184 0,202" fill="#1E2D3D"/>
-            <polygon points="98,156 16,210 52,210" fill="#AEC4DB"/>
-            <polygon points="98,156 52,210 63,210" fill="#F2B476"/>
-            <polygon points="98,156 63,210 94,210" fill="#1E2D3D"/>
-            <polygon points="98,156 106,210 115,210" fill="#1E2D3D"/>
-            <polygon points="98,156 132,210 148,210 148,200" fill="#E99469"/>
-            <polygon points="98,156 148,200 148,188" fill="#1E2D3D"/>
-            <polygon points="98,156 148,188 148,184" fill="#ECD189"/>
-        </svg>
-        <div class="wy-cover-inner">
-            <div class="wy-cover-badge">
-                <img alt="Logo SF">
-            </div>
-            <div class="wy-cover-title"></div>
-            <div class="wy-cover-sub">GRUPO SAN FRANCISCO</div>
-            <div class="wy-cover-city">GRANADA</div>
-        </div>
-    `;
-    const logo = container.querySelector('.wy-cover-badge img');
-    logo.onerror = () => {
-        logo.onerror = null;
-        logo.src = `${BASE}images/logo_sf.png`;
+    const style = coverArt.coverStyle(styleId);
+    const { logo, text } = style;
+    const mm = (n) => `${(n * PX_PER_MM).toFixed(2)}px`;
+    container.innerHTML = coverArt.coverSvg(style, isBn); // solo números y dibujos propios
+    if (logo) {
+        const badge = document.createElement('div');
+        badge.className = 'wy-cover-logo';
+        Object.assign(badge.style, { left: mm(logo.x - logo.radius), top: mm(logo.y - logo.radius), width: mm(2 * logo.radius), height: mm(2 * logo.radius), background: coverArt.cssColor('blue', isBn) });
+        const img = document.createElement('img');
+        img.alt = '';
+        img.style.width = mm(logo.width);
+        img.onerror = () => {
+            img.onerror = null;
+            img.src = `${BASE}images/logo_sf.png`;
+        };
+        img.src = logoUrl;
+        badge.append(img);
+        container.append(badge);
+    }
+
+    // Las alturas del diseño son las de la línea base, como en el PDF; aquí mandan las cajas de los renglones
+    const box = document.createElement('div');
+    box.className = 'wy-cover-text';
+    box.style.textAlign = text.align;
+    let under = 0; // lo que sobra debajo de la línea base de encima, en mm
+    const add = (className, content, { size, leading, weight, track = 0, gap = 0, color, bn }) => {
+        const node = document.createElement('div');
+        node.className = className;
+        node.textContent = content;
+        const below = coverArt.underBaseline(size, leading) * MM_PER_TEXPT;
+        const above = leading * MM_PER_TEXPT - below;
+        Object.assign(node.style, {
+            fontSize: `${(size * PX_PER_TEXPT).toFixed(2)}px`, lineHeight: `${(leading * PX_PER_TEXPT).toFixed(2)}px`, fontWeight: weight,
+            fontVariationSettings: `'opsz' ${Math.min(40, Math.max(9, size))}`, // LaTeX elige la variante óptica por el tamaño
+            letterSpacing: `${track / 100}em`, paddingLeft: text.align === 'center' ? `${track / 100}em` : '', // el espacio que sobra tras la última letra, también delante para centrar
+            marginTop: gap ? mm(gap - under - above) : '', color: coverArt.cssColor(isBn ? bn : color, isBn),
+        });
+        box.append(node);
+        under = below;
+        return above;
     };
-    logo.src = logoUrl;
-    const heading = container.querySelector('.wy-cover-title');
-    heading.textContent = title.toUpperCase();
-    if (title.length > 16) heading.classList.add(title.length <= 36 ? 'is-long' : 'is-longer'); // como en groupCover() de generador-cantoral.mjs
+    const look = coverArt.titleLook(style);
+    const above = add('wy-cover-title', coverArt.titleText(style, title), { ...look, ...coverArt.titleSize(style, title) });
+    for (const line of coverArt.coverLines(style)) add('wy-cover-line', line.content, line);
+    Object.assign(box.style, { left: mm(text.x), width: mm(text.width), top: mm(text.bottom ? text.bottom + under : text.baseline - above) });
+    if (text.bottom) box.style.transform = 'translateY(-100%)'; // el título crece hacia arriba
+    container.append(box);
 }
 
 /** Presentación y datos de la edición (página 2). */
@@ -398,8 +404,123 @@ function blockColor({ color, gray }) {
     return state.isBn ? `rgb(${Array(3).fill(Math.round(gray * 255)).join(', ')})` : color;
 }
 
+/** Pone en una página el color de su apartado y su tono oscuro, el de las cabeceras. Sin color, los de siempre. */
+function setSection(page, color) {
+    page.style.removeProperty('--wy-section');
+    page.style.removeProperty('--wy-shade');
+    if (!color) return;
+    const hex = color.startsWith('#') ? color : `#${color.match(/\d+/g).map((v) => Number(v).toString(16).padStart(2, '0')).join('')}`;
+    page.style.setProperty('--wy-section', color);
+    if (headArt) page.style.setProperty('--wy-shade', headArt.shadeOf(hex));
+}
+
 /** Si encima de su color hay que escribir en blanco: el límite de \ponercolor en el preámbulo. */
 const isDark = ({ gray }) => gray < 0.55;
+
+let bannerProbe = null; // para saber si un título cabe en un renglón
+
+/**
+ * Cabecera ilustrada de un apartado, igual que en el PDF: su aspecto está en estilos-cabecera.mjs. `cover` es la imagen
+ * (un <img>) e `isDarkColor`, si el color del apartado pide letra blanca.
+ */
+function buildBanner({ title, text, style: styleId }, { isOdd, cover = null, isDarkColor = false, isBn = false }) {
+    const style = headArt.headStyle(styleId);
+    const spots = headArt.headSpots(style, isOdd, Boolean(cover));
+    const mm = (n) => `${(n * PX_PER_MM).toFixed(2)}px`;
+    const banner = document.createElement('div');
+    banner.className = `wy-album-banner${style.text.isOnSection && !isBn ? ' is-on-section' : ''}${isDarkColor ? ' is-dark' : ''}`;
+    banner.innerHTML = headArt.headSvg(style, isOdd, Boolean(cover), isBn); // solo números y dibujos propios
+    if (cover) {
+        const { top, size, radius, zoom, line } = style.image;
+        const frame = document.createElement('div');
+        frame.className = 'wy-album-frame';
+        Object.assign(frame.style, { left: mm(spots.imageLeft), top: mm(top), width: mm(size), height: mm(size), borderRadius: mm(radius) });
+        cover.className = 'wy-album-cover';
+        cover.alt = '';
+        cover.style.transform = `scale(${zoom})`;
+        frame.append(cover);
+        const ink = line && headArt.cssColor(isBn ? line.bn : line.color);
+        if (ink) { // la mitad de la raya cae por dentro, como en el PDF
+            const rim = document.createElement('div');
+            rim.className = 'wy-album-frame';
+            Object.assign(rim.style, { ...Object.fromEntries(['left', 'top', 'width', 'height', 'borderRadius'].map((key) => [key, frame.style[key]])), outline: `${mm(line.width)} solid ${ink}`, outlineOffset: mm(-line.width / 2) });
+            banner.append(frame, rim);
+        } else banner.append(frame);
+    }
+
+    const look = headArt.headText(style, Boolean(cover));
+    const { middle, gap, eyebrow, title: big, longTitle } = look;
+    const colors = headArt.textColors(look, isBn);
+    const build = (className, content, { size, leading }) => {
+        const node = document.createElement('div');
+        node.className = className;
+        node.textContent = content;
+        node.style.color = (className.includes('eyebrow') ? colors.eyebrow : colors.title) || '';
+        Object.assign(node.style, { fontSize: `${(size * PX_PER_TEXPT).toFixed(3)}px`, lineHeight: `${(leading * PX_PER_TEXPT).toFixed(3)}px`, fontVariationSettings: `'opsz' ${Math.min(40, Math.max(9, size))}` });
+        return node;
+    };
+    if (middle) {
+        const extra = headArt.underBaseline(big.size, big.leading) - headArt.underBaseline(eyebrow.size, eyebrow.leading); // TeX separa las líneas base, no los renglones
+        const box = document.createElement('div');
+        box.className = 'wy-album-middle';
+        Object.assign(box.style, { left: mm(spots.left), width: mm(spots.width), height: mm(middle * 2), gap: `${(gap * PX_PER_MM + extra * PX_PER_TEXPT).toFixed(2)}px` });
+        if (text) box.append(build('wy-album-eyebrow', text.toUpperCase(), eyebrow));
+        box.append(build('wy-album-title', title, big));
+        banner.append(box);
+        return banner;
+    }
+    const put = (node, { size, leading, baseline }) => {
+        const above = (leading - headArt.underBaseline(size, leading)) * PX_PER_TEXPT;
+        Object.assign(node.style, { left: mm(spots.left), top: `${(baseline * PX_PER_MM - above).toFixed(2)}px` });
+        banner.append(node);
+    };
+    if (text) put(build('wy-album-eyebrow is-placed', text.toUpperCase(), eyebrow), eyebrow);
+    const oneLine = build('wy-album-title is-placed', title, big);
+    bannerProbe ||= document.body.appendChild(Object.assign(document.createElement('div'), { className: 'wy-text-probe' }));
+    bannerProbe.replaceChildren(oneLine);
+    const fits = oneLine.getBoundingClientRect().width <= spots.width * PX_PER_MM;
+    bannerProbe.replaceChildren();
+    if (fits) put(oneLine, big);
+    else {
+        const node = build('wy-album-title is-placed is-long', title, longTitle);
+        node.style.width = mm(spots.width);
+        put(node, longTitle);
+    }
+    return banner;
+}
+
+function sectionHeading(title) {
+    const node = document.createElement('div');
+    node.className = 'wy-section-heading';
+    node.textContent = title;
+    return node;
+}
+
+/** Miniatura de la cabecera de un apartado, a color. Sin `banner`, la del título con su línea. `width`, en píxeles. */
+function buildHeadThumb({ title, banner, imageUrl, color }, width) {
+    const page = document.createElement('div');
+    page.className = 'a5-page a5-odd wy-head-thumb-page';
+    page.style.transform = `scale(${width / A5_W})`;
+    setSection(page, `#${color}`);
+    if (banner) {
+        let cover = null;
+        if (banner.image) {
+            cover = new Image();
+            if (imageUrl) cover.src = imageUrl;
+        }
+        page.append(buildBanner({ ...banner, title }, { isOdd: true, cover, isDarkColor: isDark({ gray: structure.textGray(color) }) }));
+    } else {
+        const body = document.createElement('div');
+        body.className = 'wy-page-body';
+        body.append(sectionHeading(title));
+        page.append(body);
+    }
+    const thumb = document.createElement('span');
+    thumb.className = 'wy-head-thumb';
+    Object.assign(thumb.style, { width: `${width}px`, height: `${(width * 40 / 148).toFixed(1)}px` });
+    thumb.append(page);
+    return thumb;
+}
 
 function renderPageInto(container, page, isOdd) {
     container.innerHTML = '';
@@ -413,12 +534,13 @@ function renderPageInto(container, page, isOdd) {
     container.classList.toggle('a5-bn', state.isBn);
     container.style.setProperty('--wy-chord', state.isBn ? '#757575' : state.chordColor);
 
-    container.style.removeProperty('--wy-section');
-    if (page.style) container.style.setProperty('--wy-section', blockColor(page.style));
+    setSection(container, page.style ? blockColor(page.style) : null);
 
     if (page.kind === 'cover') {
         renderCoverPage(container, {
             title: state.texts.titulo,
+            style: state.coverStyle,
+            isBn: state.isBn,
             cover: state.cover,
             url: ownCoverUrl(state.cover),
             logoUrl: assetUrl('portadas', `logo_portada${state.isBn ? '-bn' : ''}.png`),
@@ -434,29 +556,11 @@ function renderPageInto(container, page, isOdd) {
         return;
     }
 
-    // Cabecera en banda (sin cabecera superior)
+    // Cabecera ilustrada (sin cabecera superior)
     if (page.banner) {
-        const banner = document.createElement('div');
-        banner.className = `wy-album-banner${page.style && isDark(page.style) ? ' is-dark' : ''}`;
-        banner.innerHTML = `
-            <div class="wy-album-text">
-                <div class="wy-album-eyebrow"></div>
-                <div class="wy-album-title"></div>
-            </div>
-        `;
-        const { image, text } = page.banner;
-        if (image) {
-            const cover = poolImage(assetUrl('portadas', state.isBn ? bnName(image) : image));
-            cover.className = 'wy-album-cover';
-            cover.alt = '';
-            banner.prepend(cover);
-        }
-        banner.classList.toggle('is-plain', !image);
-        const eyebrow = banner.querySelector('.wy-album-eyebrow');
-        eyebrow.textContent = text.toUpperCase();
-        eyebrow.classList.toggle('hidden', !text);
-        banner.querySelector('.wy-album-title').textContent = page.banner.title;
-        container.appendChild(banner);
+        const { image } = page.banner;
+        const cover = image ? poolImage(assetUrl('portadas', state.isBn ? bnName(image) : image)) : null;
+        container.append(buildBanner(page.banner, { isOdd, cover, isDarkColor: Boolean(page.style && isDark(page.style)), isBn: state.isBn }));
     } else if (!page.free?.isClean) {
         // Cabecera normal
         const hdr = document.createElement('div');
@@ -466,7 +570,7 @@ function renderPageInto(container, page, isOdd) {
     }
 
     // Uñero azul en el canto exterior
-    if (page.thumb && !page.banner) { // la página de la banda no lleva pestaña
+    if (page.thumb && !page.banner) { // la página de la cabecera ilustrada no lleva pestaña
         const tab = document.createElement('div');
         tab.className = `wy-thumb ${isOdd ? 'wy-thumb-right' : 'wy-thumb-left'}`;
         tab.style.top = `${(page.thumb.y / 210) * 100}%`;
@@ -478,10 +582,13 @@ function renderPageInto(container, page, isOdd) {
         container.appendChild(tab);
     }
 
-    // Franja del apartado al pie
+    // Línea o cuadro del apartado al pie, como \drawband
     if (page.style?.band) {
+        const { type, w, h } = page.style.band;
         const band = document.createElement('div');
         band.className = 'wy-band';
+        band.style.height = `${h * PX_PER_MM}px`;
+        if (type === 'corner') Object.assign(band.style, { width: `${w * PX_PER_MM}px`, [isOdd ? 'left' : 'right']: 'auto' });
         band.style.background = blockColor(page.style);
         container.appendChild(band);
     }
@@ -501,10 +608,7 @@ function renderPageInto(container, page, isOdd) {
         h.textContent = page.sectionHeader;
         body.appendChild(h);
     } else if (page.sectionTitle) {
-        const h = document.createElement('div');
-        h.className = 'wy-section-heading';
-        h.textContent = page.sectionTitle;
-        body.appendChild(h);
+        body.append(sectionHeading(page.sectionTitle));
     }
 
     const colsWrap = document.createElement('div');

@@ -45,7 +45,7 @@ const readBytes = (path) => fromSite(path, async (res) => new Uint8Array(await r
 /** Canciones y salmos por secciones, y las portadas de los discos. */
 const readLibrary = async () => {
     const [songs, psalms] = await Promise.all([readJson('data/cantoral-db.json'), readJson('data/cantoral-salmos.json')]);
-    const sections = songs.sections.map((section) => ({ ...section, cover: Object.hasOwn(songs.covers, section.id) }));
+    const sections = songs.sections.map((section) => ({ ...section, cover: Object.hasOwn(songs.covers, section.id) ? `generador_cantoral/portadas/${songs.covers[section.id]}` : '' }));
     return { ...songs, sections: [...sections, ...psalms.sections] };
 };
 const readChords = () => readJson('data/chords.json');
@@ -95,9 +95,9 @@ const docChords = async (doc) => {
 
 /** Compositor para un cantoral (o para uno nuevo, sin `doc`): sus portadas y diagramas tienen prioridad. */
 const composeFor = (doc, sheets) => async ({ book, options, layout, docSongs, previous }) => {
-    const [{ sections, covers: byDisc }, chords, preamble, cover] = await Promise.all([
+    const [{ sections, covers: byDisc }, chords, preamble] = await Promise.all([
         readLibrary(), doc ? docChords(doc) : readChords(),
-        readText('generador_cantoral/plantillas/preambulo.tex'), readText('generador_cantoral/plantillas/portada.tex'),
+        readText('generador_cantoral/plantillas/preambulo.tex'),
     ]);
     if (doc) addOwnCovers(doc, book);
     const own = (section) => ['.jpg', '.jpeg', '.png'].map((ext) => `portadas/${section}${ext}`).find((file) => doc?.files.has(file));
@@ -105,7 +105,7 @@ const composeFor = (doc, sheets) => async ({ book, options, layout, docSongs, pr
         book, options, layout, docSongs, previous, sheets,
         library: Object.fromEntries(sections.flatMap((s) => s.songs.map((song) => [song.slug, song]))),
         diagrams: chords.chords,
-        templates: { preamble, cover },
+        templates: { preamble },
         findCover: (section) => own(section) || (Object.hasOwn(byDisc, section) ? `portadas/${byDisc[section]}` : null),
     });
     if (doc) await addSiteCovers(doc, tex);

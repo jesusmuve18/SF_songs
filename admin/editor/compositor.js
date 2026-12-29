@@ -4,7 +4,7 @@
 
 const CHORDS_KEY = 'sf_hojas_acordes'; // la última selección de acordes, para el siguiente cantoral
 const NEW_BOOK = { comments: true, cover: null, blocks: [], version: 'usual', versions: {} };
-const BANNER_IMAGE_PX = 900; // de sobra para sus 28 mm
+const BANNER_IMAGE_PX = 900; // de sobra para sus 31 mm
 let composer = null;        // compositor abierto
 let composerIsNew = false;
 
@@ -30,7 +30,7 @@ async function uploadCover(file) {
     return { file: data.file, fill: data.fill, url: data.url || (data.view && `/api/cantoral-editor/cover/${data.view}`), notes };
 }
 
-/** Sube la imagen de la cabecera de un apartado, recortada en cuadrado. Devuelve el nombre con que se guarda. */
+/** Sube la imagen de la cabecera de un apartado, recortada en cuadrado: { file, url }. */
 async function uploadBannerImage(file) {
     const { blob } = await prepareImage(file);
     const bmp = await createImageBitmap(blob);
@@ -41,7 +41,8 @@ async function uploadBannerImage(file) {
     bmp.close();
     const type = blob.type === 'image/jpeg' ? blob.type : 'image/png';
     const square = await new Promise((done) => canvas.toBlob(done, type, 0.92));
-    return (await editorApi('cover', square)).file;
+    const { file: name } = await editorApi('cover', square);
+    return { file: name, url: URL.createObjectURL(square) };
 }
 
 async function openComposer({ isNew = false, tab = 'songs' } = {}) {
@@ -92,6 +93,8 @@ async function openComposer({ isNew = false, tab = 'songs' } = {}) {
             coverUrl,
             uploadCover,
             uploadBannerImage,
+            buildHeadThumb,
+            ownImageUrl: (image) => assetUrl('portadas', image),
             createChordPicker: (root, opts) => createChordPicker(root, { editUrl: isWeb ? '' : '/acordes-admin', ...opts }),
             onlyImages: isWeb,
             chords: savedChords,
@@ -165,7 +168,7 @@ async function applyComposer() {
             const content = upgradeLegacyLayoutTex(state.lines.join('\n'));
             const data = await editorApi('restructure', { id: state.docId, content, ...result });
             if (turn !== practiceTurn) return;
-            const coverChanged = JSON.stringify(result.book.cover) !== JSON.stringify(state.cover) || result.options.titulo !== state.texts.titulo;
+            const coverChanged = JSON.stringify(result.book.cover) !== JSON.stringify(state.cover) || result.book.coverStyle !== state.coverStyle || result.options.titulo !== state.texts.titulo;
             const lines = await prepareContent(data.content);
             if (turn !== practiceTurn) return;
             adoptLines(lines);

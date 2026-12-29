@@ -15,7 +15,7 @@ const OUT_FILE = path.join(ROOT, 'data', 'cantoral-medidas.json');
 export async function measureCantoral() {
     const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
     const songs = ['data/cantoral-db.json', 'data/cantoral-salmos.json'].flatMap((file) => JSON.parse(read(file)).sections).flatMap((s) => s.songs);
-    const templates = { preamble: read('generador_cantoral/plantillas/preambulo.tex'), cover: '' };
+    const templates = { preamble: read('generador_cantoral/plantillas/preambulo.tex') };
     const { tex } = composeBook({
         book: normalizeBook({ blocks: [{ songs: [songs[0].slug] }] }), options: cleanOptions(), library: { [songs[0].slug]: songs[0] }, findCover: () => null, templates,
     });

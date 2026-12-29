@@ -1,10 +1,12 @@
 /**
  * Generador de cantorales: compone el .tex a partir de las canciones. Lo usan el panel (server.js) y la página
  * pública (servidor-web.mjs), así que no puede depender ni de Node ni del navegador: todo lo recibe composeBook().
- * Los trozos fijos de LaTeX están en generador_cantoral/plantillas/.
+ * El preámbulo está en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { DEFAULT_COLOR, DISC_TEXT, INDEXES, autoIndexTitle, buildTextLine, currentIndexId, imageSides, indexLineTex, indexPrefixes, isOwnImage, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
+import { headStyleTex, headsTex } from './cabeceras.mjs';
+import { DEFAULT_COVER, coverStyle, coverTex } from './portadas.mjs';
+import { DEFAULT_COLOR, DISC_TEXT, INDEXES, autoIndexTitle, blockStyleTex, buildTextLine, currentIndexId, imageSides, indexLineTex, indexPrefixes, isOwnImage, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
 import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
 
@@ -380,8 +382,7 @@ const FONT_SETUP = '\\setmainfont{DMSans.ttf}[Path=fuentes/, Renderer=HarfBuzz, 
     + 'FontFace={sb}{n}{Font=DMSans.ttf,RawAxis={wght=600}}, FontFace={eb}{n}{Font=DMSans.ttf,RawAxis={wght=850}}, '
     + 'FontFace={l}{n}{Font=DMSans.ttf,RawAxis={wght=300}}]';
 
-/** Color del título, de las pestañas y de la franja del pie, y el gris con el que salen en blanco y negro. */
-const blockStyleTex = (color, band) => `\\estiloapartado{${color || DEFAULT_COLOR}}{${color ? textGray(color) : BN_GRAY}}{${band ? 1 : 0}}`;
+const styleTex = (color, band) => blockStyleTex(color || DEFAULT_COLOR, color ? textGray(color) : BN_GRAY, band);
 const BN_GRAY = 0.671; // sfpestana, en estilo-bn.mjs
 
 /** Altura (mm) de la pestaña de cada letra presente en un apartado. */
@@ -389,25 +390,6 @@ function thumbPositions(songs) {
     const letters = [...new Set(songs.map((s) => firstLetter(s.title)))];
     const step = letters.length > 1 ? (188 - 16) / (letters.length - 1) : 0;
     return new Map(letters.map((letter, i) => [letter, (16 + i * step).toFixed(2)]));
-}
-
-function groupCover(title, demo, template) {
-    // Los títulos largos, más pequeños, para no pisar el adorno de abajo (igual en renderCoverPage() del editor)
-    const size = title.length <= 16 ? '{33}{37}' : title.length <= 36 ? '{24}{28}' : '{19}{23}';
-    return [
-        template.trimEnd(),
-        '\\vspace*{42mm}\\begin{center}',
-        '\\begin{tikzpicture}\\fill[sfblue] (0,0) circle (23mm);\\begin{scope}\\clip (0,0) circle (22.5mm);'
-            + '\\node[anchor=center,inner sep=0pt] at (0,0) {\\includegraphics[width=34mm]{portadas/logo_portada.png}};'
-            + '\\end{scope}\\end{tikzpicture}\\\\[8mm]',
-        `{\\color{navy}\\fontseries{eb}\\selectfont\\fontsize${size}\\selectfont\\addfontfeature{LetterSpace=10}\\MakeUppercase{${esc(title)}}\\par}\\vspace{3.5mm}`,
-        '{\\color{navy}\\fontseries{sb}\\selectfont\\fontsize{11}{14}\\selectfont\\addfontfeature{LetterSpace=14}GRUPO SAN FRANCISCO\\par}\\vspace{1.8mm}',
-        '{\\color{gris}\\fontsize{9.5}{12}\\selectfont\\addfontfeature{LetterSpace=26}GRANADA\\par}',
-        ...(demo ? ['\\vspace{8mm}\\begin{center}\\fcolorbox{acorde}{white}{\\parbox{0.82\\textwidth}{\\centering\\footnotesize '
-            + '\\textbf{VERSIÓN DE PRUEBA DE DISEÑO.} La letra se ha sustituido por texto de relleno; '
-            + 'títulos, autores, acordes, cejillas y estructura son los reales.}}\\end{center}'] : []),
-        '\\end{center}',
-    ];
 }
 
 /**
@@ -421,7 +403,7 @@ function groupCover(title, demo, template) {
  *   sheets     configuración de las hojas de acordes; si no se indica, la de la maquetación
  *   diagrams   diagramas de acordes
  *   findCover  sección -> ruta de su portada, o null
- *   templates  { preamble, cover }: los archivos de generador_cantoral/plantillas/
+ *   templates  { preamble }: el archivo de generador_cantoral/plantillas/
  * Devuelve { tex, applied }: applied es el número de ajustes de maquetación conservados.
  */
 export function composeBook({ book, options, library, docSongs = {}, previous = null, layout = null, sheets, diagrams, findCover, templates }) {
@@ -466,11 +448,13 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
     const chordPages = config ? sheetsToTex(config, diagrams) : { block: [], index: [] };
     const { cover } = book;
     const out = [
-        templates.preamble.replace('FONTSETUP', () => FONT_SETUP).replace('CHORDCOLOR', options.color.toUpperCase()),
+        templates.preamble.replace('FONTSETUP', () => FONT_SETUP).replace('CABECERASILUSTRADAS', headsTex).replace('CHORDCOLOR', options.color.toUpperCase()),
         '\\begin{document}',
         tag('book', {
             comments: book.comments,
-            ...(cover ? { cover, title: options.titulo } : {}),
+            title: options.titulo,
+            ...(cover ? { cover } : {}),
+            ...(book.coverStyle === DEFAULT_COVER ? {} : { coverStyle: book.coverStyle }),
             ...(book.version === 'full' ? { version: 'full' } : {}),
             ...Object.fromEntries(['versions', 'tones', 'capos'].filter((key) => Object.keys(book[key]).length > 0).map((key) => [key, book[key]])),
         }),
@@ -481,7 +465,7 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         out.push('\\thispagestyle{empty}\\begin{tikzpicture}[remember picture,overlay]\\node[inner sep=0pt] at (current page.center) '
             + `{\\includegraphics[width=148mm,height=210mm${cover.fill ? '' : ',keepaspectratio'}]{portadas/${cover.file}}};\\end{tikzpicture}`);
     } else {
-        out.push(...groupCover(options.titulo, options.demo, templates.cover));
+        out.push(...coverTex(coverStyle(book.coverStyle), { title: esc(options.titulo), plain: options.titulo, demo: options.demo }));
     }
 
     // Presentación y datos de la edición
@@ -529,10 +513,10 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         }));
         // En página nueva, porque el pie de la anterior aún es del otro apartado
         const hasStyle = band || color;
-        if (hasStyle) out.push(`\\clearpage${blockStyleTex(color, band)}`);
+        if (hasStyle) out.push(`\\clearpage${styleTex(color, band)}`);
         const image = !banner?.image ? '' : isOwnImage(banner.image) ? `portadas/${banner.image}` : findCover(banner.image);
         if (banner && image !== null) { // null: esa sección ya no tiene portada
-            out.push(`\\cabeceradiscoimg${banner.text === DISC_TEXT ? '' : `[{${esc(banner.text)}}]`}{${esc(name)}}{${image}}`);
+            out.push(`\\cabeceradiscoimg${banner.text === DISC_TEXT ? '' : `[{${esc(banner.text)}}]`}{${esc(name)}}{${image}}${headStyleTex(banner.style)}`);
         } else if (name) {
             out.push(`\\cabeceraseccion{${esc(name)}}`);
         } else {
@@ -554,7 +538,7 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         }
         out.push('\\end{multicols*}');
         if (thumbs) out.push('\\clearpage\\thumbactivefalse');
-        if (hasStyle) out.push(`\\clearpage${blockStyleTex('', false)}`);
+        if (hasStyle) out.push(`\\clearpage${styleTex('', null)}`);
     }
     addPages(({ before }) => before !== 'final');
     out.push(...chordPages.block);

@@ -20,7 +20,7 @@ const MARKERS = {
 const A5_W = 559.4;
 const A5_H = 793.7;
 const COL_USABLE_H = 695;          // 183mm (518.74pt = 691.65px) + \maxdepth (~3.3px) exacto de LuaLaTeX
-const COL_USABLE_H_BANNER = 567;   // Descontando la cabecera en banda (36mm) + hueco
+const COL_USABLE_H_BANNER = 567;   // Descontando la cabecera ilustrada (40mm) + hueco
 const SECTION_TITLE_H = 93.9;      // Lo que baja las columnas un título de apartado (\cabeceraseccion)
 const COL_USABLE_H_INDEX = 693.4;  // Columnas de los índices
 const INDEX_TITLE_H = 77;          // Lo que baja las columnas el título de un índice, en su primera página
@@ -37,6 +37,7 @@ const H_CANCION_TOP = 20.5; // \vspace{1.55em} (descartado al principio de colum
 // Imágenes insertadas: tamaños en mm, los mismos que van al .tex
 const PX_PER_MM = A5_W / 148;
 const PX_PER_TEXPT = 96 / 72.27;   // LuaLaTeX mide en puntos TeX
+const MM_PER_TEXPT = 25.4 / 72.27;
 const IMG_GAP_MM = 1.2;            // Margen por encima y por debajo (\kern en la línea LaTeX)
 const OVER_LYRIC = '\\sobreletra{';
 const CHORD_ROW_TAG = '% [sf:chordrow:';
@@ -283,6 +284,7 @@ const state = {
     pages: [],            // Array de páginas A5 paginadas en memoria
     texts: { titulo: 'Cantoral', edicion: '', presentacion: '' }, // los de la portada y la presentación
     cover: null,          // portada propia: { file, fill }
+    coverStyle: '',       // la del grupo, si no tiene propia (estilos-portada.mjs)
     songs: [],            // [{ uid, num, title, author, section, pageNum, lineIdx }]
     sectionPages: {},     // { cover, index, orderIndex, firstLines, songs, banner, chords }
     lineToMulticol: {},   // lineIdx -> \begin{multicols}... activo en esa línea

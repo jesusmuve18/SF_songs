@@ -477,76 +477,79 @@ function browserChecks(chrome, base, songs) {
             await tab.go(`${base}cantorales.html`);
             await checkBook(tab);
         }),
-        () => inWeb('El panel y sus páginas', async (tab) => {
-            const panel = await startProgram('admin/server.js');
-            await tab.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
-            for (const page of ['', 'editor', 'acordes-admin', 'salmos-admin']) {
-                await tab.go(panel + page);
-                await sleep(500);
-                if (page !== 'editor' && page !== 'salmos-admin') continue;
-                await tab.click('#btn-open-git');
-                await tab.until("document.querySelector('#git-branch').textContent !== '...' && document.querySelector('#git-commit-msg').value", `abrir la ventana de subir a GitHub en ${page}`);
-                await tab.click('#btn-cancel-git');
-            }
-            await tab.until("document.querySelector('#sa-salmo').value", 'abrir el primer salmo');
-            await checkPsalmMarks(tab, 'sa');
-            await checkSplit(tab, '#sa-salmo', '#sa-split');
-            expect(await tab.run("return document.querySelector('#sa-btn-save').disabled"), 'El panel deja guardar un salmo con líneas largas');
-            await tab.until("document.querySelector('#preview-frame').contentDocument?.querySelector('#song-body b')", 'ver la vista previa del salmo');
-            const psalm = { titulo: 'Prueba', celebraciones: [{ tiempo: 'Adviento', dia: 'Domingo 1', ciclos: ['A', 'C'] }], salmodia: 'Do  lam\nSeñor', salmo: 'x'.repeat(45) };
-            const savePsalm = (salmo) => fetch(`${panel}api/salmo/save`, { method: 'POST', body: JSON.stringify(salmo) });
-            expect((await savePsalm(psalm)).status === 400, 'El panel guarda un salmo con líneas largas');
-            expect((await savePsalm({ ...psalm, salmo: 'Corta', celebraciones: [{ tiempo: 'Adviento', dia: 'Domingo 1', ciclos: [] }] })).status === 400, 'El panel guarda un salmo sin ciclo');
-            expect((await savePsalm({ ...psalm, salmo: 'Corta' })).ok, 'El panel no guarda un salmo bien escrito');
-            // Un salmo unido a otro se sigue abriendo por su dirección de antes, y sale en todos sus días
-            const { salmos: psalms } = JSON.parse(read('data/salmos-db.json'));
-            const listed = (await (await fetch(`${panel}api/salmos`)).json()).salmos;
-            const badlyMarked = listed.find(({ id, hasErrors }) => hasErrors !== Boolean(psalmError(JSON.parse(read(`data/salmos/${id}.json`)))));
-            expect(!badlyMarked, `La biblioteca no señala bien si ${badlyMarked?.id} tiene errores`);
-            const joined = psalms.find((s) => s.aliases?.length > 0 && s.celebraciones.length > 1);
-            if (joined) {
-                await tab.go(`${panel}salmo.html?id=${joined.aliases[0]}`);
-                await tab.until(`${title} === ${JSON.stringify(joined.titulo)}`, 'abrir un salmo unido a otro por su dirección antigua');
-                await tab.go(`${panel}salmos.html`);
-                await tab.until("document.querySelector('#salmos-lista li')", 'ver la lista de salmos');
-                const times = await tab.run(`return document.querySelectorAll('#salmos-lista a[href$="?id=${joined.id}"]').length`);
-                expect(times === joined.celebraciones.length, `${joined.id} sale ${times} veces en la lista y tiene ${joined.celebraciones.length} días`);
-            }
-            await tab.go(`${panel}editor`);
-            await tab.until("document.querySelector('#song-list li')", 'ver la biblioteca');
-            await checkSplit(tab, '#input-content', '#btn-split');
-            // Se puede pegar una letra sin adaptar: se marca y no deja guardar, pero no impide escribir
-            await tab.run("const t = document.querySelector('#input-content'); t.value = ''; t.focus()");
-            await tab.send('Input.insertText', { text: `Do  lam\n${'x'.repeat(60)}\nCorta` });
-            expect(await tab.run("return document.querySelector('#input-content').value.length === 74 && document.querySelectorAll('.letra-mal').length === 1 && document.querySelector('#btn-save').disabled"), 'El editor de canciones no deja pegar líneas largas, o no las marca');
-            await tab.go(`${panel}categorias`);
-            await tab.until("document.querySelector('.cat-tag')", 'ver las categorías');
-            await tab.click('.cat-tag:not(.selected)');
-            await tab.until("document.querySelector('#cat-status').textContent === 'Guardado'", 'guardar una categoría');
-            // Guardar una canción sin cambiar nada no puede alterar lo que ya tenía
-            const [{ section, filename }] = JSON.parse(read('data/db.json')).songs.filter((s) => s.id === first.href.split('id=')[1]).map((s) => ({ section: s.section, filename: `${s.id}.json` }));
-            const file = `data/songs/${section}/${filename}`;
-            const before = read(file);
-            const answer = await fetch(`${panel}api/save`, { method: 'POST', body: JSON.stringify({ ...JSON.parse(before), section, originalSection: section, originalFilename: filename }) });
-            const after = JSON.parse(read(file));
-            const lost = Object.entries(JSON.parse(before)).filter(([key, value]) => JSON.stringify(after[key]) !== JSON.stringify(value)).map(([key]) => key);
-            expect(answer.ok && lost.length === 0, `Guardar ${file} sin cambiar nada modifica: ${lost.join(', ') || answer.status}`);
-            // Al cambiarle el título, los enlaces de antes la siguen encontrando
-            const renamed = await fetch(`${panel}api/save`, { method: 'POST', body: JSON.stringify({ ...after, title: 'Título de prueba', section, originalSection: section, originalFilename: filename }) });
-            const old = filename.replace('.json', '');
-            expect(renamed.ok && JSON.parse(read('data/db.json')).songs.some((s) => s.title === 'Título de prueba' && s.aliases?.includes(old)), 'Al cambiar el título se pierde la dirección antigua');
-            await tab.go(`${panel}cancion.html?id=${old}`);
-            await tab.until(`${title} === 'Título de prueba'`, 'abrir una canción por su dirección antigua');
-            // Otra página abierta en el navegador no puede dar órdenes al panel
-            const foreign = await fetch(`${panel}api/song/tags`, { method: 'POST', headers: { Origin: 'https://example.com' }, body: '{}' });
-            expect(foreign.status === 403, 'El panel acepta órdenes de otras webs');
-        }),
-        () => inWeb('Crear un cantoral en el panel', async (tab) => {
-            const panel = await startProgram('admin/server.js');
-            await tab.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
-            await tab.go(`${panel}cantorales`);
-            await checkBook(tab);
-        }),
+        // Seguidas, y no a la vez: la segunda cambia de nombre una canción que la primera podría estar leyendo
+        async () => {
+            await inWeb('Crear un cantoral en el panel', async (tab) => {
+                const panel = await startProgram('admin/server.js');
+                await tab.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+                await tab.go(`${panel}cantorales`);
+                await checkBook(tab);
+            });
+            await inWeb('El panel y sus páginas', async (tab) => {
+                const panel = await startProgram('admin/server.js');
+                await tab.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+                for (const page of ['', 'editor', 'acordes-admin', 'salmos-admin']) {
+                    await tab.go(panel + page);
+                    await sleep(500);
+                    if (page !== 'editor' && page !== 'salmos-admin') continue;
+                    await tab.click('#btn-open-git');
+                    await tab.until("document.querySelector('#git-branch').textContent !== '...' && document.querySelector('#git-commit-msg').value", `abrir la ventana de subir a GitHub en ${page}`);
+                    await tab.click('#btn-cancel-git');
+                }
+                await tab.until("document.querySelector('#sa-salmo').value", 'abrir el primer salmo');
+                await checkPsalmMarks(tab, 'sa');
+                await checkSplit(tab, '#sa-salmo', '#sa-split');
+                expect(await tab.run("return document.querySelector('#sa-btn-save').disabled"), 'El panel deja guardar un salmo con líneas largas');
+                await tab.until("document.querySelector('#preview-frame').contentDocument?.querySelector('#song-body b')", 'ver la vista previa del salmo');
+                const psalm = { titulo: 'Prueba', celebraciones: [{ tiempo: 'Adviento', dia: 'Domingo 1', ciclos: ['A', 'C'] }], salmodia: 'Do  lam\nSeñor', salmo: 'x'.repeat(45) };
+                const savePsalm = (salmo) => fetch(`${panel}api/salmo/save`, { method: 'POST', body: JSON.stringify(salmo) });
+                expect((await savePsalm(psalm)).status === 400, 'El panel guarda un salmo con líneas largas');
+                expect((await savePsalm({ ...psalm, salmo: 'Corta', celebraciones: [{ tiempo: 'Adviento', dia: 'Domingo 1', ciclos: [] }] })).status === 400, 'El panel guarda un salmo sin ciclo');
+                expect((await savePsalm({ ...psalm, salmo: 'Corta' })).ok, 'El panel no guarda un salmo bien escrito');
+                // Un salmo unido a otro se sigue abriendo por su dirección de antes, y sale en todos sus días
+                const { salmos: psalms } = JSON.parse(read('data/salmos-db.json'));
+                const listed = (await (await fetch(`${panel}api/salmos`)).json()).salmos;
+                const badlyMarked = listed.find(({ id, hasErrors }) => hasErrors !== Boolean(psalmError(JSON.parse(read(`data/salmos/${id}.json`)))));
+                expect(!badlyMarked, `La biblioteca no señala bien si ${badlyMarked?.id} tiene errores`);
+                const joined = psalms.find((s) => s.aliases?.length > 0 && s.celebraciones.length > 1);
+                if (joined) {
+                    await tab.go(`${panel}salmo.html?id=${joined.aliases[0]}`);
+                    await tab.until(`${title} === ${JSON.stringify(joined.titulo)}`, 'abrir un salmo unido a otro por su dirección antigua');
+                    await tab.go(`${panel}salmos.html`);
+                    await tab.until("document.querySelector('#salmos-lista li')", 'ver la lista de salmos');
+                    const times = await tab.run(`return document.querySelectorAll('#salmos-lista a[href$="?id=${joined.id}"]').length`);
+                    expect(times === joined.celebraciones.length, `${joined.id} sale ${times} veces en la lista y tiene ${joined.celebraciones.length} días`);
+                }
+                await tab.go(`${panel}editor`);
+                await tab.until("document.querySelector('#song-list li')", 'ver la biblioteca');
+                await checkSplit(tab, '#input-content', '#btn-split');
+                // Se puede pegar una letra sin adaptar: se marca y no deja guardar, pero no impide escribir
+                await tab.run("const t = document.querySelector('#input-content'); t.value = ''; t.focus()");
+                await tab.send('Input.insertText', { text: `Do  lam\n${'x'.repeat(60)}\nCorta` });
+                expect(await tab.run("return document.querySelector('#input-content').value.length === 74 && document.querySelectorAll('.letra-mal').length === 1 && document.querySelector('#btn-save').disabled"), 'El editor de canciones no deja pegar líneas largas, o no las marca');
+                await tab.go(`${panel}categorias`);
+                await tab.until("document.querySelector('.cat-tag')", 'ver las categorías');
+                await tab.click('.cat-tag:not(.selected)');
+                await tab.until("document.querySelector('#cat-status').textContent === 'Guardado'", 'guardar una categoría');
+                // Guardar una canción sin cambiar nada no puede alterar lo que ya tenía
+                const [{ section, filename }] = JSON.parse(read('data/db.json')).songs.filter((s) => s.id === first.href.split('id=')[1]).map((s) => ({ section: s.section, filename: `${s.id}.json` }));
+                const file = `data/songs/${section}/${filename}`;
+                const before = read(file);
+                const answer = await fetch(`${panel}api/save`, { method: 'POST', body: JSON.stringify({ ...JSON.parse(before), section, originalSection: section, originalFilename: filename }) });
+                const after = JSON.parse(read(file));
+                const lost = Object.entries(JSON.parse(before)).filter(([key, value]) => JSON.stringify(after[key]) !== JSON.stringify(value)).map(([key]) => key);
+                expect(answer.ok && lost.length === 0, `Guardar ${file} sin cambiar nada modifica: ${lost.join(', ') || answer.status}`);
+                // Al cambiarle el título, los enlaces de antes la siguen encontrando
+                const renamed = await fetch(`${panel}api/save`, { method: 'POST', body: JSON.stringify({ ...after, title: 'Título de prueba', section, originalSection: section, originalFilename: filename }) });
+                const old = filename.replace('.json', '');
+                expect(renamed.ok && JSON.parse(read('data/db.json')).songs.some((s) => s.title === 'Título de prueba' && s.aliases?.includes(old)), 'Al cambiar el título se pierde la dirección antigua');
+                await tab.go(`${panel}cancion.html?id=${old}`);
+                await tab.until(`${title} === 'Título de prueba'`, 'abrir una canción por su dirección antigua');
+                // Otra página abierta en el navegador no puede dar órdenes al panel
+                const foreign = await fetch(`${panel}api/song/tags`, { method: 'POST', headers: { Origin: 'https://example.com' }, body: '{}' });
+                expect(foreign.status === 403, 'El panel acepta órdenes de otras webs');
+            });
+        },
         () => inWeb('Editar una canción y un salmo desde el móvil', async (tab) => {
             await tab.go(`${base}editar.html`);
             await tab.run("localStorage.setItem('sf_gh_token', 'prueba')");
@@ -651,31 +654,60 @@ async function checkBook(tab) {
         const { sections } = await editorApi('library');
         const blocks = sections.filter((s) => !s.isPsalms).slice(0, 2).map((s) => ({ ...structure.sectionBlock(s), songs: s.songs.slice(0, 30).map((x) => x.slug) }));
         Object.assign(blocks[0], { key: 'a', thumbs: false });
-        Object.assign(blocks[1], { key: 'b', color: 'C0392B', band: true, continued: true });
+        Object.assign(blocks[1], { key: 'b', color: 'C0392B', band: { type: 'corner', w: 12.5, h: 99 }, continued: true });
         const { content } = await editorApi('create', { book: { blocks }, options: { titulo: 'Prueba', indices: ['titulo', 'apartado:b:order', 'apartado:b+fuera+a:split', 'apartado:b:first', 'apartados'] } });
         const lines = content.split('\\n');
         const { pages, songs, blockIndexes } = paginateDocument(lines);
         const [one, two] = structure.readBook(lines).blocks;
         const options = structure.readOptions(content);
         const last = pages.filter((p) => p.kind === 'songs').at(-1);
-        return [one.thumbs === false && two.color === 'C0392B' && two.band && two.continued, songs.length === one.songs.length + two.songs.length && songs.at(-1).num === String(songs.length),
+        return [one.thumbs === false && two.color === 'C0392B' && JSON.stringify(two.band) === '{"type":"corner","w":12.5,"h":13}' && structure.cleanBand(true).h === 2.5 && two.continued, songs.length === one.songs.length + two.songs.length && songs.at(-1).num === String(songs.length),
             options.indices.join() === 'titulo,apartado:b:order,apartado:a+b:split,apartado:b:first,apartados' && Object.keys(options.titulosIndices).length === 0, blockIndexes.length === 4 && blockIndexes[0].pageNum > 3,
-            pages.find((p) => p.sectionHeader === two.name).style.color === '#C0392B' && last.style.band && last.style.color === '#C0392B' && !pages.find((p) => p.kind === 'songs').style];`);
+            pages.find((p) => p.sectionHeader === two.name).style.color === '#C0392B' && last.style.band.w === 12.5 && last.style.color === '#C0392B' && !pages.find((p) => p.kind === 'songs').style];`);
     expect(looks.every(Boolean), `El aspecto de los apartados o su índice no salen bien (${looks})`);
-    // Cabeceras en banda, y los cantorales de antes, que solo decían «disc»
+    // Cabeceras ilustradas, y los cantorales de antes: decían «disc» y llevaban una banda lisa
     const heads = await tab.run(`
         const { sections } = await editorApi('library');
         const disc = structure.sectionBlock(sections.find((s) => s.cover));
-        const plain = { ...structure.sectionBlock(sections[0]), songs: sections[0].songs.slice(0, 5).map((s) => s.slug), banner: { image: '', text: 'Texto [propio]' } };
+        const plain = { ...structure.sectionBlock(sections[0]), songs: sections[0].songs.slice(0, 5).map((s) => s.slug), banner: { image: '', text: 'Texto [propio]', style: 'ola' } };
         const { content } = await editorApi('create', { book: { blocks: [plain, disc] }, options: { titulo: 'Prueba', indices: ['titulo'] } });
         const lines = content.split('\\n');
         const banners = paginateDocument(lines).pages.filter((p) => p.banner).map((p) => p.banner);
         const [one, two] = structure.readBook(lines).blocks;
         const old = lines.map((l) => (l.startsWith('% [sf:block:') && l.includes('"tracks":true') ? l.replace(/"banner":\\{.*?\\},"tracks":true/, '"disc":true') : l));
         const upgraded = structure.readBook(old).blocks[1];
+        const styles = headArt.HEAD_STYLES;
+        const draws = styles.every(({ id: style }) => [null, new Image()].every((cover) => [true, false].every((isBn) => {
+            const node = buildBanner({ ...banners[0], style }, { isOdd: true, cover, isBn });
+            return node.textContent.includes(one.name) && node.querySelectorAll('svg path').length > 0 && Boolean(node.querySelector('img')) === Boolean(cover);
+        })));
+        const oldTex = content.replace(headArt.headsTex(), () => '\\\\newcommand{\\\\cabeceradiscoimg}[3][x]{banda lisa\\\\vspace*{25mm}}');
         return [banners.length === 2 && banners[0].text === 'Texto [propio]' && !banners[0].image && banners[1].text === structure.DISC_TEXT && Boolean(banners[1].image),
-            one.banner.text === 'Texto [propio]' && !one.tracks && two.tracks, old.some((l) => l.includes('"disc":true')) && JSON.stringify(upgraded.banner) === JSON.stringify(two.banner) && upgraded.tracks];`);
-    expect(heads.every(Boolean), `Las cabeceras en banda no salen bien (${heads})`);
+            one.banner.text === 'Texto [propio]' && !one.tracks && two.tracks, old.some((l) => l.includes('"disc":true')) && JSON.stringify(upgraded.banner) === JSON.stringify(two.banner) && upgraded.tracks,
+            draws && banners[0].style === 'ola' && one.banner.style === 'ola' && banners[1].style === headArt.DEFAULT_HEAD && new Set(styles.map((s) => s.id)).size === styles.length,
+            oldTex.includes('banda lisa') && upgradeLegacyLayoutTex(oldTex) === upgradeLegacyLayoutTex(content) && !upgradeLegacyLayoutTex(oldTex).includes('banda lisa')];`);
+    expect(heads.every(Boolean), `Las cabeceras ilustradas no salen bien (${heads})`);
+    // Portadas del grupo: cada una sale en la vista y en el .tex, y se recuerda con su título; un cantoral sin ella lleva la primera
+    const covers = await tab.run(`
+        const { sections } = await editorApi('library');
+        const blocks = [{ name: 'Una', sections: [], songs: [sections[0].songs[0].slug] }];
+        const create = (coverStyle, titulo) => editorApi('create', { book: { blocks, coverStyle }, options: { titulo, indices: ['titulo'] } }).then((d) => d.content);
+        const styles = coverArt.COVER_STYLES;
+        const bad = [];
+        for (const { id } of styles) {
+            const title = 'Ñandú & [100 %] ' + id;
+            const content = await create(id, title);
+            const lines = content.split('\\n');
+            const node = document.createElement('div');
+            const draws = [true, false].every((isBn) => {
+                renderCoverPage(node, { title, style: id, isBn });
+                return node.querySelector('.wy-cover-title').textContent.toLowerCase() === title.toLowerCase() && node.querySelectorAll('svg path').length > 0;
+            });
+            if (!draws || structure.readCover(lines).coverStyle !== id || structure.readBook(lines).coverStyle !== id || structure.readOptions(content).titulo !== title || content.includes('undefined')) bad.push(id);
+        }
+        if (structure.readCover(['\\\\begin{document}']).coverStyle !== styles[0].id || structure.normalizeBook({ coverStyle: 'x' }).coverStyle !== styles[0].id || new Set(styles.map((s) => s.id)).size !== styles.length) bad.push('la de siempre');
+        return bad;`);
+    expect(covers.length === 0, `Fallan estas portadas: ${covers.join(', ')}`);
     // En el panel mide LuaLaTeX, que puede no estar instalado (en GitHub no lo está): entonces el reparto es aproximado
     await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral', 40000); // LuaLaTeX tarda unos 13 s con el equipo libre
     expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');
@@ -770,6 +802,33 @@ async function checkBook(tab) {
             field.value === before.slice(0, before.lastIndexOf('{')), structure.linkAddress('a.b@c.es') === 'mailto:a.b@c.es'];`);
     expect(links.every(Boolean), `Los enlaces o el campo de un texto fallan (${links})`);
     expect(await tab.run("return structure.readOptions(state.lines.join('\\n')).indices.join() === 'orden,titulo,primeras' && state.pages[2].sectionHeader === 'Mi índice' && state.lines.some((l) => l.includes('}{SDA. 1}{')) && state.sectionPages.orderIndex === 3 && state.sectionPages.index > 3 && state.sectionPages.firstLines > state.sectionPages.index"), 'Los índices no salen o no van en su orden');
+    // Un cantoral con la banda de antes (`band: true`) se abre en la ventana de canciones y la conserva
+    const oldBand = await tab.run(`
+        const { sections } = await editorApi('library');
+        const made = await editorApi('create', { book: { blocks: [{ ...structure.sectionBlock(sections[0]), songs: sections[0].songs.slice(0, 3).map((s) => s.slug), band: true }] }, options: { titulo: 'Prueba', indices: ['titulo'] } });
+        made.content = made.content.replace(/"band":\\{.*?\\}/, '"band":true');
+        await loadDocument(made, { name: 'prueba.cgsf', dirty: false });
+        await openComposer();
+        document.querySelector('.cb-block [data-act="options"]').click();
+        return [state.lines.some((l) => l.includes('"band":true')), document.querySelector('[data-act="band"]')?.value === 'line', document.querySelector('[data-band="h"]')?.value === '2.5',
+            ['corner', 'line'].every((type) => {
+                const select = document.querySelector('[data-act="band"]');
+                select.value = type;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                return [...document.querySelectorAll('[data-band]')].every((input) => { // que nada las tape
+                    input.scrollIntoView({ block: 'center' });
+                    const box = input.getBoundingClientRect();
+                    return [4, box.width / 2, box.width - 4].every((x) => document.elementFromPoint(box.left + x, box.top + box.height / 2) === input);
+                });
+            })];`);
+    expect(oldBand.every(Boolean), `La banda de los cantorales de antes no se lee bien (${oldBand})`);
+    await tab.run(`
+        const name = document.querySelector('.cb-name');
+        name.value = 'Otro título';
+        for (const type of ['input', 'change']) name.dispatchEvent(new Event(type, { bubbles: true }));
+        document.querySelector('#btn-apply-composer').click();`);
+    await tab.until('!composer', 'aplicar los cambios de un cantoral con la banda de antes');
+    expect(await tab.run(`return state.lines.some((l) => l.includes('{"type":"line","h":2.5}')) && state.pages.some((p) => p.style?.band?.type === 'line')`), 'Un cantoral de antes pierde su banda al aplicar cambios');
 }
 
 // ---------------------------------------------------------------- todo

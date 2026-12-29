@@ -154,7 +154,7 @@ const BODY_COMMANDS = new Set((
     + 'small sobreletra soloacordes subseccionindice textasciicircum textasciitilde textbackslash textbf textit textoletra '
     + 'textperiodcentered textwidth thispagestyle thumbactivefalse thumbactivetrue useasboundingbox vfill vspace fcolorbox parbox '
     + 'vbox hbox vss kern hsize normalfont lineskiplimit pretolerance rightskip leftskip parfillskip spaceskip fontdimen font frenchspacing exhyphenpenalty finalhyphendemerits doublehyphendemerits bfseries '
-    + 'ifdefined sfimagen else fi relax hskip lineaindice allowbreak baselineskip lineskip mdseries upshape'
+    + 'ifdefined sfimagen else fi relax hskip lineaindice allowbreak baselineskip lineskip mdseries upshape colorlet hyphenpenalty raggedright raggedleft'
 ).split(' '));
 
 function trustKey(tex) {

@@ -141,6 +141,7 @@
 
 .wy-cover-missing {
     max-width: 320px;
+    margin-inline: auto;
     padding: 0 30px;
     text-align: center;
     font-size: 20px;
@@ -477,6 +478,66 @@
     color: var(--text-muted);
 }
 
+.cb-head {
+    display: grid;
+    grid-template-columns: 96px auto;
+    justify-content: start;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.cb-head > span { padding-top: 8px; }
+.cb-head-box { position: relative; }
+
+.cb-head button {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--surface-alt);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cb-head button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    outline: none;
+    border-color: var(--blue);
+}
+
+.cb-head-button > span:last-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+}
+
+.cb-head-button .ico { transform: rotate(90deg); }
+
+/* Todas las cabeceras, en una lista por encima de lo demás */
+.cb-head-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+.cb-head-option[aria-pressed="true"] {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 1px var(--blue);
+}
+
 .cb-block-fields :is(select, input) {
     width: 100%;
     height: 32px;
@@ -493,10 +554,27 @@
     border-color: var(--blue);
 }
 
+/* Las medidas del pie sobresalen de su columna: las casillas de al lado quedan más arriba */
+.cb-band,
+.cb-sizes,
+.cb-size {
+    display: flex;
+    align-items: center;
+}
+
+.cb-band { gap: 12px; width: 0; white-space: nowrap; }
+.cb-sizes { gap: 10px; font-size: 0.82rem; color: var(--text-muted); }
+.cb-size { gap: 5px; }
+.cb-block-fields .cb-size input { width: 58px; }
+.cb-size input::-webkit-inner-spin-button { display: none; }
+.cb-size input { appearance: textfield; }
+
 .cb-banner-upload {
     align-self: flex-start;
     margin-left: 96px;
 }
+
+.cb-block-checks { align-self: start; } /* si no, tapa las medidas del pie */
 
 .cb-block-checks .check-row {
     padding: 4px 8px;
@@ -732,11 +810,61 @@
     margin-left: 0;
 }
 
-.cb-choice {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
+/* Las portadas, en miniatura */
+.cb-covers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 12px 8px;
+    padding-top: 4px; /* sitio para el borde de la elegida */
 }
+
+.cb-cover {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    text-align: center;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.cb-cover input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cb-cover-thumb {
+    display: block;
+    width: 84px;
+    height: 119px;
+    overflow: hidden;
+    border-radius: 3px;
+    outline: 1px solid var(--border-strong);
+    outline-offset: 0;
+    background: var(--surface-alt);
+}
+
+.cb-cover-page {
+    display: block;
+    transform: scale(0.1502);
+    transform-origin: top left;
+    box-shadow: none;
+}
+
+/* La propia, mientras no hay archivo */
+.cb-cover-page:not(.a5-page) {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    transform: none;
+}
+
+.cb-cover:hover .cb-cover-thumb { outline-color: var(--blue); }
+.cb-cover input:checked ~ .cb-cover-thumb { outline: 2px solid var(--blue); outline-offset: 2px; }
+.cb-cover input:focus-visible ~ .cb-cover-thumb { outline: 3px solid var(--blue); outline-offset: 2px; }
+.cb-cover input:checked ~ span:last-child { color: var(--text); font-weight: 600; }
 
 .cb-drop {
     display: flex;
@@ -840,6 +968,13 @@
     .cb-block-options {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    .cb-band { flex-wrap: wrap; width: auto; }
+    .cb-sizes { margin-left: 96px; gap: 8px; }
+    .cb-block-fields .cb-size input { width: 48px; }
+    .cb-head { grid-template-columns: auto; }
+    .cb-head > span { padding: 0 0 6px; }
+    .cb-head-list { grid-template-columns: auto; }
 }
 
 .cb-form > [data-ref="chords"] {

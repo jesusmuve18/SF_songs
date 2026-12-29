@@ -289,7 +289,7 @@ function pushUndo() {
 function readTexts() {
     const head = state.lines.slice(0, state.lines.indexOf('\\begin{document}') + 260);
     state.texts = structure.readOptions(head.join('\n')) || { titulo: 'Cantoral', edicion: '', presentacion: '' };
-    state.cover = structure.readCover(head);
+    Object.assign(state, structure.readCover(head)); // cover y coverStyle
 }
 
 function repaginate(keepSpread = true) {

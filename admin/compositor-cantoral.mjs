@@ -2,9 +2,11 @@
  * Compositor de cantorales: elige canciones, apartados, portada y opciones. Es la misma ventana para crear un
  * cantoral y para cambiar el que está abierto. No habla con el servidor salvo a través de lo que se le pasa.
  */
+import { COVER_STYLES, coverStyle } from './estilos-portada.mjs';
 import {
-    DEFAULT_COLOR, DISC_TEXT, INDEX_ORDERS, MAX_INDEX_TITLE, MAX_NAME, MAX_PREFIX, autoIndexTitle, cleanName, cleanPrefix, indexId, indexPrefixes, isOwnImage, numberSongs, parseIndex, sectionBlock, songVersion, sortKey, sortSongs,
+    BANDS, DEFAULT_COLOR, DISC_TEXT, INDEX_ORDERS, MAX_INDEX_TITLE, MAX_NAME, MAX_PREFIX, autoIndexTitle, cleanBand, cleanName, cleanPrefix, indexId, indexPrefixes, isOwnImage, numberSongs, parseIndex, sectionBlock, songVersion, sortKey, sortSongs,
 } from './estructura-cantoral.mjs';
+import { DEFAULT_HEAD, HEAD_STYLES, headStyle } from './estilos-cabecera.mjs';
 import { attachColorPicker } from './selector-color.mjs';
 import { plain } from '../javascript/modules/textos.mjs';
 
@@ -16,7 +18,9 @@ const BLOCK_COLORS = {
     [DEFAULT_COLOR]: 'Azul claro', E99469: 'Coral', F2B476: 'Melocotón', ECD189: 'Dorado', A8C686: 'Verde', '7FB7A6': 'Turquesa',
     '5B8BB8': 'Azul', B79AC8: 'Morado', D98A9B: 'Rosa', C0392B: 'Rojo', '1E4D8C': 'Azul oscuro', '7A8694': 'Gris',
 };
-const HEADS = { line: 'Título con línea', band: 'Banda de color' };
+const LINE_HEAD = 'line'; // el título con su línea, sin cabecera ilustrada
+const HEADS = { [LINE_HEAD]: 'Título con línea', ...Object.fromEntries(HEAD_STYLES.map(({ id, name }) => [id, name])) };
+const HEAD_WIDTH = 220; // el de las miniaturas, en píxeles
 const NEW_BLOCK = 'new';
 
 const TEMPLATE = `
@@ -35,10 +39,7 @@ const TEMPLATE = `
     </section>
     <section class="cb-cover-tab" data-panel="cover">
         <div class="cb-form">
-            <div class="cb-choice" role="radiogroup" aria-label="Portada">
-                <label class="check-row"><input type="radio" name="cb-cover" value="group"> <span>Portada del grupo</span></label>
-                <label class="check-row"><input type="radio" name="cb-cover" value="own"> <span>Portada propia</span></label>
-            </div>
+            <div class="cb-covers" role="radiogroup" aria-label="Portada" data-ref="covers"></div>
             <div class="cb-drop" data-ref="drop">
                 <button type="button" class="btn btn-ghost btn-sm" data-ref="pick"><i class="ico i-upload" aria-hidden="true"></i><span class="btn-label">Elegir archivo</span></button>
                 <span data-ref="coverName">o arrástralo aquí</span>
@@ -116,13 +117,15 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  *   isNew         false al cambiar un cantoral abierto: sus hojas de acordes tienen ventana propia
  *   onlyImages    la portada propia no puede ser un PDF (en la página pública no hay con qué leerlo)
  *   uploadCover   async (File) -> { file, fill, url, notes }
- *   uploadBannerImage  async (File) -> nombre de la imagen, para la cabecera de un apartado
- *   paint         { cover(node, { title, cover, url }), text(node, { edicion, presentacion }) }
+ *   uploadBannerImage  async (File) -> { file, url }, la imagen de la cabecera de un apartado
+ *   ownImageUrl   dirección de una imagen propia que ya está en el cantoral
+ *   buildHeadThumb  ({ title, banner, imageUrl, color }, ancho) -> miniatura de una cabecera
+ *   paint         { cover(node, { title, style, cover, url }), text(node, { edicion, presentacion }) }
  * Devuelve { getResult, isChanged, destroy }.
  */
 export function createComposer(root, {
     library, book, options, docSongs = {}, isNew = true, tab = 'songs', focusSlug = '', coverUrl = null,
-    onlyImages = false, uploadCover, uploadBannerImage, paint, createChordPicker, chords = null, onChange = () => {}, onError = () => {},
+    onlyImages = false, uploadCover, uploadBannerImage, ownImageUrl, buildHeadThumb, paint, createChordPicker, chords = null, onChange = () => {}, onError = () => {},
 }) {
     root.innerHTML = TEMPLATE;
     const ref = Object.fromEntries([...root.querySelectorAll('[data-ref]')].map((node) => [node.dataset.ref, node]));
@@ -137,6 +140,7 @@ export function createComposer(root, {
     const sectionById = new Map(library.map((s) => [s.id, s]));
 
     let nextId = 1;
+    let headsOf = null; // apartado con la lista de cabeceras abierta
     const keys = new Set(book.blocks.map((b) => b.key)); // sin repetir ni los de apartados ya quitados
     function newKey() {
         let n = 1;
@@ -150,6 +154,7 @@ export function createComposer(root, {
     const openSections = new Set();
     let cover = book.cover ? { ...book.cover, url: coverUrl, name: 'Portada del cantoral', notes: [] } : null;
     let ownCover = Boolean(cover);
+    let style = coverStyle(book.coverStyle).id; // la del grupo
     let version = book.version || 'usual';
     const versions = { ...book.versions }; // las elegidas canción a canción
     let chordPicker = null;
@@ -278,8 +283,9 @@ export function createComposer(root, {
 
     function setHead(block, id) {
         const section = onlySection(block);
-        block.banner = id === 'line' ? null : { image: section?.cover ? section.id : '', text: section?.cover ? DISC_TEXT : '' };
-        if (block.banner && !cleanName(block.name)) block.name = defaultName(block); // la banda no puede ir sin título
+        const { style, ...content } = block.banner || { image: section?.cover ? section.id : '', text: section?.cover ? DISC_TEXT : '' };
+        block.banner = id === LINE_HEAD ? null : { ...content, ...(id === DEFAULT_HEAD ? {} : { style: id }) };
+        if (block.banner && !cleanName(block.name)) block.name = defaultName(block); // esta cabecera no puede ir sin título
     }
 
     function moveBlock(block, to) {
@@ -368,12 +374,48 @@ export function createComposer(root, {
         ref.blocks.querySelectorAll('.cb-prefix').forEach((input, i) => { input.placeholder = auto[i]; });
     };
 
-    /** Imagen y texto de una cabecera en banda. */
+    const headOf = (block) => (block.banner ? headStyle(block.banner.style).id : LINE_HEAD);
+    const newImages = new Map(); // las recién elegidas: nombre -> dirección
+
+    function headThumb(block, id, width) {
+        const draft = { ...block };
+        setHead(draft, id);
+        const image = draft.banner?.image;
+        const imageUrl = !image ? '' : isOwnImage(image) ? newImages.get(image) || ownImageUrl(image) : sectionById.get(image)?.cover;
+        return buildHeadThumb({ title: draft.name || 'Sin título', banner: draft.banner, imageUrl, color: block.color || DEFAULT_COLOR }, width);
+    }
+
+    /** Selector de la cabecera: un botón con la de ahora en pequeño y, al pulsarlo, la lista con todas. */
+    function headField(block) {
+        const now = headOf(block);
+        return h('div.cb-head', {}, h('span', {}, 'Cabecera'),
+            h('div.cb-head-box', {},
+                h('button.cb-head-button', { type: 'button', 'data-act': 'heads', 'aria-expanded': String(headsOf === block.id), 'aria-label': `Cabecera: ${HEADS[now]}` },
+                    headThumb(block, now, HEAD_WIDTH), h('span', {}, HEADS[now], icon('chevron'))),
+                headsOf === block.id && h('div.cb-head-list', { role: 'group', 'aria-label': 'Estilos de cabecera' }, ...Object.entries(HEADS).map(([id, name]) => (
+                    h('button.cb-head-option', { type: 'button', 'data-act': 'head', 'data-id': id, 'aria-pressed': String(id === now) }, headThumb(block, id, HEAD_WIDTH), h('span', {}, name)))))));
+    }
+
+    /** La miniatura del botón, cuando cambia lo que sale en ella. */
+    function refreshHead(block) {
+        ref.blocks.querySelector(`[data-block="${block.id}"] .cb-head-button .wy-head-thumb`)?.replaceWith(headThumb(block, headOf(block), HEAD_WIDTH));
+    }
+
+    function closeHeads(focus = false) {
+        const id = headsOf;
+        headsOf = null;
+        const box = ref.blocks.querySelector(`[data-block="${id}"] .cb-head-box`);
+        box?.querySelector('.cb-head-list')?.remove();
+        box?.querySelector('.cb-head-button').setAttribute('aria-expanded', 'false');
+        if (focus) box?.querySelector('.cb-head-button').focus({ preventScroll: true });
+    }
+
+    /** Imagen y texto de una cabecera ilustrada. */
     function bannerFields(block) {
         const { image, text } = block.banner;
         const covers = library.filter((s) => s.cover).map((s) => [s.id, `Portada de ${s.name}`]);
         const isOther = image && !covers.some(([id]) => id === image);
-        const options = [['', 'Ninguna'], ...covers, ...(isOther ? [[image, isOwnImage(image) ? 'Imagen propia' : 'Portada del disco']] : [])];
+        const options = [['', 'Sin imagen'], ...covers, ...(isOther ? [[image, isOwnImage(image) ? 'Imagen propia' : 'Portada del disco']] : [])];
         return [
             h('label', {}, h('span', {}, 'Imagen'), h('select', { 'data-act': 'banner-image' },
                 ...options.map(([id, name]) => h('option', { value: id, selected: id === image }, name)))),
@@ -383,15 +425,29 @@ export function createComposer(root, {
         ];
     }
 
+    /** Lo que llevan sus páginas al pie y, a su lado, sus medidas. */
+    function bandField({ band }) {
+        const size = (key, name, image) => {
+            const [, min, max] = BANDS[band.type][key];
+            const title = `${name}: de ${min} a ${max} mm`.replace('.', ',');
+            return h('span.cb-size', { title }, icon(image), h('input', { type: 'number', 'data-band': key, value: band[key], min, max, step: 0.5, 'aria-label': title }));
+        };
+        return h('div.cb-band', {},
+            h('label', { title: 'Del color del apartado y hasta el borde de la hoja. El cuadro va en la esquina de fuera' }, h('span', {}, 'Pie de página'), h('select', { 'data-act': 'band' },
+                h('option', { value: '', selected: !band }, 'Nada'),
+                ...Object.entries(BANDS).map(([id, { name }]) => h('option', { value: id, selected: id === band?.type }, name)))),
+            band && h('div.cb-sizes', {}, band.w && size('w', 'Ancho', 'width'), size('h', 'Alto', 'height'), 'mm'));
+    }
+
     function renderBlock(block, index, autoPrefix, nums) {
         const button = (act, name, title, disabled = false) => h('button.btn-solo.btn-tool', { type: 'button', 'data-act': act, title, 'aria-label': title, disabled }, icon(name));
         const local = (slug) => songs.get(slug) || { slug, title: slug, author: '' };
         const check = (act, text, title) => h('label.check-row', { title }, h('input', { type: 'checkbox', 'data-act': act, checked: Boolean(block[act]) }), h('span', {}, text));
         const hasThumbs = block.sort === 'alpha' && block.thumbs;
         const canSplit = partsOf(block).length > 1;
-        const summary = [countLabel(block), SORTS[block.sort], block.banner && 'Cabecera en banda', hasThumbs && 'Pestañas', block.band && 'Banda inferior', index > 0 && block.continued && 'Continua'].filter(Boolean).join(' · ');
+        const summary = [countLabel(block), SORTS[block.sort], block.banner && HEADS[headOf(block)], hasThumbs && 'Pestañas', block.band && `Pie: ${BANDS[block.band.type].name.toLowerCase()}`, index > 0 && block.continued && 'Continua'].filter(Boolean).join(' · ');
         const color = h('input.cb-block-color', {
-            type: 'color', value: `#${(block.color || DEFAULT_COLOR).toLowerCase()}`, title: 'Color del apartado: el de su título, sus pestañas y su banda', 'aria-label': 'Color del apartado',
+            type: 'color', value: `#${(block.color || DEFAULT_COLOR).toLowerCase()}`, title: 'Color del apartado: el de su título, sus pestañas y su pie', 'aria-label': 'Color del apartado',
         });
         attachColorPicker(color, BLOCK_COLORS);
         return h(`article.cb-block${block.id === target ? '.is-target' : ''}`, { 'data-block': block.id },
@@ -402,23 +458,22 @@ export function createComposer(root, {
                 h('div.cb-block-title', {},
                     h('input.cb-name', { type: 'text', value: block.name, maxlength: MAX_NAME, placeholder: block.banner ? 'Título del apartado' : 'Sin título en el libro', 'aria-label': 'Título del apartado', autocomplete: 'off' }),
                     h('small', { title: summary }, summary)),
-                h(`button.btn-tool.cb-more${block.options ? '.is-open' : ''}`, { type: 'button', 'data-act': 'options', 'aria-expanded': String(block.options), title: 'Cabecera, orden, abreviatura, pestañas, banda y numeración' }, icon('sliders'), 'Opciones'),
+                h(`button.btn-tool.cb-more${block.options ? '.is-open' : ''}`, { type: 'button', 'data-act': 'options', 'aria-expanded': String(block.options), title: 'Cabecera, orden, abreviatura, pie, pestañas y numeración' }, icon('sliders'), 'Opciones'),
                 button('up', 'up', 'Subir apartado', index === 0),
                 button('down', 'down', 'Bajar apartado', index === blocks.length - 1),
                 button('remove', 'trash', 'Quitar apartado')),
             block.options && h('div.cb-block-options', {},
                 h('div.cb-block-fields', {},
-                    h('label', {}, h('span', {}, 'Cabecera'), h('select', { 'data-act': 'banner' },
-                        ...Object.entries(HEADS).map(([id, name]) => h('option', { value: id, selected: (id === 'band') === Boolean(block.banner) }, name)))),
+                    headField(block),
                     ...(block.banner ? bannerFields(block) : []),
                     h('label', { title: 'El de su sección es el de las pistas, en un disco, y el del año litúrgico, en los salmos' }, h('span', {}, 'Orden'), h('select', { 'data-act': 'sort' },
                         ...Object.keys(SORTS).filter((id) => id !== 'order' || block.sort === 'order' || hasOwnOrder(block)).map((id) => h('option', { value: id, selected: id === block.sort }, SORTS[id])))),
                     h('label', { title: 'Va delante del número de sus canciones en los índices. Vacía, se usa la que se ve en gris' }, h('span', {}, 'Abreviatura'),
-                        h('input.cb-prefix', { type: 'text', value: block.prefix || '', maxlength: MAX_PREFIX, placeholder: autoPrefix, autocomplete: 'off', spellcheck: 'false' }))),
+                        h('input.cb-prefix', { type: 'text', value: block.prefix || '', maxlength: MAX_PREFIX, placeholder: autoPrefix, autocomplete: 'off', spellcheck: 'false' })),
+                    bandField(block)),
                 h('div.cb-block-checks', {},
                     block.sort === 'alpha' && check('thumbs', 'Pestañas alfabéticas', 'La letra de cada página, en una pestaña en su canto y del color del apartado'),
                     block.sort === 'order' && !areAllPsalms(block) && check('tracks', 'Números de pista', 'Cada canción lleva el número que tiene en su disco, aunque falte alguna'),
-                    check('band', 'Banda inferior', 'Banda del color del apartado en el borde de abajo de sus páginas'),
                     index > 0 && check('continued', 'Numeración continua', 'La primera canción lleva el número siguiente a la última del apartado anterior')),
                 block.sections.length > 0 && h('div.cb-chips', {}, h('span', {}, block.sections.length > 1 ? 'Secciones enteras' : 'Sección entera'),
                     ...block.sections.map((id) => h('span.cb-chip', { title: 'Al actualizar letras se preguntará por las canciones nuevas de esta sección' },
@@ -506,6 +561,21 @@ export function createComposer(root, {
         const { act, id } = button.dataset;
         const block = blockAt(button);
         const index = blocks.indexOf(block);
+        if (act === 'heads') {
+            headsOf = headsOf === block.id ? null : block.id;
+            renderBlocks();
+            const inBlock = (sel) => ref.blocks.querySelector(`[data-block="${block.id}"] ${sel}`);
+            inBlock('.cb-head-list')?.scrollIntoView({ block: 'nearest' });
+            inBlock(headsOf ? '.cb-head-option[aria-pressed="true"]' : '.cb-head-button').focus({ preventScroll: true, focusVisible: ev.detail === 0 });
+            return;
+        }
+        if (act === 'head') {
+            setHead(block, id);
+            headsOf = null;
+            render(); // el título puede haber dejado de estar vacío
+            ref.blocks.querySelector(`[data-block="${block.id}"] .cb-head-button`).focus({ preventScroll: true, focusVisible: ev.detail === 0 });
+            return;
+        }
         if (act === 'upload-image') {
             pickImage(block);
             return;
@@ -541,8 +611,9 @@ export function createComposer(root, {
         const [file] = imageInput.files;
         if (!file) return;
         try {
-            const image = await uploadBannerImage(file);
-            if (!block.banner) return; // se ha quitado la banda mientras se subía
+            const { file: image, url } = await uploadBannerImage(file);
+            newImages.set(image, url);
+            if (!block.banner) return; // se ha quitado la cabecera mientras se subía
             block.banner.image = image;
             renderBlocks();
         } catch (err) {
@@ -557,8 +628,9 @@ export function createComposer(root, {
             refreshPrefixes();
         }
         if (ev.target.matches('.cb-block-color')) blockAt(ev.target).color = ev.target.value.slice(1).toUpperCase();
+        if (ev.target.matches('.cb-name')) blockAt(ev.target).name = ev.target.value;
+        if (ev.target.matches('.cb-name, .cb-banner-text, .cb-block-color')) refreshHead(blockAt(ev.target));
         if (!ev.target.matches('.cb-name')) return;
-        blockAt(ev.target).name = ev.target.value;
         renderTarget();
     });
     ref.blocks.addEventListener('change', (ev) => {
@@ -576,12 +648,17 @@ export function createComposer(root, {
         } else if (ev.target.matches('.cb-banner-text')) {
             block.banner.text = cleanName(ev.target.value);
             ev.target.value = block.banner.text;
-        } else if (ev.target.matches('[data-act^="banner"]')) {
-            const { act } = ev.target.dataset;
-            if (act === 'banner') setHead(block, ev.target.value);
-            else block.banner.image = ev.target.value;
-            render(); // el título puede haber dejado de estar vacío
-            ref.blocks.querySelector(`[data-block="${block.id}"] [data-act="${act}"]`).focus({ preventScroll: true });
+        } else if (ev.target.matches('[data-act="banner-image"]')) {
+            block.banner.image = ev.target.value;
+            refreshHead(block);
+        } else if (ev.target.matches('[data-act="band"]')) {
+            block.band = cleanBand({ type: ev.target.value });
+            renderBlocks();
+            ref.blocks.querySelector(`[data-block="${block.id}"] [data-act="band"]`).focus({ preventScroll: true });
+        } else if (ev.target.matches('[data-band]')) {
+            const { band: key } = ev.target.dataset;
+            block.band = cleanBand({ ...block.band, [key]: ev.target.value });
+            ev.target.value = block.band[key];
         } else if (ev.target.type === 'checkbox') {
             const { act } = ev.target.dataset;
             block[act] = ev.target.checked;
@@ -595,6 +672,23 @@ export function createComposer(root, {
             ref.blocks.querySelector(`[data-block="${block.id}"] [data-act="sort"]`).focus({ preventScroll: true });
         }
     });
+    // La lista de cabeceras se cierra con Esc (sin cerrar la ventana), y al pulsar o irse a otra cosa
+    ref.blocks.addEventListener('keydown', (ev) => {
+        if (!headsOf || !ev.target.closest('.cb-head-box')) return;
+        if (ev.key === 'Escape') closeHeads(true);
+        else if (/^Arrow/.test(ev.key) && ev.target.matches('.cb-head-option')) {
+            const options = [...ref.blocks.querySelectorAll('.cb-head-option')];
+            const at = options.indexOf(ev.target) + (['ArrowUp', 'ArrowLeft'].includes(ev.key) ? -1 : 1);
+            options[at]?.focus();
+        } else return;
+        ev.preventDefault();
+        ev.stopPropagation();
+    });
+    root.addEventListener('pointerdown', (ev) => { if (headsOf && !ev.target.closest('.cb-head-box')) closeHeads(); });
+    ref.blocks.addEventListener('focusout', (ev) => {
+        if (headsOf && ev.relatedTarget && !ev.relatedTarget.closest('.cb-head-box')) closeHeads();
+    });
+
     ref.blocks.addEventListener('keydown', (ev) => {
         const row = ev.target.closest('.cb-row');
         if (!row || ev.target !== row) return;
@@ -673,13 +767,20 @@ export function createComposer(root, {
     const activeCover = () => (ownCover && cover ? { file: cover.file, fill: cover.fill } : null);
 
     function renderCover() {
-        for (const radio of root.querySelectorAll('[name="cb-cover"]')) radio.checked = (radio.value === 'own') === ownCover;
+        const title = field.titulo.value.trim() || 'Cantoral';
+        for (const tile of ref.covers.children) {
+            const { value } = tile.firstChild;
+            tile.firstChild.checked = value === (ownCover ? 'own' : style);
+            const page = tile.querySelector('.cb-cover-page');
+            if (value !== 'own') paint.cover(page, { title, style: value });
+            else if (cover?.url) paint.cover(page, { title, cover, url: cover.url });
+        }
         ref.drop.classList.toggle('hidden', !ownCover);
         ref.titleField.classList.toggle('hidden', ownCover);
         ref.coverName.textContent = cover ? cover.name : 'o arrástralo aquí';
         ref.pick.querySelector('.btn-label').textContent = cover ? 'Cambiar archivo' : 'Elegir archivo';
         ref.coverNote.textContent = cover ? cover.notes.join(' ') : '';
-        paint.cover(ref.previewCover, { title: field.titulo.value.trim() || 'Cantoral', cover: ownCover ? cover || {} : null, url: cover?.url });
+        paint.cover(ref.previewCover, { title, style, cover: ownCover ? cover || {} : null, url: cover?.url });
         paint.text(ref.previewText, { edicion: field.edicion.value.trim(), presentacion: field.presentacion.value });
     }
 
@@ -698,10 +799,16 @@ export function createComposer(root, {
         }
     }
 
-    root.querySelectorAll('[name="cb-cover"]').forEach((radio) => radio.addEventListener('change', () => {
-        ownCover = radio.value === 'own';
+    // Una miniatura por diseño y, al final, la propia
+    ref.covers.append(...[...COVER_STYLES, { id: 'own', name: 'Portada propia' }].map(({ id, name }) => h('label.cb-cover', {},
+        h('input', { type: 'radio', name: 'cb-cover', value: id }),
+        h('span.cb-cover-thumb', { 'aria-hidden': 'true' }, h('span.cb-cover-page', {}, id === 'own' && icon('upload'))),
+        h('span', {}, name))));
+    ref.covers.addEventListener('change', (ev) => {
+        ownCover = ev.target.value === 'own';
+        if (!ownCover) style = ev.target.value;
         renderCover();
-    }));
+    });
     ref.pick.addEventListener('click', () => {
         ref.file.value = '';
         ref.file.click();
@@ -870,11 +977,12 @@ export function createComposer(root, {
             book: {
                 comments: ref.comments.checked,
                 cover: activeCover(),
+                coverStyle: style,
                 version,
                 versions: { ...versions },
                 tones: book.tones || {}, // estos se cambian en el panel de cada canción
                 capos: book.capos || {},
-                blocks: blocks.map(({ key, name, sections, sort, banner = null, tracks = false, skip, prefix = '', color = '', thumbs, band = false, continued = false, songs: list }) => ({
+                blocks: blocks.map(({ key, name, sections, sort, banner = null, tracks = false, skip, prefix = '', color = '', thumbs, band = null, continued = false, songs: list }) => ({
                     key, name, sections, sort, banner: banner && { ...banner }, tracks, skip, prefix, color, thumbs, band, continued, songs: list,
                 })),
             },

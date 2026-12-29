@@ -577,38 +577,41 @@ export const CHAPTERS = [
             },
             {
                 title: 'Canciones: el aspecto de cada apartado',
-                text: 'Cada apartado puede tener su color. Con él salen la raya de su título (o el fondo de su cabecera) y, si las activas, las pestañas alfabéticas del canto de la página y una banda en su borde inferior.',
+                text: 'Cada apartado puede tener su color. Con él salen la raya de su título (o el fondo de su cabecera) y, si las activas, las pestañas alfabéticas del canto de la página y, al pie, una línea o un cuadro en la esquina.',
                 tips: [
                     'Las pestañas solo se pueden poner en los apartados en orden alfabético.',
                     'Con «Numeración continua», el apartado no empieza en el 1: sigue con la del apartado anterior.',
+                    'La línea del pie va de lado a lado, y el cuadro, en la esquina de fuera. Los dos llegan al borde de la hoja, y puedes cambiar sus medidas.',
                     'En blanco y negro, cada color sale en su gris.',
                 ],
                 setup: openSongs,
                 async play(t) {
                     await t.point(block(1, '.cb-block-color'), 'Aquí eliges el color del apartado.');
                     await t.click(block(1, '[data-act="options"]'), 'Lo demás está en sus opciones');
-                    await t.click(() => document.querySelector(block(1, '[data-act="band"]')).closest('label'), 'Ponle la banda inferior');
+                    await t.choose(block(1, '[data-act="band"]'), 'corner', 'Al pie, ponle un cuadro en la esquina');
+                    await t.type(block(1, '[data-band="w"]'), '14', 'Cambia su ancho, en milímetros');
                     await t.click(block(2, '[data-act="options"]'), 'Abre las del segundo');
                     await t.click(() => document.querySelector(block(2, '[data-act="continued"]')).closest('label'), 'Haz que el segundo siga la numeración del primero');
                     await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
                     await t.until(isComposerClosed);
                     await t.point(inPage('.wy-thumb'), 'Esta es una pestaña alfabética.');
-                    await t.point(inPage('.wy-band'), 'Y esta, la banda inferior.');
+                    await t.point(inPage('.wy-band'), 'Y este, el cuadro del pie.');
                 },
             },
             {
                 title: 'Canciones: la cabecera de un apartado',
-                text: 'El título de un apartado puede ir con una línea debajo o en una banda de color con una imagen: la portada de un disco o una tuya. Sirve para cualquiera: una celebración, un tiempo litúrgico…',
+                text: 'El título de un apartado puede ir con una línea debajo o con una cabecera ilustrada, con o sin imagen: la portada de un disco o una tuya. Sirve para cualquiera: una celebración, un tiempo litúrgico…',
                 tips: [
                     'El texto pequeño va encima del título. Si lo dejas vacío, no sale.',
-                    'Las imágenes se recortan en cuadrado. Sin imagen, el título ocupa toda la banda.',
-                    'La banda lleva el color del apartado.',
+                    'Las imágenes se recortan en cuadrado. Con «Sin imagen», la cabecera es la misma sin ella.',
+                    'La cabecera lleva el color del apartado. En blanco y negro sale en grises o solo con sus líneas.',
                 ],
                 setup: openSongs,
                 async play(t) {
                     await t.click(block(1, '[data-act="options"]'), 'Abre las opciones del apartado');
-                    await t.choose(block(1, '[data-act="banner"]'), 'band', 'Elige la banda de color');
-                    await t.point(block(1, '[data-act="banner-image"]'), 'Aquí se elige la imagen.');
+                    await t.click(block(1, '[data-act="heads"]'), 'Pulsa la cabecera para ver las que hay');
+                    await t.click(block(1, '[data-act="head"][data-id="notas"]'), 'Elige la ola con notas');
+                    await t.point(block(1, '[data-act="banner-image"]'), 'Aquí se elige la imagen, o ninguna.');
                     await t.type(block(1, '.cb-banner-text'), 'Grupo San Francisco', 'Escribe el texto pequeño');
                     await t.type(block(1, '.cb-name'), 'Celebraciones', 'Y el título');
                     await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
@@ -680,7 +683,7 @@ export const CHAPTERS = [
             },
             {
                 title: 'Portada y textos: la portada',
-                text: 'La «Portada del grupo» lleva el logo y el título que escribas. Con «Portada propia» pones tu diseño, que ocupa la página entera; entonces el título no se imprime, porque ya irá en tu dibujo.',
+                text: 'Elige uno de los diseños del grupo, que llevan el logo y el título que escribas. Con «Portada propia» pones el tuyo, que ocupa la página entera; entonces el título no se imprime, porque ya irá en tu dibujo.',
                 tips: [
                     'Llega aquí con Edición → «Portada y opciones…».',
                     'Para una portada propia, lo mejor es un PDF A5 vertical (148 × 210 mm). También vale una imagen PNG o JPG.',
@@ -696,13 +699,14 @@ export const CHAPTERS = [
                 setup: (t) => openSongs(t, { tab: 'cover' }),
                 async play(t) {
                     await t.type('#cb-titulo', 'Pascua', 'Escribe el título');
-                    await t.point('#composer .cb-page', 'A la derecha ves cómo queda.');
-                    await t.click(radio('own'), 'Elige «Portada propia» para usar tu diseño');
+                    await t.click(radio('vuelo'), 'Elige un diseño');
+                    await t.point('#composer .cb-page', 'Aquí ves cómo queda.');
+                    await t.click(radio('own'), 'O «Portada propia», para usar el tuyo');
                     await t.point('#composer [data-ref="drop"]', 'Elige el archivo o arrástralo hasta aquí.');
-                    await t.click(radio('group'), 'Vuelve a la del grupo');
+                    await t.click(radio('vuelo'), 'Vuelve a la del grupo');
                     await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
                     await t.until(isComposerClosed);
-                    await t.point(PAGES, 'El libro ya tiene su título nuevo.');
+                    await t.point(PAGES, 'El libro ya tiene su portada nueva.');
                 },
             },
             {
