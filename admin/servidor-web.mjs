@@ -136,7 +136,8 @@ export function closeDoc(id) {
 /** El .cgsf de un cantoral, tal como se guardó por última vez con «save». */
 export async function packDoc(id) {
     const doc = getDoc(id);
-    for (const file of FONTS) if (!doc.files.has(file)) doc.files.set(file, await readBytes(`generador_cantoral/${file}`));
+    // La licencia se renueva: en los documentos de antes, el aviso era el de otra letra
+    if (doc.tex.includes('{DMSans.ttf}')) for (const file of FONTS) if (!doc.files.has(file) || file.endsWith('OFL.txt')) doc.files.set(file, await readBytes(`generador_cantoral/${file}`));
     return writeZip(documentEntries({
         tex: doc.tex,
         layout: extractLayoutFromTex(doc.tex),

@@ -83,9 +83,9 @@ function makePortable(tex, dir) {
         fs.copyFileSync(from, to);
     };
     const fontsDir = path.join(GENERATOR_DIR, 'fuentes');
-    const family = out.includes('{DMSans.ttf}') ? 'DMSans' : 'FiraSans';
-    for (const file of fs.readdirSync(fontsDir)) {
-        if (file.startsWith(family) || file === 'OFL.txt') copy(path.join(fontsDir, file), `fuentes/${file}`);
+    if (out.includes('{DMSans.ttf}')) { // si es de otra letra, el documento trae la suya
+        fs.rmSync(path.join(dir, 'fuentes/OFL.txt'), { force: true }); // en los de antes, el aviso era el de otra letra
+        for (const file of fs.readdirSync(fontsDir)) copy(path.join(fontsDir, file), `fuentes/${file}`);
     }
     for (const rel of format.listAssets(out)) {
         copy(path.join(GENERATOR_DIR, rel), rel);
