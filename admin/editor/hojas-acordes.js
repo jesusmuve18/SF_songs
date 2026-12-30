@@ -2,24 +2,19 @@
 
 // Hojas de acordes al final del cantoral
 
-let chordSheets = null; // módulo admin/hojas-acordes.mjs
+let chordSheets = null; // módulo admin/hojas-acordes.mjs, que carga loadEditorStatus()
 let chordPicker = null;
-
-import('../hojas-acordes.mjs').then((module) => {
-    chordSheets = module;
-    if (state.sectionPages.chords) renderSpread();
-}).catch(() => { /* panel sin reiniciar: se avisa al abrir la ventana */ });
 
 async function openChordsModal() {
     if (!state.currentFile) return;
     const turn = practiceTurn;
     try {
-        if (!chordSheets) chordSheets = await import('../hojas-acordes.mjs');
         const { createChordPicker } = await import('../selector-acordes.mjs');
         const current = chordSheets.readConfig(state.lines);
         chordPicker?.destroy();
         chordPicker = await createChordPicker(el.chordsPicker, {
             config: current,
+            hasBanner: Boolean(structure.readBook(state.lines).sheets.banner),
             editUrl: isWeb ? '' : '/acordes-admin',
             onChange: ({ count }) => { el.btnApplyChords.disabled = count === 0; },
         });
@@ -28,6 +23,7 @@ async function openChordsModal() {
             return;
         }
         el.btnRemoveChords.classList.toggle('hidden', !current);
+        el.btnChordsHead.classList.toggle('hidden', !current);
         el.chordsModal.classList.remove('hidden');
     } catch {
         showToast(`No se han podido cargar los acordes. ${RESTART_HINT}`, 'error');
@@ -41,9 +37,19 @@ function closeChordsModal() {
 }
 
 /** Cambia (o quita, con null) las hojas del final. Se deshace de una vez con Ctrl+Z. */
-function applyChordSheets(config) {
+async function applyChordSheets(config) {
+    const turn = practiceTurn;
+    const { docId } = state;
     try {
-        const lines = chordSheets.replaceSheets(state.lines, config, config ? chordPicker.getChords() : null);
+        const before = state.lines.join('\n');
+        const book = structure.readBook(state.lines);
+        let lines;
+        if (config && book.sheets.banner) { // la imagen de su cabecera la pone quien compone el cantoral
+            el.btnApplyChords.disabled = true;
+            const { content } = await editorApi('restructure', { id: docId, content: upgradeLegacyLayoutTex(before), book, chords: config });
+            lines = await prepareContent(content);
+            if (turn !== practiceTurn || docId !== state.docId || state.lines.join('\n') !== before) return;
+        } else lines = chordSheets.replaceSheets(state.lines, config, config ? chordPicker.getChords() : null);
         closeChordsModal();
         pushUndo();
         state.lines = lines;
@@ -52,6 +58,8 @@ function applyChordSheets(config) {
         repaginate(true);
         if (config) goToPage(state.sectionPages.chords);
     } catch (err) {
+        if (turn !== practiceTurn) return;
+        el.btnApplyChords.disabled = false;
         showToast(err.message, 'error');
     }
 }
@@ -59,6 +67,10 @@ function applyChordSheets(config) {
 el.btnChordSheets.addEventListener('click', openChordsModal);
 el.btnCloseChords.addEventListener('click', closeChordsModal);
 el.btnCancelChords.addEventListener('click', closeChordsModal);
+el.btnChordsHead.addEventListener('click', () => {
+    closeChordsModal();
+    openComposer({ focusSheets: true });
+});
 el.btnRemoveChords.addEventListener('click', () => applyChordSheets(null));
 el.btnApplyChords.addEventListener('click', () => applyChordSheets(chordPicker.getConfig()));
 el.chordsModal.addEventListener('click', (ev) => {

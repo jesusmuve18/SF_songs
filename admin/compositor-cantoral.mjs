@@ -4,7 +4,7 @@
  */
 import { COVER_STYLES, coverStyle } from './estilos-portada.mjs';
 import {
-    BANDS, DEFAULT_COLOR, DISC_TEXT, INDEX_ORDERS, MAX_INDEX_TITLE, MAX_NAME, MAX_PREFIX, autoIndexTitle, cleanBand, cleanName, cleanPrefix, indexId, indexPrefixes, isOwnImage, numberSongs, parseIndex, sectionBlock, songVersion, sortKey, sortSongs,
+    BANDS, DEFAULT_COLOR, DISC_TEXT, INDEX_ORDERS, MAX_INDEX_TITLE, MAX_NAME, MAX_PREFIX, SHEETS_TITLE, SONG_SIZE, USUAL_LOOK, autoIndexTitle, cleanBand, cleanCols, cleanName, cleanPrefix, cleanSheets, cleanSongSize, hasChords, indexId, indexPrefixes, isOwnImage, numberSongs, parseIndex, sectionBlock, songVersion, sortKey, sortSongs,
 } from './estructura-cantoral.mjs';
 import { DEFAULT_HEAD, HEAD_STYLES, headStyle } from './estilos-cabecera.mjs';
 import { attachColorPicker } from './selector-color.mjs';
@@ -22,6 +22,8 @@ const LINE_HEAD = 'line'; // el título con su línea, sin cabecera ilustrada
 const HEADS = { [LINE_HEAD]: 'Título con línea', ...Object.fromEntries(HEAD_STYLES.map(({ id, name }) => [id, name])) };
 const HEAD_WIDTH = 220; // el de las miniaturas, en píxeles
 const NEW_BLOCK = 'new';
+let choices = 0; // para que las casillas de cada selector tengan su nombre
+const SHEETS = 'sheets'; // la ficha de las hojas de acordes, que no es un apartado
 
 const TEMPLATE = `
     <nav class="cb-tabs segmented" role="tablist">
@@ -72,24 +74,37 @@ const TEMPLATE = `
     </section>
     <section class="cb-options-tab" data-panel="options">
         <div class="cb-form">
-            <div class="field">
-                <span class="chp-label">Color de los acordes</span>
+            <h4 class="cb-group-title">Canciones</h4>
+            <div class="field cb-option"><span>Versión</span>
+                <div class="segmented" role="radiogroup" aria-label="Versión"><label class="seg-btn" title="La habitual de cada canción: la corta, en las que la tienen"><input type="radio" name="cb-version" value="usual">Corta, si la hay</label><label class="seg-btn" title="La larga, en las que tienen dos"><input type="radio" name="cb-version" value="full">Larga</label></div>
+                <small data-ref="versionHelp"></small></div>
+            <div class="field cb-option"><span>Contenido</span>
+                <div class="segmented" role="radiogroup" aria-label="Contenido"><label class="seg-btn" title="Letra y acordes"><input type="radio" name="cb-chords" value="yes"><i class="ico i-music" aria-hidden="true"></i>Letra y acordes</label><label class="seg-btn" title="Sin acordes, cejilla, introducciones ni finales"><input type="radio" name="cb-chords" value="no"><i class="ico i-lyrics" aria-hidden="true"></i>Solo la letra</label></div>
+                <small data-ref="chordsHelp"></small></div>
+            <div class="field cb-option"><span>Tamaño</span>
+                <div class="wy-stepper" role="group" aria-label="Tamaño de la letra" title="Con la letra crecen también los acordes, los títulos y los espacios. Lo habitual son 8,7 puntos">
+                    <button type="button" data-step="-0.5" aria-label="Letra más pequeña"><i class="ico i-minus" aria-hidden="true"></i></button>
+                    <label><input type="number" data-ref="songSize" step="0.5" aria-label="Tamaño de la letra, en puntos"> pt</label>
+                    <button type="button" data-step="0.5" aria-label="Letra más grande"><i class="ico i-plus" aria-hidden="true"></i></button>
+                </div></div>
+            <div class="field cb-option"><span>Columnas</span>
+                <div class="segmented" role="radiogroup" aria-label="Columnas"><label class="seg-btn" title="Caben los versos enteros hasta los 18 puntos, pero ocupa más páginas"><input type="radio" name="cb-cols" value="1"><i class="ico i-col1" aria-hidden="true"></i>Una</label><label class="seg-btn" title="Lo habitual. Con la letra más grande, los versos largos se parten"><input type="radio" name="cb-cols" value="2"><i class="ico i-col2" aria-hidden="true"></i>Dos</label></div>
+                <small data-ref="lookHelp"></small></div>
+            <label class="check-row"><input type="checkbox" class="ts-onoff" role="switch" data-ref="comments"> <span data-ref="commentsLabel">Comentarios de las canciones</span></label>
+            <small class="cb-note">Un apartado puede ser distinto en sus opciones, y una canción, en su panel.</small>
+        </div>
+        <div class="cb-form">
+            <h4 class="cb-group-title">Acordes</h4>
+            <div class="field cb-option"><span>Color</span>
                 <div class="color-picker-row">
                     <input type="color" data-ref="color" aria-label="Color de los acordes">
                     <div class="color-swatches" data-ref="swatches"></div>
                 </div>
             </div>
-            <div class="field" role="radiogroup" aria-labelledby="cb-version-label">
-                <span class="chp-label" id="cb-version-label">Versión de las canciones</span>
-                <label class="check-row"><input type="radio" name="cb-version" value="usual"> <span>La habitual: la corta, en las que la tienen</span></label>
-                <label class="check-row"><input type="radio" name="cb-version" value="full"> <span>La larga</span></label>
-                <small data-ref="versionHelp"></small>
-            </div>
-            <label class="check-row"><input type="checkbox" data-ref="comments"> <span data-ref="commentsLabel">Comentarios de las canciones</span></label>
-        </div>
-        <div class="cb-form" data-ref="chordsBox">
-            <label class="check-row"><input type="checkbox" data-ref="chordsOn"> <span>Hojas de acordes al final</span></label>
+            <div class="cb-form" data-ref="chordsBox">
+            <label class="check-row"><input type="checkbox" class="ts-onoff" role="switch" data-ref="chordsOn"> <span>Hojas de acordes al final</span></label>
             <div data-ref="chords" class="hidden"></div>
+            </div>
         </div>
     </section>`;
 
@@ -114,7 +129,9 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  *   library       [{ id, name, sort, cover, isPsalms, songs: [{ slug, title, author, order, isPsalm }] }] de este ordenador
  *   book, options estructura y textos de partida (estructura-cantoral.mjs)
  *   docSongs      canciones del cantoral abierto, por si alguna no está en este ordenador: { slug: { title, author } }
- *   isNew         false al cambiar un cantoral abierto: sus hojas de acordes tienen ventana propia
+ *   isNew         false al cambiar un cantoral abierto: los acordes de sus hojas se eligen en otra ventana
+ *   hasSheets     si el cantoral abierto lleva hojas de acordes al final
+ *   focusSheets   empieza enseñando su cabecera
  *   onlyImages    la portada propia no puede ser un PDF (en la página pública no hay con qué leerlo)
  *   uploadCover   async (File) -> { file, fill, url, notes }
  *   uploadBannerImage  async (File) -> { file, url }, la imagen de la cabecera de un apartado
@@ -124,7 +141,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
  * Devuelve { getResult, isChanged, destroy }.
  */
 export function createComposer(root, {
-    library, book, options, docSongs = {}, isNew = true, tab = 'songs', focusSlug = '', coverUrl = null,
+    library, book, options, docSongs = {}, isNew = true, hasSheets = false, focusSheets = false, tab = 'songs', focusSlug = '', coverUrl = null,
     onlyImages = false, uploadCover, uploadBannerImage, ownImageUrl, buildHeadThumb, paint, createChordPicker, chords = null, onChange = () => {}, onError = () => {},
 }) {
     root.innerHTML = TEMPLATE;
@@ -157,6 +174,14 @@ export function createComposer(root, {
     let style = coverStyle(book.coverStyle).id; // la del grupo
     let version = book.version || 'usual';
     const versions = { ...book.versions }; // las elegidas canción a canción
+    let bookChords = book.chords !== false; // false: solo la letra
+    const songChords = { ...book.songChords }; // lo elegido canción a canción
+    let songSize = book.size ?? USUAL_LOOK.size;
+    let songCols = book.cols ?? USUAL_LOOK.cols;
+    let songLooks = { ...book.songLooks }; // tamaño, columnas y versos por línea de algunas canciones: se eligen en su panel
+    // Las hojas de acordes: se cambian como un apartado, pero no tienen canciones ni están en `blocks`
+    const sheets = { ...cleanSheets(book.sheets), id: SHEETS, sections: [], songs: [], skip: [], options: focusSheets };
+    const showsSheets = () => (isNew ? ref.chordsOn.checked : hasSheets);
     let chordPicker = null;
     let drag = null; // { slug } o { block }
 
@@ -164,7 +189,8 @@ export function createComposer(root, {
     // CAMBIOS EN LA ESTRUCTURA
     // -----------------------------------------------------------------------
     const blockOf = (slug) => blocks.find((b) => b.songs.includes(slug));
-    const blockById = (id) => blocks.find((b) => b.id === id);
+    const blockById = (id) => (id === SHEETS ? sheets : blocks.find((b) => b.id === id));
+    const withChords = (slug) => hasChords({ blocks, chords: bookChords, songChords }, slug);
     const areAllPsalms = (block) => block.songs.every((slug) => songs.get(slug)?.isPsalm);
     const countLabel = (block) => (areAllPsalms(block) ? plural(block.songs.length, 'salmo', 'salmos') : plural(block.songs.length, 'canción', 'canciones'));
     const isFollowed = (id) => blocks.some((b) => b.sections.includes(id));
@@ -260,6 +286,7 @@ export function createComposer(root, {
             const base = id && sectionById.has(id)
                 ? sectionBlock(sectionById.get(id))
                 : { name: 'Selección', sections: [], sort: 'alpha' };
+            Object.assign(base, { chords: block.chords, size: block.size, cols: block.cols });
             if (!id && areAllPsalms({ songs: slugs })) Object.assign(base, { name: 'Salmos', sort: 'order' });
             const skip = block.skip.filter((slug) => songs.get(slug)?.section === id);
             const part = withId({ ...base, skip, songs: slugs });
@@ -279,7 +306,7 @@ export function createComposer(root, {
         const ids = new Set(block.songs.map((slug) => songs.get(slug)?.section));
         return ids.size === 1 ? sectionById.get([...ids][0]) : null;
     };
-    const defaultName = (block) => (sectionById.has(block.sections[0]) ? sectionBlock(sectionById.get(block.sections[0])).name : 'Apartado');
+    const defaultName = (block) => (block === sheets ? SHEETS_TITLE : sectionById.has(block.sections[0]) ? sectionBlock(sectionById.get(block.sections[0])).name : 'Apartado');
 
     function setHead(block, id) {
         const section = onlySection(block);
@@ -367,6 +394,14 @@ export function createComposer(root, {
         }, name);
     }
 
+    /** Botón que quita o pone los acordes de una canción. Las que ya no están en este ordenador no se pueden cambiar. */
+    function chordsButton({ slug, section }) {
+        if (!section) return null;
+        const isOn = withChords(slug);
+        const title = isOn ? 'Lleva acordes. Pulsa para dejar solo la letra' : 'Lleva solo la letra. Pulsa para poner los acordes';
+        return h(`button.cb-chords${isOn ? '' : '.is-off'}`, { type: 'button', 'data-act': 'chords', title, 'aria-label': title }, isOn ? icon('music') : 'Solo letra');
+    }
+
     /** La abreviatura que lleva cada apartado si no se escribe otra. */
     const autoPrefixes = () => blocks.map((block, i) => indexPrefixes(blocks.map((b) => (b === block ? { ...b, prefix: '' } : b)))[i] || 'Ninguna');
     const refreshPrefixes = () => {
@@ -426,6 +461,14 @@ export function createComposer(root, {
     }
 
     /** Lo que llevan sus páginas al pie y, a su lado, sus medidas. */
+    /** Selector de una ficha: options, [valor, texto o icono, qué hace]. */
+    function choice(label, act, value, options, title) {
+        const name = `cb-${act}-${choices++}`;
+        return h('div.cb-field', { title }, h('span', {}, label), h('div.segmented', { role: 'radiogroup', 'aria-label': label },
+            ...options.map(([id, content, help]) => h('label.seg-btn', { title: help },
+                h('input', { type: 'radio', name, 'data-act': act, value: id, checked: id === value, 'aria-label': help }), content))));
+    }
+
     function bandField({ band }) {
         const size = (key, name, image) => {
             const [, min, max] = BANDS[band.type][key];
@@ -433,48 +476,88 @@ export function createComposer(root, {
             return h('span.cb-size', { title }, icon(image), h('input', { type: 'number', 'data-band': key, value: band[key], min, max, step: 0.5, 'aria-label': title }));
         };
         return h('div.cb-band', {},
-            h('label', { title: 'Del color del apartado y hasta el borde de la hoja. El cuadro va en la esquina de fuera' }, h('span', {}, 'Pie de página'), h('select', { 'data-act': 'band' },
-                h('option', { value: '', selected: !band }, 'Nada'),
-                ...Object.entries(BANDS).map(([id, { name }]) => h('option', { value: id, selected: id === band?.type }, name)))),
+            choice('Pie de página', 'band', band?.type ?? '', [['', 'Nada'], ['line', 'Línea'], ['corner', 'Cuadro', BANDS.corner.name]], 'Del color del apartado y hasta el borde de la hoja'),
             band && h('div.cb-sizes', {}, band.w && size('w', 'Ancho', 'width'), size('h', 'Alto', 'height'), 'mm'));
     }
+
+    function colorInput(block, title) {
+        const color = h('input.cb-block-color', { type: 'color', value: `#${(block.color || DEFAULT_COLOR).toLowerCase()}`, title, 'aria-label': title.split(':')[0] });
+        attachColorPicker(color, BLOCK_COLORS);
+        return color;
+    }
+    const nameField = (block, label, placeholder, summary) => h('div.cb-block-title', {},
+        h('input.cb-name', { type: 'text', value: block.name, maxlength: MAX_NAME, placeholder, 'aria-label': label, autocomplete: 'off' }),
+        h('small', { title: summary }, summary));
+    const optionsButton = (block, title) => h(`button.btn-tool.cb-more${block.options ? '.is-open' : ''}`, { type: 'button', 'data-act': 'options', 'aria-expanded': String(block.options), title }, icon('sliders'), 'Opciones');
+    const bandLabel = ({ band }) => band && `Pie: ${BANDS[band.type].name.toLowerCase()}`;
+
+    /** Ficha de las hojas de acordes: solo su aspecto. */
+    function renderSheets() {
+        const summary = ['Al final del libro', HEADS[headOf(sheets)], bandLabel(sheets)].filter(Boolean).join(' · ');
+        return h('article.cb-block.cb-sheets', { 'data-block': SHEETS },
+            h('header.cb-block-head', {},
+                colorInput(sheets, 'Color de las hojas de acordes: el de su título y su pie'),
+                nameField(sheets, 'Título de las hojas de acordes', SHEETS_TITLE, summary),
+                optionsButton(sheets, 'Cabecera y pie')),
+            sheets.options && h('div.cb-block-options', {},
+                group('Título', headField(sheets), ...(sheets.banner ? bannerFields(sheets) : [])), group('Página', bandField(sheets))));
+    }
+
+    /** Si sus canciones llevan acordes, o lo que se haya elegido para todo el libro. */
+    const chordsField = ({ chords: own = null }) => choice('Acordes', 'block-chords', own === null ? '' : own ? 'yes' : 'no', [
+        ['', 'Como el libro', bookChords ? 'Como el libro: con acordes' : 'Como el libro: solo la letra'], ['yes', icon('music'), 'Letra y acordes'], ['no', icon('lyrics'), 'Solo la letra'],
+    ], 'Vale para todas sus canciones, menos las que se cambien una a una');
+
+    const written = (size) => String(size).replace('.', ',');
+    const COLS = { 1: 'Una', 2: 'Dos' };
+    /** Tamaño de la letra y columnas de un apartado; sin elegir, los del libro. */
+    const lookFields = ({ size = null, cols = null }) => [
+        h('div.cb-field', { title: 'Tamaño en puntos. Con la letra crecen también los acordes, los títulos y los espacios' }, h('span', {}, 'Tamaño'),
+            h('div.cb-size-own', {},
+                h('div.wy-stepper', { role: 'group', 'aria-label': 'Tamaño de la letra' },
+                    h('button', { type: 'button', 'data-step': -0.5, 'aria-label': 'Letra más pequeña' }, icon('minus')),
+                    h('label', {}, h('input', { type: 'number', 'data-act': 'block-size', value: size ?? '', min: SONG_SIZE.min, max: SONG_SIZE.max, step: 0.5, placeholder: written(songSize), 'data-base': songSize, 'aria-label': 'Tamaño de la letra, en puntos' }), ' pt'),
+                    h('button', { type: 'button', 'data-step': 0.5, 'aria-label': 'Letra más grande' }, icon('plus'))),
+                h('small', {}, 'Como el libro'),
+                h('button.btn-solo.btn-tool', { type: 'button', 'data-act': 'usual-size', title: 'Como el libro', 'aria-label': 'Como el libro' }, icon('undo')))),
+        choice('Columnas', 'block-cols', String(cols ?? ''), [
+            ['', 'Como el libro', `Como el libro: ${COLS[songCols].toLowerCase()}`], ['1', icon('col1'), 'Una columna'], ['2', icon('col2'), 'Dos columnas'],
+        ]),
+    ];
+
+    const group = (name, ...fields) => h('div.cb-block-fields', { role: 'group', 'aria-label': name }, h('h4.cb-group-title', {}, name), ...fields);
 
     function renderBlock(block, index, autoPrefix, nums) {
         const button = (act, name, title, disabled = false) => h('button.btn-solo.btn-tool', { type: 'button', 'data-act': act, title, 'aria-label': title, disabled }, icon(name));
         const local = (slug) => songs.get(slug) || { slug, title: slug, author: '' };
-        const check = (act, text, title) => h('label.check-row', { title }, h('input', { type: 'checkbox', 'data-act': act, checked: Boolean(block[act]) }), h('span', {}, text));
+        const check = (act, text, title) => h('label.check-row', { title }, h('input.ts-onoff', { type: 'checkbox', role: 'switch', 'data-act': act, checked: Boolean(block[act]) }), h('span', {}, text));
         const hasThumbs = block.sort === 'alpha' && block.thumbs;
         const canSplit = partsOf(block).length > 1;
-        const summary = [countLabel(block), SORTS[block.sort], block.banner && HEADS[headOf(block)], hasThumbs && 'Pestañas', block.band && `Pie: ${BANDS[block.band.type].name.toLowerCase()}`, index > 0 && block.continued && 'Continua'].filter(Boolean).join(' · ');
-        const color = h('input.cb-block-color', {
-            type: 'color', value: `#${(block.color || DEFAULT_COLOR).toLowerCase()}`, title: 'Color del apartado: el de su título, sus pestañas y su pie', 'aria-label': 'Color del apartado',
-        });
-        attachColorPicker(color, BLOCK_COLORS);
+        const summary = [countLabel(block), SORTS[block.sort], block.banner && HEADS[headOf(block)], hasThumbs && 'Pestañas', bandLabel(block), typeof block.chords === 'boolean' && (block.chords ? 'Con acordes' : 'Solo la letra'), block.size && `Letra de ${written(block.size)}`, block.cols && `${COLS[block.cols]} ${block.cols === 1 ? 'columna' : 'columnas'}`, index > 0 && block.continued && 'Continua'].filter(Boolean).join(' · ');
         return h(`article.cb-block${block.id === target ? '.is-target' : ''}`, { 'data-block': block.id },
             h('header.cb-block-head', {},
                 h('span.cb-grip', { draggable: 'true', title: 'Arrastra para cambiar el orden de los apartados' }, icon('grip')),
                 h(`button.cb-fold${block.open ? '.is-open' : ''}`, { type: 'button', 'data-act': 'fold', 'aria-expanded': String(block.open), title: block.open ? 'Ocultar canciones' : 'Ver canciones', 'aria-label': 'Canciones' }, icon('chevron')),
-                color,
-                h('div.cb-block-title', {},
-                    h('input.cb-name', { type: 'text', value: block.name, maxlength: MAX_NAME, placeholder: block.banner ? 'Título del apartado' : 'Sin título en el libro', 'aria-label': 'Título del apartado', autocomplete: 'off' }),
-                    h('small', { title: summary }, summary)),
-                h(`button.btn-tool.cb-more${block.options ? '.is-open' : ''}`, { type: 'button', 'data-act': 'options', 'aria-expanded': String(block.options), title: 'Cabecera, orden, abreviatura, pie, pestañas y numeración' }, icon('sliders'), 'Opciones'),
+                colorInput(block, 'Color del apartado: el de su título, sus pestañas y su pie'),
+                nameField(block, 'Título del apartado', block.banner ? 'Título del apartado' : 'Sin título en el libro', summary),
+                optionsButton(block, 'Cabecera, orden, abreviatura, acordes, letra, columnas, pie, pestañas y numeración'),
                 button('up', 'up', 'Subir apartado', index === 0),
                 button('down', 'down', 'Bajar apartado', index === blocks.length - 1),
                 button('remove', 'trash', 'Quitar apartado')),
             block.options && h('div.cb-block-options', {},
-                h('div.cb-block-fields', {},
-                    headField(block),
-                    ...(block.banner ? bannerFields(block) : []),
+                group('Título', headField(block), ...(block.banner ? bannerFields(block) : []),
+                    h('label', { title: 'Va delante del número de sus canciones en los índices. Vacía, se usa la que se ve en gris' }, h('span', {}, 'Abreviatura'),
+                        h('input.cb-prefix', { type: 'text', value: block.prefix || '', maxlength: MAX_PREFIX, placeholder: autoPrefix, autocomplete: 'off', spellcheck: 'false' }))),
+                group('Canciones',
                     h('label', { title: 'El de su sección es el de las pistas, en un disco, y el del año litúrgico, en los salmos' }, h('span', {}, 'Orden'), h('select', { 'data-act': 'sort' },
                         ...Object.keys(SORTS).filter((id) => id !== 'order' || block.sort === 'order' || hasOwnOrder(block)).map((id) => h('option', { value: id, selected: id === block.sort }, SORTS[id])))),
-                    h('label', { title: 'Va delante del número de sus canciones en los índices. Vacía, se usa la que se ve en gris' }, h('span', {}, 'Abreviatura'),
-                        h('input.cb-prefix', { type: 'text', value: block.prefix || '', maxlength: MAX_PREFIX, placeholder: autoPrefix, autocomplete: 'off', spellcheck: 'false' })),
-                    bandField(block)),
-                h('div.cb-block-checks', {},
-                    block.sort === 'alpha' && check('thumbs', 'Pestañas alfabéticas', 'La letra de cada página, en una pestaña en su canto y del color del apartado'),
                     block.sort === 'order' && !areAllPsalms(block) && check('tracks', 'Números de pista', 'Cada canción lleva el número que tiene en su disco, aunque falte alguna'),
-                    index > 0 && check('continued', 'Numeración continua', 'La primera canción lleva el número siguiente a la última del apartado anterior')),
+                    index > 0 && check('continued', 'Numeración continua', 'La primera canción lleva el número siguiente a la última del apartado anterior'),
+                    chordsField(block),
+                    ...lookFields(block)),
+                group('Página',
+                    bandField(block),
+                    block.sort === 'alpha' && check('thumbs', 'Pestañas alfabéticas', 'La letra de cada página, en una pestaña en su canto y del color del apartado')),
                 block.sections.length > 0 && h('div.cb-chips', {}, h('span', {}, block.sections.length > 1 ? 'Secciones enteras' : 'Sección entera'),
                     ...block.sections.map((id) => h('span.cb-chip', { title: 'Al actualizar letras se preguntará por las canciones nuevas de esta sección' },
                         sectionById.get(id)?.name || id,
@@ -484,7 +567,7 @@ export function createComposer(root, {
                     canSplit && h('button.btn-tool', { type: 'button', 'data-act': 'split' }, 'Separar por secciones'))),
             block.open && h('ol.cb-rows', {}, ...block.songs.map((slug, i) => h(`li.cb-row${slug === focusSlug ? '.is-focus' : ''}`, { draggable: 'true', tabindex: '0', 'data-slug': slug, title: 'Arrastra para moverla (Alt + ↑ ↓)' },
                 icon('grip'), h('span.cb-num', {}, `${nums[i]}.`), songText(local(slug)),
-                versionButton(local(slug)),
+                versionButton(local(slug)), chordsButton(local(slug)),
                 h('button', { type: 'button', 'data-act': 'remove-song', title: 'Quitar canción', 'aria-label': 'Quitar canción' }, '×')))));
     }
 
@@ -499,7 +582,7 @@ export function createComposer(root, {
         }
         const prefixes = autoPrefixes();
         const nums = numberSongs(blocks.map((b) => ({ ...b, songs: b.songs.map((slug) => songs.get(slug) || {}) })));
-        ref.blocks.replaceChildren(...blocks.map((block, i) => renderBlock(block, i, prefixes[i], nums[i])));
+        ref.blocks.replaceChildren(...blocks.map((block, i) => renderBlock(block, i, prefixes[i], nums[i])), ...(showsSheets() ? [renderSheets()] : []));
         ref.blocks.scrollTop = top;
     }
 
@@ -508,9 +591,29 @@ export function createComposer(root, {
         const own = both.filter((song) => versions[song.slug]);
         for (const radio of root.querySelectorAll('[name="cb-version"]')) radio.checked = radio.value === version;
         ref.versionHelp.replaceChildren(
-            both.length === 0 ? 'Ninguna canción del cantoral tiene dos versiones.'
-                : `${plural(both.length, 'canción tiene', 'canciones tienen')} las dos. En «Canciones» puedes cambiarla en cada una: despliega su apartado y pulsa «Corta» o «Larga».`,
-            ...(own.length ? [` Ahora hay ${plural(own.length, 'elegida', 'elegidas')} a mano. `, h('button.link-btn', { type: 'button', 'data-act': 'same-version' }, 'Que sigan a las demás')] : []));
+            both.length === 0 ? 'Ninguna canción del cantoral tiene dos versiones.' : `${plural(both.length, 'canción tiene', 'canciones tienen')} las dos.`,
+            ...(own.length ? [` Hay ${plural(own.length, 'elegida', 'elegidas')} a mano. `, h('button.link-btn', { type: 'button', 'data-act': 'same-version' }, 'Que sigan a las demás')] : []));
+    }
+
+    function renderChords() {
+        for (const radio of root.querySelectorAll('[name="cb-chords"]')) radio.checked = radio.value === (bookChords ? 'yes' : 'no');
+        const inBook = new Set(blocks.flatMap((b) => b.songs));
+        const own = Object.keys(songChords).filter((slug) => inBook.has(slug)).length;
+        const ownBlocks = blocks.filter((b) => typeof b.chords === 'boolean').length;
+        const apart = [ownBlocks && plural(ownBlocks, 'apartado', 'apartados'), own && plural(own, 'canción', 'canciones')].filter(Boolean).join(' y ');
+        ref.chordsHelp.replaceChildren(
+            ...(apart ? [`Distinto en ${apart}. `, h('button.link-btn', { type: 'button', 'data-act': 'same-chords' }, 'Que sigan a las demás')] : []));
+    }
+
+    function renderLook() {
+        ref.songSize.value = songSize;
+        for (const radio of root.querySelectorAll('[name="cb-cols"]')) radio.checked = Number(radio.value) === songCols;
+        const inBook = new Set(blocks.flatMap((b) => b.songs));
+        const own = Object.entries(songLooks).filter(([slug, look]) => inBook.has(slug) && (look.size || look.cols)).length;
+        const ownBlocks = blocks.filter((b) => b.size || b.cols).length;
+        const apart = [ownBlocks && plural(ownBlocks, 'apartado', 'apartados'), own && plural(own, 'canción', 'canciones')].filter(Boolean).join(' y ');
+        ref.lookHelp.replaceChildren(
+            ...(apart ? [`Distinto en ${apart}. `, h('button.link-btn', { type: 'button', 'data-act': 'same-look' }, 'Que sigan a las demás')] : []));
     }
 
     function report() {
@@ -526,6 +629,8 @@ export function createComposer(root, {
         ref.library.scrollTop = top;
         renderBlocks();
         renderVersions();
+        renderChords();
+        renderLook();
         renderIndexes();
         report();
     }
@@ -588,15 +693,21 @@ export function createComposer(root, {
         else if (act === 'remove') { blocks.splice(index, 1); dropEmpty(); }
         else if (act === 'merge') merge(block);
         else if (act === 'split') split(block);
+        else if (act === 'usual-size') block.size = null;
         else if (act === 'unfollow') block.sections = block.sections.filter((s) => s !== id);
         else if (act === 'version') {
             const song = songs.get(button.closest('[data-slug]').dataset.slug);
             const next = songVersion({ version, versions }, song) === 'short' ? 'full' : 'short';
             delete versions[song.slug];
             if (songVersion({ version, versions }, song) !== next) versions[song.slug] = next;
+        } else if (act === 'chords') {
+            const { slug } = button.closest('[data-slug]').dataset;
+            const next = !withChords(slug);
+            delete songChords[slug];
+            if (withChords(slug) !== next) songChords[slug] = next;
         } else if (act === 'remove-song') removeSongs([button.closest('[data-slug]').dataset.slug]);
         render();
-        const row = act === 'version' ? `.cb-row[data-slug="${CSS.escape(button.closest('[data-slug]').dataset.slug)}"] ` : '';
+        const row = act === 'version' || act === 'chords' ? `.cb-row[data-slug="${CSS.escape(button.closest('[data-slug]').dataset.slug)}"] ` : '';
         if (block) ref.blocks.querySelector(`[data-block="${block.id}"] ${row}[data-act="${act}"]`)?.focus({ preventScroll: true });
     });
     const imageInput = h('input', { type: 'file', accept: '.png,.jpg,.jpeg,.webp,image/*' });
@@ -633,11 +744,32 @@ export function createComposer(root, {
         if (!ev.target.matches('.cb-name')) return;
         renderTarget();
     });
+    /** Tras volver a pintar una ficha, deja el cursor en lo que se ha cambiado y lo desliza desde donde estaba. */
+    function slideFrom(block, act, before) {
+        const node = (extra) => ref.blocks.querySelector(`[data-block="${block.id}"] [data-act="${act}"]${extra}`);
+        if (before === undefined) {
+            const box = node('');
+            box.checked = !box.checked;
+            void box.offsetWidth;
+            box.checked = !box.checked;
+            box.focus({ preventScroll: true });
+            return;
+        }
+        const chosen = node(':checked');
+        const group = chosen.closest('.segmented');
+        group.style.setProperty('--at', before);
+        void group.offsetWidth;
+        group.style.removeProperty('--at');
+        chosen.focus({ preventScroll: true });
+    }
+
     ref.blocks.addEventListener('change', (ev) => {
         const block = blockAt(ev.target);
+        const { act } = ev.target.dataset;
+        const before = ev.target.type === 'radio' ? [...ev.target.closest('.segmented').children].findIndex((option) => option.firstElementChild.defaultChecked) : undefined;
         if (ev.target.matches('.cb-name')) {
             block.name = cleanName(ev.target.value);
-            if (block.banner && !block.name) block.name = defaultName(block);
+            if ((block.banner || block === sheets) && !block.name) block.name = defaultName(block);
             ev.target.value = block.name; // sin volver a pintar: puede que se esté pulsando otro botón
             refreshPrefixes();
             renderTarget();
@@ -651,19 +783,32 @@ export function createComposer(root, {
         } else if (ev.target.matches('[data-act="banner-image"]')) {
             block.banner.image = ev.target.value;
             refreshHead(block);
+        } else if (ev.target.matches('[data-act="block-chords"]')) {
+            block.chords = { yes: true, no: false }[ev.target.value] ?? null;
+            render();
+            slideFrom(block, act, before);
+        } else if (ev.target.matches('[data-act="block-size"], [data-act="block-cols"]')) {
+            const isSize = ev.target.type === 'number';
+            block[isSize ? 'size' : 'cols'] = (isSize ? cleanSongSize : cleanCols)(ev.target.value);
+            if (isSize) { // sin volver a pintar: puede que se esté pulsando otro botón
+                ev.target.value = block.size ?? '';
+                renderLook();
+                return;
+            }
+            render();
+            slideFrom(block, act, before);
         } else if (ev.target.matches('[data-act="band"]')) {
             block.band = cleanBand({ type: ev.target.value });
             renderBlocks();
-            ref.blocks.querySelector(`[data-block="${block.id}"] [data-act="band"]`).focus({ preventScroll: true });
+            slideFrom(block, act, before);
         } else if (ev.target.matches('[data-band]')) {
             const { band: key } = ev.target.dataset;
             block.band = cleanBand({ ...block.band, [key]: ev.target.value });
             ev.target.value = block.band[key];
         } else if (ev.target.type === 'checkbox') {
-            const { act } = ev.target.dataset;
             block[act] = ev.target.checked;
             renderBlocks(); // cambian el resumen y, con la numeración continua, los números y las abreviaturas
-            ref.blocks.querySelector(`[data-block="${block.id}"] [data-act="${act}"]`).focus({ preventScroll: true });
+            slideFrom(block, act);
         } else if (ev.target.matches('[data-act="sort"]')) {
             block.sort = ev.target.value;
             resort(block);
@@ -719,7 +864,7 @@ export function createComposer(root, {
 
     /** Sitio donde caería lo que se arrastra: { node, isAfter }. */
     function dropPlace(ev) {
-        const card = ev.target.closest?.('[data-block]');
+        const card = ev.target.closest?.('[data-block]:not(.cb-sheets)');
         if (!drag || !card) return null;
         const node = (drag.slug && ev.target.closest('.cb-row')) || card;
         const box = node.getBoundingClientRect();
@@ -854,6 +999,32 @@ export function createComposer(root, {
         render();
     });
 
+    root.querySelectorAll('[name="cb-chords"]').forEach((radio) => radio.addEventListener('change', () => {
+        bookChords = radio.value === 'yes';
+        render();
+    }));
+    Object.assign(ref.songSize, { min: SONG_SIZE.min, max: SONG_SIZE.max });
+    ref.songSize.addEventListener('change', () => {
+        songSize = cleanSongSize(ref.songSize.value) ?? USUAL_LOOK.size;
+        render();
+    });
+    for (const radio of root.querySelectorAll('[name="cb-cols"]')) radio.addEventListener('change', () => {
+        songCols = cleanCols(radio.value);
+        render();
+    });
+    ref.lookHelp.addEventListener('click', (ev) => {
+        if (!ev.target.closest('[data-act="same-look"]')) return;
+        songLooks = Object.fromEntries(Object.entries(songLooks).filter(([, { join }]) => join).map(([slug]) => [slug, { join: true }]));
+        for (const block of blocks) Object.assign(block, { size: null, cols: null });
+        render();
+    });
+    ref.chordsHelp.addEventListener('click', (ev) => {
+        if (!ev.target.closest('[data-act="same-chords"]')) return;
+        for (const slug of Object.keys(songChords)) delete songChords[slug];
+        for (const block of blocks) block.chords = null;
+        render();
+    });
+
     // -----------------------------------------------------------------------
     // ÍNDICES
     // -----------------------------------------------------------------------
@@ -954,6 +1125,7 @@ export function createComposer(root, {
             }
         }
         ref.chords.classList.toggle('hidden', !ref.chordsOn.checked);
+        renderBlocks();
     }
     ref.chordsBox.classList.toggle('hidden', !isNew);
     ref.chordsOn.addEventListener('change', toggleChords);
@@ -982,8 +1154,14 @@ export function createComposer(root, {
                 versions: { ...versions },
                 tones: book.tones || {}, // estos se cambian en el panel de cada canción
                 capos: book.capos || {},
-                blocks: blocks.map(({ key, name, sections, sort, banner = null, tracks = false, skip, prefix = '', color = '', thumbs, band = null, continued = false, songs: list }) => ({
-                    key, name, sections, sort, banner: banner && { ...banner }, tracks, skip, prefix, color, thumbs, band, continued, songs: list,
+                chords: bookChords,
+                songChords: { ...songChords },
+                size: songSize,
+                cols: songCols,
+                songLooks: { ...songLooks },
+                sheets: { name: sheets.name, banner: sheets.banner && { ...sheets.banner }, color: sheets.color, band: sheets.band },
+                blocks: blocks.map(({ key, name, sections, sort, banner = null, tracks = false, skip, prefix = '', color = '', thumbs, band = null, continued = false, chords: own = null, size = null, cols = null, songs: list }) => ({
+                    key, name, sections, sort, banner: banner && { ...banner }, tracks, skip, prefix, color, thumbs, band, continued, chords: own, size, cols, songs: list,
                 })),
             },
             options: {
@@ -994,7 +1172,7 @@ export function createComposer(root, {
                 indices: Object.keys(titles),
                 titulosIndices: Object.fromEntries(Object.entries(titles).filter(([, title]) => title)),
             },
-            chords: isNew && ref.chordsOn.checked && chordPicker ? chordPicker.getConfig() : null,
+            ...(isNew ? { chords: ref.chordsOn.checked && chordPicker ? chordPicker.getConfig() : null } : {}), // las de uno abierto no cambian
         };
     };
 
@@ -1007,6 +1185,8 @@ export function createComposer(root, {
     renderCover();
     showTab(tab);
     if (focusBlock) requestAnimationFrame(() => ref.blocks.querySelector('.is-focus')?.scrollIntoView({ block: 'center' }));
+
+    if (focusSheets) requestAnimationFrame(() => ref.blocks.querySelector('.cb-sheets')?.scrollIntoView({ block: 'start' }));
 
     const initial = JSON.stringify(getResult());
     return {

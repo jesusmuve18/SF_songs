@@ -6,14 +6,6 @@ Mejoras futuras:
 
 Tareas pendientes:
 - Añadir categorías de las canciones
-
-
-Cuestiones con el grupo de música:
-- Enseñar formato y recibir feedback sobre:
-	- Colores
-	- Tamaño de Letra
-	- Formato
-	- Organización de secciones
 	
 
 Cuestiones sobre el cantoral:

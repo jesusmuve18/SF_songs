@@ -38,7 +38,7 @@ function updateSelectedImage(change) {
     const room = limitW - cur.w;
     const x = change.x ?? (Number.isFinite(change.left) && room > 0 ? clampNum(change.left / room, 0, 1) : cur.x);
 
-    const line = buildImageLine({ ...cur, ...size, lock, x });
+    const line = buildImageLine({ ...cur, ...size, lock, x, layer: change.layer ?? cur.layer });
     if (line === state.lines[idx]) {
         updateToolbar(); // devolver a los campos el valor válido
         return;

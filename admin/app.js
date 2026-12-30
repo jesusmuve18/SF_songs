@@ -2,6 +2,7 @@ import { initColumns } from './columnas.js';
 import { isChordLine, splitChordToken, transposeText } from '../javascript/modules/acordes.mjs';
 import { createLyricsMarks, createNotationButtons, createVerseSplitter, insertLineAbove, paintLineCounter, wrapSelection } from '../javascript/modules/editor_letra.mjs';
 import { plain } from '../javascript/modules/textos.mjs';
+import { primaryFirst } from '../javascript/modules/chord_svg.mjs';
 import { NOTES_AMERICAN_FLAT } from '../javascript/modules/tonalidades.mjs';
 import { createPublisher } from './subir-github.mjs';
 
@@ -582,7 +583,7 @@ function renderChordVariantsSelector() {
         optDef.textContent = `Por defecto (${prim.label || 'Principal'})`;
         sel.appendChild(optDef);
 
-        for (const d of entry.diagrams) {
+        for (const d of primaryFirst(entry.diagrams)) {
             const opt = document.createElement('option');
             opt.value = d.id;
             opt.textContent = `${d.label || d.id}${d.primary ? ' ★' : ''}`;

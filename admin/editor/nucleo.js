@@ -71,6 +71,7 @@ const FOLDER_IMAGE_RE = /\.(?:png|jpe?g|webp|gif|bmp|avif)$/i;
 // al dibujar para que la línea base caiga donde la pone TeX
 const TEXT_BASELINE = { lc: 20.8, lt: 10.34, soloacordes: 12.3, comentario: 10, cancion: 10.05 };
 const TITLE_BASELINE = 9.6;
+const WRAPPED_BASELINE = { lc: 21.85, lt: 10.52, comentario: 10.52 }; // si se parten en varios renglones
 
 const el = {
     btnLinkImages: document.getElementById('btn-link-images'),
@@ -172,18 +173,29 @@ const el = {
     songFields: document.getElementById('song-fields'),
     btnCloseSongPanel: document.getElementById('btn-close-song-panel'),
     songVersionField: document.getElementById('song-version-field'),
+    songVersionRow: document.getElementById('song-version-row'),
+    songToneRow: document.getElementById('song-tone-row'),
+    songSizeField: document.getElementById('song-size-field'),
+    songSize: document.getElementById('song-size'),
+    songColsField: document.getElementById('song-cols-field'),
+    songJoinHelp: document.getElementById('song-join-help'),
+    songJoinField: document.getElementById('song-join-field'),
+    songChordsField: document.getElementById('song-chords-field'),
     songToneField: document.getElementById('song-tone-field'),
     songTone: document.getElementById('song-tone'),
     songFirstChord: document.getElementById('song-first-chord'),
     songCapoField: document.getElementById('song-capo-field'),
     songCapo: document.getElementById('song-capo'),
     btnResetSong: document.getElementById('btn-reset-song'),
-    songStartField: document.getElementById('song-start-field'),
-    songStart: document.getElementById('song-start'),
+    songMusic: document.getElementById('song-music'),
+    verseField: document.getElementById('verse-field'),
+    btnJoinVerse: document.getElementById('btn-join-verse'),
+    btnSplitVerse: document.getElementById('btn-split-verse'),
     songMissing: document.getElementById('song-missing'),
     btnCleanSong: document.getElementById('btn-clean-song'),
     btnFindSong: document.getElementById('btn-find-song'),
     btnRemoveSong: document.getElementById('btn-remove-song'),
+    imgLayer: document.getElementById('img-layer'),
     imgAlign: document.getElementById('img-align'),
     imgLeftField: document.getElementById('img-left-field'),
     imgLeft: document.getElementById('img-left'),
@@ -265,6 +277,7 @@ const el = {
     chordsPicker: document.getElementById('chords-picker'),
     btnCloseChords: document.getElementById('btn-close-chords'),
     btnRemoveChords: document.getElementById('btn-remove-chords'),
+    btnChordsHead: document.getElementById('btn-chords-head'),
     btnCancelChords: document.getElementById('btn-cancel-chords'),
     btnApplyChords: document.getElementById('btn-apply-chords'),
     toast: document.getElementById('toast'),
@@ -397,7 +410,7 @@ function parseImageLine(line) {
     const m = structure && String(line || '').match(structure.IMAGE_RE);
     if (!m) return null;
     const crop = m[5] ? { l: Number(m[5]), t: Number(m[6]), r: Number(m[7]), b: Number(m[8]) } : null;
-    return { file: m[1], w: Number(m[2]), h: Number(m[3]), lock: m[4] === '1', crop, wide: Boolean(m[9]), x: m[10] ? Number(m[10]) : 0.5 };
+    return { file: m[1], w: Number(m[2]), h: Number(m[3]), lock: m[4] === '1', crop, wide: Boolean(m[9]), x: m[10] ? Number(m[10]) : 0.5, layer: m[11] || '' };
 }
 
 const NO_CROP = { l: 0, t: 0, r: 0, b: 0 };
@@ -418,7 +431,7 @@ function visibleRatio(image) {
 const maxImageWidth = (image, line = state.selectedLineIdx) => (image.wide ? IMG_MAX_WIDE_MM : columnWidthAt(line));
 
 // Debe coincidir con imageTex() de generador-cantoral.mjs
-function buildImageLine({ file, w, h, lock, crop, wide, x }) {
+function buildImageLine({ file, w, h, lock, crop, wide, x, layer }) {
     const ws = w.toFixed(2);
     const hs = h.toFixed(2);
     let graphic = `\\includegraphics[width=${ws}mm,height=${hs}mm]{imagenes/${file}}`;
@@ -431,9 +444,7 @@ function buildImageLine({ file, w, h, lock, crop, wide, x }) {
             + `{\\includegraphics[width=${mm(full.w)},height=${mm(full.h)}]{imagenes/${file}}};\\end{tikzpicture}`;
         cropTag = `|${[crop.l, crop.t, crop.r, crop.b].map((v) => v.toFixed(4)).join(',')}`;
     }
-    const { before, after, tag } = structure.imageSides({ wide, x });
-    return `\\par\\nointerlineskip\\noindent\\vbox{\\kern${IMG_GAP_MM}mm\\hbox to\\linewidth{${before}${graphic}`
-        + `${after}}\\kern${IMG_GAP_MM}mm}\\par % [sf:image:${file}|${ws}|${hs}|${lock ? 1 : 0}${cropTag}${tag}]`;
+    return structure.imageLine({ file, graphic, size: `${ws}|${hs}|${lock ? 1 : 0}`, crop: cropTag, wide, x, layer });
 }
 
 /** Dirección de una imagen o portada del cantoral abierto: assetUrl('imagenes', 'foto.png'). */
@@ -512,8 +523,12 @@ function memoize(fn) {
     };
 }
 
+/** Donde se unen dos versos de una línea hay un grupo vacío de LaTeX: aquí, esta letra invisible. */
+const JOINT = '\u2063';
+const markJoints = (body) => body.replace(/( \u00a0*)(?:\{\}){1,3}/g, `$1${JOINT}`);
+
 const parseLcContent = memoize((rawBody) => {
-    let body = rawBody;
+    let body = markJoints(rawBody);
     let bold = false;
     let italic = false;
     if (body.startsWith('\\textbf{') && body.endsWith('}')) {

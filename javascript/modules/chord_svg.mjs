@@ -60,6 +60,9 @@ export function normalizeBarres(barresInput) {
     return out;
 }
 
+/** Las posiciones de un acorde, con la que sale por defecto en primer lugar. */
+export const primaryFirst = (diagrams) => [...(diagrams || [])].sort((a, b) => Number(Boolean(b.primary)) - Number(Boolean(a.primary)));
+
 /**
  * Valida coherencia entre notas, dedos y cejillas.
  * Devuelve array de mensajes de error (vacío si es válido).
@@ -113,12 +116,14 @@ export function validateChordDiagram({ notes, fingers, barres = [] }) {
             // Cuerda s -> índice en array (6 - s)
             const idxLow = 6 - s2;  // cuerda más grave de la cejilla
             const idxHigh = 6 - s1; // cuerda más aguda de la cejilla
-            if (normN[idxLow] !== fret || normN[idxHigh] !== fret) {
-                errors.push(`Cejilla ${idx + 1}: las cuerdas extremas (${s1} y ${s2}) deben estar pulsadas en el traste ${fret}.`);
+            // En los extremos puede haber otro dedo más arriba (dos cejillas, una por encima de otra), pero alguna cuerda ha de sonar en este traste
+            const covered = Array.from({ length: s2 - s1 + 1 }, (_, i) => idxLow + i);
+            const own = covered.filter((k) => normN[k] === fret);
+            if (own.length === 0 || [idxLow, idxHigh].some((k) => normN[k] === 'X' || normN[k] < fret)) {
+                errors.push(`Cejilla ${idx + 1}: las cuerdas extremas (${s1} y ${s2}) deben estar pulsadas en el traste ${fret}, o más arriba con otro dedo.`);
             }
-            const fLow = normF[idxLow];
-            const fHigh = normF[idxHigh];
-            if (fLow === 'X' || fHigh === 'X' || fLow !== fHigh) {
+            const finger = own.map((k) => normF[k]).find((f) => f !== 'X') ?? 'X';
+            if (own.length > 0 && [idxLow, idxHigh].some((k) => normN[k] === fret && normF[k] !== finger || finger === 'X')) {
                 errors.push(`Cejilla ${idx + 1}: las cuerdas extremas deben usar el mismo dedo (1..5).`);
             }
             // Cualquier cuerda intermedia con nota igual al traste de la cejilla debe usar el mismo dedo (o ninguno menor que fret)
@@ -127,14 +132,30 @@ export function validateChordDiagram({ notes, fingers, barres = [] }) {
                 if (typeof normN[k] === 'number' && normN[k] < fret && normN[k] > 0) {
                     errors.push(`Cejilla ${idx + 1}: la cuerda ${s} está en el traste ${normN[k]}, por detrás de la cejilla (${fret}).`);
                 }
-                if (normN[k] === fret && normF[k] !== 'X' && fLow !== 'X' && normF[k] !== fLow) {
-                    errors.push(`Cejilla ${idx + 1}: la cuerda ${s} en traste ${fret} tiene dedo ${normF[k]} distinto de ${fLow}.`);
+                if (normN[k] === fret && normF[k] !== 'X' && finger !== 'X' && normF[k] !== finger) {
+                    errors.push(`Cejilla ${idx + 1}: la cuerda ${s} en traste ${fret} tiene dedo ${normF[k]} distinto de ${finger}.`);
                 }
             }
         });
     }
 
     return errors;
+}
+
+/**
+ * Trastes que se dibujan: tres si el acorde cabe en ellos y, si no, los que ocupe, hasta seis.
+ * Empieza en la cejuela cuando el acorde cabe contando desde ella y, si no, en su primer traste.
+ * Con tres, los trastes son más altos (`fretGap`): el diagrama mide lo mismo que con cuatro.
+ */
+export function fretWindow(notesInput) {
+    const fretted = normalizeNotes(notesInput).filter((n) => n !== 'X' && n > 0);
+    const min = Math.min(...fretted);
+    const max = Math.max(...fretted, 1);
+    const isAtNut = max <= 3 || (max === 4 && min === 1);
+    const startFret = isAtNut ? 1 : min;
+    const numFrets = Math.max(3, Math.min(6, max - startFret + 1));
+    const fretGap = numFrets === 3 ? 32 : 24;
+    return { startFret, numFrets, fretGap, gridH: fretGap * numFrets };
 }
 
 /**
@@ -145,16 +166,7 @@ export function renderChordSvg(chord, options = {}) {
     const fingers = normalizeFingers(chord.fingers);
     const barres = normalizeBarres(chord.barres);
 
-    const fretted = notes.filter((n) => typeof n === 'number' && n > 0);
-    const minFret = fretted.length ? Math.min(...fretted) : 1;
-    const maxFret = fretted.length ? Math.max(...fretted) : 1;
-
-    let startFret = 1;
-    let numFrets = 4;
-    if (maxFret > 4) {
-        startFret = minFret;
-        numFrets = Math.max(4, Math.min(6, maxFret - startFret + 1));
-    }
+    const { startFret, numFrets, fretGap, gridH } = fretWindow(notes);
 
     // Geometría en unidades de viewBox
     const padLeft = 24;
@@ -162,9 +174,7 @@ export function renderChordSvg(chord, options = {}) {
     const padTop = options.title ? 34 : 22;
     const padBottom = 14;
     const stringGap = 18;
-    const fretGap = 24;
     const gridW = stringGap * 5; // 90
-    const gridH = fretGap * numFrets;
     const vbW = padLeft + gridW + padRight;
     const vbH = padTop + gridH + padBottom;
 
@@ -232,7 +242,7 @@ export function renderChordSvg(chord, options = {}) {
         parts.push(`<rect x="${x1 - r}" y="${cy - r}" width="${(x2 - x1) + barH}" height="${barH}" rx="${r}" ry="${r}" fill="${dotFill}"/>`);
 
         // Dedo de la cejilla
-        const barreFinger = fingers[idxLeft] !== 'X' ? fingers[idxLeft] : fingers[idxRight];
+        const barreFinger = fingers.find((f, k) => k >= idxLeft && k <= idxRight && notes[k] === b.fret && f !== 'X') ?? 'X';
         if (barreFinger !== 'X') {
             parts.push(`<text x="${(x1 + x2) / 2}" y="${cy + 3.5}" text-anchor="middle" font-family="Open Sans, system-ui, sans-serif" font-size="9.5" font-weight="700" fill="${dotText}">${barreFinger}</text>`);
         }

@@ -430,31 +430,174 @@ input[type="search"]::-webkit-search-decoration {
     border-color: var(--blue);
 }
 
+/* Selector: todas las opciones a la vista y un bloque que se desliza hasta la elegida (.active, aria-pressed o su casilla).
+   Con solo dos es un interruptor: pulsar en cualquier punto alterna (editor/interruptores.js) */
 .segmented {
-    display: inline-flex;
-    border: 1.5px solid var(--peach);
-    border-radius: 999px;
-    overflow: hidden;
+    --n: 2;
+    position: relative;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 2px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface-alt);
 }
+.segmented:hover { border-color: var(--peach); }
+.segmented::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc((100% - 4px) / var(--n));
+    border-radius: 6px;
+    background: var(--peach);
+    opacity: 0;
+    transform: translateX(calc(100% * var(--at, 0)));
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.segmented:has(> :nth-child(3)) { --n: 3; }
+.segmented:has(> :nth-child(4)) { --n: 4; }
+.segmented:has(> :nth-child(5)) { --n: 5; }
+.segmented:has(> :nth-child(6)) { --n: 6; }
+.segmented:has(> .active, > [aria-pressed="true"], > * > :checked)::before { opacity: 1; }
+.segmented:has(> :nth-child(2):is(.active, [aria-pressed="true"]), > :nth-child(2) > :checked) { --at: 1; }
+.segmented:has(> :nth-child(3):is(.active, [aria-pressed="true"]), > :nth-child(3) > :checked) { --at: 2; }
+.segmented:has(> :nth-child(4):is(.active, [aria-pressed="true"]), > :nth-child(4) > :checked) { --at: 3; }
+.segmented:has(> :nth-child(5):is(.active, [aria-pressed="true"]), > :nth-child(5) > :checked) { --at: 4; }
+.segmented:has(> :nth-child(6):is(.active, [aria-pressed="true"]), > :nth-child(6) > :checked) { --at: 5; }
 
 .seg-btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 5px;
+    min-height: 24px;
+    margin: 0;
+    padding: 2px 10px;
     border: none;
+    border-radius: 6px;
     background: transparent;
-    padding: 4px 11px;
+    color: var(--text-muted);
+    font-family: inherit;
     font-size: 0.78rem;
     font-weight: 600;
-    font-family: inherit;
+    text-align: center;
     cursor: pointer;
-    color: var(--peach-outline);
+    transition: color 0.18s ease;
+}
+.seg-btn:hover:not(:disabled) { color: var(--text); }
+.seg-btn:is(.active, [aria-pressed="true"], :has(:checked)),
+.seg-btn:is(.active, [aria-pressed="true"], :has(:checked)):hover { color: var(--peach-ink); }
+.seg-btn:disabled { opacity: 0.45; cursor: default; }
+.seg-btn:is(:focus-visible, :has(:focus-visible)) { outline: 2px solid var(--blue); outline-offset: 1px; }
+.seg-btn > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+/* Interruptor deslizante, como el .sf-switch de la web: al pulsar en cualquier punto alterna (role="switch").
+   Con dos opciones (.ts-opt), o .ts-onoff si solo enciende y apaga */
+.ts {
+    position: relative;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    flex: none;
+    padding: 2px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.ts:hover { border-color: var(--peach); }
+.ts:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ts-thumb {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    width: calc(50% - 2px);
+    border-radius: 6px;
+    background: var(--peach);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ts.is-right .ts-thumb { transform: translateX(100%); }
+.ts-opt {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 24px;
+    padding: 0 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: color 0.18s ease;
+}
+.ts:not(.is-right) .ts-opt:nth-child(2),
+.ts.is-right .ts-opt:nth-child(3) { color: var(--peach-ink); }
+
+/* También vale en una casilla: <input type="checkbox" class="ts-onoff"> */
+.ts-onoff {
+    width: 42px;
+    height: 24px;
+    background: var(--border-strong);
+    transition: background 0.22s ease, border-color 0.22s ease;
+}
+input.ts-onoff {
+    position: relative;
+    flex: none;
+    margin: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    appearance: none;
+    cursor: pointer;
+}
+input.ts-onoff:hover { border-color: var(--peach); }
+input.ts-onoff:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ts-onoff .ts-thumb,
+input.ts-onoff::before { width: 18px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
+input.ts-onoff::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    border-radius: 6px;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+input.ts-onoff:checked::before { transform: translateX(100%); }
+.ts-onoff:is(.is-right, :checked) { border-color: var(--peach); background: var(--peach); }
+
+@media (prefers-reduced-motion: reduce) {
+    .ts, .ts-thumb, .ts-opt, .segmented::before, .seg-btn, input.ts-onoff, input.ts-onoff::before { transition: none; }
 }
 
-.seg-btn.active {
-    background: var(--peach);
-    color: var(--peach-ink);
+/* Número con botones para subirlo y bajarlo */
+.wy-stepper { display: flex; align-items: center; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
+.wy-stepper button { display: grid; place-items: center; width: 26px; height: 26px; border: none; background: transparent; color: var(--text); cursor: pointer; }
+.wy-stepper button:hover:not(:disabled) { background: var(--surface-hover); }
+.wy-stepper button:disabled { opacity: 0.4; cursor: default; }
+.wy-stepper output { flex: 1; min-width: 28px; text-align: center; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+
+.wy-stepper label { display: flex; align-items: center; padding-right: 6px; color: var(--text-muted); font-size: 0.78rem; }
+.wy-stepper input {
+    width: 36px;
+    padding: 0 4px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.82rem;
+    text-align: right;
+    outline: none;
+    -moz-appearance: textfield;
+    appearance: textfield;
 }
+.wy-stepper input::-webkit-inner-spin-button { display: none; }
+.wy-stepper:focus-within { border-color: var(--blue); }
 
 /* MODAL */
 .modal-backdrop {
@@ -618,6 +761,21 @@ input[type="search"]::-webkit-search-decoration {
 .i-back { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 3.5 2.5 8 7 12.5M2.5 8h11'/%3E%3C/svg%3E"); }
 .i-external { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2.5h4.5V7M13.5 2.5l-6 6M11.5 9.5v4h-9v-9h4'/%3E%3C/svg%3E"); }
 .i-link { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.8 9.2a2.7 2.7 0 0 0 3.8 0l2.3-2.3a2.7 2.7 0 0 0-3.8-3.8l-1 1M9.2 6.8a2.7 2.7 0 0 0-3.8 0L3.100 9.100a2.7 2.7 0 0 0 3.8 3.8l1-1'/%3E%3C/svg%3E"); }
+.i-join { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12h6.500a2.500 2.500 0 0 0 2.500-2.500V4M8.500 6.500L11 4l2.500 2.500M2 4h4'/%3E%3C/svg%3E"); }
+.i-split { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4h5M9.500 4H14M2 12h5M9.500 12H14M8.250 1.500v2M8.250 5.500v2M8.250 9.500v2M8.250 13v1.500'/%3E%3C/svg%3E"); }
+.i-col1 { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 3h11M2.500 6.300h11M2.500 9.600h11M2.500 13h7'/%3E%3C/svg%3E"); }
+.i-col2 { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h5M2 6.300h5M2 9.600h5M2 13h5M9.500 3h4.500M9.500 6.300h4.500M9.500 9.600h4.500M9.500 13h3'/%3E%3C/svg%3E"); }
+.i-verses1 { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.500h6M2 8h6M2 12.500h6'/%3E%3C/svg%3E"); }
+.i-verses2 { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5h5M9.500 5H14M2 11h5M9.500 11H14'/%3E%3C/svg%3E"); }
+.i-size { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.500 13L5.500 3l4 10M3 9.700h5M10.500 13l2.200-5.500L15 13M11.200 11.200h3'/%3E%3C/svg%3E"); }
+.i-lyrics { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 4h11M2.500 8h11M2.500 12h7'/%3E%3C/svg%3E"); }
+.i-wrap-split { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2.500h12M2 13.500h12M5 5.500h6v5H5z'/%3E%3C/svg%3E"); }
+.i-wrap-front { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2.500h12M2 13.500h12M2 6.200h1.500M2 9.800h1.500M12.500 6.200H14M12.500 9.800H14M5 5h6v6H5zM5 7h6M5 9h6M7 5v6M9 5v6'/%3E%3C/svg%3E"); }
+.i-wrap-back { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2.500h12M2 13.500h12M2 6.200h12M2 9.800h12M5 5v0M5 5h6v6H5z'/%3E%3C/svg%3E"); }
+.i-margin-left { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 2.500v11M13.500 8H6M8.500 5.500L6 8l2.500 2.500'/%3E%3C/svg%3E"); }
+.i-margin-right { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.500 2.500v11M2.500 8H10M7.500 5.500L10 8l-2.500 2.500'/%3E%3C/svg%3E"); }
+.i-margin-top { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 2.500h11M8 13.500V6M5.500 8.500L8 6l2.500 2.500'/%3E%3C/svg%3E"); }
+.i-margin-bottom { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 13.500h11M8 2.500V10M5.500 7.500L8 10l2.500-2.500'/%3E%3C/svg%3E"); }
 .i-plus { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v10M3 8h10'/%3E%3C/svg%3E"); }
 .i-check { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.4 3.4L13 4.8'/%3E%3C/svg%3E"); }
 .i-chevron { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5L10.5 8 6 12.5'/%3E%3C/svg%3E"); }

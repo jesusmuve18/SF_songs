@@ -230,7 +230,7 @@ export const CHAPTERS = [
                 async play(t) {
                     await t.click(verse(3), 'Selecciona una línea');
                     await t.click('#btn-ins-text', 'Pulsa «Texto»');
-                    await t.click('#btn-text-ref', 'Pulsa «Canción»');
+                    await t.click('#btn-text-ref', 'Pulsa la nota');
                     await t.click('#jump-results li:nth-child(3)', 'Elige una');
                     await t.point(inPage('.wy-ref'), 'Ahí está, con su número.');
                 },
@@ -455,13 +455,30 @@ export const CHAPTERS = [
                     await t.slide('#img-zoom-range', 45, 'Hazla más pequeña, para que haya hueco');
                     await t.click('#img-align [data-x="0"]', 'Llévala a la izquierda');
                     await t.click('#img-align [data-x="1"]', 'O a la derecha');
-                    await t.click('#img-align button:last-child', 'Pulsa «Personalizada»');
+                    await t.click('#img-align button:last-child', 'Pulsa el último botón para elegir la distancia');
                     await t.slide('#img-left-range', 10, 'Y elige a cuántos milímetros del borde');
                 },
             },
             {
+                title: 'Imagen delante o detrás del texto',
+                text: 'Una imagen divide el texto: lo que sigue baja para dejarle sitio. También puede ir por delante o por detrás, sin moverlo. Así cabe en el hueco que queda a la derecha de los versos.',
+                tips: [
+                    'Ponla debajo de la línea en la que quieras que empiece, y llévala a la derecha para que no tape la letra.',
+                    'Si se sale por abajo de la página, el editor te avisa.',
+                ],
+                look: [songPage],
+                setup: (t) => imageAt(t, 3),
+                async play(t) {
+                    await t.click(inPage('.wy-image'), 'Selecciona la imagen');
+                    await t.slide('#img-zoom-range', 35, 'Hazla más pequeña');
+                    await t.click('#img-layer [data-layer="front"]', 'Ponla delante del texto');
+                    await t.click('#img-align [data-x="1"]', 'Y a la derecha, donde hay hueco');
+                    await t.point(songPage, 'La letra ya no se mueve de su sitio.');
+                },
+            },
+            {
                 title: 'Recortar una imagen',
-                text: 'Pulsa «Recortar» y arrastra los bordes para quedarte con una parte; arrastra el centro para mover el encuadre. La imagen original no se toca: «Quitar recorte» la devuelve entera.',
+                text: 'Pulsa el icono de recortar y arrastra los bordes para quedarte con una parte; arrastra el centro para mover el encuadre. La imagen original no se toca: la flecha de al lado la devuelve entera.',
                 tips: ['Doble clic en la imagen también abre el recorte.', `${kbd('Intro')} aplica · ${kbd('Esc')} cancela.`],
                 look: [songPage],
                 setup: (t) => imageAt(t, 3),
@@ -469,21 +486,21 @@ export const CHAPTERS = [
                     const watch = () => JSON.stringify(t.editor.state.crop);
                     const height = () => inPage('.wy-image')().getBoundingClientRect().height;
                     await t.click(inPage('.wy-image'), 'Selecciona la imagen');
-                    await t.click('#btn-crop', 'Pulsa «Recortar»');
+                    await t.click('#btn-crop', 'Pulsa para recortar');
                     await t.drag(inPage('.wy-crop [data-pos="s"]'), [0, -height() * 0.3], 'Sube el borde de abajo', { watch });
                     await t.drag(inPage('.wy-crop [data-pos="e"]'), [-height() * 0.2, 0], 'Mete el borde derecho', { watch });
                     await t.click('#btn-crop-ok', 'Aplica el recorte');
-                    await t.point('#btn-uncrop', 'Con «Quitar recorte» vuelve entera.');
+                    await t.point('#btn-uncrop', 'Con esta flecha vuelve entera.');
                 },
             },
             {
                 title: 'Imagen a dos columnas',
-                text: '«Dos columnas» deja que la imagen ocupe todo el ancho de la página. Si pisa la letra de al lado, el editor te avisa para que la reduzcas o apartes ese texto con un salto.',
+                text: 'La imagen puede ocupar todo el ancho de la página. Si pisa la letra de al lado, el editor te avisa para que la reduzcas o apartes ese texto con un salto.',
                 look: [songPage],
                 setup: (t) => imageAt(t, 3),
                 async play(t) {
                     await t.click(inPage('.wy-image'), 'Selecciona la imagen');
-                    await t.click('#btn-wide', 'Pulsa «Dos columnas»');
+                    await t.click('#btn-wide', 'Extiéndela sobre las dos columnas');
                     await t.slide('#img-zoom-range', 85, 'Agrándala');
                     if (!document.querySelector('#img-overlap').classList.contains('hidden')) await t.point('#img-overlap', 'Aquí avisa de que pisa la letra de al lado.');
                 },
@@ -588,7 +605,7 @@ export const CHAPTERS = [
                 async play(t) {
                     await t.point(block(1, '.cb-block-color'), 'Aquí eliges el color del apartado.');
                     await t.click(block(1, '[data-act="options"]'), 'Lo demás está en sus opciones');
-                    await t.choose(block(1, '[data-act="band"]'), 'corner', 'Al pie, ponle un cuadro en la esquina');
+                    await t.click(block(1, 'label:has([data-act="band"][value="corner"])'), 'Al pie, ponle un cuadro en la esquina');
                     await t.type(block(1, '[data-band="w"]'), '14', 'Cambia su ancho, en milímetros');
                     await t.click(block(2, '[data-act="options"]'), 'Abre las del segundo');
                     await t.click(() => document.querySelector(block(2, '[data-act="continued"]')).closest('label'), 'Haz que el segundo siga la numeración del primero');
@@ -658,13 +675,83 @@ export const CHAPTERS = [
                 },
             },
             {
+                title: 'Canciones: solo la letra',
+                text: 'Puedes quitar los acordes y dejar solo la letra: en una canción, en un apartado o en todo el libro. La letra ocupa mucho menos.',
+                tips: [
+                    'Para quitarlos de todo el libro, ve a «Opciones», «Contenido».',
+                    'Manda lo más concreto: lo elegido en una canción va antes que lo de su apartado, y lo del apartado, antes que lo del libro.',
+                    'Sin acordes tampoco salen la cejilla, las introducciones ni los finales.',
+                ],
+                look: [PAGES],
+                setup: openFirstBlock,
+                async play(t) {
+                    await t.click(row(1, '[data-act="chords"]'), 'Pulsa la nota para quitar los acordes de una canción');
+                    await t.point(row(1, '[data-act="chords"]'), 'En naranja, las que llevan solo la letra.');
+                    await t.click(block(2, '[data-act="options"]'), 'Para un apartado entero, abre sus opciones');
+                    await t.click(block(2, 'label:has([data-act="block-chords"][value="no"])'), 'Elige «Solo la letra»');
+                    await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
+                    await t.until(isComposerClosed);
+                    await t.point(PAGES, 'Esas canciones salen sin acordes.');
+                },
+            },
+            {
+                title: 'Canciones: tamaño de letra y columnas',
+                text: 'Puedes agrandar la letra y poner una sola columna, que deja sitio para ella. Se elige para todo el libro, para un apartado o para una canción, y manda siempre lo más concreto.',
+                tips: [
+                    'Lo habitual son 8,7 puntos en dos columnas. Con una caben los versos enteros hasta los 18 puntos.',
+                    'Con la letra crecen también los acordes, los títulos y los espacios.',
+                    'Una canción con otras columnas empieza siempre en página nueva.',
+                    'Después de cambiarlo, repasa los saltos y las imágenes que hubieras puesto.',
+                ],
+                look: [PAGES],
+                setup: (t) => openSongs(t, { tab: 'options' }),
+                async play(t) {
+                    await t.type('#composer [data-ref="songSize"]', '11', 'Escribe el tamaño para todo el libro');
+                    await t.click('#composer label:has([name="cb-cols"][value="1"])', 'Y elige una sola columna');
+                    await t.click('#composer [data-tab="songs"]', 'Para que un apartado sea distinto, ve a «Canciones»');
+                    await t.click(block(2, '[data-act="options"]'), 'Abre sus opciones');
+                    await t.click(block(2, 'label:has([data-act="block-cols"][value="2"])'), 'Este seguirá en dos columnas');
+                    await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
+                    await t.until(isComposerClosed);
+                    await t.point(PAGES, 'La letra ya sale más grande.');
+                },
+            },
+            {
+                title: 'Versos seguidos en una línea',
+                text: 'Con una sola columna sobra sitio a la derecha. Puedes juntar los versos de una canción de dos en dos, y después unir o separar los que quieras, uno a uno.',
+                tips: [
+                    'Un estribillo nunca se junta con una estrofa.',
+                    'La raya azul señala dónde se unen. No sale en el papel, y con M se ocultan todas las marcas.',
+                    'De dos en dos solo se juntan los que caben y son de la misma estrofa. Los que unas tú se juntan siempre, aunque haya un hueco entre ellos o la línea se parta.',
+                    'Teclas: J une el verso con el de encima y S lo separa.',
+                ],
+                look: [songPage, '#song-panel'],
+                async play(t) {
+                    const chosen = () => t.editor.state.lines[t.editor.state.selectedLineIdx]?.startsWith('\\cancion{');
+                    if (document.querySelector('#song-fields').classList.contains('hidden')) document.querySelector('#btn-fold-song').click();
+                    await t.click(() => songPage()?.parentElement.querySelector('.wy-cancion-title'), 'Pulsa el título de una canción');
+                    await t.until('#song-cols-field');
+                    await t.click('#song-cols-field [data-cols="1"]', 'Ponla en una columna');
+                    await t.until(chosen);
+                    await t.type('#song-size', '10', 'Con la letra algo más grande');
+                    await t.until(chosen);
+                    await t.click('#song-join-field [data-join="yes"]', 'Y junta sus versos de dos en dos');
+                    await t.until(chosen);
+                    await t.point('.wy-joint.is-marked', 'Cada línea lleva ahora dos versos. La raya señala la unión.');
+                    await t.click(() => document.querySelector('.wy-joint.is-marked').closest('.wy-item'), 'Pulsa una línea');
+                    await t.click('#btn-split-verse', 'Sepárala, si la prefieres en dos');
+                    await t.click('#btn-join-verse', 'O vuelve a unirla con la de encima');
+                },
+            },
+            {
                 title: 'El panel de una canción',
                 text: 'Al seleccionar cualquier línea de una canción sale a la derecha un panel con sus ajustes. Solo cambian esa canción en este cantoral.',
                 tips: [
                     '«Tono» sube o baja los acordes; «Cejilla» cambia el traste escrito junto al título.',
-                    '«Empieza» la lleva a otra columna o a otra página, sin tener que insertar el salto a mano.',
+                    'Si apagas «Acordes» queda solo la letra. Deja el cursor sobre un icono para ver qué hace.',
+                    'Para que empiece en otra página, selecciona su título, elige «Encima» e inserta un salto de página.',
                     'También puedes quitar de golpe sus saltos y espacios, buscarla en la lista o quitarla del cantoral.',
-                    'Si te estorba, pulsa «Canción» para plegarlo.',
+                    'Si te estorba, pulsa su título para plegarlo.',
                 ],
                 look: [songPage, '#song-panel'],
                 async play(t) {
@@ -672,12 +759,11 @@ export const CHAPTERS = [
                     if (document.querySelector('#song-fields').classList.contains('hidden')) document.querySelector('#btn-fold-song').click();
                     await t.click(() => songPage()?.parentElement.querySelectorAll('.wy-cancion-title')[1], 'Pulsa el título de una canción, o cualquier línea suya');
                     await t.until('#song-version-field');
-                    await t.click('#song-version-field [data-version="full"]', 'Pon la versión larga, si tiene dos');
+                    await t.click('#song-version-field [data-version="full"]', 'Cambia entre la versión corta y la larga, si tiene las dos');
                     await t.until(chosen);
                     await t.click('#song-tone-field [data-tone="1"]', 'Sube el tono un semitono');
                     await t.until(chosen);
                     await t.point('#song-first-chord', 'Aquí ves en qué acorde empieza ahora.');
-                    await t.choose('#song-start', 'pagebreak', 'Haz que empiece en otra página');
                     await t.click('#btn-reset-song', 'Y vuelve a la versión y al tono habituales');
                 },
             },
@@ -813,7 +899,7 @@ export const CHAPTERS = [
             {
                 title: 'Hojas de acordes',
                 text: 'Añade al final del libro los diagramas de los acordes. Marca las variaciones que quieras para las 12 notas, o acordes sueltos.',
-                tips: ['Al crear un cantoral también puedes pedirlas en «Opciones».', 'Para quitarlas, vuelve a abrir esta ventana.', 'Los diagramas salen de tu gestor de acordes.'],
+                tips: ['Al crear un cantoral también puedes pedirlas en «Opciones».', 'Para quitarlas, vuelve a abrir esta ventana.', 'Su cabecera también está al final de la lista de «Canciones y portada»: título, color, dibujo y pie de página, como en un apartado.', 'Los diagramas salen de tu gestor de acordes.'],
                 look: [PAGES],
                 async play(t) {
                     await t.click(EDIT, 'Abre el menú Edición');
@@ -822,6 +908,14 @@ export const CHAPTERS = [
                     await t.point('#chords-picker [data-ref="summary"]', 'Aquí ves cuántas páginas ocuparán.');
                     await t.click('#btn-apply-chords', 'Pulsa «Aplicar»');
                     await t.point(PAGES, 'Las hojas quedan al final del libro.');
+                    await t.click(EDIT, 'Para cambiar su cabecera, vuelve al menú');
+                    await t.click('#btn-chord-sheets', 'Abre otra vez la ventana');
+                    await t.click('#btn-chords-head', 'Pulsa «Cabecera…»');
+                    await t.until('#composer .cb-sheets');
+                    await t.click('#composer .cb-sheets [data-act="heads"]', 'Pulsa la cabecera para ver las que hay');
+                    await t.click('#composer .cb-sheets [data-act="head"][data-id="notas"]', 'Elige una');
+                    await t.click('#btn-apply-composer', 'Pulsa «Aplicar»');
+                    await t.until(isComposerClosed);
                 },
             },
             {

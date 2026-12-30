@@ -5,11 +5,12 @@
  *
  * Configuración: { v: ['M', 'm', ...], x: ['G_B|G_B_1', ...] }
  *   v = variaciones, las mismas para las 12 notas · x = acordes sueltos («clave|id del diagrama»)
+ * Su título, su cabecera, su color y su pie son los de `sheets` en la estructura del cantoral (cleanSheets()).
  */
-import { renderChordSvg } from '../javascript/modules/chord_svg.mjs';
-import { INDEXES, findIndexes } from './estructura-cantoral.mjs';
+import { fretWindow, primaryFirst, renderChordSvg } from '../javascript/modules/chord_svg.mjs';
+import { bannerTex } from './cabeceras.mjs';
+import { INDEXES, blockStyleTex, cleanSheets, findIndexes, readBook } from './estructura-cantoral.mjs';
 
-export const SHEETS_TITLE = 'Acordes de guitarra';
 export const DEFAULT_CONFIG = { v: ['M', 'm', '7'], x: [] };
 
 // Cada nota como aparece en data/chords.json -> [nombre en las canciones, nombre alternativo]
@@ -22,6 +23,9 @@ const VARIATION_ORDER = ['M', 'm', '7', 'm7', 'maj7', 'sus2', 'sus4', '6', 'm6',
 // Medidas en mm (caja de texto del A5: 129 × 182)
 const TEXT_W = 129;
 const TEXT_H = 182;
+const BANNER_GAP = 5; // el hueco entre la cabecera ilustrada y la primera fila
+const BANNER_H = 33; // lo que baja la primera fila una cabecera ilustrada
+const SHRINKS = [1, 0.95, 0.9, 0.85];
 const LABEL_W = 13;
 const MAX_CELL_W = 23;
 const NAME_H = 4.6;
@@ -57,7 +61,7 @@ function shortLabel(entry, { label = '' }) {
 
 /** Todas las posiciones que se pueden añadir sueltas: [{ ref, name, label, diagram, key }] */
 export function listDiagrams(chords) {
-    return Object.entries(chords).flatMap(([key, entry]) => entry.diagrams.map((diagram) => ({
+    return Object.entries(chords).flatMap(([key, entry]) => primaryFirst(entry.diagrams).map((diagram) => ({
         ref: `${key}|${diagram.id}`, entry, name: chordName(entry), diagram,
         label: entry.diagrams.length > 1 ? shortLabel(entry, diagram) : '',
     })));
@@ -75,13 +79,6 @@ function findExtra(chords, variations, ref) {
 const round = (v) => Number(v.toFixed(3));
 const text = (x, y, size, color, t, anchor = 'm') => ({ k: 't', x: round(x), y: round(y), s: size, c: color, t, a: anchor });
 
-/** Trastes que dibujará renderChordSvg() (misma regla que allí). */
-function fretRows(diagram) {
-    const frets = diagram.notes.filter((n) => typeof n === 'number' && n > 0);
-    const max = Math.max(1, ...frets);
-    return max > 4 ? Math.max(4, Math.min(6, max - Math.min(...frets) + 1)) : 4;
-}
-
 /** Celdas de una fila: nombre y diagrama centrado en (cx, y). */
 function placeCell(els, cell, cx, y, scale) {
     els.push(text(cx, y + 3.2, 8.5, 'acorde', cell.name));
@@ -93,16 +90,25 @@ function placeCell(els, cell, cx, y, scale) {
 }
 
 function cellsHeight(cells, scale) {
-    return Math.max(...cells.map((c) => NAME_H + (c.label ? 2.2 : 0) + (18 + 24 * fretRows(c.diagram)) * scale)) + 3;
+    return Math.max(...cells.map((c) => NAME_H + (c.label ? 2.2 : 0) + (18 + fretWindow(c.diagram.notes).gridH) * scale)) + 3;
 }
 
 const chunk = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
 
 /**
  * Compone las hojas. Devuelve { pages: [[fila, ...], ...], count, missing } donde fila = { h, els } y las
- * coordenadas de cada elemento son mm desde la esquina superior izquierda de su fila.
+ * coordenadas de cada elemento son mm desde la esquina superior izquierda de su fila. Con cabecera ilustrada
+ * (`look.banner`), la primera página deja su sitio; si no, empieza con una fila que lleva el título.
  */
-export function layoutSheets(config, chords) {
+export function layoutSheets(config, chords, look = cleanSheets()) {
+    const full = placeSheets(config, chords, look, 1);
+    if (!look.banner) return full;
+    // Esa cabecera ocupa más que el título: si por ella hace falta otra página, los diagramas se encogen un poco
+    const wanted = placeSheets(config, chords, { ...look, banner: null }, 1).pages.length;
+    return SHRINKS.map((shrink) => placeSheets(config, chords, look, shrink)).find(({ pages }) => pages.length <= wanted) || full;
+}
+
+function placeSheets(config, chords, look, shrink) {
     const missing = [];
     const blocks = []; // conjuntos de filas que no deben separarse
     const variations = config.v || [];
@@ -123,7 +129,7 @@ export function layoutSheets(config, chords) {
         const across = Math.max(1, Math.floor(TEXT_W / (LABEL_W + cols * MAX_CELL_W)));
         const blockW = TEXT_W / across;
         const cellW = across > 1 ? MAX_CELL_W : (TEXT_W - LABEL_W) / cols;
-        const scale = Math.min(MAX_CELL_W, cellW) / 134;
+        const scale = Math.min(MAX_CELL_W, cellW) / 134 * shrink;
 
         const roots = Object.keys(ROOTS).map((root) => ({
             root,
@@ -162,12 +168,12 @@ export function layoutSheets(config, chords) {
 
     if (blocks.length === 0) return { pages: [], count: 0, missing };
 
-    const title = { h: 17, els: [text(0, 7.5, 20, 'navy', SHEETS_TITLE, 'l'), { k: 'r', x: 0, y: 11, w: 26, h: 0.63, c: 'sfblue' }] };
-    const pages = [[title]];
-    let used = title.h;
+    const title = { h: 17, els: [text(0, 7.5, 20, 'navy', look.name, 'l'), { k: 'r', x: 0, y: 11, w: 26, h: 0.63, c: look.color ? 'apartado' : 'sfblue' }] };
+    const pages = [look.banner ? [] : [title]];
+    let used = look.banner ? BANNER_H : title.h;
     for (const block of blocks) {
         const height = block.reduce((sum, row) => sum + row.h, 0);
-        if (used + height > TEXT_H && pages[pages.length - 1].length > (pages.length === 1 ? 1 : 0)) {
+        if (used + height > TEXT_H && pages[pages.length - 1].length > (pages.length === 1 && !look.banner ? 1 : 0)) {
             pages.push([]);
             used = 0;
         }
@@ -186,7 +192,7 @@ export function layoutSheets(config, chords) {
 // ---------------------------------------------------------------------------
 // SVG (editor)
 // ---------------------------------------------------------------------------
-const CSS_COLORS = { navy: '#1E2D3D', acorde: 'var(--wy-chord, #C0392B)', gris: '#7A8694', sfblue: '#AEC4DB' };
+const CSS_COLORS = { navy: '#1E2D3D', acorde: 'var(--wy-chord, #C0392B)', gris: '#7A8694', sfblue: '#AEC4DB', apartado: 'var(--wy-section, #AEC4DB)' };
 const escapeXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const diagramSvg = (el, colors) => renderChordSvg({ notes: el.n, fingers: el.f, barres: el.b }, colors);
@@ -254,7 +260,8 @@ function rowToTex(row) {
         if (el.k === 'r') return `\\fill[${el.c}](${el.x},${el.y})rectangle(${round(el.x + el.w)},${round(el.y + el.h)});`;
         return diagramToTikz(el);
     }).join('');
-    return `\\par\\nointerlineskip\\noindent\\begin{tikzpicture}[x=1mm,y=-1mm]\\useasboundingbox(0,0)rectangle(${TEXT_W},${row.h});`
+    const color = row.els.some((el) => el.c === 'apartado') ? '\\ponercolor' : '';
+    return `\\par\\nointerlineskip\\noindent${color}\\begin{tikzpicture}[x=1mm,y=-1mm]\\useasboundingbox(0,0)rectangle(${TEXT_W},${row.h});`
         + `${body}\\end{tikzpicture}\\par % [sf:chordrow:${JSON.stringify(row)}]`;
 }
 
@@ -262,23 +269,44 @@ const CONFIG_RE = /^% \[sf:chords:(\{.*\})\]$/;
 const END_LINE = '% [sf:chords-end]';
 const INDEX_TAG = '% [sf:chords-index]';
 
-/** Líneas LaTeX: { block: antes de \end{document}, index: al final del índice }. Vacías si no hay acordes. */
-export function sheetsToTex(config, chords) {
-    const { pages, count, missing } = layoutSheets(config, chords);
+/**
+ * Líneas LaTeX: { block: antes de \end{document}, index: al final del índice }. Vacías si no hay acordes.
+ * `image` es la ruta de la imagen de su cabecera, '' si no lleva o null si ya no está (sale el título con su línea).
+ */
+export function sheetsToTex(config, chords, sheets = cleanSheets(), image = null) {
+    const look = image === null ? { ...sheets, banner: null } : sheets;
+    const { name, color, band } = look;
+    const hasStyle = Boolean(color || band);
+    const { pages, count, missing } = layoutSheets(config, chords, look);
     if (pages.length === 0) return { block: [], index: [], count, missing };
     const block = [
         `% [sf:chords:${JSON.stringify({ v: config.v || [], x: config.x || [] })}]`,
-        `\\clearpage\\thumbactivefalse\\renewcommand{\\seccionactual}{${SHEETS_TITLE}}`
-            + `\\pdfbookmark[1]{${SHEETS_TITLE}}{secAcordes}\\phantomsection\\label{sec:${SHEETS_TITLE}}`,
+        ...(hasStyle ? [`\\clearpage${blockStyleTex(color, band)}`] : []),
+        ...(look.banner ? [bannerTex(look, image), `\\vspace*{${BANNER_GAP}mm}`] : [
+            `\\clearpage\\thumbactivefalse\\renewcommand{\\seccionactual}{${name}}\\pdfbookmark[1]{${name}}{secAcordes}\\phantomsection\\label{sec:${name}}`]),
     ];
     pages.forEach((rows, i) => {
         if (i > 0) block.push('\\clearpage % [sf:chordpage]');
         block.push(...rows.map(rowToTex));
     });
+    if (hasStyle) block.push(`\\clearpage${blockStyleTex('', null)}`);
     block.push(END_LINE);
-    const index = [`\\subseccionindice{Apéndice} ${INDEX_TAG}`, `\\entradadisco{${SHEETS_TITLE}}{${SHEETS_TITLE}} ${INDEX_TAG}`];
+    const index = [`\\subseccionindice{Apéndice} ${INDEX_TAG}`, `\\entradadisco{${name}}{${name}} ${INDEX_TAG}`];
     return { block, index, count, missing };
 }
+
+/** Vuelve a dibujar las filas de un cantoral guardado, para que el PDF lleve los diagramas como se ven ahora. Los saltos de página no cambian. */
+export const upgradeRows = (tex) => tex.replace(/^.*% \[sf:chordrow:(\{.*\})\]$/gm, (line, json) => {
+    try {
+        const row = JSON.parse(json);
+        const diagrams = row.els.filter((el) => el.k === 'd');
+        if (diagrams.length === 0) return line;
+        const h = Math.max(17, ...diagrams.map((el) => el.y + (25 + fretWindow(el.n).gridH) * el.s + 3)); // como cellsHeight()
+        return rowToTex(Math.abs(h - row.h) < 0.05 ? row : { ...row, h: round(h) });
+    } catch {
+        return line; // fila estropeada a mano
+    }
+});
 
 /** Configuración guardada en un documento, o null si no tiene hojas de acordes. */
 export function readConfig(lines) {
@@ -289,13 +317,13 @@ export function readConfig(lines) {
     return null;
 }
 
-/** Devuelve las líneas del documento con las hojas añadidas, cambiadas o (config = null) quitadas. */
+/** Devuelve las líneas del documento con las hojas añadidas, cambiadas o (config = null) quitadas. No sirve si llevan cabecera ilustrada, por su imagen. */
 export function replaceSheets(lines, config, chords) {
     const start = lines.findIndex((l) => CONFIG_RE.test(l.trim()));
     const end = lines.findIndex((l) => l.trim() === END_LINE);
     const out = lines.filter((l, i) => !(start !== -1 && i >= start && i <= end) && !l.includes(INDEX_TAG));
     if (!config) return out;
-    const { block, index } = sheetsToTex(config, chords);
+    const { block, index } = sheetsToTex(config, chords, readBook(out).sheets);
     const docEnd = out.findLastIndex((l) => l.trim() === '\\end{document}');
     if (docEnd === -1) throw new Error('El documento no tiene \\end{document}.');
     out.splice(docEnd, 0, ...block);

@@ -17,9 +17,15 @@ function freePageAround(at) {
 /** La página añadida seleccionada, o null. */
 const selectedFreePage = () => (structure?.parsePageStart(state.lines[state.selectedLineIdx] || '') ? freePageAround(state.selectedLineIdx + 1) : null);
 
-const isSinglePageAt = (at) => Boolean(freePageAround(at)?.isSingle);
+/** Tamaño y columnas de las canciones de ese sitio (letra-cantoral.mjs). */
+const lookAt = (at) => structure.readLook(state.lineToMulticol[at - 1] || '') || structure.USUAL_LOOK;
+/** Si en el hueco de delante de una línea hay una sola columna, en una página añadida o entre las canciones. */
+function isSingleAt(at) {
+    const page = freePageAround(at);
+    return page ? page.isSingle : lookAt(at).cols === 1;
+}
 /** Ancho (mm) de la columna en la que está el hueco de delante de una línea. */
-const columnWidthAt = (at) => (isSinglePageAt(at) ? IMG_MAX_WIDE_MM : IMG_MAX_W_MM);
+const columnWidthAt = (at) => (isSingleAt(at) ? IMG_MAX_WIDE_MM : IMG_MAX_W_MM);
 
 /**
  * Un texto o una imagen que pasa a una columna de otro ancho. Con `isFilling`, la imagen que llenaba la suya llena
@@ -68,7 +74,7 @@ function pageSpots() {
 
 function insertPage({ at, isInline }) {
     pushUndo();
-    state.lines.splice(at, 0, ...structure.pageEdges({ isInline, isClean: false }));
+    state.lines.splice(at, 0, ...structure.pageEdges({ isInline, isClean: false, look: lookAt(at) }));
     state.selectedLineIdx = at; // elegida, lo que se inserte va dentro
     setDirty(true);
     repaginate(true);
@@ -129,7 +135,7 @@ function changeFreePage(changes) {
     if (!page) return;
     const next = { ...page, ...changes };
     const [oldWidth, width] = [page, next].map(({ isSingle }) => (isSingle ? IMG_MAX_WIDE_MM : IMG_MAX_W_MM));
-    const [start, end] = structure.pageEdges(next);
+    const [start, end] = structure.pageEdges({ ...next, look: lookAt(page.start) });
     const inside = state.lines.slice(page.start + 1, page.end)
         .filter((line) => !next.isSingle || getManualMarkerType(line) !== 'colbreak')
         .map((line) => (getManualMarkerType(line) === 'pagebreak' ? structure.pageBreaks(next).pagebreak : fitToColumn(line, oldWidth, width, true)));

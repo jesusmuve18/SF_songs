@@ -4,11 +4,12 @@
  * El preámbulo está en generador_cantoral/plantillas/.
  */
 import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
-import { headStyleTex, headsTex } from './cabeceras.mjs';
+import { bannerTex, headsTex } from './cabeceras.mjs';
+import { APART, GLUE, LOOK_TEX, USUAL_LOOK, chordMarks, isSameLook, joinVerses, lookLine, openColumns, separateVerses } from './letra-cantoral.mjs';
 import { DEFAULT_COVER, coverStyle, coverTex } from './portadas.mjs';
-import { DEFAULT_COLOR, DISC_TEXT, INDEXES, autoIndexTitle, blockStyleTex, buildTextLine, currentIndexId, imageSides, indexLineTex, indexPrefixes, isOwnImage, numberSongs, pageBreaks, pageEdges, parseIndex, relabelRefs, songSettings, songVersion, sortKey, sortSongs, textGray } from './estructura-cantoral.mjs';
+import { INDEXES, SHEETS_TITLE, autoIndexTitle, blockStyleTex, buildTextLine, currentIndexId, hasChords, imageLine, indexLineTex, indexPrefixes, isOwnImage, isPageEnd, numberSongs, pageBreaks, pageEdges, parseIndex, parsePageStart, parseTextLine, relabelRefs, songLook, songSettings, songVersion, sortKey, sortSongs, TEXT_ROOM } from './estructura-cantoral.mjs';
 import { sheetsToTex } from './hojas-acordes.mjs';
-import { normalizeLayoutHint as normalizeHint } from './maquetacion-cantoral.mjs';
+import { normalizeLayoutHint as normalizeHint, readImageOp } from './maquetacion-cantoral.mjs';
 
 const TEX_ESC = {
     '\\': '\\textbackslash{}', '&': '\\&', '%': '\\%', $: '\\$', '#': '\\#', _: '\\_', '{': '\\{', '}': '\\}',
@@ -110,6 +111,25 @@ function parseSong(song, withComments) {
     return out;
 }
 
+// «(**)», «(x2)»: cuántas veces se canta. A veces está escrito al final de la línea de acordes, no de la letra
+const REPEAT_RE = /\s*\((?:\*+|x ?\d+|\d+ ?x|bis)\)\s*$/i;
+
+/** Deja solo la letra: sin acordes, ni los espacios y rayas con que se separaban las sílabas para que cupieran. */
+function withoutChords(lines) {
+    const out = [];
+    for (const line of lines) {
+        if (line.kind === 'chords') continue;
+        if (line.kind === 'blank' && (out.length === 0 || out.at(-1).kind === 'blank')) continue;
+        if (line.kind === 'pair' || line.kind === 'text') {
+            const text = (line.lyric ?? line.text).replace(/_+/g, '').replace(/\s+/g, ' ').trim();
+            const repeat = REPEAT_RE.test(text) ? '' : line.chords?.match(REPEAT_RE)?.[0].trim();
+            if (text) out.push({ kind: 'text', text: repeat ? `${text} ${repeat}` : text, bold: line.bold, italic: line.italic });
+        } else out.push(line);
+    }
+    while (out.at(-1)?.kind === 'blank') out.pop();
+    return out;
+}
+
 /** Versión de prueba: la letra se sustituye por sílabas «la», con las mismas longitudes y signos. */
 const mask = (text) => text.replace(/\S+/g, (word) => {
     if (isChord(word) && !/^(?:do|re|mi|fa|sol|la|si|a|e)$/i.test(word)) return word; // esas también son palabras
@@ -141,12 +161,9 @@ function wrapStyle(body, { bold, italic }) {
     return italic ? `\\textit{${inner}}` : inner;
 }
 
-/** Acordes de una línea anclados a la letra que tienen debajo. Las posiciones cuentan caracteres, no unidades UTF-16. */
-function chordsOverLyric(chords, rawLyric, style, demo) {
-    const lyric = demo ? mask(rawLyric) : rawLyric;
-    const text = Array.from(lyric.trimStart());
-    const lead = Array.from(lyric).length - text.length;
-    const at = Array.from(chords.matchAll(/\S+/g), (m) => ({ chord: m[0], pos: Math.max(0, Array.from(chords.slice(0, m.index)).length - lead) }));
+/** Acordes de una línea anclados a la letra que tienen debajo. */
+function chordsOverLyric(chords, lyric, style, demo) {
+    const { text, marks: at } = chordMarks(chords, demo ? mask(lyric) : lyric);
     const cut = (from, to) => esc(text.slice(from, to).join(''));
     const before = at[0].pos > 0 ? `\\chpre{${cut(0, at[0].pos)}}` : '';
     return wrapStyle(before + at.map(({ chord, pos }, i) => `\\ch{${chordTex(chord)}}{${cut(pos, at[i + 1]?.pos)}}`).join(''), style);
@@ -165,13 +182,25 @@ function lineTex(line, demo) {
 
 // ---------------------------------------------------------------- ajustes de maquetación
 
+const COLUMN_MM = 61.5; // media página
 const LAYOUT_OP_TEX = {
     blank: '\\par\\vspace*{1.05em} % [sf:blank]',
     colbreak: '\\columnbreak % [sf:colbreak]',
-    pagebreak: '\\end{multicols*}\\clearpage\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont % [sf:pagebreak]',
+    glue: GLUE,
+    apart: APART,
 };
+const pagebreakTex = (look) => `\\end{multicols*}\\clearpage${openColumns(look)} % [sf:pagebreak]`;
+
+/** Una imagen o un texto que venían de una columna más ancha, para que quepan en esta. */
+function fitOp(op, { cols }) {
+    if (cols === 1) return op;
+    if (op?.type === 'image' && !op.wide && op.w > COLUMN_MM) return { ...op, w: COLUMN_MM, h: op.h * COLUMN_MM / op.w };
+    const [sides, room] = [op?.ml + op?.mr, COLUMN_MM - TEXT_ROOM];
+    return op?.type === 'text' && sides > room ? { ...op, ml: op.ml * room / sides, mr: op.mr * room / sides } : op;
+}
+
 /** Línea LaTeX de una imagen insertada. Debe coincidir con buildImageLine() del editor. */
-function imageTex({ file, w, h, lock, crop, wide, x }) {
+function imageTex({ file, w, h, lock, crop, wide, x, layer }) {
     if (!/^[A-Za-z0-9_-]+\.(?:png|jpe?g)$/.test(file) || !(w > 0) || !(h > 0)) return null;
     const mm = (v) => `${v.toFixed(2)}mm`;
     let graphic = `\\includegraphics[width=${mm(w)},height=${mm(h)}]{imagenes/${file}}`;
@@ -186,24 +215,43 @@ function imageTex({ file, w, h, lock, crop, wide, x }) {
             + `{\\includegraphics[width=${mm(fullW)},height=${mm(fullH)}]{imagenes/${file}}};\\end{tikzpicture}`;
         cropTag = `|${crop.map((v) => v.toFixed(4)).join(',')}`;
     }
-    const { before, after, tag } = imageSides({ wide, x });
-    return `\\par\\nointerlineskip\\noindent\\vbox{\\kern1.2mm\\hbox to\\linewidth{${before}${graphic}`
-        + `${after}}\\kern1.2mm}\\par % [sf:image:${file}|${w.toFixed(2)}|${h.toFixed(2)}|${lock === false ? 0 : 1}${cropTag}${tag}]`;
+    return imageLine({ file, graphic, size: `${w.toFixed(2)}|${h.toFixed(2)}|${lock === false ? 0 : 1}`, crop: cropTag, wide, x, layer });
 }
 
 /** Una página añadida, con lo que lleva dentro. */
-function pageTex({ isClean, isSingle, ops }, isInline) {
-    const [start, end] = pageEdges({ isInline, isClean, isSingle });
+function pageTex({ isClean, isSingle, ops }, isInline, look) {
+    const [start, end] = pageEdges({ isInline, isClean, isSingle, look });
     const breaks = pageBreaks({ isSingle });
     return [start, ...ops.map((op) => breaks[op] || opTex(op)).filter(Boolean), end].join('\n');
 }
 
-function opTex(op) {
-    if (op?.type === 'page') return pageTex(op, true);
+function opTex(own, look = USUAL_LOOK) {
+    if (own?.type === 'page') return pageTex(own, true, look);
+    if (own === 'pagebreak') return pagebreakTex(look);
+    const op = fitOp(own, look);
     if (typeof op === 'string') return LAYOUT_OP_TEX[op] || null;
     if (op?.type === 'blank') return Number.isFinite(op.h) ? `\\par\\vspace*{${op.h.toFixed(2)}mm} % [sf:blank:${op.h.toFixed(2)}]` : null;
     if (op?.type === 'text') return buildTextLine(op);
     return op?.type === 'image' ? imageTex(op) : null;
+}
+
+/** El texto que una canción ya tenía, con otro tamaño o en otras columnas: cambian las líneas que las vuelven a abrir. */
+function relook(tex, look) {
+    let page = null;
+    return tex.split('\n').map((line) => {
+        const start = parsePageStart(line);
+        if (start) page = start;
+        if (page) {
+            if (!isPageEnd(line)) return line;
+            const end = pageEdges({ ...page, look })[1];
+            page = null;
+            return end;
+        }
+        if (line.endsWith('% [sf:pagebreak]')) return pagebreakTex(look);
+        const op = readImageOp(line) || (line.includes('% [sf:text:') && { type: 'text', ...parseTextLine(line) });
+        const fitted = op && fitOp(op, look);
+        return fitted && fitted !== op ? opTex(fitted, look) : line;
+    }).join('\n');
 }
 
 /** Huella de una línea vecina; las separaciones de estrofa cuentan todas igual (su número cambia al editar). */
@@ -239,10 +287,11 @@ function findEditTarget(edit, hints) {
 
 /** Líneas de una canción con sus ajustes. Devuelve también cuántos se han aplicado. */
 function renderSong(song, { layout = {}, withComments, demo }) {
+    const { look } = song;
     const out = [];
     let applied = 0;
     const addOps = (ops) => {
-        for (const line of (ops || []).map(opTex)) {
+        for (const line of (ops || []).map((op) => opTex(op, look))) {
             if (!line) continue;
             out.push(line);
             applied++;
@@ -252,20 +301,23 @@ function renderSong(song, { layout = {}, withComments, demo }) {
     out.push(`% [sf:song:${song.slug}]`);
 
     if (song.tex) { // el texto de la canción tal como está en el cantoral; solo cambia su número
-        out.push(song.tex.replace(/^\\cancion\{[^{}]*\}\{[^{}]*\}/, () => `\\cancion{${song.uid}}{${esc(song.num)}}`));
+        const own = (song.isRelooked ? relook(song.tex, look) : song.tex).replace(/^\\cancion\{[^{}]*\}\{[^{}]*\}/, () => `\\cancion{${song.uid}}{${esc(song.num)}}`);
+        out.push(...joinVerses(own.split('\n'), look));
         applied += song.tex.split('% [sf:').length - 1;
         addOps(layout.afterSong);
         return { lines: out, applied };
     }
 
-    const capo = song.capo ? `(Cejilla t.${song.capo})` : '';
+    const capo = song.capo && !song.isBare ? `(Cejilla t.${song.capo})` : '';
     out.push(`\\cancion{${song.uid}}{${esc(song.num)}}{${esc(song.title)}}{${esc(song.author)}}{${esc(capo)}}`);
     addOps(layout.afterTitle);
 
     let stanzas = 0;
-    const items = parseSong(song, withComments).map((line) => {
+    const parsed = parseSong(song, withComments);
+    const verses = song.isBare ? withoutChords(parsed) : parsed;
+    const items = verses.map((line) => {
         if (line.kind === 'blank') return { tex: '\\estrofa', hint: `estrofa ${stanzas}`, stanza: stanzas++ };
-        return { tex: lineTex(line, demo), hint: normalizeHint(line.kind === 'pair' ? line.lyric : line.text) };
+        return { tex: lineTex(line, demo), hint: normalizeHint(line.lyric ?? line.text) };
     });
     const hints = items.map((item) => item.hint);
     const edits = new Map();
@@ -274,11 +326,13 @@ function renderSong(song, { layout = {}, withComments, demo }) {
         if (target !== null) edits.set(target, [...(edits.get(target) || []), ...edit.ops]);
     }
     const removed = new Set(layout.removedEstrofas || []);
+    const start = out.length;
     items.forEach(({ tex, stanza }, i) => {
         if (removed.has(stanza)) applied++;
         out.push(removed.has(stanza) ? '% [sf:del-estrofa]' : tex);
         addOps(edits.get(i));
     });
+    out.push(...joinVerses(out.splice(start).flatMap((line) => line.split('\n')), look));
     if (layout.removedSongEnd) applied++;
     out.push(layout.removedSongEnd ? '\\par % [sf:del-fincancion]' : '\\fincancion');
     addOps(layout.afterSong);
@@ -294,7 +348,7 @@ const FIRST_LINE_MIN = 14;
 
 /** Cómo empieza una canción, leído de su LaTeX; '' si no tiene letra. */
 function firstLine(songLines) {
-    const lines = songLines.join('\n').split('\n');
+    const lines = separateVerses(songLines.join('\n').split('\n'));
     // Lo que va antes de «Intro:» son notas para tocarla, no letra
     const start = Math.max(0, lines.findIndex((line) => line.startsWith('\\soloacordes{{\\reservedfont Intro')));
     let phrase = '';
@@ -382,9 +436,6 @@ const FONT_SETUP = '\\setmainfont{DMSans.ttf}[Path=fuentes/, Renderer=HarfBuzz, 
     + 'FontFace={sb}{n}{Font=DMSans.ttf,RawAxis={wght=600}}, FontFace={eb}{n}{Font=DMSans.ttf,RawAxis={wght=850}}, '
     + 'FontFace={l}{n}{Font=DMSans.ttf,RawAxis={wght=300}}]';
 
-const styleTex = (color, band) => blockStyleTex(color || DEFAULT_COLOR, color ? textGray(color) : BN_GRAY, band);
-const BN_GRAY = 0.671; // sfpestana, en estilo-bn.mjs
-
 /** Altura (mm) de la pestaña de cada letra presente en un apartado. */
 function thumbPositions(songs) {
     const letters = [...new Set(songs.map((s) => firstLetter(s.title)))];
@@ -398,7 +449,7 @@ function thumbPositions(songs) {
  *              salmos, de build-salmos-db.js)
  *   docSongs   { slug: { title, author, tex } }: canciones que conservan el texto que ya tenían
  *   previous   el cantoral antes de cambiarlo: las canciones que pasan a otra versión, tono o cejilla no
- *              conservan su texto
+ *              conservan su texto (ni las que pierden o recuperan los acordes, o juntan sus versos)
  *   layout     ajustes de maquetación y páginas añadidas (extractLayoutFromTex)
  *   sheets     configuración de las hojas de acordes; si no se indica, la de la maquetación
  *   diagrams   diagramas de acordes
@@ -415,12 +466,15 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
             text: songVersion(book, song) === 'short' ? song.short : song.text,
             transpose: song.transpose + (book.tones[slug] || 0),
             capo: book.capos[slug] ?? song.capo,
+            isBare: !hasChords(book, slug), // solo la letra
         };
-        return { order: null, ...song, ...own, ...(isSwitched(slug) ? {} : docSongs[slug]), slug };
+        const look = songLook(book, slug);
+        const isRelooked = Boolean(previous) && !isSameLook(songLook(previous, slug), look);
+        return { order: null, ...song, ...own, ...(isSwitched(slug) ? {} : docSongs[slug]), slug, look, isRelooked };
     };
     const layoutOf = (slug) => {
         const own = layout?.songs[slug];
-        const isOther = isSwitched(slug) && songVersion(previous, library[slug]) !== songVersion(book, library[slug]);
+        const isOther = isSwitched(slug) && (songVersion(previous, library[slug]) !== songVersion(book, library[slug]) || hasChords(previous, slug) !== hasChords(book, slug));
         return own && isOther ? { ...own, removedEstrofas: [] } : own; // sus estrofas ya no son las mismas
     };
     const blocks = book.blocks.map((block) => {
@@ -445,10 +499,12 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
     }
 
     const config = sheets === undefined ? layout?.chords : sheets;
-    const chordPages = config ? sheetsToTex(config, diagrams) : { block: [], index: [] };
+    const coverOf = ({ image }) => (!image ? '' : isOwnImage(image) ? `portadas/${image}` : findCover(image)); // null: esa sección ya no tiene portada
+    const { sheets: look } = book;
+    const chordPages = config ? sheetsToTex(config, diagrams, look, look.banner && coverOf(look.banner)) : { block: [], index: [] };
     const { cover } = book;
     const out = [
-        templates.preamble.replace('FONTSETUP', () => FONT_SETUP).replace('CABECERASILUSTRADAS', headsTex).replace('CHORDCOLOR', options.color.toUpperCase()),
+        templates.preamble.replace('FONTSETUP', () => FONT_SETUP).replace('CABECERASILUSTRADAS', headsTex).replace('LETRACANCIONES', () => LOOK_TEX).replace('CHORDCOLOR', options.color.toUpperCase()),
         '\\begin{document}',
         tag('book', {
             comments: book.comments,
@@ -456,7 +512,11 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
             ...(cover ? { cover } : {}),
             ...(book.coverStyle === DEFAULT_COVER ? {} : { coverStyle: book.coverStyle }),
             ...(book.version === 'full' ? { version: 'full' } : {}),
-            ...Object.fromEntries(['versions', 'tones', 'capos'].filter((key) => Object.keys(book[key]).length > 0).map((key) => [key, book[key]])),
+            ...(book.chords ? {} : { chords: false }),
+            ...(book.size === USUAL_LOOK.size ? {} : { size: book.size }),
+            ...(book.cols === USUAL_LOOK.cols ? {} : { cols: book.cols }),
+            ...(look.name === SHEETS_TITLE && !look.banner && !look.color && !look.band ? {} : { sheets: look }),
+            ...Object.fromEntries(['versions', 'tones', 'capos', 'songChords', 'songLooks'].filter((key) => Object.keys(book[key]).length > 0).map((key) => [key, book[key]])),
         }),
     ];
 
@@ -504,19 +564,19 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
     // Apartados
     let untitled = 0;
     for (const [n, block] of blocks.entries()) {
-        const { key, name, sections, sort, banner, tracks, skip, prefix, color, band, continued, songs } = block;
+        const { key, name, sections, sort, banner, tracks, skip, prefix, color, band, continued, chords, size, cols, songs } = block;
         const hasThumbs = block.thumbs && sort === 'alpha';
         addPages(({ before }) => before === `apartado:${key}` || before === `apartado:#${n}`);
         out.push(tag('block', {
             key, name, sections, sort, skip, ...(banner ? { banner } : {}), ...(tracks ? { tracks } : {}), ...(prefix ? { prefix } : {}), ...(color ? { color } : {}),
-            ...(block.thumbs ? {} : { thumbs: false }), ...(band ? { band } : {}), ...(continued ? { continued } : {}),
+            ...(block.thumbs ? {} : { thumbs: false }), ...(band ? { band } : {}), ...(continued ? { continued } : {}), ...(chords === null ? {} : { chords }), ...(size ? { size } : {}), ...(cols ? { cols } : {}),
         }));
         // En página nueva, porque el pie de la anterior aún es del otro apartado
         const hasStyle = band || color;
-        if (hasStyle) out.push(`\\clearpage${styleTex(color, band)}`);
-        const image = !banner?.image ? '' : isOwnImage(banner.image) ? `portadas/${banner.image}` : findCover(banner.image);
-        if (banner && image !== null) { // null: esa sección ya no tiene portada
-            out.push(`\\cabeceradiscoimg${banner.text === DISC_TEXT ? '' : `[{${esc(banner.text)}}]`}{${esc(name)}}{${image}}${headStyleTex(banner.style)}`);
+        if (hasStyle) out.push(`\\clearpage${blockStyleTex(color, band)}`);
+        const image = banner && coverOf(banner);
+        if (banner && image !== null) {
+            out.push(bannerTex(block, image));
         } else if (name) {
             out.push(`\\cabeceraseccion{${esc(name)}}`);
         } else {
@@ -526,8 +586,12 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         const thumbs = hasThumbs ? thumbPositions(songs) : null;
         let letter = firstLetter(songs[0].title);
         if (thumbs) out.push(`\\setthumb{${esc(letter)}}{${thumbs.get(letter)}}\\thumbactivetrue`);
-        out.push('\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont');
+        let [{ look }] = songs;
+        out.push(openColumns(look));
         for (const song of songs) {
+            const change = lookLine(look, song.look);
+            if (change) out.push(change);
+            look = song.look;
             const first = firstLetter(song.title);
             const mark = song.body.findIndex((line) => line.startsWith('% [sf:song:'));
             out.push(...song.body.slice(0, mark));
@@ -538,7 +602,7 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         }
         out.push('\\end{multicols*}');
         if (thumbs) out.push('\\clearpage\\thumbactivefalse');
-        if (hasStyle) out.push(`\\clearpage${styleTex('', null)}`);
+        if (hasStyle) out.push(`\\clearpage${blockStyleTex('', null)}`);
     }
     addPages(({ before }) => before !== 'final');
     out.push(...chordPages.block);
@@ -571,11 +635,14 @@ export function lineKey(line) {
     return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
-/** Líneas que hay que medir de una canción, en sus dos versiones y con números de una a tres cifras. */
+/** Líneas que hay que medir de una canción: en sus dos versiones, con y sin acordes, y con números de una a tres cifras. */
 export function linesToMeasure(song) {
     const capo = song.capo ? `(Cejilla t.${song.capo})` : '';
-    const heading = (num) => `\\cancion{0}{${num}}{${esc(song.title)}}{${esc(song.author)}}{${esc(capo)}}`;
+    const headings = (note) => ['8', '88', '888'].map((num) => `\\cancion{0}{${num}}{${esc(song.title)}}{${esc(song.author)}}{${esc(note)}}`);
     const texts = song.short ? [song.text, song.short] : [song.text];
-    const lines = texts.flatMap((text) => parseSong({ ...song, text }, true)).filter((l) => l.kind !== 'blank');
-    return [heading('8'), heading('88'), heading('888'), ...lines.map((l) => lineTex(l, false))];
+    const lines = texts.flatMap((text) => {
+        const parsed = parseSong({ ...song, text }, true);
+        return [...parsed, ...withoutChords(parsed)];
+    }).filter((l) => l.kind !== 'blank');
+    return [...headings(capo), ...headings(''), ...lines.map((l) => lineTex(l, false))];
 }

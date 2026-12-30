@@ -4,13 +4,29 @@
  * (admin/servidor-web.mjs), que solo se distinguen en cómo componen el texto (`compose`).
  */
 import { makeSlug } from '../javascript/modules/textos.mjs';
-import { IMAGE_RE, cleanIndexTitle, findIndexes, isIndexId, isPageEnd, normalizeBook, parsePageStart, parseTextLine, readBook, readOptions, withoutTags } from './estructura-cantoral.mjs';
+import { APART, GLUE, IMAGE_RE, USUAL_LOOK, cleanIndexTitle, findIndexes, isIndexId, isPageEnd, measureKey, normalizeBook, parsePageStart, parseTextLine, readBook, readLook, readOptions, separateVerses, withoutTags } from './estructura-cantoral.mjs';
 
 const OTHER_DESIGN = 'Este cantoral se hizo con el generador genérico, que ya no existe: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.';
 
 // Líneas cuya altura mide LuaLaTeX
 export const MEASURED_PREFIXES = ['\\cancion{', '\\lc{', '\\lt{', '\\soloacordes{', '\\comentario{'];
 export const MEASURED_FIXED = ['\\estrofa', '\\fincancion', '\\par\\vspace*{1.05em}'];
+
+/** Lo que hay que medir de un cantoral: Map(nombre de la medida -> { line, look }). */
+export function measuredLines(tex) {
+    const found = new Map();
+    const add = (line, look) => found.set(measureKey(line, look), { line, look });
+    const addFixed = (look) => MEASURED_FIXED.forEach((line) => add(line, look));
+    let look = USUAL_LOOK;
+    addFixed(look);
+    for (const raw of tex.slice(tex.indexOf('\\begin{document}')).split('\n')) {
+        const line = raw.trim();
+        const next = readLook(line, look);
+        if (next) addFixed(look = next);
+        else if (MEASURED_PREFIXES.some((prefix) => line.startsWith(prefix))) add(line, look);
+    }
+    return found;
+}
 
 /** El estilo en blanco y negro (admin/estilo-bn.mjs) no cambia ninguna medida: sin él se aprovecha lo ya medido a color. */
 export const withoutBnStyle = (tex) => tex.replace(/^% \[sf:bn\]\n[\s\S]*?^% \[sf:bn-end\]\n/m, '');
@@ -125,7 +141,7 @@ function annotateEditsContext(edits, hints) {
 /** Títulos de las canciones cuya letra, acordes o cejilla son distintos en `after`. */
 function changedSongs(before, after) {
     const text = (song) => {
-        const lines = song.tex.split('\n');
+        const lines = separateVerses(song.tex.split('\n'));
         const capo = (readMacroArgsSimple(lines[0], '\\cancion', 5) || [])[4];
         return [capo, ...lines.filter((l) => !l.startsWith('\\cancion{') && MEASURED_PREFIXES.some((p) => l.startsWith(p)))].join('\n');
     };
@@ -135,8 +151,24 @@ function changedSongs(before, after) {
         .map(([, song]) => song.title);
 }
 
+/** Una imagen insertada, tal como se guarda en la maquetación; null si la línea no lo es. */
+export function readImageOp(line) {
+    const m = line.match(IMAGE_RE);
+    return m && {
+        type: 'image',
+        file: m[1],
+        w: Number(m[2]),
+        h: Number(m[3]),
+        lock: m[4] === '1',
+        ...(m[5] ? { crop: m.slice(5, 9).map(Number) } : {}), // izquierda, arriba, derecha, abajo (0..1)
+        ...(m[9] ? { wide: true } : {}), // ocupa las dos columnas
+        ...(m[10] ? { x: Number(m[10]) } : {}), // sin ella, centrada
+        ...(m[11] ? { layer: m[11] } : {}), // delante o detrás del texto
+    };
+}
+
 export function extractLayoutFromTex(texContent) {
-    const lines = String(texContent || '').replace(/\r\n/g, '\n').split('\n');
+    const lines = separateVerses(String(texContent || '').replace(/\r\n/g, '\n').split('\n'));
     const songs = {};
 
     const ensureEntry = (slug) => {
@@ -145,6 +177,8 @@ export function extractLayoutFromTex(texContent) {
     };
 
     const getMarkerOp = (t) => {
+        if (t === GLUE) return 'glue';
+        if (t === APART) return 'apart';
         if (t.includes('% [sf:blank]')) return 'blank';
         const mBlank = t.match(/% \[sf:blank:([0-9.]+)\]/); // alto elegido a mano, en mm
         if (mBlank) return { type: 'blank', h: Number(mBlank[1]) };
@@ -152,20 +186,7 @@ export function extractLayoutFromTex(texContent) {
         if (t.includes('% [sf:pagebreak]')) return 'pagebreak';
         const text = parseTextLine(t);
         if (text) return { type: 'text', ...text };
-        const mImg = t.match(IMAGE_RE);
-        if (mImg) {
-            return {
-                type: 'image',
-                file: mImg[1],
-                w: Number(mImg[2]),
-                h: Number(mImg[3]),
-                lock: mImg[4] === '1',
-                ...(mImg[5] ? { crop: mImg.slice(5, 9).map(Number) } : {}), // izquierda, arriba, derecha, abajo (0..1)
-                ...(mImg[9] ? { wide: true } : {}), // ocupa las dos columnas
-                ...(mImg[10] ? { x: Number(mImg[10]) } : {}), // sin ella, centrada
-            };
-        }
-        return null;
+        return readImageOp(t);
     };
 
     let pendingSlug = null;
@@ -396,9 +417,10 @@ const fail = (message) => { throw Object.assign(new Error(message), { status: 40
 /**
  * Cambia los apartados, las canciones o la portada. Las canciones que siguen no tocan su letra, salvo que
  * cambien de versión, de tono o de cejilla.
- * compose({ book, options, layout, docSongs, previous }) devuelve { tex, message }; así, también en refreshLyrics().
+ * sheets: las hojas de acordes, si cambian (hojas-acordes.mjs); null las quita.
+ * compose({ book, options, layout, docSongs, previous, sheets }) devuelve { tex, message }; así, también en refreshLyrics().
  */
-export async function restructure({ content, book: wanted, options, compose }) {
+export async function restructure({ content, book: wanted, options, sheets, compose }) {
     const tex = String(content || '').replace(/\r\n/g, '\n');
     const current = readOptions(tex);
     if (!current) fail(OTHER_DESIGN);
@@ -410,6 +432,7 @@ export async function restructure({ content, book: wanted, options, compose }) {
         layout: extractLayoutFromTex(tex),
         docSongs: readDocSongs(tex),
         previous: readBook(tex.split('\n')),
+        sheets,
     });
     return { content: result.tex, message: result.message };
 }

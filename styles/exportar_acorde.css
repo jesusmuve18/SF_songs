@@ -1,0 +1,33 @@
+/* Botones para copiar o descargar un acorde: página de acordes y gestor del panel */
+.chord-export {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr;
+    align-items: center;
+    gap: 6px 8px;
+    font-size: 0.82rem;
+    text-align: left;
+}
+
+.chord-export span {
+    opacity: 0.7;
+}
+
+.chord-export button {
+    padding: 6px 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.chord-export button:hover {
+    border-color: var(--peach);
+}
+
+.chord-export button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}

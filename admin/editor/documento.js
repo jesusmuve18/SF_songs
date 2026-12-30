@@ -217,6 +217,7 @@ async function loadEditorStatus() {
     try {
         headArt = await import('../cabeceras.mjs');
         coverArt = await import('../portadas.mjs');
+        chordSheets = await import('../hojas-acordes.mjs');
         structure = await import('../estructura-cantoral.mjs');
         state.hasLualatex = (await editorApi('status')).hasLualatex;
         if (!state.hasLualatex) el.btnSaveCompile.title = 'LuaLaTeX no está instalado en este ordenador';
@@ -364,7 +365,11 @@ function upgradeLegacyLayoutTex(tex) {
     // 8. Al pie solo podía ir una línea, siempre igual de alta
     if (out.includes(OLD_BAND_STYLE) && out.includes(OLD_BAND)) out = out.replace(OLD_BAND_STYLE, () => BAND_STYLE).replace(OLD_BAND, () => BAND);
     // 9. Las cabeceras ilustradas, con los estilos de ahora
-    return headArt.upgradeHeads(out);
+    out = headArt.upgradeHeads(out);
+    // 10. Los acordes que caben en tres trastes se dibujaban en cuatro, o en tres más bajos
+    out = chordSheets.upgradeRows(out);
+    // 11. Todas las canciones llevaban la misma letra, en dos columnas
+    return structure.upgradeLook(out);
 }
 
 /** Pregunta dónde guardar. null si se cancela; { handle: null } si el navegador solo permite descargar. */

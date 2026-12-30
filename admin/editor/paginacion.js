@@ -14,20 +14,97 @@ const parseMeasuredNodes = memoize((raw) => raw.split(' ').map((tok) => {
     return tok[0] === 'w' ? { t: 'w' } : { t: tok[0], w: a * PX_PER_TEXPT };
 }));
 
+/** Renglones de un texto de ese cuerpo (en puntos) en un ancho, llenando cada uno antes de pasar al siguiente: dónde empieza cada uno. */
+function rowStarts(text, { size, isBold = false, width, hang = 0 }) {
+    const measure = (from, to) => structure.textWidth(text.slice(from, to), size, isBold);
+    const starts = [0];
+    for (const word of text.matchAll(/[^ ]+/g)) {
+        const room = width - (starts.length > 1 ? hang : 0);
+        if (word.index > starts.at(-1) && measure(starts.at(-1), word.index + word[0].length) > room) starts.push(word.index);
+    }
+    return starts;
+}
+
+// Cajas del primer renglón de un verso (con acordes y sin ellos) y de un comentario: alto y profundidad en puntos, con la letra de siempre
+const FIRST_ROW = { lc: [15.312, 2.61], lt: [6.438, 2.436], comentario: [6.96, 2.175] };
+
+/** Nodos TeX de un verso o de un comentario sin medir, a partir del ancho de sus letras. */
+function verseNodes(item, look) {
+    const k = look.size / structure.USUAL_LOOK.size;
+    const text = item.parsed?.plainText ?? item.text;
+    const isVerse = item.kind !== 'comentario';
+    const starts = rowStarts(text, {
+        size: isVerse ? look.size : 8 * k, isBold: item.parsed?.bold ?? item.bold, width: structure.columnWidth(look.cols), hang: isVerse ? look.size : 0,
+    });
+    const chordsAt = [];
+    let at = 0;
+    for (const part of item.parsed?.parts || []) {
+        if (part.type === 'ch') chordsAt.push(at);
+        at += part.type === 'ch' ? part.lyric.length : part.text.length;
+    }
+    const px = (points) => points * PX_PER_TEXPT;
+    const [height, depth] = FIRST_ROW[item.kind];
+    const nodes = [{ t: 'g', w: 0 }, { t: 'b', h: px(height * k), d: px(depth * k) }];
+    let lastDepth = depth * k;
+    for (let row = 1; row < starts.length; row++) {
+        const end = starts[row + 1] ?? Infinity;
+        const hasChords = chordsAt.some((pos) => pos >= starts[row] && pos < end);
+        const own = [(hasChords ? 14.81 : 6.3) * k, (/[gjpqy]/.test(text.slice(starts[row], end)) ? 1.9 : 0.1) * k];
+        nodes.push({ t: 'p', p: 10000 }, { t: 'g', w: px(Math.max(1, 9.9 * k - lastDepth - own[0])) }, { t: 'b', h: px(own[0]), d: px(own[1]) });
+        [, lastDepth] = own;
+    }
+    return nodes;
+}
+
+const TITLE_LEADING = 12; // puntos entre los renglones de un título
+function titleRows(item, look) {
+    const size = 10.2 * look.size / structure.USUAL_LOOK.size;
+    const width = (text) => structure.textWidth(text, size, true) * 1.03; // es más gruesa que la negrita
+    return rowStarts(item.title, { size: size * 1.03, isBold: true, width: structure.columnWidth(look.cols) - width(`${item.num}.`) - 3.4 }).length;
+}
+
+/**
+ * Nodos de una línea que LuaLaTeX no ha medido con este tamaño y estas columnas. Si se conoce su medida con lo de siempre
+ * y ocupa los mismos renglones, es la misma a escala; en la página pública salen todas de ahí.
+ */
+function scaledNodes(item, line, look, metrics) {
+    if (item.kind in FIRST_ROW) return verseNodes(item, look);
+    const usual = structure.USUAL_LOOK;
+    const k = look.size / usual.size;
+    const known = metrics?.lines[line];
+    const rows = item.kind === 'cancion' ? titleRows(item, look) : 1;
+    const nodes = known ? parseMeasuredNodes(known) : estimateNodes({ ...item, height: item.kind === 'cancion' ? rows * 14.9 + (item.author || item.capo ? 15.2 : 7.8) : item.height });
+    const extra = known && item.kind === 'cancion' ? (rows - titleRows(item, usual)) * TITLE_LEADING * PX_PER_TEXPT : 0;
+    return nodes.map((n) => {
+        if (n.t === 'b') return { t: 'b', h: (n.h + extra) * k, d: n.d * k };
+        return 'w' in n ? { ...n, w: n.w * k } : n;
+    });
+}
+
 /**
  * Nodos TeX de un elemento, en px: b=caja(alto,profundidad), g=glue, k=kern, p=penalti, w=otros.
  * Con medidas de LuaLaTeX son exactos; mientras llegan (o si no está instalado) se estiman.
  */
-function itemNodes(item, line, metrics) {
+function itemNodes(item, line, look, metrics) {
+    // Delante o detrás del texto no ocupa sitio, y no se separa de la línea de encima
+    if (item.image?.layer) return [{ t: 'p', p: 10000 }, { t: 'g', w: 0 }, { t: 'b', h: 0, d: 0 }];
     if (item.kind === 'image' || item.kind === 'text') return [{ t: 'g', w: 0 }, { t: 'b', h: item.height, d: 0 }];
     const key = item.kind === 'marker' ? '\\par\\vspace*{1.05em}' : line;
-    const raw = metrics && metrics.lines[key];
+    const isUsual = structure.isSameLook(look, structure.USUAL_LOOK);
+    const raw = metrics && metrics.lines[structure.measureKey(key, look)];
     if (raw) {
         const nodes = parseMeasuredNodes(raw);
         if (item.kind !== 'marker' || item.blankMm === BLANK_DEFAULT_MM) return nodes;
         // Con otro alto los nodos son los mismos: solo cambia el espacio
         return nodes.map((n) => (n.t === 'g' && n.w > 0 ? { ...n, w: item.height } : n));
     }
+    if (item.kind === 'marker' && !isUsual) return itemNodes({ ...item, height: item.blankMm === BLANK_DEFAULT_MM ? item.height * look.size / structure.USUAL_LOOK.size : item.height }, line, structure.USUAL_LOOK, null);
+    if (item.kind in FIRST_ROW || !isUsual) return scaledNodes(item, key, look, metrics);
+    return estimateNodes(item);
+}
+
+/** Los nodos de un elemento a partir de su alto aproximado. */
+function estimateNodes(item) {
     if (item.kind === 'marker') return [{ t: 'b', h: 0, d: 0 }, { t: 'p', p: 10000 }, { t: 'g', w: item.height }];
     if (item.kind === 'estrofa' || item.kind === 'fincancion') return [{ t: 'g', w: item.height }];
     const box = { t: 'b', h: item.height - TEX_MAXDEPTH_PX, d: TEX_MAXDEPTH_PX };
@@ -187,13 +264,15 @@ function paginateDocument(lines, metrics = null) {
     let inIndex = false;
     let headingColor = ''; // color de la raya del siguiente rótulo del índice
     let numMm = INDEX_NUM_MM;
+    let look = structure.USUAL_LOOK; // tamaño y columnas de las canciones
     let currentSection = '';
-    let currentMulticol = '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
+    let currentMulticol = structure.openColumns();
     let thumbActive = false;
     let thumbLetter = 'A';
     let thumbY = 16;
 
     let blockTag = null; // línea de la marca del apartado que empieza
+    let inSheets = false; // ya se ha llegado a las hojas de acordes del final
     let beforeFree = null; // lo que había al abrir una página añadida
 
     // Primero recopilamos los elementos del índice y luego paginamos las canciones
@@ -227,6 +306,7 @@ function paginateDocument(lines, metrics = null) {
             continue;
         }
         if (t.startsWith('% [sf:block:') || t.startsWith('% [sf:chords:')) blockTag = i;
+        if (t.startsWith('% [sf:chords:')) inSheets = true;
 
         if (t.startsWith('\\cabeceraindice{') || t.startsWith('\\seccion{Índice')) {
             inIndex = true;
@@ -306,8 +386,12 @@ function paginateDocument(lines, metrics = null) {
             continue;
         }
 
-        if (t.startsWith('\\begin{multicols}') || t.startsWith('\\begin{multicols*}')) {
-            currentMulticol = t;
+        const isLookLine = structure.isLookLine(t);
+        if (isLookLine || t.startsWith('\\begin{multicols}') || t.startsWith('\\begin{multicols*}')) {
+            const next = structure.readLook(t, look) || structure.USUAL_LOOK;
+            songStream.push({ kind: 'look', look: next, isNewPage: isLookLine && next.cols !== look.cols });
+            look = next;
+            currentMulticol = isLookLine ? structure.openColumns(next) : t;
             lineToMulticol[i] = currentMulticol;
             continue;
         }
@@ -331,7 +415,7 @@ function paginateDocument(lines, metrics = null) {
                 thumbActive = false;
                 const imgBase = a[1].split('/').pop();
                 songStream.push({
-                    kind: 'albumBanner',
+                    kind: inSheets ? 'chordsStart' : 'albumBanner',
                     title: currentSection,
                     text: own === undefined ? structure.DISC_TEXT : unescapeTex(own),
                     image: imgBase,
@@ -388,7 +472,7 @@ function paginateDocument(lines, metrics = null) {
                 kind: 'image',
                 lineIdx: i,
                 image,
-                height: (image.h + 2 * IMG_GAP_MM) * PX_PER_MM,
+                height: image.layer ? 0 : (image.h + 2 * IMG_GAP_MM) * PX_PER_MM,
                 thumbActive,
                 thumbLetter,
                 thumbY,
@@ -427,13 +511,11 @@ function paginateDocument(lines, metrics = null) {
         }
         if (t.startsWith('\\lc{')) {
             const parsed = parseLcContent(t.slice(4, -1));
-            const wrapLimit = parsed.bold ? 40 : 43;
-            const extraWraps = Math.max(0, Math.ceil(parsed.plainText.length / wrapLimit) - 1);
             songStream.push({
                 kind: 'lc',
                 lineIdx: i,
                 parsed,
-                height: H_LC + extraWraps * 13.5,
+                height: H_LC,
                 thumbActive,
                 thumbLetter,
                 thumbY,
@@ -442,20 +524,18 @@ function paginateDocument(lines, metrics = null) {
             continue;
         }
         if (t.startsWith('\\lt{')) {
-            let body = t.slice(4, -1);
+            let body = markJoints(t.slice(4, -1));
             let bold = false, italic = false;
             if (body.startsWith('\\textbf{') && body.endsWith('}')) { bold = true; body = body.slice(8, -1); }
             if (body.startsWith('\\textit{') && body.endsWith('}')) { italic = true; body = body.slice(8, -1); }
             const cleanTxt = unescapeTex(body);
-            const wrapLimit = bold ? 36 : 39;
-            const extraWraps = Math.max(0, Math.ceil(cleanTxt.length / wrapLimit) - 1);
             songStream.push({
                 kind: 'lt',
                 lineIdx: i,
                 text: cleanTxt,
                 bold,
                 italic,
-                height: H_LT + extraWraps * 13.5,
+                height: H_LT,
                 thumbActive,
                 thumbLetter,
                 thumbY,
@@ -590,6 +670,8 @@ function paginateDocument(lines, metrics = null) {
     let blockStyle = null; // color y pie del apartado
     let freePage = null; // { line, isInline, isClean, isSingle }: la página añadida que se está llenando
     let styleBeforeFree = null;
+    let songLook = structure.USUAL_LOOK;
+    const isSingle = () => (freePage ? freePage.isSingle : songLook.cols === 1);
 
     const thumbOf = (it) => (it.thumbActive ? { letter: it.thumbLetter, y: it.thumbY } : null);
 
@@ -603,6 +685,7 @@ function paginateDocument(lines, metrics = null) {
             thumb: opts.thumb || null,
             style: blockStyle,
             free: freePage,
+            isSingle: isSingle(),
             slot: opts.at === undefined ? undefined : { at: opts.at, isInline: Boolean(freePage?.isInline) },
             cols: [[], []],
         };
@@ -613,7 +696,7 @@ function paginateDocument(lines, metrics = null) {
     }
 
     function nextSongCol(itemMeta) {
-        if (curPage && col === 0 && !freePage?.isSingle) col = 1;
+        if (curPage && col === 0 && !isSingle()) col = 1;
         else newSongPage({ sectionHeader: itemMeta.section || '', thumb: thumbOf(itemMeta) });
     }
 
@@ -626,7 +709,7 @@ function paginateDocument(lines, metrics = null) {
     /** Coloca lo acumulado desde el último salto manual. Devuelve la altura a la que termina. */
     function flushPending() {
         if (pending.length === 0) return 0;
-        const colsLeftHere = (freePage?.isSingle ? 1 : 2) - col;
+        const colsLeftHere = (isSingle() ? 1 : 2) - col;
         const firstLimit = maxH;
         const { placed, lastCol, endY } = breakIntoColumns(
             pending, (n) => (n < colsLeftHere ? firstLimit : fullH), topSkip, maxDepth
@@ -666,7 +749,7 @@ function paginateDocument(lines, metrics = null) {
 
     if (!songStream.some(({ kind }) => kind === 'presentation')) pages.push({ pageNum: 2, kind: 'presentation', slot: null });
 
-    let isAfterFree = false; // tras una página añadida, lo que quede puede no llegar a ocupar la siguiente
+    let isAfterFree = false; // tras una página añadida o un cambio de columnas, lo que quede puede no llegar a ocupar la siguiente
     for (const item of songStream) {
         if (item.kind === 'pageStart') {
             flushPending();
@@ -700,6 +783,16 @@ function paginateDocument(lines, metrics = null) {
             continue;
         }
 
+        if (item.kind === 'look') {
+            if (item.isNewPage) {
+                flushPending();
+                dropEmptyPage();
+                isAfterFree = true;
+            }
+            songLook = item.look;
+            if (curPage) curPage.isSingle = isSingle(); // al empezar un apartado, su página ya está abierta
+            continue;
+        }
         if (item.kind === 'startSongsPool') {
             flushPending();
             newSongPage({ sectionHeader: item.section, at: item.at });
@@ -730,7 +823,7 @@ function paginateDocument(lines, metrics = null) {
         if (item.kind === 'chordsStart' || item.kind === 'chordsPage') {
             flushPending();
             chordsTitle = item.title ?? chordsTitle;
-            pages.push({ pageNum: pages.length + 1, kind: 'chords', slot: item.at === undefined ? null : { at: item.at, isInline: false }, sectionHeader: chordsTitle, rows: [], cols: [[], []] });
+            pages.push({ pageNum: pages.length + 1, kind: 'chords', slot: item.at === undefined ? null : { at: item.at, isInline: false }, sectionHeader: chordsTitle, banner: item.style ? { title: item.title, text: item.text, image: item.image, style: item.style } : null, style: blockStyle, rows: [], cols: [[], []] });
             if (item.kind === 'chordsStart') {
                 sectionPages.chords = pages.length;
                 sectionPageByName[item.title] = pages.length;
@@ -754,7 +847,10 @@ function paginateDocument(lines, metrics = null) {
             else newSongPage({ sectionHeader: item.section || '', thumb: thumbOf(item) });
             continue;
         }
-        pending.push({ item, nodes: itemNodes(item, lines[item.lineIdx].trim(), metrics) });
+        item.look = freePage ? structure.USUAL_LOOK : songLook;
+        const nodes = itemNodes(item, lines[item.lineIdx].trim(), item.look, metrics);
+        item.rows = nodes.filter((n) => n.t === 'b').length;
+        pending.push({ item, nodes });
     }
     flushPending();
     if (isAfterFree) dropEmptyPage();
@@ -817,9 +913,13 @@ function findOverlaps(pages) {
         if (page.kind !== 'songs') continue;
         page.cols.forEach((items, c) => {
             for (const it of items) {
-                if (it.kind !== 'image' || !it.image.wide) continue;
+                if (it.kind !== 'image' || (!it.image.wide && !it.image.layer)) continue;
                 const top = it.y + IMG_GAP_MM * PX_PER_MM;
                 const bottom = top + it.image.h * PX_PER_MM;
+                if (it.image.layer) { // lo que tape es cosa de quien la ha puesto, pero no puede salirse de la página
+                    if (bottom > page.colHeight + IMG_GAP_MM * PX_PER_MM) found.set(it.lineIdx, page.pageNum);
+                    continue;
+                }
                 const left = (IMG_MAX_WIDE_MM - it.image.w) * it.image.x - (1 - c) * COL_STEP_MM; // mm desde el borde de la otra columna
                 const hit = page.cols[1 - c].some((other) => {
                     if (INVISIBLE.includes(other.kind)) return false;

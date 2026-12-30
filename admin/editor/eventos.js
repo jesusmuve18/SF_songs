@@ -154,6 +154,11 @@ el.imgAlign.addEventListener('click', (ev) => {
     if (btn.dataset.x) updateSelectedImage({ x: Number(btn.dataset.x) });
     else updateToolbar();
 });
+el.imgLayer.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button');
+    if (btn) updateSelectedImage({ layer: btn.dataset.layer });
+});
+for (const btn of document.querySelectorAll('[data-act="remove-selected"]')) btn.addEventListener('click', removeSelected);
 const zoomToWidth = (percent) => {
     const image = parseImageLine(state.lines[state.selectedLineIdx]);
     return image ? (percent / 100) * Math.min(maxImageWidth(image), IMG_MAX_H_MM / visibleRatio(image)) : NaN;
@@ -392,6 +397,8 @@ document.addEventListener('keydown', (ev) => {
     else if (ev.key.toLowerCase() === 'n') { ev.preventDefault(); if (!ev.repeat) el.btnInsPage.click(); }
     else if (ev.key.toLowerCase() === 'm') { ev.preventDefault(); if (!ev.repeat) el.btnMarkers.click(); }
     else if (ev.key.toLowerCase() === 'i' && state.selectedLineIdx >= 0) { ev.preventDefault(); openImageModal(); }
+    else if (ev.key.toLowerCase() === 'j') { ev.preventDefault(); if (!ev.repeat) joinWithPrevious(); }
+    else if (ev.key.toLowerCase() === 's') { ev.preventDefault(); if (!ev.repeat) separateLine(state.selectedLineIdx); }
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {
         ev.preventDefault();
         removeSelected();

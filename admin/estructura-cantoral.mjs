@@ -5,7 +5,7 @@
  * \begin{document} y `% [sf:block:{…}]` delante de cada apartado. Las canciones no se repiten ahí: son las que
  * hay detrás de cada apartado (`% [sf:song:slug]`). Lo usan el servidor y el navegador.
  *
- * Apartado: { key, name, sections, sort, banner, tracks, skip, prefix, color, thumbs, band, continued, songs }
+ * Apartado: { key, name, sections, sort, banner, tracks, skip, prefix, color, thumbs, band, continued, chords, songs }
  *   key       su nombre interno, que no cambia: lo usan los índices de apartados
  *   sections  secciones que sigue enteras: al actualizar letras se pregunta por sus canciones nuevas
  *   sort      'alpha' | 'order' (el de su sección: las pistas de un disco, el año litúrgico en los salmos) | 'manual' (el de `songs`)
@@ -18,10 +18,18 @@
  *   thumbs    pestañas con la letra en el canto (solo se ven en orden alfabético)
  *   band      lo que llevan sus páginas al pie, de su color (cleanBand()); null, nada
  *   continued sigue la numeración del apartado anterior
+ *   chords    si sus canciones llevan acordes (true) o solo la letra (false); null, lo que diga el libro
+ *   size,cols tamaño de su letra, en puntos, y columnas (letra-cantoral.mjs); null, los del libro
  *   skip      canciones de esas secciones que no se quieren, para no volver a preguntar
+ * Del libro, además: `chords`, si las canciones llevan acordes; `songChords`, lo elegido canción a canción (hasChords()); y
+ * `size` y `cols`, como en los apartados; `songLooks`, lo de cada canción ({ size, cols, join }, solo lo que cambia; `join`,
+ * dos versos en cada línea); y `sheets`, el aspecto de las hojas de acordes del final ({ name, banner, color, band }, como en un apartado).
  */
 import { DEFAULT_HEAD, headStyle } from './estilos-cabecera.mjs';
 import { coverStyle } from './estilos-portada.mjs';
+import { USUAL_LOOK, cleanCols, cleanSongSize, openColumns } from './letra-cantoral.mjs';
+
+export * from './letra-cantoral.mjs';
 
 // Secciones del apartado sin título en los cantorales anteriores a las marcas de estructura
 const OLD_POOL = ['general', 'oracion'];
@@ -85,10 +93,11 @@ export function cleanBand(band) {
     };
     return { type, ...(BANDS[type].w ? { w: size('w') } : {}), h: size('h') };
 }
-/** Color de un apartado, el gris que le toca en blanco y negro y lo que lleva al pie: la orden de LaTeX y su lectura. */
-export function blockStyleTex(color, gray, band) {
+const DEFAULT_GRAY = 0.671; // el del azul de siempre: sfpestana, en estilo-bn.mjs
+/** Color de un apartado ('' es el de siempre), el gris que le toca en blanco y negro y lo que lleva al pie: la orden de LaTeX y su lectura. */
+export function blockStyleTex(color, band) {
     const sizes = band && `${band.w || 0}x${band.h}`;
-    return `\\estiloapartado${sizes && sizes !== '0x2.5' ? `[${sizes}]` : ''}{${color}}{${gray}}{${band ? Object.keys(BANDS).indexOf(band.type) + 1 : 0}}`;
+    return `\\estiloapartado${sizes && sizes !== '0x2.5' ? `[${sizes}]` : ''}{${color || DEFAULT_COLOR}}{${color ? textGray(color) : DEFAULT_GRAY}}{${band ? Object.keys(BANDS).indexOf(band.type) + 1 : 0}}`;
 }
 export function parseBlockStyle(line) {
     const m = line.match(/^\\clearpage\\estiloapartado(?:\[([0-9.]+)x([0-9.]+)\])?\{([0-9A-F]{6})\}\{([0-9.]+)\}\{([012])\}$/);
@@ -124,7 +133,8 @@ export function findIndexes(lines) {
         return id ? [{ id, title, at }] : [];
     });
 }
-const RESERVED_NAMES = ['índice', ...Object.values(INDEXES).map(({ title }) => title.toLowerCase()), 'acordes de guitarra']; // ya son títulos de otras páginas
+export const SHEETS_TITLE = 'Acordes de guitarra'; // el de las hojas de acordes, si no se escribe otro
+const RESERVED_NAMES = ['índice', ...Object.values(INDEXES).map(({ title }) => title.toLowerCase()), SHEETS_TITLE.toLowerCase()]; // ya son títulos de otras páginas
 const LOWER_WORDS = new Set(('a al ante bajo con contra de del desde en entre hacia hasta para por según sin sobre tras el la los las '
     + 'un una unos unas y e o u ni mi mis tu tus su sus tan que').split(' '));
 
@@ -173,8 +183,20 @@ export function sectionBlock(section) {
  */
 export const songVersion = (book, song) => (song?.usual ? book?.versions?.[song.slug] || (book?.version === 'full' ? 'full' : song.usual) : null);
 
+/** Si una canción lleva acordes o solo la letra: lo elegido para ella, para su apartado o para todo el libro. */
+export const hasChords = (book, slug) => book?.songChords?.[slug] ?? book?.blocks.find((b) => b.songs.includes(slug))?.chords ?? book?.chords !== false;
+
+/** Tamaño de la letra y columnas de una canción, y si lleva dos versos en cada línea; manda lo más concreto. */
+export function songLook(book, slug) {
+    const own = book?.songLooks?.[slug];
+    const block = book?.blocks.find((b) => b.songs.includes(slug));
+    return { size: own?.size ?? block?.size ?? book?.size ?? USUAL_LOOK.size, cols: own?.cols ?? block?.cols ?? book?.cols ?? USUAL_LOOK.cols, join: Boolean(own?.join) };
+}
+
 /** Lo que un cantoral cambia en una canción, para saber si hay que volver a componerla. tones: semitonos que sube. */
-export const songSettings = (book, song) => JSON.stringify([songVersion(book, song), book?.tones?.[song.slug] || 0, book?.capos?.[song.slug] ?? song.capo]);
+export function songSettings(book, song) {
+    return JSON.stringify([songVersion(book, song), book?.tones?.[song.slug] || 0, book?.capos?.[song.slug] ?? song.capo, hasChords(book, song.slug)]);
+}
 
 /** Título de apartado válido: va a un \label de LaTeX, que no admite ciertos signos. */
 export const cleanName = (name) => String(name || '').replace(/&/g, 'y').replace(/[\\{}%#$_^~\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
@@ -238,12 +260,39 @@ export function numberSongs(blocks) {
 const OWN_IMAGE_RE = /^cubierta-[0-9a-f]+\.(?:png|jpg)$/;
 export const isOwnImage = (image) => OWN_IMAGE_RE.test(image);
 /** Imágenes propias de las cabeceras de un cantoral, que viajan con él. */
-export const ownImages = (book) => book.blocks.map((b) => b.banner?.image).filter(isOwnImage);
+export const ownImages = (book) => [...book.blocks, book.sheets].map((b) => b?.banner?.image).filter(isOwnImage);
 
 function cleanBanner(banner) {
     const image = String(banner.image || '');
     const style = headStyle(banner.style).id;
     return { image: /^[\w-]+$/.test(image) || isOwnImage(image) ? image : '', text: cleanName(banner.text), ...(style === DEFAULT_HEAD ? {} : { style }) };
+}
+
+const cleanColor = (color) => (/^[0-9A-F]{6}$/.test(color) && color !== DEFAULT_COLOR ? color : '');
+
+/** Un título que no esté en `names` (en minúsculas): si está, lleva un número detrás. */
+function uniqueName(wanted, names) {
+    let name = cleanName(wanted);
+    for (let n = 2; name && names.has(name.toLowerCase()); n++) name = `${cleanName(wanted).slice(0, MAX_NAME - 4)} (${n})`;
+    return name;
+}
+
+/** Aspecto de las hojas de acordes. `names`: los títulos que ya tiene el libro. */
+export function cleanSheets(sheets, names = new Set()) {
+    const wanted = cleanName(sheets?.name) || SHEETS_TITLE;
+    return {
+        name: wanted === SHEETS_TITLE ? wanted : uniqueName(wanted, names),
+        banner: sheets?.banner ? cleanBanner(sheets.banner) : null,
+        color: cleanColor(sheets?.color),
+        band: cleanBand(sheets?.band),
+    };
+}
+
+function cleanSongLooks(looks, songs) {
+    return Object.fromEntries(Object.entries(looks || {}).filter(([slug]) => songs.has(slug)).map(([slug, look]) => {
+        const [size, cols] = [cleanSongSize(look?.size), cleanCols(look?.cols)];
+        return [slug, { ...(size ? { size } : {}), ...(cols ? { cols } : {}), ...(look?.join ? { join: true } : {}) }];
+    }).filter(([, look]) => Object.keys(look).length > 0));
 }
 
 /** Deja una estructura lista para el generador: sin canciones repetidas, títulos únicos ni apartados vacíos. */
@@ -254,8 +303,7 @@ export function normalizeBook(book) {
     const strings = (list) => [...new Set((Array.isArray(list) ? list : []).map(String))];
     const blocks = (book.blocks || []).map((block) => {
         const songs = strings(block.songs).filter((slug) => !seen.has(slug) && seen.add(slug));
-        let name = cleanName(block.name);
-        for (let n = 2; name && names.has(name.toLowerCase()); n++) name = `${cleanName(block.name).slice(0, MAX_NAME - 4)} (${n})`;
+        const name = uniqueName(block.name, names);
         if (songs.length) names.add(name.toLowerCase());
         return {
             name,
@@ -266,10 +314,13 @@ export function normalizeBook(book) {
             skip: strings(block.skip),
             prefix: cleanPrefix(block.prefix),
             key: /^\w{1,12}$/.test(block.key) && !keys.has(block.key) && keys.add(block.key) ? block.key : '',
-            color: /^[0-9A-F]{6}$/.test(block.color) && block.color !== DEFAULT_COLOR ? block.color : '',
+            color: cleanColor(block.color),
             thumbs: block.thumbs ?? book.thumbs !== false, // antes se elegía para todo el libro
             band: cleanBand(block.band),
             continued: Boolean(block.continued),
+            chords: typeof block.chords === 'boolean' ? block.chords : null,
+            size: cleanSongSize(block.size),
+            cols: cleanCols(block.cols),
             songs,
         };
     }).filter((block) => block.songs.length > 0);
@@ -284,6 +335,12 @@ export function normalizeBook(book) {
         versions: bySong(book.versions, (v) => ['full', 'short'].includes(v)),
         tones: bySong(book.tones, (n) => Number.isInteger(n) && n !== 0 && Math.abs(n) < 12),
         capos: bySong(book.capos, (n) => Number.isInteger(n) && n >= 0 && n < 12),
+        chords: book.chords !== false,
+        songChords: bySong(book.songChords, (v) => typeof v === 'boolean'),
+        size: cleanSongSize(book.size) ?? USUAL_LOOK.size,
+        cols: cleanCols(book.cols) ?? USUAL_LOOK.cols,
+        songLooks: cleanSongLooks(book.songLooks, seen),
+        sheets: cleanSheets(book.sheets, names),
     };
 }
 
@@ -293,17 +350,17 @@ export function normalizeBook(book) {
  * Una página añadida va entre dos líneas: la que la abre (`% [sf:page]`, con `:clean` si no lleva cabecera ni número y
  * `:one` si es de una sola columna, `isSingle`) y la que la cierra. `isInline`: está en medio de las canciones de un apartado, y no entre dos partes del libro.
  * Mientras dura no salen las pestañas, la banda ni el nombre del apartado; la caja vacía hace que la página exista
- * aunque no tenga nada.
+ * aunque no tenga nada. `look`: el de las canciones de alrededor, que siguen detrás.
  */
-const COLUMNS = '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
+const COLUMNS = openColumns();
 const SINGLE = '\\begingroup\\fontsize{8.7}{9.9}\\selectfont';
 const EMPTY_BOX = '\\par\\nointerlineskip\\hbox{}';
-export function pageEdges({ isInline, isClean, isSingle }) {
+export function pageEdges({ isInline, isClean, isSingle, look }) {
     return [
         `${isInline ? '\\end{multicols*}' : ''}\\clearpage\\let\\sfpestanas\\ifthumbactive\\thumbactivefalse\\let\\sffranja\\franjaapartado\\gdef\\franjaapartado{0}`
             + `\\let\\sfseccion\\seccionactual\\def\\seccionactual{}${isClean ? '\\pagestyle{empty}' : ''}${isSingle ? SINGLE : COLUMNS} % [sf:page${isClean ? ':clean' : ''}${isSingle ? ':one' : ''}]`,
         `${EMPTY_BOX}${isSingle ? '\\clearpage\\endgroup' : '\\end{multicols*}\\clearpage'}\\let\\ifthumbactive\\sfpestanas\\global\\let\\franjaapartado\\sffranja\\let\\seccionactual\\sfseccion`
-            + `${isClean ? '\\pagestyle{fancy}' : ''}${isInline ? COLUMNS : ''} % [sf:page-end]`,
+            + `${isClean ? '\\pagestyle{fancy}' : ''}${isInline ? openColumns(look) : ''} % [sf:page-end]`,
     ];
 }
 /** { isInline, isClean, isSingle } si la línea abre una página añadida; si no, null. */
@@ -344,7 +401,7 @@ export function withoutPages(lines) {
  * Marca de una imagen insertada: archivo | ancho | alto | proporción bloqueada | recorte | dos columnas | sitio.
  * El sitio, `x`, reparte el hueco que deja a los lados: 0 a la izquierda, 0.5 (sin marca) en el centro y 1 a la derecha.
  */
-export const IMAGE_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?(?:\|x=([01]\.[0-9]{1,4}))?\]/;
+export const IMAGE_RE = /% \[sf:image:([A-Za-z0-9_-]+\.(?:png|jpe?g))\|([0-9.]+)\|([0-9.]+)\|([01])(?:\|([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+))?(\|2col)?(?:\|x=([01]\.[0-9]{1,4}))?(?:\|(front|back))?\]/;
 const FILL = '\\hss';
 // Imagen a dos columnas: reserva su alto en su columna y se extiende sobre la otra. TeX mira al componer la página en
 // qué columna ha caído
@@ -352,13 +409,29 @@ const WIDE_BEFORE = String.raw`\latelua{pdf.print("origin","q 1 0 0 1 "..(pdf.ge
 const WIDE_AFTER = String.raw`}\hss}\latelua{pdf.print("origin","Q ")}\hss`;
 
 /** Lo que va a cada lado de una imagen en su línea LaTeX, y el final de su marca. */
-export function imageSides({ wide, x = 0.5 }) {
+function imageSides({ wide, x = 0.5, layer }) {
     const at = (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0.5).toFixed(4);
     const isCentered = at === '0.5000';
     const glue = (part) => (isCentered ? FILL : `\\hskip0pt plus${part}fil minus1fil`);
     const before = glue(at);
     const after = glue((1 - at).toFixed(4));
-    return { before: wide ? WIDE_BEFORE + before : before, after: wide ? after + WIDE_AFTER : after, tag: `${wide ? '|2col' : ''}${isCentered ? '' : `|x=${at}`}` };
+    // Delante del texto se pinta al final de la página, donde ya no se sabe en qué columna estaba: lo dice sfx
+    const wideBefore = layer === 'front' ? WIDE_BEFORE.replace('pdf.getpos()', 'sfx') : WIDE_BEFORE;
+    return { before: wide ? wideBefore + before : before, after: wide ? after + WIDE_AFTER : after, tag: `${wide ? '|2col' : ''}${isCentered ? '' : `|x=${at}`}${layer ? `|${layer}` : ''}` };
+}
+
+const LAYERS = { front: '\\sfdelante', back: '\\sfdetras' };
+/** Con respecto al texto, una imagen lo divide ('') o no ocupa sitio y va delante ('front') o detrás ('back'). */
+export const cleanLayer = (layer) => (Object.hasOwn(LAYERS, layer) ? layer : '');
+
+/** Línea LaTeX de una imagen insertada. size: su ancho y su alto, y si guarda la proporción, tal como van en la marca. */
+export function imageLine({ file, graphic, size, crop = '', wide, x, layer: wanted }) {
+    const layer = cleanLayer(wanted);
+    const { before, after, tag } = imageSides({ wide, x, layer });
+    const line = `\\hbox to\\linewidth{${before}${graphic}${after}}`;
+    // Las que no ocupan sitio van siempre con la línea de encima
+    const body = layer ? `\\nobreak\\nointerlineskip\\noindent${LAYERS[layer]}{${line}}` : `\\nointerlineskip\\noindent\\vbox{\\kern1.2mm${line}\\kern1.2mm}`;
+    return `\\par${body}\\par % [sf:image:${file}|${size}${crop}${tag}]`;
 }
 
 // ---------------------------------------------------------------- bloques de texto
@@ -686,11 +759,12 @@ export function readCover(lines) {
  * alfabética sigue a General y Oración, y cada disco a su sección.
  */
 export function readBook(lines) {
-    const { thumbs = true, comments = true, cover = null, coverStyle: style, version = 'usual', versions = {}, tones = {}, capos = {} } = readBookTag(lines);
+    const { thumbs = true, comments = true, cover = null, coverStyle: style, version = 'usual', versions = {}, tones = {}, capos = {}, chords = true, songChords = {}, size = USUAL_LOOK.size, cols = USUAL_LOOK.cols, songLooks = {}, sheets } = readBookTag(lines);
     const blocks = [];
     let tagged = false;
     for (const raw of lines.slice(lines.indexOf('\\begin{document}'))) {
         const line = raw.trim();
+        if (line.startsWith('% [sf:chords:')) break; // las hojas de acordes no son un apartado
         const tag = line.match(BLOCK_RE);
         const song = line.match(/^% \[sf:song:([^\]]+)\]/);
         if (tag) {
@@ -707,7 +781,7 @@ export function readBook(lines) {
             else if (line.startsWith('\\clearpage\\renewcommand{\\seccionactual}{}')) blocks.push({ ...base, name: '', sections: OLD_POOL.slice(), sort: 'alpha' });
         }
     }
-    return { comments, cover, coverStyle: coverStyle(style).id, blocks, version, versions, tones, capos };
+    return { comments, cover, coverStyle: coverStyle(style).id, blocks, version, versions, tones, capos, chords, songChords, size, cols, songLooks, sheets: cleanSheets(sheets) };
 }
 
 /** El texto sin las marcas de estructura, para saber si algo ha cambiado de verdad. */

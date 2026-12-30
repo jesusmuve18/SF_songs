@@ -154,8 +154,10 @@ const BODY_COMMANDS = new Set((
     + 'small sobreletra soloacordes subseccionindice textasciicircum textasciitilde textbackslash textbf textit textoletra '
     + 'textperiodcentered textwidth thispagestyle thumbactivefalse thumbactivetrue useasboundingbox vfill vspace fcolorbox parbox '
     + 'vbox hbox vss kern hsize normalfont lineskiplimit pretolerance rightskip leftskip parfillskip spaceskip fontdimen font frenchspacing exhyphenpenalty finalhyphendemerits doublehyphendemerits bfseries '
-    + 'ifdefined sfimagen else fi relax hskip lineaindice allowbreak baselineskip lineskip mdseries upshape colorlet hyphenpenalty raggedright raggedleft'
+    + 'letracancion sfdelante sfdetras nobreak ifdefined sfimagen else fi relax hskip lineaindice allowbreak baselineskip lineskip mdseries upshape colorlet hyphenpenalty raggedright raggedleft ponercolor'
 ).split(' '));
+
+const LOOK_RE = /\\begin\{multicols\*\}\{[12]\}\\letracancion\{[0-9.]+\}/; // columnas con otra letra
 
 function trustKey(tex) {
     const pageLines = new Set();
@@ -168,7 +170,7 @@ function trustKey(tex) {
         .replace(format.FONT_PATH_RE, 'Path=')
         .replace(/(\\definecolor\{acorde\}\{HTML\})\{[0-9A-Fa-f]{6}\}/, '$1');
     const strange = tex.slice(at + '\\begin{document}'.length).split('\n').filter((raw) => {
-        if (pageLines.has(raw.trim())) return false; // las de las páginas añadidas, tal cual las escribe el editor
+        if (pageLines.has(raw.trim().replace(LOOK_RE, () => structure.openColumns()))) return false; // las de las páginas añadidas, tal cual las escribe el editor
         const line = raw
             .replace(/\\renewcommand\{\\seccionactual\}\{[^\\{}]*\}/g, '')
             .replace(/\\\\/g, ' ')

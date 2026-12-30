@@ -169,7 +169,9 @@
 }
 
 .cb-tabs .seg-btn {
-    padding: 6px 16px;
+    min-height: 30px;
+    padding: 4px 16px;
+    font-size: 0.82rem;
 }
 
 .cb-count {
@@ -457,8 +459,8 @@
 /* Opciones de un apartado: campos a la izquierda, casillas a la derecha y lo demás debajo */
 .cb-block-options {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 14px 32px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
     margin-top: 10px;
     padding: 14px 8px 8px;
     border-top: 1px solid var(--border);
@@ -470,7 +472,8 @@
     gap: 8px;
 }
 
-.cb-block-fields label {
+.cb-block-fields > :is(label, .cb-field),
+.cb-band > .cb-field {
     display: grid;
     grid-template-columns: 96px 190px;
     align-items: center;
@@ -538,7 +541,7 @@
     box-shadow: 0 0 0 1px var(--blue);
 }
 
-.cb-block-fields :is(select, input) {
+.cb-block-fields :is(select, input[type="text"], .cb-size input) {
     width: 100%;
     height: 32px;
     padding: 0 9px;
@@ -549,7 +552,7 @@
     font: inherit;
 }
 
-.cb-block-fields :is(select, input):focus {
+.cb-block-fields :is(select, input[type="text"], .cb-size input):focus {
     outline: none;
     border-color: var(--blue);
 }
@@ -569,17 +572,31 @@
 .cb-size input::-webkit-inner-spin-button { display: none; }
 .cb-size input { appearance: textfield; }
 
+/* Una opción de todo el libro: nombre y control, y debajo lo que haya que saber */
+.cb-form .cb-option { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; justify-items: start; gap: 6px 0; margin: 0; }
+.cb-option > span { font-size: 0.86rem; color: var(--text-muted); }
+.cb-option > small { grid-column: 2; }
+.cb-option > small:empty { display: none; }
+.cb-form .cb-note { color: var(--text-muted); }
+
 .cb-banner-upload {
     align-self: flex-start;
     margin-left: 96px;
 }
 
-.cb-block-checks { align-self: start; } /* si no, tapa las medidas del pie */
-
-.cb-block-checks .check-row {
-    padding: 4px 8px;
-    font-size: 0.84rem;
-}
+.cb-block-fields > .check-row,
+.cb-options-tab .check-row { display: flex; align-items: center; gap: 10px; margin-left: 96px; padding: 2px 0; font-size: 0.82rem; color: var(--text); cursor: pointer; }
+:is(.cb-block-fields, .cb-options-tab) .check-row:hover { background: none; }
+.cb-field .segmented { justify-self: start; }
+/* Tamaño de un apartado: vacío, el del libro */
+.cb-block-fields .cb-field { grid-template-columns: 96px max-content; justify-content: start; }
+.cb-block-options .segmented { width: max-content; }
+.cb-size-own { display: flex; align-items: center; gap: 8px; }
+.cb-size-own .wy-stepper { flex: none; }
+.cb-size-own:has(:placeholder-shown) .btn-tool,
+.cb-size-own:not(:has(:placeholder-shown)) small { display: none; }
+.cb-block-options > .cb-block-fields + .cb-block-fields { padding-top: 14px; border-top: 1px solid var(--border); }
+.cb-group-title { margin: 0 0 2px; font-size: 0.8rem; font-weight: 700; color: var(--text); }
 
 .cb-chips,
 .cb-block-actions {
@@ -688,7 +705,13 @@
 
 .cb-form .field > small { color: var(--text-muted); }
 
-.cb-row button.cb-version {
+.cb-row button.cb-chords {
+    margin-left: auto;
+}
+
+.cb-row button.cb-version + button.cb-chords { margin-left: 0; }
+
+.cb-row button:is(.cb-version, .cb-chords.is-off) {
     margin-left: auto;
     padding: 1px 8px;
     border: 1px solid var(--border-strong);
@@ -696,14 +719,15 @@
     font-family: inherit;
     font-size: 0.72rem;
     font-weight: 600;
+    white-space: nowrap;
 }
 
-.cb-row button.cb-version:hover {
+.cb-row button:is(.cb-version, .cb-chords.is-off):hover {
     border-color: var(--blue);
     color: var(--text);
 }
 
-.cb-row button.cb-version.is-full {
+.cb-row button:is(.cb-version.is-full, .cb-chords.is-off) {
     border-color: var(--peach);
     background: var(--peach);
     color: var(--peach-ink);
@@ -789,6 +813,7 @@
 .cb-cover-tab,
 .cb-options-tab {
     flex: 1;
+    align-content: start;
     min-height: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -798,6 +823,7 @@
 
 .cb-options-tab {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
 }
 
 .cb-form {
@@ -969,6 +995,11 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
+    .cb-block-head { flex-wrap: wrap; }
+    .cb-block-fields .cb-field { grid-template-columns: 96px minmax(0, 1fr); }
+    .cb-block-options .segmented { width: auto; }
+    .cb-block-options .seg-btn { padding: 2px 6px; line-height: 1.2; }
+    .cb-block-title { flex: 1 1 160px; }
     .cb-band { flex-wrap: wrap; width: auto; }
     .cb-sizes { margin-left: 96px; gap: 8px; }
     .cb-block-fields .cb-size input { width: 48px; }

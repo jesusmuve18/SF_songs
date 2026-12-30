@@ -30,17 +30,21 @@ const MEASURE_SETUP = String.raw`\begin{document}
   f:write(table.concat(o," "),"\string\n")
  end
  function sfcerrar() f:close() end}
-\newcommand{\sfmedir}[1]{\setbox0\vbox{\hsize61.5mm\linewidth\hsize\columnwidth\hsize\hrule height0pt\prevdepth2.5pt\relax#1\par}\directlua{sfmedir()}}
-\fontsize{8.7}{9.9}\selectfont`;
+\newdimen\sfancho
+\newcommand{\sfmedir}[1]{\setbox0\vbox{\pretolerance\multicolpretolerance\tolerance\multicoltolerance\hsize\sfancho\linewidth\hsize\columnwidth\hsize\hrule height0pt\prevdepth2.5pt\relax#1\par}\directlua{sfmedir()}}`;
+/** Letra y ancho de columna de unas canciones (letra-cantoral.mjs). */
+const lookTex = ({ size, cols }) => `\\sfancho${cols === 1 ? 129 : 61.5}mm ${size === 8.7 && cols === 2 ? '\\fontsize{8.7}{9.9}\\selectfont' : `\\letracancion{${size}}`}`;
+const USUAL_LOOK = { size: 8.7, cols: 2 };
 
-/** Mide unas líneas con el preámbulo dado: { page: { textHeight, topSkip, maxDepth }, nodes: [los de cada línea] }. */
+/** Mide unas líneas ({ line, look }, o solo el texto) con el preámbulo dado: { page: { textHeight, topSkip, maxDepth }, nodes: [los de cada línea] }. */
 async function measureLines(preamble, lines, fontsDir) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-medidas-'));
     try {
         fs.symlinkSync(fontsDir, path.join(dir, 'fuentes'), 'junction');
         fs.writeFileSync(path.join(dir, 'medir.tex'), [
             preamble + MEASURE_SETUP,
-            ...lines.map((l) => `\\sfmedir{${l}}`),
+            // Cada una en su grupo: \letracancion cambia órdenes que las siguientes necesitan como estaban
+            ...lines.map((l) => `{${lookTex(l.look || USUAL_LOOK)}\\sfmedir{${l.line ?? l}}}`),
             '\\directlua{sfcerrar()}\\end{document}',
         ].join('\n'), 'utf8');
         await new Promise((resolve, reject) => {

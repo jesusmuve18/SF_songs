@@ -28,39 +28,156 @@ function poolImage(src) {
     return img;
 }
 
-/** Alto máximo, en px, de un verso (con acordes y sin ellos) que ocupa un solo renglón. */
-const ONE_LINE_MAX = { lc: 27, lt: 18 };
+/** Amplía una línea de una canción, con la variante de cada letra que LaTeX elige por su tamaño (opsz). */
+function resizeItem(div, size, k) {
+    div.classList.add('is-resized');
+    div.style.zoom = k.toFixed(4);
+    for (const [name, points] of Object.entries({ verse: size, chord: 8.3 * k, title: 10.2 * k, small: 8 * k })) {
+        div.style.setProperty(`--opsz-${name}`, String(Math.min(40, Math.max(9, points)).toFixed(2)));
+    }
+}
+
 /** Lo que un encabezado puede pasar de su alto medido, en px, sin que le sobre un renglón. */
 const HEADING_SLACK = 12;
+
+/** Lo que hace más alto un renglón con acordes, cuando el verso se parte en varios. */
+function addStrut(node) {
+    const strut = document.createElement('i');
+    strut.className = 'wy-strut';
+    node.append(strut);
+}
+
+/** Escribe un trozo de letra, con una marca donde se unen dos versos. */
+function addVerse(node, text) {
+    text.split(JOINT).forEach((piece, i) => {
+        if (i > 0) {
+            const joint = document.createElement('span');
+            joint.className = 'wy-joint';
+            node.append(joint);
+        }
+        node.append(piece);
+    });
+}
+
+/** La imagen que va detrás del texto (o su botón de quitar o mover), si se ha pulsado en ella y no en la letra que tiene encima. */
+function imageBehind(div, { clientX: x, clientY: y }) {
+    const node = document.elementsFromPoint(x, y).find((n) => n.closest('.wy-image.is-back'));
+    if (!node) return null;
+    const button = node.closest('button');
+    if (button) return button;
+    const range = document.createRange();
+    range.selectNodeContents(div);
+    return Array.from(range.getClientRects()).some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) ? null : node.closest('.wy-image');
+}
+
+/** En el verso elegido, el botón que lo une con el de encima. */
+function buildJoinButton(lineIdx) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wy-join-up';
+    button.title = 'Unir con el verso de encima (J)';
+    button.setAttribute('aria-label', button.title);
+    button.innerHTML = '<i class="ico i-join" aria-hidden="true"></i>';
+    button.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        joinWithPrevious(lineIdx);
+    });
+    return button;
+}
+
+/** En las uniones de una línea, el botón que las separa. */
+function addJointButtons(div, lineIdx) {
+    div.querySelectorAll('.wy-joint').forEach((joint, n) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.title = 'Separar los versos';
+        button.setAttribute('aria-label', button.title);
+        button.innerHTML = '<i class="ico i-split" aria-hidden="true"></i>';
+        button.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            separateLine(lineIdx, n);
+        });
+        joint.classList.add('is-marked');
+        joint.append(button);
+    });
+}
+
+/** Un verso con acordes partido en varios renglones: solo se parte entre palabras, aunque un acorde caiga en medio de una. */
+function renderWrappedVerse(div, parts) {
+    addStrut(div);
+    let word = null;
+    for (const part of parts) {
+        if (!word) div.append(word = document.createElement('span'));
+        if (part.type === 'ch') {
+            word.classList.add('wy-word');
+            const anchor = document.createElement('span');
+            anchor.className = 'wy-ch-anchor';
+            addStrut(anchor);
+            const chord = document.createElement('span');
+            chord.className = 'wy-ch-float';
+            renderStyledSpans(chord, part.chordSegs);
+            anchor.append(chord);
+            word.append(anchor);
+        }
+        const [first, ...rest] = (part.type === 'ch' ? part.lyric : part.text).split(' ');
+        addVerse(word, first);
+        for (const text of rest) {
+            word = document.createElement('span');
+            addVerse(word, text);
+            div.append(' ', word);
+        }
+    }
+}
 
 function renderSongItem(item) {
     const div = document.createElement('div');
     div.className = 'wy-item';
     div.dataset.line = String(item.lineIdx);
 
-    div.style.top = `${((item.y || 0) + (item.kind in TEXT_BASELINE && state.metrics
-        ? (item.kind === 'cancion' ? TITLE_BASELINE : item.base) - TEXT_BASELINE[item.kind] : 0)).toFixed(2)}px`;
+    // Con otro tamaño de letra se dibuja como siempre y se amplía: las medidas de aquí dentro son las de antes de ampliar
+    const k = item.kind in TEXT_BASELINE ? item.look.size / structure.USUAL_LOOK.size : 1;
+    if (k !== 1) resizeItem(div, item.look.size, k);
+    const isWrapped = item.kind in WRAPPED_BASELINE && item.rows > 1;
+    const baseline = isWrapped ? WRAPPED_BASELINE[item.kind] : TEXT_BASELINE[item.kind];
+    div.style.top = `${((item.y || 0) / k + (item.kind in TEXT_BASELINE && (state.metrics || isWrapped)
+        ? (item.kind === 'cancion' ? TITLE_BASELINE : item.base / k) - baseline : 0)).toFixed(2)}px`;
     if (item.boxH) {
-        div.style.height = `${item.boxH.toFixed(2)}px`;
+        div.style.height = `${(item.boxH / k).toFixed(2)}px`;
         div.style.minHeight = '0';
         // Lo que en LaTeX cabe justo en un renglón no debe partirse aquí por una décima de píxel
-        if (state.metrics?.lines[state.lines[item.lineIdx]] && item.boxH < ONE_LINE_MAX[item.kind]) div.style.whiteSpace = 'pre';
+        if (item.rows === 1 && ['lc', 'lt'].includes(item.kind)) div.style.whiteSpace = 'pre';
     }
+
+    div.classList.toggle('is-wrapped', isWrapped);
 
     if (item.lineIdx !== state.selectedLineIdx && selectedLines().includes(item.lineIdx)) div.classList.add('selected');
     if (item.lineIdx === state.selectedLineIdx) {
         div.classList.add('selected', state.insertPos === 'before' ? 'pos-before' : 'pos-after');
     }
 
+    if (item.lineIdx === state.selectedLineIdx && state.showMarkers && previousVerse(item.lineIdx) !== null) div.append(buildJoinButton(item.lineIdx));
+
     if (['marker', 'image', 'text'].includes(item.kind)) {
         div.classList.add('wy-draggable');
         div.addEventListener('pointerdown', (ev) => startDrag(ev, item));
         if (item.lineIdx === state.selectedLineIdx && !state.crop && !isMultiple()) div.appendChild(buildMoveButtons());
     }
+    if (item.kind !== 'image') { // una imagen de detrás se arrastra por donde no hay letra
+        div.addEventListener('pointerdown', (ev) => {
+            const behind = imageBehind(div, ev);
+            if (behind?.matches('.wy-image')) behind.dispatchEvent(new PointerEvent('pointerdown', ev));
+        });
+        div.addEventListener('mousedown', (ev) => { if (imageBehind(div, ev)) ev.preventDefault(); }); // sin seleccionar el texto
+    }
 
     div.addEventListener('click', (ev) => {
         if (ev.target.closest('.wy-m-del')) return;
         ev.stopPropagation();
+        const behind = item.kind === 'image' ? null : imageBehind(div, ev);
+        if (behind) {
+            behind.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: ev.detail, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey })); // el doble clic también
+            return;
+        }
         if ((ev.ctrlKey || ev.metaKey) && canJoin(item.lineIdx) && !state.crop) {
             toggleSelected(item.lineIdx);
             return;
@@ -128,17 +245,24 @@ function renderSongItem(item) {
         const crop = item.image.crop || NO_CROP;
         const full = fullImageSize(item.image);
         div.classList.add('wy-image');
+        if (item.image.layer) {
+            div.classList.add(`is-${item.image.layer}`);
+            div.style.paddingTop = `${(IMG_GAP_MM * PX_PER_MM).toFixed(2)}px`;
+        }
         if (item.image.wide) {
             div.style.left = `${(((IMG_MAX_WIDE_MM - w) * item.image.x - item.col * COL_STEP_MM) * PX_PER_MM).toFixed(2)}px`;
             div.style.right = 'auto';
             div.style.width = `${(w * PX_PER_MM).toFixed(2)}px`;
-            div.classList.toggle('is-overlapping', state.overlaps.has(item.lineIdx));
         }
+        div.classList.toggle('is-overlapping', state.overlaps.has(item.lineIdx));
         const view = document.createElement('div');
         view.className = 'wy-image-view';
         view.style.width = `${(w * PX_PER_MM).toFixed(2)}px`;
         view.style.height = `${(h * PX_PER_MM).toFixed(2)}px`;
-        if (!item.image.wide && item.image.x !== 0.5) {
+        if (item.image.layer && !item.image.wide) { // sin tapar el resto de la columna: debajo hay letra que elegir
+            div.style.left = `${((columnWidthAt(item.lineIdx) - w) * item.image.x * PX_PER_MM).toFixed(2)}px`;
+            div.style.right = 'auto';
+        } else if (!item.image.wide && item.image.x !== 0.5) {
             div.style.justifyContent = 'flex-start';
             view.style.marginLeft = `calc((100% - ${view.style.width}) * ${item.image.x})`;
         }
@@ -220,11 +344,16 @@ function renderSongItem(item) {
         if (item.parsed.bold) div.classList.add('is-bold');
         if (item.parsed.italic) div.classList.add('is-italic');
 
+        if (isWrapped) {
+            renderWrappedVerse(div, item.parsed.parts);
+            if (state.showMarkers) addJointButtons(div, item.lineIdx);
+            return div;
+        }
         for (const p of item.parsed.parts) {
             if (p.type === 'pre') {
                 const sp = document.createElement('span');
                 sp.className = 'wy-pre';
-                sp.textContent = p.text;
+                addVerse(sp, p.text);
                 div.appendChild(sp);
             } else {
                 const wrap = document.createElement('span');
@@ -234,12 +363,13 @@ function renderSongItem(item) {
                 renderStyledSpans(ch, p.chordSegs);
                 const ly = document.createElement('span');
                 ly.className = 'wy-ch-lyric';
-                ly.textContent = p.lyric || '\u00A0';
+                addVerse(ly, p.lyric || '\u00A0');
                 wrap.appendChild(ch);
                 wrap.appendChild(ly);
                 div.appendChild(wrap);
             }
         }
+        if (state.showMarkers) addJointButtons(div, item.lineIdx);
         return div;
     }
 
@@ -247,7 +377,8 @@ function renderSongItem(item) {
         div.classList.add('wy-lt');
         if (item.bold) div.classList.add('is-bold');
         if (item.italic) div.classList.add('is-italic');
-        div.textContent = item.text || '\u00A0';
+        addVerse(div, item.text || '\u00A0');
+        if (state.showMarkers) addJointButtons(div, item.lineIdx);
         return div;
     }
 
@@ -259,7 +390,7 @@ function renderSongItem(item) {
 
     if (item.kind === 'comentario') {
         div.classList.add('wy-comment');
-        div.textContent = item.text;
+        div.append(item.text);
         return div;
     }
 
@@ -612,9 +743,9 @@ function renderPageInto(container, page, isOdd) {
     }
 
     const colsWrap = document.createElement('div');
-    colsWrap.className = 'wy-cols' + (page.kind === 'index' ? ' wy-cols-index' : page.free?.isSingle ? ' is-single' : '');
+    colsWrap.className = 'wy-cols' + (page.kind === 'index' ? ' wy-cols-index' : page.isSingle ? ' is-single' : '');
 
-    for (let c = 0; c < (page.free?.isSingle ? 1 : 2); c++) {
+    for (let c = 0; c < (page.isSingle ? 1 : 2); c++) {
         const colEl = document.createElement('div');
         colEl.className = 'wy-col';
         const items = page.cols[c] || [];
@@ -770,15 +901,19 @@ function resolveChordCollisions(root = el.spread, scale = state.zoomScale || 1) 
     for (const lc of lcs) {
         const floats = lc.querySelectorAll('.wy-ch-float');
         if (floats.length < 2) continue;
+        const k = Number(lc.style.zoom) || 1;
         let prevRight = -Infinity;
+        let prevTop = null;
         for (const f of floats) {
             f.style.transform = '';
             const r = f.getBoundingClientRect();
+            if (prevTop !== null && r.top > prevTop + 2) prevRight = -Infinity; // otro renglón
+            prevTop = r.top;
             const leftLogical = r.left / scale;
             const widthLogical = r.width / scale;
-            if (leftLogical < prevRight + minGapPx) {
-                const shift = (prevRight + minGapPx) - leftLogical;
-                f.style.transform = `translateX(${shift.toFixed(2)}px)`;
+            if (leftLogical < prevRight + minGapPx * k) {
+                const shift = (prevRight + minGapPx * k) - leftLogical;
+                f.style.transform = `translateX(${(shift / k).toFixed(2)}px)`;
                 prevRight = leftLogical + shift + widthLogical;
             } else {
                 prevRight = leftLogical + widthLogical;

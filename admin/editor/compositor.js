@@ -45,7 +45,7 @@ async function uploadBannerImage(file) {
     return { file: name, url: URL.createObjectURL(square) };
 }
 
-async function openComposer({ isNew = false, tab = 'songs' } = {}) {
+async function openComposer({ isNew = false, tab = 'songs', focusSheets = false } = {}) {
     if (state.isSaving || composer || (!isNew && !state.docId)) return;
     const turn = practiceTurn;
     try {
@@ -88,8 +88,10 @@ async function openComposer({ isNew = false, tab = 'songs' } = {}) {
             options,
             docSongs,
             isNew,
+            hasSheets: !isNew && state.sectionPages.chords > 0,
+            focusSheets,
             tab,
-            focusSlug: isNew ? '' : selectedSlug(),
+            focusSlug: isNew || focusSheets ? '' : selectedSlug(),
             coverUrl,
             uploadCover,
             uploadBannerImage,

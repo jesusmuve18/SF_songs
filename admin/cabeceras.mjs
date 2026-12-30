@@ -3,6 +3,7 @@
  * (headSvg()) y todo en TikZ para el PDF (headsTex()). Sin Node ni DOM: lo usan el servidor y el navegador.
  */
 import { DEFAULT_HEAD, HEAD_STYLES } from './estilos-cabecera.mjs';
+import { DISC_TEXT } from './estructura-cantoral.mjs';
 import { SHADE_LUA, cssInk, inkTex, layerSvg, layerTex, round, texInk, underBaseline } from './trazos.mjs';
 
 export { DEFAULT_HEAD, HEAD_STYLES, headStyle } from './estilos-cabecera.mjs';
@@ -158,6 +159,8 @@ export const headsTex = () => lines(
 
 /** El estilo va detrás de la imagen, y solo si no es el de siempre. */
 export const headStyleTex = (id) => (!id || id === DEFAULT_HEAD ? '' : `[${id}]`);
+/** Las líneas que abren un apartado con cabecera ilustrada. `name` y el texto han pasado por cleanName(); `image`, la ruta de su imagen, o nada. */
+export const bannerTex = ({ name, banner }, image) => `\\cabeceradiscoimg${banner.text === DISC_TEXT ? '' : `[{${banner.text}}]`}{${name}}{${image}}${headStyleTex(banner.style)}`;
 export const readHeadStyle = (line) => line.match(/\}\[([\w-]+)\]\s*$/)?.[1] || DEFAULT_HEAD;
 
 const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

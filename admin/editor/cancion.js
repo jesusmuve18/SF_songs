@@ -2,12 +2,13 @@
 
 // Panel de la canción seleccionada
 
-// Versión, tono y cejilla se guardan en la estructura del cantoral (estructura-cantoral.mjs) y la canción se vuelve a
-// componer; dónde empieza y las marcas son líneas del documento, como las que se insertan a mano.
+// Lo que se elige se guarda en la estructura del cantoral (estructura-cantoral.mjs) y la canción se vuelve a componer; las
+// marcas y las uniones de los versos son líneas del documento, como lo que se inserta a mano.
 
 const SONG_FOLD_KEY = 'sf_cantoral_panel_cancion';
 let songPanel = null; // { slug, song }: la canción del panel; song es su ficha en la biblioteca, si se ha encontrado
 let isChangingSong = false;
+let pendingSize = null; // { slug, size, docId, turn, timer }: el tamaño elegido con los botones, mientras se siguen pulsando
 let librarySongs = []; // las de la última vez, para pintar el panel sin esperar
 
 /** Líneas de una canción: { mark, title, end }, y prevEnd, el final de la anterior (null si abre su apartado). */
@@ -53,31 +54,57 @@ function renderSongPanel() {
 
     const book = structure.readBook(state.lines);
     const version = song ? structure.songVersion(book, song) : null;
-    el.songVersionField.classList.toggle('hidden', !version);
-    for (const btn of el.songVersionField.querySelectorAll('[data-version]')) {
-        btn.classList.toggle('active', btn.dataset.version === version);
-        btn.setAttribute('aria-pressed', String(btn.dataset.version === version));
-    }
+    const hasChords = structure.hasChords(book, slug);
+    setSwitch(el.songChordsField, hasChords);
+    setSwitch(el.songVersionField, version === 'full');
+    el.songVersionRow.classList.toggle('hidden', !version);
+    const look = structure.songLook(book, slug);
+    Object.assign(el.songSize, structure.SONG_SIZE);
+    showSize(pendingSize?.slug === slug ? pendingSize.size : look.size);
+    setSwitch(el.songColsField, look.cols === 2);
+    setSwitch(el.songJoinField, Boolean(look.join));
+    el.songJoinHelp.classList.toggle('hidden', !look.join || state.lines.slice(range.title, range.end).some((line) => structure.isJoined(line)));
+    el.songMusic.classList.toggle('hidden', !song);
+    const chosen = state.lines[state.selectedLineIdx];
+    el.verseField.classList.toggle('hidden', !isVerse(chosen));
+    el.btnJoinVerse.disabled = previousVerse(state.selectedLineIdx) === null;
+    el.btnSplitVerse.disabled = !structure.isJoined(chosen);
     const tone = book.tones[slug] || 0;
     const capo = song ? book.capos[slug] ?? song.capo : 0;
     const chord = state.lines.slice(range.title, range.end).join('\n').match(/\{\\chordfont ([^{}]+)\}/);
     el.songTone.textContent = tone > 0 ? `+${tone}` : String(tone).replace('-', '−');
-    el.songFirstChord.textContent = chord ? `Primer acorde: ${unescapeTex(chord[1])}` : '';
-    el.songCapo.textContent = capo ? `Traste ${capo}` : 'Sin';
+    el.songFirstChord.textContent = chord ? unescapeTex(chord[1]) : '';
+    el.songFirstChord.title = 'Primer acorde';
+    el.songCapo.textContent = capo ? `${capo}.º` : 'Sin';
     el.songCapoField.querySelector('[data-capo="-1"]').disabled = capo === 0;
     el.songCapoField.querySelector('[data-capo="1"]').disabled = capo === 11;
-    for (const node of [el.songToneField, el.songCapoField]) node.classList.toggle('hidden', !song);
-    el.btnResetSong.classList.toggle('hidden', !song || (!tone && book.capos[slug] === undefined && !book.versions[slug]));
+    el.songToneRow.classList.toggle('hidden', !song || !hasChords);
+    el.btnResetSong.classList.toggle('hidden', !book.songLooks[slug] && !hasOwnJoints(range) && (!song || (!tone && book.capos[slug] === undefined && !book.versions[slug] && book.songChords[slug] === undefined)));
     el.songMissing.classList.toggle('hidden', song !== null);
-    el.songMissing.textContent = `Ya no está en ${isWeb ? 'la web' : 'este ordenador'}: no se puede cambiar su versión ni su tono.`;
+    el.songMissing.textContent = `Ya no está en ${isWeb ? 'la web' : 'este ordenador'}: no se pueden cambiar su versión, su tono ni sus acordes.`;
 
-    el.songStartField.classList.toggle('hidden', range.prevEnd === null); // la primera de un apartado ya estrena página
-    const start = structure.withoutPages(state.lines.slice((range.prevEnd ?? range.mark) + 1, range.mark)).map(getManualMarkerType).find((type) => ['colbreak', 'pagebreak'].includes(type));
-    el.songStart.value = start || 'flow';
     const tweaks = structure.withoutPages(state.lines.slice(range.mark, range.end + 1)).filter(isSongTweak).length;
     el.btnCleanSong.classList.toggle('hidden', tweaks === 0);
-    el.btnCleanSong.querySelector('.btn-label').textContent = `Quitar ${tweaks === 1 ? 'su ajuste' : `sus ${tweaks} ajustes`}`;
-    el.btnCleanSong.title = 'Quita los saltos y las líneas en blanco de dentro de la canción y recupera los huecos. Las imágenes se quedan';
+    el.btnCleanSong.querySelector('.btn-label').textContent = tweaks;
+    el.btnCleanSong.title = `Quitar ${tweaks === 1 ? 'su ajuste' : `sus ${tweaks} ajustes`}: los saltos y las líneas en blanco de dentro de la canción, y los huecos quitados. Las imágenes se quedan`;
+}
+
+/** Mueve un interruptor (.ts en base.css): apagado o a la izquierda, encendido o a la derecha. */
+function setSwitch(button, isOn) {
+    button.classList.toggle('is-right', isOn);
+    button.setAttribute('aria-checked', String(isOn));
+}
+/** Lo cambia al pulsarlo, sin esperar a que se rehaga la canción. Devuelve cómo queda. */
+function flipSwitch(button) {
+    const isOn = !button.classList.contains('is-right');
+    setSwitch(button, isOn);
+    return isOn;
+}
+
+function showSize(size) {
+    el.songSize.value = size;
+    el.songSizeField.querySelector('[data-size="-0.5"]').disabled = size <= structure.SONG_SIZE.min;
+    el.songSizeField.querySelector('[data-size="0.5"]').disabled = size >= structure.SONG_SIZE.max;
 }
 
 /** Vuelve a marcar el título de una canción después de rehacer el documento. */
@@ -90,8 +117,54 @@ function selectSong(slug) {
     showLine(range.title);
 }
 
-/** Cambia la estructura del cantoral con edit(book) y rehace el documento. Devuelve true si ha salido bien. */
-async function changeBook(edit) {
+const isVerse = (line) => /^\\l[ct]\{/.test(line || '');
+/** Si una línea es el hueco entre dos estrofas, conservado o quitado. */
+const isGap = (line) => ['\\estrofa', REMOVED_SPACE['\\estrofa']].includes(line?.trim());
+/** Línea del verso que va encima de otro, con o sin un hueco entre ellos, y con el que se puede unir; o null. */
+function previousVerse(at) {
+    const between = state.lines[at - 1];
+    const prev = between === structure?.APART || isGap(between) ? at - 2 : at - 1;
+    return isVerse(state.lines[at]) && isVerse(state.lines[prev]) && structure.glueLines(state.lines[prev], state.lines[at]) ? prev : null;
+}
+/** Si el usuario ha unido o separado algún verso de una canción. */
+const hasOwnJoints = ({ title, end }) => state.lines.slice(title, end).some((line) => line === structure.APART || line.includes(' {}{}') || line.includes('\u00a0{}{}'));
+/** Sus versos como estaban antes de unirlos o separarlos a mano. */
+function withoutOwnJoints(lines, slug) {
+    const { title, end } = songRange(slug);
+    return [...lines.slice(0, title), ...structure.separateVerses(lines.slice(title, end)).filter((line) => ![structure.GLUE, structure.APART].includes(line)), ...lines.slice(end)];
+}
+
+/** Pone un verso seguido del de encima, en la misma línea. */
+function joinWithPrevious(at = state.selectedLineIdx) {
+    const prev = previousVerse(at);
+    if (prev === null) return;
+    pushUndo();
+    state.lines.splice(prev, at - prev + 1, structure.glueLines(state.lines[prev], state.lines[at], isGap(state.lines[at - 1])));
+    state.selectedLineIdx = prev;
+    setDirty(true);
+    repaginate(true);
+}
+
+/** Separa los versos de una línea por su unión número `n`; sin ella, por la última. */
+function separateLine(at, n = structure.separateVerses([state.lines[at] || '']).filter(isVerse).length - 2) {
+    const cut = isVerse(state.lines[at]) ? structure.cutLine(state.lines[at], n) : null;
+    if (!cut) return;
+    pushUndo();
+    // Con los versos de dos en dos, una marca impide que se vuelvan a juntar solos
+    const slug = Object.keys(structure.readBook(state.lines).songLooks).find((s) => { const range = songRange(s); return range && at > range.title && at < range.end; });
+    const isPaired = Boolean(slug) && structure.songLook(structure.readBook(state.lines), slug).join;
+    if (isPaired && cut.length === 2) cut.splice(1, 0, structure.APART);
+    state.lines.splice(at, 1, ...cut);
+    state.selectedLineIdx = at + cut.length - 1;
+    setDirty(true);
+    repaginate(true);
+}
+
+/**
+ * Cambia la estructura del cantoral con edit(book) y rehace el documento. prepare(líneas): un cambio previo en su texto.
+ * Devuelve true si ha salido bien.
+ */
+async function changeBook(edit, prepare = (lines) => lines) {
     if (isChangingSong || state.isSaving) return false;
     isChangingSong = true;
     el.songPanel.classList.add('is-busy');
@@ -102,7 +175,7 @@ async function changeBook(edit) {
         const before = state.lines.join('\n');
         const book = structure.readBook(state.lines);
         edit(book);
-        const { content } = await editorApi('restructure', { id: docId, content: upgradeLegacyLayoutTex(before), book });
+        const { content } = await editorApi('restructure', { id: docId, content: upgradeLegacyLayoutTex(prepare(state.lines).join('\n')), book });
         if (isStale()) return false;
         const lines = await prepareContent(content);
         if (isStale() || state.lines.join('\n') !== before) return false; // se ha tocado algo mientras tanto
@@ -118,19 +191,78 @@ async function changeBook(edit) {
 }
 
 async function changeSong(edit) {
-    if (!songPanel?.song) return;
+    if (!songPanel?.song) return false;
     const { slug, song } = songPanel;
-    if (await changeBook((book) => edit(book, song))) selectSong(slug);
+    const isDone = await changeBook((book) => edit(book, song));
+    if (isDone) selectSong(slug);
+    else if (songPanel) renderSongPanel(); // los interruptores ya se habían movido
+    return isDone;
 }
 
-el.songVersionField.addEventListener('click', (ev) => {
-    const wanted = ev.target.closest('[data-version]')?.dataset.version;
-    if (!wanted || ev.target.closest('.active')) return;
+/** Cambia el tamaño, las columnas o los versos por línea ({ size }, { cols } o { join }); lo que coincide con lo de su apartado no se guarda. */
+async function changeLook(change, slug = songPanel.slug) {
+    const chosen = songPanel?.slug; // otra, si se ha cambiado de canción justo después de pulsar un botón
+    const isDone = await changeBook((book) => {
+        const own = { ...book.songLooks[slug], ...change };
+        delete book.songLooks[slug];
+        const usual = structure.songLook(book, slug);
+        const kept = Object.entries(own).filter(([key, value]) => value !== usual[key]);
+        if (kept.length > 0) book.songLooks[slug] = Object.fromEntries(kept);
+    }, 'join' in change ? (lines) => withoutOwnJoints(lines, slug) : undefined);
+    if (!isDone) {
+        if (songPanel) renderSongPanel();
+        return;
+    }
+    if (chosen) selectSong(chosen);
+}
+
+/** Aplica el tamaño elegido con los botones cuando se dejan de pulsar: rehacer la canción a cada paso los frenaría. */
+function applyPendingSize() {
+    if (isChangingSong || state.isSaving) {
+        pendingSize.timer = setTimeout(applyPendingSize, 200);
+        return;
+    }
+    const { slug, size, docId, turn } = pendingSize;
+    pendingSize = null;
+    if (docId === state.docId && turn === practiceTurn && songRange(slug)) changeLook({ size }, slug);
+}
+
+el.songVersionField.addEventListener('click', () => {
+    const wanted = flipSwitch(el.songVersionField) ? 'full' : 'short';
     changeSong((book, song) => {
         delete book.versions[song.slug];
         if (structure.songVersion(book, song) !== wanted) book.versions[song.slug] = wanted;
     });
 });
+el.songChordsField.addEventListener('click', () => {
+    const wanted = flipSwitch(el.songChordsField);
+    changeSong((book, { slug }) => {
+        delete book.songChords[slug];
+        if (structure.hasChords(book, slug) !== wanted) book.songChords[slug] = wanted;
+    });
+});
+el.songSize.addEventListener('change', () => {
+    const { slug } = songPanel;
+    const size = structure.cleanSongSize(el.songSize.value);
+    if (pendingSize?.slug === slug && pendingSize.size === size) return;
+    if (pendingSize) clearTimeout(pendingSize.timer);
+    pendingSize = null;
+    if (size && size !== structure.songLook(structure.readBook(state.lines), slug).size) changeLook({ size });
+    else renderSongPanel();
+});
+// Sin quitar el cursor del número: si no, al salir de él se aplicaría y se perdería la pulsación
+el.songSizeField.addEventListener('mousedown', (ev) => { if (ev.target.closest('button')) ev.preventDefault(); });
+el.songSizeField.addEventListener('click', (ev) => {
+    const step = Number(ev.target.closest('[data-size]')?.dataset.size);
+    if (!step) return;
+    const { slug } = songPanel;
+    const size = structure.cleanSongSize((structure.cleanSongSize(el.songSize.value) ?? structure.songLook(structure.readBook(state.lines), slug).size) + step);
+    if (pendingSize) clearTimeout(pendingSize.timer);
+    pendingSize = { slug, size, docId: state.docId, turn: practiceTurn, timer: setTimeout(applyPendingSize, 350) };
+    showSize(size);
+});
+el.songColsField.addEventListener('click', () => changeLook({ cols: flipSwitch(el.songColsField) ? 2 : 1 }));
+el.songJoinField.addEventListener('click', () => changeLook({ join: flipSwitch(el.songJoinField) }));
 el.songToneField.addEventListener('click', (ev) => {
     const step = Number(ev.target.closest('[data-tone]')?.dataset.tone);
     if (step) changeSong((book, { slug }) => { book.tones[slug] = ((book.tones[slug] || 0) + step) % 12; }); // tras 11 vuelve al original
@@ -144,26 +276,15 @@ el.songCapoField.addEventListener('click', (ev) => {
         else book.capos[slug] = next;
     });
 });
-el.btnResetSong.addEventListener('click', () => changeSong((book, { slug }) => {
-    for (const map of [book.versions, book.tones, book.capos]) delete map[slug];
-}));
-el.songStart.addEventListener('change', () => {
+el.btnResetSong.addEventListener('click', async () => {
     const { slug } = songPanel;
-    const { prevEnd, mark } = songRange(slug);
-    pushUndo();
-    const gap = state.lines.slice(prevEnd + 1, mark);
-    const isFree = freePageMask(gap);
-    const between = gap.filter((line, i) => isFree[i] || !isBreak(line));
-    if (el.songStart.value !== 'flow') {
-        // Detrás de lo que cuelgue de la canción anterior (imágenes, líneas en blanco, páginas añadidas)
-        const at = between.findLastIndex((line) => getManualMarkerType(line) || structure.isPageEnd(line)) + 1;
-        between.splice(at, 0, buildMarkerLine(el.songStart.value, prevEnd + 1));
-    }
-    state.lines.splice(prevEnd + 1, mark - prevEnd - 1, ...between);
-    setDirty(true);
-    repaginate(true);
-    selectSong(slug);
+    const isDone = await changeBook((book) => {
+        for (const map of [book.versions, book.tones, book.capos, book.songChords, book.songLooks]) delete map[slug];
+    }, (lines) => withoutOwnJoints(lines, slug));
+    if (isDone) selectSong(slug);
 });
+el.btnJoinVerse.addEventListener('click', () => joinWithPrevious());
+el.btnSplitVerse.addEventListener('click', () => separateLine(state.selectedLineIdx));
 el.btnCleanSong.addEventListener('click', () => {
     const { slug } = songPanel;
     const { mark, end } = songRange(slug);

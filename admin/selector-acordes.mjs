@@ -1,5 +1,6 @@
 /** Selector de las hojas de acordes: lo comparten la ventana de cantoral nuevo y la de hojas de acordes del editor. */
 import { DEFAULT_CONFIG, chordName, isCovered, layoutSheets, listDiagrams, listVariations } from './hojas-acordes.mjs';
+import { cleanSheets } from './estructura-cantoral.mjs';
 import { renderChordSvg } from '../javascript/modules/chord_svg.mjs';
 
 const VARIATION_LABELS = { M: 'Mayores', m: 'Menores' };
@@ -27,10 +28,10 @@ async function loadChords() {
 }
 
 /**
- * Pinta el selector en `root`. editUrl: página donde se editan los diagramas, si la hay. onChange recibe { count } en cada cambio y también al empezar.
+ * Pinta el selector en `root`. editUrl: página donde se editan los diagramas, si la hay. hasBanner: si llevan cabecera ilustrada, que ocupa más que el título. onChange recibe { count } en cada cambio y también al empezar.
  * Devuelve { getConfig, getChords, destroy }.
  */
-export async function createChordPicker(root, { config, editUrl = '', onChange = () => {} } = {}) {
+export async function createChordPicker(root, { config, editUrl = '', hasBanner = false, onChange = () => {} } = {}) {
     let chords = await loadChords();
     const { v, x } = config || DEFAULT_CONFIG;
     const variations = new Set(v);
@@ -95,7 +96,7 @@ export async function createChordPicker(root, { config, editUrl = '', onChange =
         renderGrid(all);
         ref.grid.scrollTop = scroll;
 
-        const { count, pages, missing } = layoutSheets(getConfig(), chords);
+        const { count, pages, missing } = layoutSheets(getConfig(), chords, { ...cleanSheets(), banner: hasBanner });
         ref.summary.textContent = count === 0
             ? 'Elige alguna variación o acorde.'
             : `${count} acorde${count === 1 ? '' : 's'} en ${pages.length} página${pages.length === 1 ? '' : 's'}.`

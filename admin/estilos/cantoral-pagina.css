@@ -555,6 +555,19 @@
     box-sizing: border-box;
 }
 
+/* Verso partido en varios renglones, con sangría desde el segundo. Los que llevan acordes son más altos (.wy-strut) */
+.is-wrapped { padding: 0; line-height: 13.16px; }
+.is-wrapped:not(.wy-comment) { padding-left: 1em; text-indent: -1em; }
+.is-wrapped .wy-ch-float { text-indent: 0; }
+.wy-word { white-space: nowrap; }
+.wy-strut { display: inline-block; width: 0; height: 21.85px; }
+
+/* Con otro tamaño de letra (resizeItem()) */
+.is-resized { font-variation-settings: 'opsz' var(--opsz-verse); }
+.is-resized.wy-solo, .is-resized .wy-ch-float { font-variation-settings: 'opsz' var(--opsz-chord); }
+.is-resized :is(.wy-cancion-num, .wy-cancion-title) { font-variation-settings: 'opsz' var(--opsz-title); }
+.is-resized.wy-comment, .is-resized .wy-cancion-meta { font-variation-settings: 'opsz' var(--opsz-small); }
+
 .wy-estrofa {
     height: 12.33px;
 }
@@ -627,6 +640,53 @@
     width: 9px;
     height: 9px;
 }
+
+/* Donde se unen dos versos de la misma línea: raya como la de una línea borrada, de pie y en azul */
+.wy-joint { position: relative; }
+.wy-joint.is-marked::before {
+    content: '';
+    position: absolute;
+    left: -0.17em;
+    bottom: -0.15em;
+    height: 1.95em;
+    border-left: 1.2px dashed #1F7A8C;
+    pointer-events: none;
+}
+.wy-lt .wy-joint.is-marked::before { height: 1.25em; }
+.wy-joint button,
+.wy-join-up {
+    position: absolute;
+    z-index: 5;
+    width: 13px;
+    height: 13px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid #1F7A8C;
+    border-radius: 50%;
+    background: #fff;
+    color: #1F7A8C;
+    line-height: 1;
+    text-indent: 0;
+    cursor: pointer;
+}
+.wy-joint button { left: calc(-0.17em - 6px); bottom: 1.6em; opacity: 0; }
+.wy-lt .wy-joint button { bottom: 0.9em; }
+.wy-item:is(:hover, .selected) .wy-joint button,
+.wy-joint button:focus-visible { opacity: 1; }
+.wy-join-up { left: -9px; top: -6px; }
+:is(.wy-joint button, .wy-join-up):hover { background: #1F7A8C; color: #fff; }
+:is(.wy-joint button, .wy-join-up) .ico { width: 9px; height: 9px; }
+
+/* Imágenes que no ocupan sitio */
+/* Las dos columnas juntas: una imagen a dos columnas va delante o detrás de la letra de ambas, y se elige por donde no la hay */
+.wy-cols { isolation: isolate; }
+.wy-col { pointer-events: none; }
+.wy-col > * { pointer-events: auto; }
+.wy-image.is-front { z-index: 4; }
+.wy-image.is-back { z-index: -1; }
+/* Al recortarla va por encima de todo: si no, el texto taparía sus bordes */
+.wy-image.is-cropping { z-index: 8; }
 
 /* PÁGINA EN BLANCO Y NEGRO: lo mismo que hace en el PDF el bloque [sf:bn] (admin/estilo-bn.mjs) */
 .a5-bn {

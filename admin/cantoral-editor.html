@@ -186,52 +186,57 @@
 
         <button type="button" id="btn-next-spread" class="wy-nav-arrow wy-nav-next hidden" title="Páginas siguientes (→)" aria-label="Páginas siguientes">›</button>
 
-        <!-- PANEL LATERAL DE LA IMAGEN SELECCIONADA (flota sobre el fondo: no mueve las páginas) -->
-        <aside id="img-panel" class="wy-img-panel hidden" aria-label="Tamaño de la imagen">
+        <!-- PANELES DE LO SELECCIONADO (flotan sobre el fondo: no mueven las páginas). Cada grupo de ajustes relacionados
+             es un .wy-panel-group; lo que hace algo con el elemento entero va al final, en .wy-panel-foot -->
+        <aside id="img-panel" class="wy-img-panel hidden" aria-label="Imagen">
             <div class="wy-img-head">
-                <strong>Imagen</strong>
+                <strong id="img-name"></strong>
                 <button type="button" id="btn-close-img-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
             </div>
-            <div id="img-name" class="wy-img-name"></div>
             <div id="img-size-fields" class="wy-img-fields">
-            <div class="wy-img-dims">
-                <div class="wy-img-field">
-                    <label for="img-width">Ancho</label>
-                    <span><input type="number" id="img-width" min="3" max="61.5" step="0.5"> mm</span>
-                    <input type="range" id="img-width-range" min="3" max="61.5" step="0.5" aria-label="Ancho">
+                <div class="wy-panel-group" role="group" aria-label="Tamaño">
+                    <div class="wy-img-dims">
+                        <label class="wy-unit" title="Ancho"><i class="ico i-width" aria-hidden="true"></i><input type="number" id="img-width" min="3" max="61.5" step="0.5" aria-label="Ancho"></label>
+                        <label class="wy-unit" title="Alto"><i class="ico i-height" aria-hidden="true"></i><input type="number" id="img-height" min="3" max="180" step="0.5" aria-label="Alto"> mm</label>
+                        <button type="button" id="img-lock" class="btn-solo btn-tool" aria-label="Mantener proporción" aria-pressed="true"><i class="ico i-lock" aria-hidden="true"></i></button>
+                        <input type="range" id="img-width-range" min="3" max="61.5" step="0.5" aria-label="Ancho">
+                        <input type="range" id="img-height-range" min="3" max="180" step="0.5" aria-label="Alto">
+                    </div>
+                    <div id="img-zoom-field" class="wy-slider" title="100 %: lo máximo que cabe en la columna">
+                        <input type="range" id="img-zoom-range" min="5" max="100" step="1" aria-label="Tamaño">
+                        <span id="img-zoom-value"></span>
+                    </div>
                 </div>
-                <div class="wy-img-field">
-                    <label for="img-height">Alto</label>
-                    <span><input type="number" id="img-height" min="3" max="180" step="0.5"> mm</span>
-                    <input type="range" id="img-height-range" min="3" max="180" step="0.5" aria-label="Alto">
+                <div class="wy-panel-group" role="group" aria-label="Posición">
+                    <div class="wy-panel-row">
+                        <span>Posición</span>
+                        <div id="img-align" class="segmented" role="group" aria-label="Alineación">
+                            <button type="button" class="seg-btn" data-x="0" title="A la izquierda" aria-label="A la izquierda"><i class="ico i-align-left" aria-hidden="true"></i></button>
+                            <button type="button" class="seg-btn" data-x="0.5" title="En el centro" aria-label="En el centro"><i class="ico i-align-center" aria-hidden="true"></i></button>
+                            <button type="button" class="seg-btn" data-x="1" title="A la derecha" aria-label="A la derecha"><i class="ico i-align-right" aria-hidden="true"></i></button>
+                            <button type="button" class="seg-btn" data-x="" title="Elegir la distancia" aria-label="Elegir la distancia"><i class="ico i-sliders" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <div id="img-left-field" class="wy-slider hidden" title="Distancia al borde izquierdo de la columna, o de la página si ocupa las dos">
+                        <input type="range" id="img-left-range" min="0" step="0.5" aria-label="Distancia al borde izquierdo">
+                        <label class="wy-unit"><input type="number" id="img-left" min="0" step="0.5" aria-label="Distancia al borde izquierdo"> mm</label>
+                    </div>
+                    <div class="wy-panel-row">
+                        <span>Texto</span>
+                        <div id="img-layer" class="segmented" role="group" aria-label="Con respecto al texto">
+                            <button type="button" class="seg-btn" data-layer="" title="Divide el texto" aria-label="Divide el texto"><i class="ico i-wrap-split" aria-hidden="true"></i></button>
+                            <button type="button" class="seg-btn" data-layer="front" title="Delante del texto, sin moverlo" aria-label="Delante del texto, sin moverlo"><i class="ico i-wrap-front" aria-hidden="true"></i></button>
+                            <button type="button" class="seg-btn" data-layer="back" title="Detrás del texto, sin moverlo" aria-label="Detrás del texto, sin moverlo"><i class="ico i-wrap-back" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <div id="img-overlap" class="wy-img-warning hidden" role="status"></div>
                 </div>
-                <button type="button" id="img-lock" class="btn-solo btn-tool" aria-label="Mantener proporción" aria-pressed="true"><i class="ico i-lock" aria-hidden="true"></i></button>
-            </div>
-            <div id="img-zoom-field" class="wy-img-field" title="100 %: lo máximo que cabe en la columna">
-                <label for="img-zoom-range">Zoom</label>
-                <span id="img-zoom-value"></span>
-                <input type="range" id="img-zoom-range" min="5" max="100" step="1">
-            </div>
-            <div class="wy-img-align">
-                <span>Alineación</span>
-                <div id="img-align" class="wy-text-style" role="group" aria-label="Alineación">
-                    <button type="button" class="btn-solo btn-tool" data-x="0" title="A la izquierda" aria-label="A la izquierda"><i class="ico i-align-left" aria-hidden="true"></i></button>
-                    <button type="button" class="btn-solo btn-tool" data-x="0.5" title="En el centro" aria-label="En el centro"><i class="ico i-align-center" aria-hidden="true"></i></button>
-                    <button type="button" class="btn-solo btn-tool" data-x="1" title="A la derecha" aria-label="A la derecha"><i class="ico i-align-right" aria-hidden="true"></i></button>
-                    <button type="button" class="btn-solo btn-tool" title="Personalizada" aria-label="Personalizada"><i class="ico i-sliders" aria-hidden="true"></i></button>
+                <div class="wy-panel-foot">
+                    <button type="button" id="btn-crop" class="btn-solo btn-tool" title="Recortar" aria-label="Recortar"><i class="ico i-crop" aria-hidden="true"></i></button>
+                    <button type="button" id="btn-uncrop" class="btn-solo btn-tool hidden" title="Quitar recorte" aria-label="Quitar recorte"><i class="ico i-undo" aria-hidden="true"></i></button>
+                    <button type="button" id="btn-wide" class="btn-solo btn-tool" aria-pressed="false" title="Extender sobre las dos columnas" aria-label="Extender sobre las dos columnas"><i class="ico i-wide" aria-hidden="true"></i></button>
+                    <button type="button" data-act="remove-selected" class="btn-solo btn-tool wy-panel-end" title="Quitar (Supr)" aria-label="Quitar (Supr)"><i class="ico i-trash" aria-hidden="true"></i></button>
                 </div>
-            </div>
-            <div id="img-left-field" class="wy-img-field hidden" title="Distancia al borde izquierdo de la columna, o de la página si ocupa las dos">
-                <label for="img-left">Desde la izq.</label>
-                <span><input type="number" id="img-left" min="0" step="0.5"> mm</span>
-                <input type="range" id="img-left-range" min="0" step="0.5" aria-label="Distancia al borde izquierdo">
-            </div>
-            <div id="img-overlap" class="wy-img-warning hidden" role="status">Pisa contenido de la otra columna. Hazla más pequeña o mueve ese contenido con un salto.</div>
-            <div class="wy-img-buttons">
-                <button type="button" id="btn-wide" class="btn-tool" aria-pressed="false" title="Extender la imagen sobre las dos columnas"><i class="ico i-wide" aria-hidden="true"></i>Dos columnas</button>
-                <button type="button" id="btn-crop" class="btn-tool"><i class="ico i-crop" aria-hidden="true"></i>Recortar</button>
-                <button type="button" id="btn-uncrop" class="btn-tool hidden"><i class="ico i-x" aria-hidden="true"></i>Quitar recorte</button>
-            </div>
             </div>
             <div id="img-crop-actions" class="wy-img-fields hidden">
                 <span class="wy-img-help">Arrastra los bordes para recortar, o el centro para mover el encuadre.</span>
@@ -242,151 +247,207 @@
             </div>
         </aside>
 
-        <!-- PANEL LATERAL DE LA CANCIÓN A LA QUE PERTENECE LO SELECCIONADO -->
         <aside id="song-panel" class="wy-img-panel wy-song-panel hidden" aria-label="Ajustes de la canción">
             <div class="wy-img-head">
-                <button type="button" id="btn-fold-song" class="cb-fold" aria-expanded="true" aria-controls="song-fields"><i class="ico i-chevron" aria-hidden="true"></i><strong>Canción</strong></button>
+                <button type="button" id="btn-fold-song" class="cb-fold" aria-expanded="true" aria-controls="song-fields"><i class="ico i-chevron" aria-hidden="true"></i><strong id="song-name"></strong></button>
                 <button type="button" id="btn-close-song-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
             </div>
-            <div id="song-name" class="wy-img-name"></div>
             <div id="song-fields" class="wy-img-fields">
-                <div id="song-version-field" class="wy-song-field">
-                    <span>Versión</span>
-                    <div class="segmented" role="group" aria-label="Versión">
-                        <button type="button" class="seg-btn" data-version="short">Corta</button>
-                        <button type="button" class="seg-btn" data-version="full">Larga</button>
+                <div id="song-music" class="wy-panel-group" role="group" aria-label="Acordes y versión">
+                    <label class="wy-panel-row" title="Apagado, solo la letra">
+                        <span>Acordes</span>
+                        <button type="button" id="song-chords-field" class="ts ts-onoff" role="switch"><span class="ts-thumb" aria-hidden="true"></span></button>
+                    </label>
+                    <div id="song-version-row" class="wy-panel-row">
+                        <span>Versión</span>
+                        <button type="button" id="song-version-field" class="ts" role="switch" aria-label="Versión larga">
+                            <span class="ts-thumb" aria-hidden="true"></span>
+                            <span class="ts-opt" data-version="short">Corta</span>
+                            <span class="ts-opt" data-version="full">Larga</span>
+                        </button>
+                    </div>
+                    <div id="song-tone-row" class="wy-panel-row">
+                        <div id="song-tone-field" class="wy-stacked" title="Sube o baja los acordes, de semitono en semitono">
+                            <span>Tono <small id="song-first-chord"></small></span>
+                            <div class="wy-stepper">
+                                <button type="button" data-tone="-1" aria-label="Bajar un semitono"><i class="ico i-minus" aria-hidden="true"></i></button>
+                                <output id="song-tone"></output>
+                                <button type="button" data-tone="1" aria-label="Subir un semitono"><i class="ico i-plus" aria-hidden="true"></i></button>
+                            </div>
+                        </div>
+                        <div id="song-capo-field" class="wy-stacked" title="Traste que se escribe junto al título. No cambia los acordes">
+                            <span>Cejilla</span>
+                            <div class="wy-stepper">
+                                <button type="button" data-capo="-1" aria-label="Bajar la cejilla un traste"><i class="ico i-minus" aria-hidden="true"></i></button>
+                                <output id="song-capo"></output>
+                                <button type="button" data-capo="1" aria-label="Subir la cejilla un traste"><i class="ico i-plus" aria-hidden="true"></i></button>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div id="song-tone-field" class="wy-song-field" title="Sube o baja los acordes, de semitono en semitono">
-                    <span>Tono</span>
-                    <div class="wy-stepper">
-                        <button type="button" class="btn-solo btn-tool" data-tone="-1" aria-label="Bajar un semitono"><i class="ico i-minus" aria-hidden="true"></i></button>
-                        <output id="song-tone"></output>
-                        <button type="button" class="btn-solo btn-tool" data-tone="1" aria-label="Subir un semitono"><i class="ico i-plus" aria-hidden="true"></i></button>
+                <div class="wy-panel-group" role="group" aria-label="Letra y columnas">
+                    <div class="wy-panel-row" title="Tamaño de la letra. Con ella crecen también los acordes, el título y los espacios">
+                        <span class="wy-unit"><i class="ico i-size" aria-hidden="true"></i></span>
+                        <div id="song-size-field" class="wy-stepper" role="group" aria-label="Tamaño de la letra">
+                            <button type="button" data-size="-0.5" title="Más pequeña" aria-label="Letra más pequeña"><i class="ico i-minus" aria-hidden="true"></i></button>
+                            <label><input type="number" id="song-size" step="0.5" aria-label="Tamaño de la letra, en puntos"> pt</label>
+                            <button type="button" data-size="0.5" title="Más grande" aria-label="Letra más grande"><i class="ico i-plus" aria-hidden="true"></i></button>
+                        </div>
                     </div>
-                    <small id="song-first-chord"></small>
-                </div>
-                <div id="song-capo-field" class="wy-song-field" title="Traste que se escribe junto al título. No cambia los acordes">
-                    <span>Cejilla</span>
-                    <div class="wy-stepper">
-                        <button type="button" class="btn-solo btn-tool" data-capo="-1" aria-label="Bajar la cejilla un traste"><i class="ico i-minus" aria-hidden="true"></i></button>
-                        <output id="song-capo"></output>
-                        <button type="button" class="btn-solo btn-tool" data-capo="1" aria-label="Subir la cejilla un traste"><i class="ico i-plus" aria-hidden="true"></i></button>
+                    <div class="wy-panel-row">
+                        <span>Columnas</span>
+                        <button type="button" id="song-cols-field" class="ts" role="switch" aria-label="Dos columnas" title="Una columna o dos. Si no son las de la canción anterior, empieza en página nueva">
+                            <span class="ts-thumb" aria-hidden="true"></span>
+                            <span class="ts-opt" data-cols="1"><i class="ico i-col1" aria-hidden="true"></i></span>
+                            <span class="ts-opt" data-cols="2"><i class="ico i-col2" aria-hidden="true"></i></span>
+                        </button>
                     </div>
-                </div>
-                <button type="button" id="btn-reset-song" class="link-btn">Volver a lo habitual</button>
-                <div id="song-start-field" class="wy-song-field is-stacked">
-                    <label for="song-start">Empieza</label>
-                    <select id="song-start">
-                        <option value="flow">donde toque</option>
-                        <option value="colbreak">en otra columna</option>
-                        <option value="pagebreak">en otra página</option>
-                    </select>
+                    <div class="wy-panel-row">
+                        <span>Versos</span>
+                        <button type="button" id="song-join-field" class="ts" role="switch" aria-label="Versos de dos en dos" title="Cada verso en su línea, o de dos en dos si caben, sin mezclar estrofas ni estribillos">
+                            <span class="ts-thumb" aria-hidden="true"></span>
+                            <span class="ts-opt" data-join="no"><i class="ico i-verses1" aria-hidden="true"></i></span>
+                            <span class="ts-opt" data-join="yes"><i class="ico i-verses2" aria-hidden="true"></i></span>
+                        </button>
+                    </div>
+                    <div id="verse-field" class="wy-panel-row">
+                        <span>Este verso</span>
+                        <div class="wy-panel-buttons">
+                            <button type="button" id="btn-join-verse" class="btn-solo btn-tool" title="Unir con el de encima (J)" aria-label="Unir con el de encima"><i class="ico i-join" aria-hidden="true"></i></button>
+                            <button type="button" id="btn-split-verse" class="btn-solo btn-tool" title="Separar (S)" aria-label="Separar"><i class="ico i-split" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                    <small id="song-join-help" class="wy-img-help hidden">No cabe ninguna pareja: prueba con una columna o con la letra más pequeña.</small>
                 </div>
                 <p id="song-missing" class="wy-img-help hidden"></p>
-                <div class="wy-img-buttons">
-                    <button type="button" id="btn-clean-song" class="btn-tool"><i class="ico i-refresh" aria-hidden="true"></i><span class="btn-label"></span></button>
-                    <button type="button" id="btn-find-song" class="btn-tool" title="Abre la lista de canciones por esta"><i class="ico i-music" aria-hidden="true"></i>Ver en la lista</button>
-                    <button type="button" id="btn-remove-song" class="btn-tool"><i class="ico i-trash" aria-hidden="true"></i>Quitar del cantoral</button>
+                <div class="wy-panel-foot">
+                    <button type="button" id="btn-reset-song" class="btn-solo btn-tool" title="Volver a lo habitual" aria-label="Volver a lo habitual"><i class="ico i-undo" aria-hidden="true"></i></button>
+                    <button type="button" id="btn-clean-song" class="btn-tool"><i class="ico i-eraser" aria-hidden="true"></i><span class="btn-label"></span></button>
+                    <button type="button" id="btn-find-song" class="btn-solo btn-tool" title="Ver en la lista de canciones" aria-label="Ver en la lista de canciones"><i class="ico i-search" aria-hidden="true"></i></button>
+                    <button type="button" id="btn-remove-song" class="btn-solo btn-tool wy-panel-end" title="Quitar del cantoral" aria-label="Quitar del cantoral"><i class="ico i-trash" aria-hidden="true"></i></button>
                 </div>
             </div>
         </aside>
 
-        <!-- PANEL LATERAL DE LA LÍNEA EN BLANCO SELECCIONADA -->
-        <aside id="blank-panel" class="wy-img-panel hidden" aria-label="Alto de la línea en blanco">
+        <aside id="blank-panel" class="wy-img-panel hidden" aria-label="Línea en blanco">
             <div class="wy-img-head">
                 <strong>Línea en blanco</strong>
                 <button type="button" id="btn-close-blank-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
             </div>
-            <div class="wy-img-field">
-                <label for="blank-height">Alto</label>
-                <span><input type="number" id="blank-height" min="0.5" max="175" step="0.5"> mm</span>
-                <input type="range" id="blank-height-range" min="0.5" max="90" step="0.5" aria-label="Alto">
+            <div class="wy-panel-group">
+                <div class="wy-panel-row" title="Alto">
+                    <span class="wy-unit"><i class="ico i-height" aria-hidden="true"></i></span>
+                    <div class="wy-stepper">
+                        <button type="button" data-step="-0.5" aria-label="Menos alto"><i class="ico i-minus" aria-hidden="true"></i></button>
+                        <label><input type="number" id="blank-height" min="0.5" max="175" step="0.5" aria-label="Alto"> mm</label>
+                        <button type="button" data-step="0.5" aria-label="Más alto"><i class="ico i-plus" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="wy-slider"><input type="range" id="blank-height-range" min="0.5" max="90" step="0.5" aria-label="Alto"></div>
             </div>
+            <div class="wy-panel-foot"><button type="button" data-act="remove-selected" class="btn-solo btn-tool wy-panel-end" title="Quitar (Supr)" aria-label="Quitar (Supr)"><i class="ico i-trash" aria-hidden="true"></i></button></div>
         </aside>
 
-        <!-- PANEL LATERAL CON VARIOS ELEMENTOS SELECCIONADOS -->
         <aside id="multi-panel" class="wy-img-panel hidden" aria-label="Elementos seleccionados">
             <div class="wy-img-head">
                 <strong id="multi-count"></strong>
                 <button type="button" id="btn-close-multi" class="btn-icon" aria-label="Cerrar">&times;</button>
             </div>
-            <div class="wy-img-buttons">
-                <button type="button" id="btn-copy-multi" class="btn-tool" title="Copiar (Ctrl+C)"><i class="ico i-copy" aria-hidden="true"></i>Copiar</button>
-                <button type="button" id="btn-remove-multi" class="btn-tool" title="Quitar (Supr)"><i class="ico i-trash" aria-hidden="true"></i>Quitar</button>
+            <div class="wy-panel-foot">
+                <button type="button" id="btn-copy-multi" class="btn-solo btn-tool" title="Copiar (Ctrl+C)" aria-label="Copiar (Ctrl+C)"><i class="ico i-copy" aria-hidden="true"></i></button>
+                <button type="button" id="btn-remove-multi" class="btn-solo btn-tool wy-panel-end" title="Quitar (Supr)" aria-label="Quitar (Supr)"><i class="ico i-trash" aria-hidden="true"></i></button>
             </div>
         </aside>
 
-        <!-- PANEL LATERAL DE LA PÁGINA AÑADIDA SELECCIONADA -->
         <aside id="page-panel" class="wy-img-panel hidden" aria-label="Página añadida">
             <div class="wy-img-head">
                 <strong>Página añadida</strong>
                 <button type="button" id="btn-close-page-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
             </div>
-            <div class="wy-song-field">
-                <span>Columnas</span>
-                <div id="page-columns" class="segmented" role="group" aria-label="Columnas">
-                    <button type="button" class="seg-btn" data-columns="1">Una</button>
-                    <button type="button" class="seg-btn" data-columns="2">Dos</button>
+            <div class="wy-panel-group">
+                <label class="wy-panel-row"><span>Cabecera y número</span><input type="checkbox" id="chk-page-header" class="ts-onoff" role="switch"></label>
+                <div class="wy-panel-row">
+                    <span>Columnas</span>
+                    <div id="page-columns" class="segmented" role="group" aria-label="Columnas">
+                        <button type="button" class="seg-btn" data-columns="1" title="Una columna" aria-label="Una columna"><i class="ico i-col1" aria-hidden="true"></i></button>
+                        <button type="button" class="seg-btn" data-columns="2" title="Dos columnas" aria-label="Dos columnas"><i class="ico i-col2" aria-hidden="true"></i></button>
+                    </div>
                 </div>
             </div>
-            <label class="wy-panel-check"><input type="checkbox" id="chk-page-header"> Cabecera y número</label>
-            <div class="wy-img-buttons">
-                <button type="button" id="btn-remove-page" class="btn-tool" title="Quitar la página, con lo que tenga"><i class="ico i-trash" aria-hidden="true"></i>Quitar página</button>
-            </div>
+            <div class="wy-panel-foot"><button type="button" id="btn-remove-page" class="btn-solo btn-tool wy-panel-end" title="Quitar la página, con lo que tenga" aria-label="Quitar la página, con lo que tenga"><i class="ico i-trash" aria-hidden="true"></i></button></div>
         </aside>
 
-        <!-- PANEL LATERAL DEL BLOQUE DE TEXTO SELECCIONADO -->
         <aside id="text-panel" class="wy-img-panel hidden" aria-label="Bloque de texto">
             <div class="wy-img-head">
                 <strong>Texto</strong>
                 <button type="button" id="btn-close-text-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
             </div>
-            <div id="text-content" contenteditable="plaintext-only" role="textbox" aria-multiline="true" data-placeholder="Escribe aquí" aria-label="Texto del bloque" spellcheck="true"></div>
-            <div class="wy-text-insert">
-                <button type="button" id="btn-text-ref" class="btn-tool" title="Escribe el título y el número de una canción; el número se corrige solo (@)"><i class="ico i-music" aria-hidden="true"></i>Canción <kbd>@</kbd></button>
-                <button type="button" id="btn-text-link" class="btn-tool" title="Enlace a una página de internet o a un correo"><i class="ico i-link" aria-hidden="true"></i>Enlace</button>
-            </div>
-            <div id="text-ref-warning" class="wy-img-warning hidden"></div>
-            <small id="text-scope" class="wy-text-scope" aria-live="polite">Todo el texto</small>
-            <div id="text-style" class="wy-text-style" role="group" aria-label="Estilo y alineación">
-                <button type="button" class="btn-solo btn-tool" data-style="bold" aria-pressed="false" title="Negrita"><i class="ico i-bold" aria-hidden="true"></i></button>
-                <button type="button" class="btn-solo btn-tool" data-style="italic" aria-pressed="false" title="Cursiva"><i class="ico i-italic" aria-hidden="true"></i></button>
-                <button type="button" class="btn-solo btn-tool" data-align="left" aria-pressed="true" title="A la izquierda"><i class="ico i-align-left" aria-hidden="true"></i></button>
-                <button type="button" class="btn-solo btn-tool" data-align="center" aria-pressed="false" title="Centrado"><i class="ico i-align-center" aria-hidden="true"></i></button>
-                <button type="button" class="btn-solo btn-tool" data-align="right" aria-pressed="false" title="A la derecha"><i class="ico i-align-right" aria-hidden="true"></i></button>
-            </div>
-            <div class="wy-img-field">
-                <label for="text-size">Tamaño</label>
-                <span><button type="button" id="btn-reset-text-size" class="btn-icon hidden" title="Volver al tamaño de los versos" aria-label="Volver al tamaño de los versos"><i class="ico i-undo" aria-hidden="true"></i></button> <input type="number" id="text-size" min="5" max="40" step="any" title="El de los versos es 8,7"> pt</span>
-                <input type="range" id="text-size-range" min="5" max="40" step="0.1" aria-label="Tamaño">
-            </div>
-            <div class="wy-text-color">
-                <span id="text-colors" class="color-swatches" role="group" aria-label="Color">
-                    <button type="button" class="color-swatch" data-color="" style="background:#263038" title="El de la letra" aria-label="El de la letra"></button>
-                    <button type="button" class="color-swatch" data-color="C0392B" style="background:#C0392B" title="Rojo" aria-label="Rojo"></button>
-                    <button type="button" class="color-swatch" data-color="C85A17" style="background:#C85A17" title="Naranja" aria-label="Naranja"></button>
-                    <button type="button" class="color-swatch" data-color="1E4D8C" style="background:#1E4D8C" title="Azul" aria-label="Azul"></button>
-                    <button type="button" class="color-swatch" data-color="7A8694" style="background:#7A8694" title="Gris" aria-label="Gris"></button>
-                </span>
-                <input type="color" id="text-color" data-base="263038" title="Otro color" aria-label="Otro color">
-            </div>
-            <div class="wy-img-field">
-                <label for="text-height">Alto</label>
-                <span><input type="number" id="text-height" min="1" max="175" step="any"> mm</span>
-                <input type="range" id="text-height-range" min="1" max="90" step="0.5" aria-label="Alto">
-            </div>
-            <details id="text-margins" class="wy-text-margins">
-                <summary><i class="ico i-chevron" aria-hidden="true"></i>Márgenes <small id="text-margins-now"></small></summary>
-                <div class="wy-margin-grid">
-                    <label>Izquierda <span><input type="number" data-side="ml" min="0" max="50" step="any"> mm</span></label>
-                    <label>Derecha <span><input type="number" data-side="mr" min="0" max="50" step="any"> mm</span></label>
-                    <label>Arriba <span><input type="number" data-side="mt" min="0" max="100" step="any"> mm</span></label>
-                    <label>Abajo <span><input type="number" data-side="mb" min="0" max="100" step="any"> mm</span></label>
+            <div class="wy-panel-group" role="group" aria-label="Contenido">
+                <div id="text-content" contenteditable="plaintext-only" role="textbox" aria-multiline="true" data-placeholder="Escribe aquí" aria-label="Texto del bloque" spellcheck="true"></div>
+                <div class="wy-panel-row">
+                    <small id="text-scope" class="wy-text-scope" aria-live="polite">Todo el texto</small>
+                    <div class="wy-panel-buttons">
+                        <button type="button" id="btn-text-ref" class="btn-solo btn-tool" title="Título y número de una canción; el número se corrige solo (@)" aria-label="Título y número de una canción; el número se corrige solo (@)"><i class="ico i-music" aria-hidden="true"></i></button>
+                        <button type="button" id="btn-text-link" class="btn-solo btn-tool" title="Enlace a una página de internet o a un correo" aria-label="Enlace a una página de internet o a un correo"><i class="ico i-link" aria-hidden="true"></i></button>
+                    </div>
                 </div>
-            </details>
-            <div id="text-warning" class="wy-img-warning hidden">El texto no cabe en este alto y pisa lo que viene debajo.</div>
-            <button type="button" id="btn-fit-text" class="btn btn-ghost btn-sm hidden">Ajustar al texto</button>
+                <div id="text-ref-warning" class="wy-img-warning hidden"></div>
+            </div>
+            <div class="wy-panel-group" role="group" aria-label="Letra">
+                <div id="text-style" class="wy-panel-row" role="group" aria-label="Estilo y alineación">
+                    <div class="wy-panel-buttons">
+                        <button type="button" class="btn-solo btn-tool" data-style="bold" aria-pressed="false" title="Negrita" aria-label="Negrita"><i class="ico i-bold" aria-hidden="true"></i></button>
+                        <button type="button" class="btn-solo btn-tool" data-style="italic" aria-pressed="false" title="Cursiva" aria-label="Cursiva"><i class="ico i-italic" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="segmented" role="group" aria-label="Alineación">
+                        <button type="button" class="seg-btn" data-align="left" aria-pressed="true" title="A la izquierda" aria-label="A la izquierda"><i class="ico i-align-left" aria-hidden="true"></i></button>
+                        <button type="button" class="seg-btn" data-align="center" aria-pressed="false" title="Centrado" aria-label="Centrado"><i class="ico i-align-center" aria-hidden="true"></i></button>
+                        <button type="button" class="seg-btn" data-align="right" aria-pressed="false" title="A la derecha" aria-label="A la derecha"><i class="ico i-align-right" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="wy-panel-row" title="Tamaño. El de los versos es 8,7">
+                    <span class="wy-unit"><i class="ico i-size" aria-hidden="true"></i></span>
+                    <button type="button" id="btn-reset-text-size" class="btn-solo btn-tool wy-panel-end hidden" title="Volver al tamaño de los versos" aria-label="Volver al tamaño de los versos"><i class="ico i-undo" aria-hidden="true"></i></button>
+                    <div class="wy-stepper">
+                        <button type="button" data-step="-0.5" aria-label="Letra más pequeña"><i class="ico i-minus" aria-hidden="true"></i></button>
+                        <label><input type="number" id="text-size" min="5" max="40" step="any" aria-label="Tamaño"> pt</label>
+                        <button type="button" data-step="0.5" aria-label="Letra más grande"><i class="ico i-plus" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="wy-slider"><input type="range" id="text-size-range" min="5" max="40" step="0.1" aria-label="Tamaño"></div>
+                <div class="wy-text-color">
+                    <span id="text-colors" class="color-swatches" role="group" aria-label="Color">
+                        <button type="button" class="color-swatch" data-color="" style="background:#263038" title="El de la letra" aria-label="El de la letra"></button>
+                        <button type="button" class="color-swatch" data-color="C0392B" style="background:#C0392B" title="Rojo" aria-label="Rojo"></button>
+                        <button type="button" class="color-swatch" data-color="C85A17" style="background:#C85A17" title="Naranja" aria-label="Naranja"></button>
+                        <button type="button" class="color-swatch" data-color="1E4D8C" style="background:#1E4D8C" title="Azul" aria-label="Azul"></button>
+                        <button type="button" class="color-swatch" data-color="7A8694" style="background:#7A8694" title="Gris" aria-label="Gris"></button>
+                    </span>
+                    <input type="color" id="text-color" data-base="263038" title="Otro color" aria-label="Otro color">
+                </div>
+            </div>
+            <div class="wy-panel-group" role="group" aria-label="Espacio">
+                <div class="wy-panel-row" title="Alto">
+                    <span class="wy-unit"><i class="ico i-height" aria-hidden="true"></i></span>
+                    <div class="wy-stepper">
+                        <button type="button" data-step="-0.5" aria-label="Menos alto"><i class="ico i-minus" aria-hidden="true"></i></button>
+                        <label><input type="number" id="text-height" min="1" max="175" step="any" aria-label="Alto"> mm</label>
+                        <button type="button" data-step="0.5" aria-label="Más alto"><i class="ico i-plus" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="wy-slider"><input type="range" id="text-height-range" min="1" max="90" step="0.5" aria-label="Alto"></div>
+                <details id="text-margins" class="wy-text-margins">
+                    <summary><i class="ico i-chevron" aria-hidden="true"></i>Márgenes <small id="text-margins-now"></small></summary>
+                    <div class="wy-margin-grid">
+                        <label class="wy-unit" title="Izquierda"><i class="ico i-margin-left" aria-hidden="true"></i><input type="number" data-side="ml" min="0" max="50" step="any" aria-label="Izquierda"> mm</label>
+                        <label class="wy-unit" title="Derecha"><i class="ico i-margin-right" aria-hidden="true"></i><input type="number" data-side="mr" min="0" max="50" step="any" aria-label="Derecha"> mm</label>
+                        <label class="wy-unit" title="Arriba"><i class="ico i-margin-top" aria-hidden="true"></i><input type="number" data-side="mt" min="0" max="100" step="any" aria-label="Arriba"> mm</label>
+                        <label class="wy-unit" title="Abajo"><i class="ico i-margin-bottom" aria-hidden="true"></i><input type="number" data-side="mb" min="0" max="100" step="any" aria-label="Abajo"> mm</label>
+                    </div>
+                </details>
+                <div id="text-warning" class="wy-img-warning hidden">El texto no cabe en este alto y pisa lo que viene debajo.</div>
+            </div>
+            <div class="wy-panel-foot"><button type="button" id="btn-fit-text" class="btn-tool hidden" title="Deja el alto justo para el texto">Ajustar al texto</button><button type="button" data-act="remove-selected" class="btn-solo btn-tool wy-panel-end" title="Quitar (Supr)" aria-label="Quitar (Supr)"><i class="ico i-trash" aria-hidden="true"></i></button></div>
         </aside>
 
         <!-- OVERLAY DE COMPILACIÓN LUALATEX -->
@@ -551,6 +612,7 @@
             <div class="modal-body" id="chords-picker"></div>
             <div class="modal-footer">
                 <button type="button" id="btn-remove-chords" class="btn btn-ghost btn-sm wy-chords-remove">Quitar hojas</button>
+                <button type="button" id="btn-chords-head" class="btn btn-ghost btn-sm" title="Título, cabecera, color y pie de estas páginas">Cabecera…</button>
                 <button type="button" id="btn-cancel-chords" class="btn btn-ghost btn-sm">Cancelar</button>
                 <button type="button" id="btn-apply-chords" class="btn btn-primary btn-sm">Aplicar</button>
             </div>
@@ -595,6 +657,7 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+    <script src="/editor/interruptores.js"></script>
     <script src="/editor/nucleo.js"></script>
     <script src="/editor/paginacion.js"></script>
     <script src="/editor/vista.js"></script>

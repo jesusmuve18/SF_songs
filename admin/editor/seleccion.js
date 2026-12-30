@@ -125,7 +125,7 @@ async function pasteClip() {
             const own = image && names.has(image.file) ? buildImageLine({ ...image, file: names.get(image.file) }) : line;
             return fitToColumn(structure.relabelRefs(own, targets), width, page ? width : columnWidthAt(slot.at));
         });
-        const [start, end] = page ? structure.pageEdges(page) : [];
+        const [start, end] = page ? structure.pageEdges({ ...page, look: lookAt(slot.at) }) : [];
         putLines(slot.at, page ? [start, ...lines, end] : lines, Boolean(page));
     } catch (err) {
         showToast(err.message, 'error');

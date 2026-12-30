@@ -1,5 +1,5 @@
 {
-  "version": 1798034590,
+  "version": 1798631525,
   "chords": {
     "C": {
       "base": "Do",
@@ -6694,6 +6694,28 @@
               "to": 5
             }
           ]
+        },
+        {
+          "id": "Bm7_3",
+          "label": "Abierto",
+          "primary": false,
+          "notes": [
+            "X",
+            2,
+            4,
+            0,
+            3,
+            0
+          ],
+          "fingers": [
+            "X",
+            1,
+            3,
+            "X",
+            2,
+            "X"
+          ],
+          "barres": []
         }
       ]
     },
@@ -8506,6 +8528,28 @@
             "X",
             "X",
             3
+          ],
+          "barres": []
+        },
+        {
+          "id": "B_G_2",
+          "label": "Posición 2",
+          "primary": false,
+          "notes": [
+            3,
+            "X",
+            4,
+            0,
+            3,
+            0
+          ],
+          "fingers": [
+            1,
+            "X",
+            3,
+            "X",
+            2,
+            "X"
           ],
           "barres": []
         }

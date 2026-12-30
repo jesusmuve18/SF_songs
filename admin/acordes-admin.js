@@ -1,6 +1,8 @@
 import { VARIATION } from '../javascript/modules/acordes.mjs';
 import { chordName } from '/hojas-acordes.mjs';
-import { renderChordSvg, validateChordDiagram, normalizeNotes, normalizeFingers, normalizeBarres } from '/javascript/modules/chord_svg.mjs';
+import { createDiagramEditor } from '/editor-diagrama.mjs';
+import { createChordExport } from '/javascript/modules/exportar_acorde.mjs';
+import { renderChordSvg, validateChordDiagram, normalizeNotes, normalizeFingers, normalizeBarres, primaryFirst } from '/javascript/modules/chord_svg.mjs';
 
 const FLAT_TO_EU = {
     C: 'Do', Db: 'Reb', D: 'Re', Eb: 'Mib', E: 'Mi', F: 'Fa',
@@ -12,6 +14,7 @@ const VARIATION_RE = new RegExp(`^${VARIATION}+$`);
 const VARIATION_LABELS = { M: 'Mayor', m: 'Menor (m)' };
 const COMMON_VARIATIONS = ['7', 'm7', 'maj7', 'sus2', 'sus4', '6', 'm6', '9', 'm9', 'add9', 'dim', 'dim7', 'aug'];
 const OTHER = 'otra';
+const MODE_KEY = 'sf_acordes_modo'; // cómo se edita una posición: 'board' (mástil) o 'numbers'
 const MAX_FRET_SPAN = 6; // trastes que caben en un diagrama
 
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g, '');
@@ -47,6 +50,9 @@ const el = {
     inDiagLabel: document.getElementById('in-diag-label'),
     btnSetPrimary: document.getElementById('btn-set-primary'),
     btnDelDiag: document.getElementById('btn-del-diag'),
+    mode: document.getElementById('diag-mode'),
+    board: document.getElementById('diag-board'),
+    numbers: document.getElementById('diag-numbers'),
     notesGrid: document.getElementById('notes-grid'),
     fingersGrid: document.getElementById('fingers-grid'),
     barresList: document.getElementById('barres-list'),
@@ -242,8 +248,9 @@ function renderNotice() {
     let text = problem;
     let action = null;
     if (!problem && key !== state.editingKey && state.chords[key]) {
-        text = `${currentName()} ya está en la biblioteca.`;
-        action = ['Abrirlo', () => { if (confirmDiscard()) loadChord(key); }];
+        const count = ownDiagrams(key).length;
+        text = `${currentName()} ya está en la biblioteca.${count === 0 ? '' : count === 1 ? ' Lo que has hecho aquí se le añadirá como otra posición.' : ` Las ${count} posiciones que has hecho aquí se le añadirán.`}`;
+        action = ['Abrirlo', () => openWithOwn(key)];
     } else if (!problem && state.editingKey && key !== state.editingKey) {
         text = `Al guardar, ${nameOf(state.chords[state.editingKey])} pasará a llamarse ${currentName()}.`;
         action = ['Guardar como nuevo', () => saveChord(true)];
@@ -253,6 +260,31 @@ function renderNotice() {
     el.btnNotice.classList.toggle('hidden', !action);
     if (action) [el.btnNotice.textContent, el.btnNotice.onclick] = action;
     el.btnSave.disabled = state.isSaving || Boolean(problem) || (key !== state.editingKey && Boolean(state.chords[key]));
+}
+
+/** Lo que da forma a una posición, para saber si dos son la misma. */
+const shapeOf = (d) => JSON.stringify([normalizeNotes(d.notes), normalizeFingers(d.fingers), normalizeBarres(d.barres).map((b) => [b.fret, b.from, b.to]).sort()]);
+
+/** Posiciones hechas o cambiadas en el editor que el acorde `key` de la biblioteca no tiene. */
+function ownDiagrams(key) {
+    const before = state.editingKey ? state.chords[state.editingKey].diagrams : [];
+    const known = new Set([...before, ...state.chords[key].diagrams].map(shapeOf));
+    return state.diagrams.filter((d) => !isEmptyDiagram(d) && !known.has(shapeOf(d)));
+}
+
+/** Abre un acorde que ya existe y le añade, sin guardar, lo que se había hecho en el editor. */
+function openWithOwn(key) {
+    const own = ownDiagrams(key);
+    loadChord(key);
+    if (own.length === 0) return;
+    const first = state.diagrams.length;
+    own.forEach((d, i) => state.diagrams.push({
+        ...d, id: '', primary: false,
+        label: /^(Posición \d+)?$/.test(d.label.trim()) ? `Posición ${first + i + 1}` : d.label,
+    }));
+    state.activeDiagIdx = first;
+    renderActiveDiagram();
+    showToast(own.length === 1 ? 'Tu posición se ha añadido al acorde. Falta guardar.' : 'Tus posiciones se han añadido al acorde. Falta guardar.', 'ok');
 }
 
 const snapshot = () => JSON.stringify([computeChordKey(), state.diagrams]);
@@ -276,6 +308,7 @@ function renderPreviewAndValidation() {
     }));
 
     el.previewBox.innerHTML = renderChordSvg(diag, { title });
+    for (const btn of chordExport.querySelectorAll('button')) btn.disabled = isEmptyDiagram(diag);
 
     el.previewThumbs.innerHTML = '';
     state.diagrams.forEach((d, idx) => {
@@ -314,6 +347,7 @@ function renderActiveDiagram() {
     });
 
     renderBarres(diag);
+    boardEditor.show(diag);
     renderPreviewAndValidation();
 }
 
@@ -345,7 +379,7 @@ function loadChord(key) {
 
     setName(flatOf(entry.base), entry.variation, flatOf(entry.bass) || '');
 
-    state.diagrams = (entry.diagrams || []).map((d, idx) => ({
+    state.diagrams = primaryFirst(entry.diagrams).map((d, idx) => ({
         id: d.id || `${key}_${idx + 1}`,
         label: d.label || `Posición ${idx + 1}`,
         primary: Boolean(d.primary),
@@ -361,6 +395,26 @@ function loadChord(key) {
     renderList();
     renderActiveDiagram();
 }
+
+// Los dos modos cambian el mismo diagrama: al pasar a los números se vuelven a escribir
+const chordExport = createChordExport(() => {
+    const diagram = state.diagrams[state.activeDiagIdx];
+    return { diagram, name: nameProblem() ? '' : currentName(), label: state.diagrams.length > 1 ? diagram.label : '' };
+});
+const boardEditor = createDiagramEditor(el.board, renderPreviewAndValidation, chordExport);
+function setMode(mode) {
+    for (const btn of el.mode.children) btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode));
+    el.board.classList.toggle('hidden', mode !== 'board');
+    el.numbers.classList.toggle('hidden', mode !== 'numbers');
+    if (state.diagrams.length > 0) renderActiveDiagram();
+}
+setMode(localStorage.getItem(MODE_KEY) === 'numbers' ? 'numbers' : 'board');
+el.mode.addEventListener('click', (ev) => {
+    const mode = ev.target.closest('[data-mode]')?.dataset.mode;
+    if (!mode) return;
+    localStorage.setItem(MODE_KEY, mode);
+    setMode(mode);
+});
 
 // Eventos
 el.search.addEventListener('input', renderList);
@@ -387,6 +441,8 @@ el.inDiagLabel.addEventListener('input', () => {
 
 el.btnSetPrimary.addEventListener('click', () => {
     state.diagrams.forEach((d, idx) => { d.primary = idx === state.activeDiagIdx; });
+    state.diagrams = primaryFirst(state.diagrams);
+    state.activeDiagIdx = 0;
     renderActiveDiagram();
 });
 

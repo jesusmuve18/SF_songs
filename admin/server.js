@@ -396,21 +396,17 @@ async function measureTexLines(fullTex, docPath) {
     const docStart = tex.indexOf('\\begin{document}');
     if (docStart === -1) throw new Error('El documento no tiene \\begin{document}.');
     const preamble = tex.slice(0, docStart);
-    const wanted = new Set(cantorales.MEASURED_FIXED);
-    for (const raw of tex.slice(docStart).split('\n')) {
-        const line = raw.trim();
-        if (cantorales.MEASURED_PREFIXES.some((p) => line.startsWith(p))) wanted.add(line);
-    }
+    const wanted = cantorales.measuredLines(tex);
     const cache = texMetrics.preamble === preamble ? texMetrics : { preamble, page: null, lines: new Map() };
-    const pending = Array.from(wanted).filter((l) => !cache.lines.has(l));
+    const pending = Array.from(wanted.keys()).filter((key) => !cache.lines.has(key));
 
     if (pending.length > 0) {
-        const { page, nodes } = await measureLines(preamble, pending, path.join(docPath, 'fuentes'));
+        const { page, nodes } = await measureLines(preamble, pending.map((key) => wanted.get(key)), path.join(docPath, 'fuentes'));
         cache.page = page;
-        pending.forEach((l, i) => cache.lines.set(l, nodes[i]));
+        pending.forEach((key, i) => cache.lines.set(key, nodes[i]));
     }
     texMetrics = cache;
-    return { page: cache.page, lines: Object.fromEntries(Array.from(wanted, (l) => [l, cache.lines.get(l)])) };
+    return { page: cache.page, lines: Object.fromEntries(Array.from(wanted.keys(), (key) => [key, cache.lines.get(key)])) };
 }
 
 /** Portada de una sección (un disco) en la primera carpeta que la tenga: `portadas/<sección>.png`, o null. */
@@ -440,7 +436,7 @@ function cantoralLibrary() {
  * Compone el .tex de un cantoral con las letras de data/songs/ y data/salmos/. `dir` es la carpeta del documento, si ya existe:
  * sus portadas y diagramas tienen prioridad. `docSongs` son las canciones que conservan el texto que ya tenían.
  */
-function composeCantoral({ dir = null, book, options, layout, docSongs, previous, chords }) {
+function composeCantoral({ dir = null, book, options, layout, docSongs, previous, sheets }) {
     const library = Object.fromEntries([
         ...listSongs().map(({ section, filename, base }) => (
             [base, cantoralSong(base, JSON.parse(fs.readFileSync(path.join(getSectionDir(section), filename), 'utf8')))])),
@@ -448,7 +444,7 @@ function composeCantoral({ dir = null, book, options, layout, docSongs, previous
     ]);
     const { tex, applied } = cantorales.composeBook({
         book, options, layout, docSongs, previous, library,
-        sheets: chords,
+        sheets,
         diagrams: docs.mergedChords(dir).chords,
         templates: { preamble: fs.readFileSync(path.join(CANTORAL_DIR, 'plantillas/preambulo.tex'), 'utf8') },
         findCover: (section) => findSectionCover([dir, CANTORAL_DIR].filter(Boolean), section),
@@ -853,7 +849,7 @@ const server = http.createServer(async (req, res) => {
             const body = await readJsonBody(req);
             const book = cantorales.normalizeBook(body.book || {});
             if (book.blocks.length === 0) return sendJson(res, 400, { error: 'Añade al menos una canción.' });
-            const { tex } = composeCantoral({ book, options: cantorales.cleanOptions(body.options), chords: body.chords || null });
+            const { tex } = composeCantoral({ book, options: cantorales.cleanOptions(body.options), sheets: body.chords || null });
             const doc = docs.createDoc({ tex, files: docs.readCoverFiles(book) }, cantorales.extractLayoutFromTex);
             docs.trust(doc.tex); // lo acaba de hacer este ordenador
             return sendJson(res, 200, { id: doc.id, content: doc.tex, missing: docs.missingAssets(doc.dir, doc.tex) });
@@ -863,7 +859,7 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/api/cantoral-editor/restructure' && req.method === 'POST') {
             const body = await readJsonBody(req);
             const compose = composeInDoc(docs.docDir(body.id));
-            return sendJson(res, 200, await cantorales.restructure({ content: body.content, book: body.book, options: body.options, compose }));
+            return sendJson(res, 200, await cantorales.restructure({ content: body.content, book: body.book, options: body.options, sheets: body.chords, compose }));
         }
 
         // Propone el cantoral con las letras de data/songs/; no guarda nada

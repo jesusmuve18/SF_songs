@@ -5,7 +5,7 @@
 function updateToolbar() {
     const hasSel = state.selectedLineIdx >= 0 && state.selectedLineIdx < state.lines.length;
     el.btnInsBlank.disabled = !hasSel;
-    el.btnInsColbreak.disabled = !hasSel || isSinglePageAt(insertIndex());
+    el.btnInsColbreak.disabled = !hasSel || isSingleAt(insertIndex());
     el.btnInsPagebreak.disabled = !hasSel;
     el.btnInsImage.disabled = !hasSel;
     el.btnInsText.disabled = !hasSel;
@@ -94,7 +94,7 @@ function updateImagePanel(image) {
     el.imgWidthRange.classList.toggle('hidden', image.lock);
     el.imgHeightRange.classList.toggle('hidden', image.lock);
     el.imgWidth.max = String(limitW);
-    el.btnWide.classList.toggle('hidden', isSinglePageAt(state.selectedLineIdx)); // ya ocupa todo el ancho
+    el.btnWide.classList.toggle('hidden', isSingleAt(state.selectedLineIdx)); // ya ocupa todo el ancho
     el.btnWide.setAttribute('aria-pressed', String(image.wide));
     const room = limitW - image.w; // hueco que se reparte a los lados
     const isStuck = room < 0.1;
@@ -104,11 +104,13 @@ function updateImagePanel(image) {
         btn.disabled = isStuck;
         btn.setAttribute('aria-pressed', String(btn.dataset.x ? !isCustom && Number(btn.dataset.x) === image.x : isCustom));
     }
+    for (const btn of el.imgLayer.children) btn.setAttribute('aria-pressed', String(btn.dataset.layer === image.layer));
     el.imgLeftField.classList.toggle('hidden', !isCustom);
     el.imgLeft.value = (image.x * room).toFixed(1);
     el.imgLeft.max = el.imgLeftRange.max = Math.max(room, 0).toFixed(1);
     if (sizingWith !== el.imgLeftRange) setRange(el.imgLeftRange, image.x * room);
     el.imgOverlap.classList.toggle('hidden', !state.overlaps.has(state.selectedLineIdx));
+    el.imgOverlap.textContent = image.layer ? 'Se sale por abajo de la página: súbela o hazla más pequeña.' : 'Pisa contenido de la otra columna. Hazla más pequeña o mueve ese contenido con un salto.';
     el.imgLock.setAttribute('aria-pressed', String(image.lock));
     el.imgLock.title = image.lock ? 'Proporción bloqueada: pulsa para desbloquearla' : 'Proporción libre: pulsa para bloquearla';
     el.imgLock.firstElementChild.className = `ico ${image.lock ? 'i-lock' : 'i-unlock'}`;
@@ -360,7 +362,7 @@ function firstVisibleLine() {
 function buildMarkerLine(type, at) {
     const page = freePageAround(at);
     if (page && ['colbreak', 'pagebreak'].includes(type)) return structure.pageBreaks(page)[type];
-    const mc = state.lineToMulticol[at - 1] || '\\begin{multicols*}{2}\\fontsize{8.7}{9.9}\\selectfont';
+    const mc = state.lineToMulticol[at - 1] || structure.openColumns();
     const endMc = mc.includes('\\begin{multicols*}') ? '\\end{multicols*}' : '\\end{multicols}';
     if (type === 'blank') return buildBlankLine();
     if (type === 'text') {
@@ -381,7 +383,7 @@ function insertIndex() {
 function insertElement(type) {
     if (state.selectedLineIdx < 0) return;
     const insertAt = insertIndex();
-    if (type === 'colbreak' && isSinglePageAt(insertAt)) return;
+    if (type === 'colbreak' && isSingleAt(insertAt)) return;
     const latexLine = buildMarkerLine(type, insertAt);
 
     pushUndo();

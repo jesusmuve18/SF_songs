@@ -527,6 +527,76 @@ function browserChecks(chrome, base, songs) {
                 await tab.run("const t = document.querySelector('#input-content'); t.value = ''; t.focus()");
                 await tab.send('Input.insertText', { text: `Do  lam\n${'x'.repeat(60)}\nCorta` });
                 expect(await tab.run("return document.querySelector('#input-content').value.length === 74 && document.querySelectorAll('.letra-mal').length === 1 && document.querySelector('#btn-save').disabled"), 'El editor de canciones no deja pegar líneas largas, o no las marca');
+                // Acordes: la posición por defecto va primero, y en el mástil se ponen dedos y cejillas con el ratón
+                await tab.go(`${panel}acordes-admin`);
+                await tab.until("document.querySelector('#chords-list li')", 'ver los acordes');
+                const { chords } = JSON.parse(read('data/chords.json'));
+                const unsorted = Object.keys(chords).findIndex((key) => chords[key].diagrams.findIndex((d) => d.primary) > 0);
+                if (unsorted >= 0) {
+                    expect(await tab.run(`const all = [...document.querySelectorAll('#chords-list li')];
+                        return all.every((_, i) => {
+                            document.querySelectorAll('#chords-list li')[i].click();
+                            const tabs = [...document.querySelectorAll('.diag-tab')];
+                            return tabs.findIndex((t) => t.textContent.includes('★')) <= 0;
+                        })`), 'En el gestor de acordes, la posición por defecto no sale la primera');
+                }
+                const { fretWindow } = await import('../javascript/modules/chord_svg.mjs');
+                for (const [notes, start, count] of [['X32010', 1, 3], ['X24442', 2, 3], ['799877', 7, 3], ['133211', 1, 3], ['XX0144', 1, 4], ['X35564', 3, 4]]) {
+                    const { startFret, numFrets } = fretWindow(notes);
+                    expect(startFret === start && numFrets === count, `El diagrama ${notes} enseña ${numFrets} trastes desde el ${startFret}`);
+                }
+                await tab.click('#btn-new-chord');
+                // El mástil es el modo de partida. Pulsar su botón ya puesto pasaría a los números
+                const drag = (from, to, fret) => tab.run(`const board = document.querySelector('.de-board');
+                    board.setPointerCapture = () => {};
+                    const fire = (type, string) => {
+                        const box = board.firstElementChild.getBoundingClientRect();
+                        const scale = box.width / 228;
+                        board.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, clientX: box.x + (34 + string * 34) * scale, clientY: box.y + (38 + (${fret} - 0.5) * 40) * scale }));
+                    };
+                    fire('pointerdown', ${from}); fire('pointermove', ${to}); fire('pointerup', ${to});`);
+                await drag(0, 5, 1);
+                for (const [string, fret, finger] of [[1, 3, 3], [2, 3, 4], [3, 2, 2]]) {
+                    await drag(string, string, fret);
+                    await tab.click(`[data-finger="${finger}"]`);
+                }
+                await tab.click('[data-mode="numbers"]');
+                const drawn = await tab.run(`const values = (box) => [...document.querySelectorAll(box + ' input')].map((i) => i.value).join(' ');
+                    return [values('#notes-grid'), values('#fingers-grid'), values('.barre-row')].join(' / ')`);
+                expect(drawn === '1 3 3 2 1 1 / 1 3 4 2 1 1 / 1 1 6', `El mástil del gestor de acordes no dibuja bien un Fa: ${drawn}`);
+                // Dos cejillas, la segunda sobre el extremo de la primera, y el dedo elegido en el dibujo de la mano
+                await tab.click('[data-mode="board"]');
+                for (const string of [1, 2, 3]) await drag(string, string, 1);
+                await drag(0, 5, 1);
+                await drag(2, 5, 3);
+                await tab.click('.de-hand [data-finger="4"]');
+                await tab.click('[data-mode="numbers"]');
+                const two = await tab.run(`const values = (box) => [...document.querySelectorAll(box + ' input')].map((i) => i.value).join(' ');
+                    return [values('#notes-grid'), values('#fingers-grid'), [...document.querySelectorAll('.barre-row')].map((row) => [...row.querySelectorAll('input')].map((i) => i.value).join(' ')).join(' + ')].join(' / ')`);
+                expect(two === '1 1 3 3 3 3 / 1 1 4 4 4 4 / 1 1 6 + 3 1 4', `El mástil del gestor de acordes no deja poner dos cejillas: ${two}`);
+                const { validateChordDiagram } = await import('../javascript/modules/chord_svg.mjs');
+                expect(validateChordDiagram({ notes: 'X35555', fingers: 'X13333', barres: [{ fret: 3, from: 1, to: 5 }, { fret: 5, from: 1, to: 4 }] }).length === 0, 'Un acorde con dos cejillas no se da por bueno');
+                expect(validateChordDiagram({ notes: 'X35550', fingers: 'X1333X', barres: [{ fret: 3, from: 1, to: 5 }] }).length > 0, 'Se da por buena una cejilla sobre una cuerda al aire');
+                // Copiar y descargar: el SVG se abre solo y la imagen sale del tamaño previsto
+                const saved = await tab.run(`const files = [];
+                    const link = HTMLAnchorElement.prototype.click;
+                    HTMLAnchorElement.prototype.click = function () { files.push(fetch(this.href).then((r) => r.blob()).then((blob) => [this.download, blob])); };
+                    for (const type of ['svg', 'png']) document.querySelector('[data-export="save-' + type + '"]').click();
+                    for (let i = 0; i < 50 && files.length < 2; i++) await new Promise((r) => setTimeout(r, 100));
+                    HTMLAnchorElement.prototype.click = link;
+                    const [[svgName, svg], [pngName, png]] = await Promise.all(files);
+                    const doc = new DOMParser().parseFromString(await svg.text(), 'image/svg+xml');
+                    const image = await createImageBitmap(png);
+                    return [svgName, doc.documentElement.nodeName, doc.documentElement.outerHTML.includes('var('), pngName, image.width].join(' ')`);
+                expect(saved === 'acorde.svg svg false acorde.png 1040', `Descargar un acorde no da lo esperado: ${saved}`);
+                // Al abrir un acorde que ya existe, lo dibujado se le añade
+                const kept = await tab.run(`const base = document.querySelector('#in-base');
+                    base.value = 'C';
+                    base.dispatchEvent(new Event('input', { bubbles: true }));
+                    document.querySelector('#btn-notice').click();
+                    return [document.querySelectorAll('.diag-tab').length, [...document.querySelectorAll('#notes-grid input')].map((i) => i.value).join(' ')].join(' / ')`);
+                expect(kept === `${chords.C.diagrams.length + 1} / 1 1 3 3 3 3`, `Al abrir un acorde que ya existe se pierde lo dibujado: ${kept}`);
+                await tab.run('window.onbeforeunload = null');
                 await tab.go(`${panel}categorias`);
                 await tab.until("document.querySelector('.cat-tag')", 'ver las categorías');
                 await tab.click('.cat-tag:not(.selected)');
@@ -708,6 +778,64 @@ async function checkBook(tab) {
         if (structure.readCover(['\\\\begin{document}']).coverStyle !== styles[0].id || structure.normalizeBook({ coverStyle: 'x' }).coverStyle !== styles[0].id || new Set(styles.map((s) => s.id)).size !== styles.length) bad.push('la de siempre');
         return bad;`);
     expect(covers.length === 0, `Fallan estas portadas: ${covers.join(', ')}`);
+    // Solo la letra: manda la canción, después su apartado y después el libro. Y la cabecera de las hojas de acordes
+    const bare = await tab.run(`
+        const { sections } = await editorApi('library');
+        const blocks = sections.filter((s) => !s.isPsalms).slice(0, 2).map((s) => ({ ...structure.sectionBlock(s), songs: s.songs.slice(0, 3).map((x) => x.slug) }));
+        const sheets = { name: 'Posturas', color: 'C0392B', banner: { image: '', text: 'Anexo', style: 'ola' }, band: { type: 'line', h: 4 } };
+        const create = (book, more = {}) => editorApi('create', { book: { blocks, ...book }, options: { titulo: 'Prueba', indices: ['titulo'] }, chords: { v: ['M', 'm'], x: [] }, ...more }).then((d) => d.content);
+        const withChords = (content) => content.split('% [sf:song:').slice(1).map((song) => (/^\\\\lc\\{/m.test(song) ? 1 : 0)).join('');
+        const [one, two] = blocks;
+        const mixed = await create({ chords: false, blocks: [one, { ...two, chords: true }], songChords: { [one.songs[0]]: true, [two.songs[0]]: false }, sheets });
+        const read = structure.readBook(mixed.split('\\n'));
+        const sheet = paginateDocument(mixed.split('\\n')).pages.find((p) => p.kind === 'chords');
+        const plain = await create({});
+        return [withChords(plain) === '111111', withChords(await create({ chords: false })) === '000000', withChords(mixed) === '100011',
+            read.chords === false && read.blocks[1].chords === true && read.songChords[two.songs[0]] === false,
+            sheet.banner.title === 'Posturas' && sheet.banner.style === 'ola' && sheet.style.color === '#C0392B' && sheet.style.band.h === 4,
+            read.sheets.name === 'Posturas' && read.sheets.banner.text === 'Anexo' && !plain.includes('"sheets"') && !plain.includes('"chords":')];`);
+    expect(bare.every(Boolean), `Las canciones sin acordes o la cabecera de las hojas de acordes no salen bien (${bare})`);
+    // Tamaño de letra, columnas y versos de dos en dos: manda la canción, después su apartado y después el libro
+    const sized = await tab.run(`
+        const { sections } = await editorApi('library');
+        const blocks = sections.filter((s) => !s.isPsalms).slice(0, 2).map((s) => ({ ...structure.sectionBlock(s), songs: s.songs.slice(0, 4).map((x) => x.slug) }));
+        const [one, two] = blocks;
+        const create = (book) => editorApi('create', { book: { blocks, ...book }, options: { titulo: 'Prueba', indices: ['titulo'] } }).then((d) => d.content);
+        const body = (content) => content.slice(content.indexOf('\\\\begin{document}'));
+        const plain = await create({});
+        const mixed = await create({ size: 11, cols: 1, blocks: [one, { ...two, size: 8.7, cols: 2 }], songLooks: { [one.songs[1]]: { join: true }, [one.songs[2]]: { size: 14, cols: 2 } } });
+        const lines = mixed.split('\\n');
+        const book = structure.readBook(lines);
+        const { pages } = paginateDocument(lines);
+        const titles = pages.flatMap((page) => (page.cols || []).flat().filter((item) => item.kind === 'cancion').map((item) => (page.isSingle ? 1 : 2) + 'x' + item.look.size));
+        const back = await editorApi('restructure', { id: state.docId, content: mixed, book: { ...book, size: 8.7, cols: 2, songLooks: {}, blocks: book.blocks.map((b) => ({ ...b, size: null, cols: null })) } });
+        const joined = lines.filter((line) => /^\\\\l/.test(line) && structure.isJoined(line)).length;
+        const legacy = plain.replace(structure.LOOK_TEX, '');
+        return [titles.join() === '1x11,1x11,2x14,1x11,2x8.7,2x8.7,2x8.7,2x8.7', joined > 0, body(back.content) === body(plain), !body(plain).includes('sf:look') && !body(plain).includes('letracancion') && !plain.includes('"songLooks"'),
+            legacy !== plain && upgradeLegacyLayoutTex(legacy).includes(structure.LOOK_TEX)];`);
+    expect(sized.every(Boolean), `El tamaño de letra, las columnas o los versos de dos en dos no salen bien (${sized})`);
+    // Unir y separar versos a mano, y que siga así al rehacer la canción; e imágenes que no ocupan sitio
+    const glued = await tab.run(`
+        const { sections } = await editorApi('library');
+        const block = { ...structure.sectionBlock(sections[0]), songs: sections[0].songs.slice(0, 2).map((x) => x.slug) };
+        const { content } = await editorApi('create', { book: { blocks: [block] }, options: { titulo: 'Prueba', indices: ['titulo'] } });
+        const lines = content.split('\\n');
+        const at = lines.findIndex((line, i) => /^\\\\l[ct]\\{/.test(line) && structure.glueLines(line, lines[i + 1] || ''));
+        const one = structure.glueLines(lines[at], lines[at + 1]);
+        const back = structure.cutLine(one, 0);
+        const apart = lines.findIndex((line, i) => i > at + 1 && line === '\\\\estrofa' && structure.glueLines(lines[i - 1], lines[i + 1] || '', true));
+        const over = [...lines.slice(0, apart - 1), structure.glueLines(lines[apart - 1], lines[apart + 1], true), ...lines.slice(apart + 2)];
+        const kept = await editorApi('restructure', { id: state.docId, content: over.join('\\n'), book: structure.readBook(over) });
+        const front = buildImageLine({ file: 'x.png', w: 30, h: 20, lock: true, crop: null, wide: false, x: 1, layer: 'front' });
+        const edited = [...lines.slice(0, at), one, front, ...lines.slice(at + 2)];
+        const book = structure.readBook(edited);
+        const again = (tones) => editorApi('restructure', { id: state.docId, content: edited.join('\\n'), book: { ...book, tones } }).then((d) => d.content.split('\\n'));
+        const [same, other] = [await again({}), await again({ [block.songs[0]]: 2 })];
+        const count = (all) => paginateDocument(all).pages.length;
+        return [back.join() === [lines[at], lines[at + 1]].join(), same.includes(one) && same.includes(front), other.some((line) => /^\\\\l/.test(line) && line.includes(' {}{}')) && other.includes(front),
+            parseImageLine(front).layer === 'front' && parseImageLine(front.replace('|front]', ']')).layer === '', count(edited) === count(lines),
+            apart > 0 && kept.content === over.join('\\n') && structure.cutLine(over[apart - 1], 0).join() === lines.slice(apart - 1, apart + 2).join()];`);
+    expect(glued.every(Boolean), `Los versos unidos a mano o las imágenes delante del texto no salen bien (${glued})`);
     // En el panel mide LuaLaTeX, que puede no estar instalado (en GitHub no lo está): entonces el reparto es aproximado
     await tab.until('(state.metrics || !state.hasLualatex) && !isMeasuring', 'medir el cantoral', 40000); // LuaLaTeX tarda unos 13 s con el equipo libre
     expect(await tab.run("return state.lines.join('\\n').includes('\\\\end{document}') && document.querySelectorAll('.a5-page').length > 0"), 'El cantoral no se maqueta');
@@ -810,11 +938,9 @@ async function checkBook(tab) {
         await loadDocument(made, { name: 'prueba.cgsf', dirty: false });
         await openComposer();
         document.querySelector('.cb-block [data-act="options"]').click();
-        return [state.lines.some((l) => l.includes('"band":true')), document.querySelector('[data-act="band"]')?.value === 'line', document.querySelector('[data-band="h"]')?.value === '2.5',
+        return [state.lines.some((l) => l.includes('"band":true')), document.querySelector('[data-act="band"]:checked')?.value === 'line', document.querySelector('[data-band="h"]')?.value === '2.5',
             ['corner', 'line'].every((type) => {
-                const select = document.querySelector('[data-act="band"]');
-                select.value = type;
-                select.dispatchEvent(new Event('change', { bubbles: true }));
+                document.querySelector('[data-act="band"][value="' + type + '"]').click();
                 return [...document.querySelectorAll('[data-band]')].every((input) => { // que nada las tape
                     input.scrollIntoView({ block: 'center' });
                     const box = input.getBoundingClientRect();

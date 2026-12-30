@@ -1,4 +1,5 @@
-import { renderChordSvg } from './modules/chord_svg.mjs';
+import { renderChordSvg, primaryFirst } from './modules/chord_svg.mjs';
+import { createChordExport } from './modules/exportar_acorde.mjs';
 import {
     NOTES_AMERICAN_FLAT, NOTES_AMERICAN_NEUTRAL, NOTES_AMERICAN_SHARP, NOTES_EUROPE_FLAT, NOTES_EUROPE_NEUTRAL, NOTES_EUROPE_SHARP,
 } from './modules/tonalidades.mjs';
@@ -198,6 +199,10 @@ function matchesSearch(chord, q) {
     return candidates.some((c) => normalizeQuery(c).includes(q));
 }
 
+let shown = null; // lo que enseña la ventana: { diagram, name, label }
+const chordExport = createChordExport(() => shown);
+el.modalImgWrap.after(chordExport);
+
 function openModal(chord) {
     const primarySys = state.notation[0];
     const altSys = primarySys === 'europe' ? 'american' : 'europe';
@@ -214,6 +219,8 @@ function openModal(chord) {
 
     function showVariant(idx) {
         const d = diags[idx] || diags[0];
+        shown = { diagram: d, name: primaryName, label: diags.length > 1 ? d?.label : '' };
+        chordExport.classList.toggle('hidden', !d);
         el.modalImgWrap.innerHTML = d ? renderChordSvg(d, { ariaLabel: `Diagrama de ${primaryName}` }) : 'Sin diagrama';
         if (el.modalVariants) {
             el.modalVariants.querySelectorAll('button').forEach((b, i) => {
@@ -335,7 +342,7 @@ async function init() {
                 return {
                     ...parsed,
                     key,
-                    diagrams: Array.isArray(entry.diagrams) ? entry.diagrams : [],
+                    diagrams: primaryFirst(entry.diagrams),
                 };
             })
             .filter(Boolean)

@@ -94,7 +94,7 @@ const docChords = async (doc) => {
 };
 
 /** Compositor para un cantoral (o para uno nuevo, sin `doc`): sus portadas y diagramas tienen prioridad. */
-const composeFor = (doc, sheets) => async ({ book, options, layout, docSongs, previous }) => {
+const composeFor = (doc) => async ({ book, options, layout, docSongs, previous, sheets }) => {
     const [{ sections, covers: byDisc }, chords, preamble] = await Promise.all([
         readLibrary(), doc ? docChords(doc) : readChords(),
         readText('generador_cantoral/plantillas/preambulo.tex'),
@@ -210,11 +210,11 @@ const ROUTES = {
     async create(_, { book: wanted, options, chords }) {
         const book = normalizeBook(wanted || {});
         if (book.blocks.length === 0) throw new Error('Añade al menos una canción.');
-        const { tex } = await composeFor(null, chords || null)({ book, options: cleanOptions(options) });
+        const { tex } = await composeFor(null)({ book, options: cleanOptions(options), sheets: chords || null });
         return createDoc(tex, new Map(), book);
     },
 
-    restructure: (_, { id, content, book, options }) => restructure({ content, book, options, compose: composeFor(getDoc(id)) }),
+    restructure: (_, { id, content, book, options, chords }) => restructure({ content, book, options, sheets: chords, compose: composeFor(getDoc(id)) }),
 
     async 'refresh-lyrics'(_, { id, content, decisions }) {
         const { sections } = await readLibrary();

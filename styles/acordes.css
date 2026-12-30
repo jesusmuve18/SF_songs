@@ -171,6 +171,10 @@
     max-width: 100%;
 }
 
+.acorde-modal .chord-export {
+    margin-top: 14px;
+}
+
 .acorde-modal .chord-svg {
     width: 100%;
     max-width: 200px;
