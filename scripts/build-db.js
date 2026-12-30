@@ -98,6 +98,7 @@ function cantoralSong(slug, data) {
         order: data.order ?? null,
         capo: Number(data.capo) || 0,
         transpose: Number(data.baseTranspose) || 0,
+        ...(data.tone ? { tone: String(data.tone).trim() } : {}),
         text: String(data.content || ''),
         ...(data.aliases?.length > 0 ? { aliases: data.aliases } : {}), // los nombres que tuvo antes
         // Si tiene versión corta: su texto y cuál de las dos se imprime cuando no se elige otra

@@ -14,6 +14,13 @@
     <link rel="stylesheet" href="/estilos/cantoral-tutorial.css">
 </head>
 <body class="wysiwyg-body">
+    <!-- Está desde el principio, sin esperar a los programas; lo quita startLoading() (editor/documento.js) -->
+    <div id="wy-loading" class="wy-loading is-start" role="status">
+        <div class="wy-loading-logo"><img src="/images/logo_sf.png" alt=""></div>
+        <p id="wy-loading-text">Cargando el editor…</p>
+        <p class="wy-loading-late">Está tardando más de lo normal. <a href="">Recargar la página</a></p>
+    </div>
+
     <!-- CABECERA: MENÚS · DOCUMENTO · ACCIONES PRINCIPALES -->
     <header class="mb-bar">
         <div class="mb-left">
@@ -80,6 +87,8 @@
                         <button type="button" role="menuitem" data-proxy="btn-zoom-in">Acercar <kbd>Ctrl +</kbd></button>
                         <button type="button" role="menuitem" data-proxy="btn-zoom-out">Alejar <kbd>Ctrl −</kbd></button>
                         <button type="button" role="menuitem" data-proxy="btn-zoom-fit">Ajustar a la ventana <kbd>Ctrl+0</kbd></button>
+                        <button type="button" role="menuitem" id="btn-zoom-height">Ajustar al alto <kbd>F</kbd></button>
+                        <button type="button" role="menuitem" id="btn-zoom-width">Ajustar al ancho <kbd>W</kbd></button>
                     </div>
                 </div>
                 <div class="mb-menu">
@@ -348,6 +357,46 @@
             <div class="wy-panel-foot"><button type="button" data-act="remove-selected" class="btn-solo btn-tool wy-panel-end" title="Quitar (Supr)" aria-label="Quitar (Supr)"><i class="ico i-trash" aria-hidden="true"></i></button></div>
         </aside>
 
+        <aside id="sheets-panel" class="wy-img-panel hidden" aria-label="Hojas de acordes">
+            <div class="wy-img-head">
+                <strong>Hojas de acordes</strong>
+                <button type="button" id="btn-close-sheets-panel" class="btn-icon" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="wy-panel-group" role="group" aria-label="Todos los diagramas">
+                <div class="wy-panel-row">
+                    <span>Tamaño</span>
+                    <div id="sheets-size-field" class="wy-stepper" role="group" aria-label="Tamaño de los diagramas">
+                        <button type="button" data-size="-1" title="Más pequeños" aria-label="Diagramas más pequeños"><i class="ico i-minus" aria-hidden="true"></i></button>
+                        <output id="sheets-size"></output>
+                        <button type="button" data-size="1" title="Más grandes" aria-label="Diagramas más grandes"><i class="ico i-plus" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="wy-panel-row">
+                    <span>Columnas</span>
+                    <button type="button" id="sheets-cols-field" class="ts" role="switch" aria-label="Notas en dos columnas" title="Las notas, en una columna o en dos">
+                        <span class="ts-thumb" aria-hidden="true"></span>
+                        <span class="ts-opt"><i class="ico i-col1" aria-hidden="true"></i></span>
+                        <span class="ts-opt"><i class="ico i-col2" aria-hidden="true"></i></span>
+                    </button>
+                </div>
+            </div>
+            <div id="sheets-gap-group" class="wy-panel-group" role="group" aria-labelledby="sheets-note">
+                <strong id="sheets-note" class="wy-sheets-note"></strong>
+                <div class="wy-panel-row">
+                    <span>Alto</span>
+                    <div class="wy-stepper">
+                        <button type="button" data-step="-1" aria-label="Menos espacio"><i class="ico i-minus" aria-hidden="true"></i></button>
+                        <label><input type="number" id="sheets-gap" min="0" max="120" step="0.5" data-base="0" aria-label="Espacio encima"> mm</label>
+                        <button type="button" data-step="1" aria-label="Más espacio"><i class="ico i-plus" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="wy-panel-foot">
+                <button type="button" id="btn-sheets-chords" class="btn-tool" title="Qué acordes salen">Acordes…</button>
+                <button type="button" id="btn-sheets-reset" class="btn-solo btn-tool wy-panel-end" title="Volver a lo habitual: tamaño, columnas, saltos y espacios" aria-label="Volver a lo habitual"><i class="ico i-undo" aria-hidden="true"></i></button>
+            </div>
+        </aside>
+
         <aside id="multi-panel" class="wy-img-panel hidden" aria-label="Elementos seleccionados">
             <div class="wy-img-head">
                 <strong id="multi-count"></strong>
@@ -371,6 +420,16 @@
                     <div id="page-columns" class="segmented" role="group" aria-label="Columnas">
                         <button type="button" class="seg-btn" data-columns="1" title="Una columna" aria-label="Una columna"><i class="ico i-col1" aria-hidden="true"></i></button>
                         <button type="button" class="seg-btn" data-columns="2" title="Dos columnas" aria-label="Dos columnas"><i class="ico i-col2" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="wy-panel-group">
+                <div class="wy-panel-row" title="Llevarla a otro sitio del cantoral, con lo que tenga (↑ y ↓)">
+                    <span>Página</span>
+                    <div class="wy-stepper">
+                        <button type="button" id="btn-page-earlier" title="Una página antes (↑)" aria-label="Una página antes"><i class="ico i-up" aria-hidden="true"></i></button>
+                        <label><input type="number" id="page-place" min="2" step="1" aria-label="Número de página al que llevarla"></label>
+                        <button type="button" id="btn-page-later" title="Una página después (↓)" aria-label="Una página después"><i class="ico i-down" aria-hidden="true"></i></button>
                     </div>
                 </div>
             </div>

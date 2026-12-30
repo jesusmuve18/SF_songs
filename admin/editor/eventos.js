@@ -192,6 +192,7 @@ function clearSelection() {
     customAlignLine = -1;
     state.alsoSelected = [];
     state.selectedLineIdx = -1;
+    state.sheetKey = '';
     renderSpread();
     updateToolbar();
 }
@@ -201,8 +202,8 @@ el.btnWide.addEventListener('click', toggleWide);
 el.btnUncrop.addEventListener('click', () => setCrop(NO_CROP));
 el.btnCropOk.addEventListener('click', applyCrop);
 el.btnCropCancel.addEventListener('click', endCrop);
-el.btnMoveUp.addEventListener('click', () => moveSelected(-1));
-el.btnMoveDown.addEventListener('click', () => moveSelected(1));
+el.btnMoveUp.addEventListener('click', () => moveChosen(-1));
+el.btnMoveDown.addEventListener('click', () => moveChosen(1));
 el.zoomRange.addEventListener('input', () => {
     const r = el.viewport.getBoundingClientRect(); // acercar hacia el centro de lo que se ve
     setManualZoom(Number(el.zoomRange.value) / 100, r.left + r.width / 2, r.top + r.height / 2);
@@ -251,6 +252,7 @@ el.blankHeight.addEventListener('change', () => updateSelectedBlank(parseFloat(e
 el.toast.addEventListener('click', () => el.toast.classList.add('hidden'));
 el.imgLock.addEventListener('click', () => updateSelectedImage({ lock: el.imgLock.getAttribute('aria-pressed') !== 'true' }));
 el.btnDelMarker.addEventListener('click', () => {
+    if (state.sheetKey && state.sheetMark) removeSheetMark(state.sheetKey, state.sheetMark);
     removeSelected();
 });
 
@@ -301,6 +303,10 @@ window.addEventListener('resize', () => applyZoom());
 
 document.addEventListener('keydown', (ev) => {
     const active = document.activeElement;
+    if (isLoading()) {
+        if ((ev.ctrlKey || ev.metaKey) && ['s', 'k', 'p'].includes(ev.key.toLowerCase())) ev.preventDefault();
+        return;
+    }
     // Deslizadores y casillas no son campos de texto: Ctrl+Z, Supr o las teclas de insertar siguen valiendo
     const inInput = isWritingField(active);
     if (answerRepeat) { // el aviso va encima del selector de imágenes
@@ -324,7 +330,7 @@ document.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' && !active?.closest('#img-crop-actions')) { ev.preventDefault(); applyCrop(); return; }
         if (ev.key === 'Escape' || (ctrl && ev.key.toLowerCase() === 'z')) { ev.preventDefault(); endCrop(); return; }
         if (ctrl && ev.key.toLowerCase() === 's') applyCrop();
-        else if (!ctrl || !['+', '=', '-', '0'].includes(ev.key)) return;
+        else if (!(ctrl ? ['+', '=', '-', '0'] : ['f', 'w']).includes(ev.key.toLowerCase())) return;
     }
     if ((ev.ctrlKey || ev.metaKey) && (ev.key === '+' || ev.key === '=')) {
         ev.preventDefault();
@@ -369,7 +375,7 @@ document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') {
         if (linkAsk) { closeLink(); el.textContent.focus(); return; }
         if (drag) { endDrag(); return; }
-        if (!document.querySelector('.modal-backdrop:not(.hidden)') && state.selectedLineIdx >= 0) clearSelection();
+        if (!document.querySelector('.modal-backdrop:not(.hidden)') && (state.selectedLineIdx >= 0 || state.sheetKey)) clearSelection();
         el.jumpModal.classList.add('hidden');
         el.logModal.classList.add('hidden');
         closeImageModal();
@@ -378,27 +384,30 @@ document.addEventListener('keydown', (ev) => {
         return;
     }
     if (inInput || document.querySelector('.modal-backdrop:not(.hidden)')) return;
-    if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !ev.ctrlKey && !ev.metaKey && !isMultiple() && isMovableLine(state.lines[state.selectedLineIdx])) {
+    if ((ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !ev.ctrlKey && !ev.metaKey && !isMultiple() && (isMovableLine(state.lines[state.selectedLineIdx]) || selectedFreePage() || (state.sheetKey && state.sheetMark))) {
         ev.preventDefault(); // con un elemento seleccionado, las flechas lo mueven en vez de desplazar la vista
-        moveSelected(ev.key === 'ArrowUp' ? -1 : 1, ev.repeat);
+        moveChosen(ev.key === 'ArrowUp' ? -1 : 1, ev.repeat);
         return;
     }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return; // p. ej. Ctrl+C no debe insertar un salto de columna
     if (active?.type === 'range' && ev.key.startsWith('Arrow')) return;
     if (ev.key === 'ArrowLeft') { ev.preventDefault(); prevSpread(); }
     else if (ev.key === 'ArrowRight') { ev.preventDefault(); nextSpread(); }
-    else if (ev.key.toLowerCase() === 'b' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('blank'); }
-    else if (ev.key.toLowerCase() === 'c' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('colbreak'); }
-    else if (ev.key.toLowerCase() === 'p' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('pagebreak'); }
+    else if (ev.key.toLowerCase() === 'b' && (state.selectedLineIdx >= 0 || state.sheetKey)) { ev.preventDefault(); insertElement('blank'); }
+    else if (ev.key.toLowerCase() === 'c' && (state.selectedLineIdx >= 0 || state.sheetKey)) { ev.preventDefault(); insertElement('colbreak'); }
+    else if (ev.key.toLowerCase() === 'p' && (state.selectedLineIdx >= 0 || state.sheetKey)) { ev.preventDefault(); insertElement('pagebreak'); }
     else if (ev.key.toLowerCase() === 't' && state.selectedLineIdx >= 0) { ev.preventDefault(); insertElement('text'); }
     else if (ev.key.toLowerCase() === 'd') { ev.preventDefault(); el.btnPosAfter.click(); }
     else if (ev.key.toLowerCase() === 'e') { ev.preventDefault(); el.btnPosBefore.click(); }
     else if (ev.key.toLowerCase() === 'a') { ev.preventDefault(); if (!ev.repeat) el.btnSongs.click(); } // desactivado, no hace nada
     else if (ev.key.toLowerCase() === 'n') { ev.preventDefault(); if (!ev.repeat) el.btnInsPage.click(); }
+    else if (ev.key.toLowerCase() === 'f') { ev.preventDefault(); fitZoom('height'); }
+    else if (ev.key.toLowerCase() === 'w') { ev.preventDefault(); fitZoom('width'); }
     else if (ev.key.toLowerCase() === 'm') { ev.preventDefault(); if (!ev.repeat) el.btnMarkers.click(); }
     else if (ev.key.toLowerCase() === 'i' && state.selectedLineIdx >= 0) { ev.preventDefault(); openImageModal(); }
     else if (ev.key.toLowerCase() === 'j') { ev.preventDefault(); if (!ev.repeat) joinWithPrevious(); }
     else if (ev.key.toLowerCase() === 's') { ev.preventDefault(); if (!ev.repeat) separateLine(state.selectedLineIdx); }
+    else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.sheetKey) { ev.preventDefault(); if (state.sheetMark) removeSheetMark(state.sheetKey, state.sheetMark); }
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedLineIdx >= 0 && isRemovableLine(state.lines[state.selectedLineIdx])) {
         ev.preventDefault();
         removeSelected();
@@ -407,4 +416,3 @@ document.addEventListener('keydown', (ev) => {
 
 loadEditorStatus();
 restoreImageFolder();
-if (typeof window.showOpenFilePicker === 'function') readRecent().then(renderRecent);

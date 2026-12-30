@@ -245,6 +245,9 @@ const fits = (verse, { size, cols }) => {
 
 const areAlike = (a, b) => a.bold === b.bold && a.italic === b.italic;
 
+/** Si una línea es de algo insertado entre los versos: imagen, texto, salto, página… */
+const isInserted = (line) => /% \[sf:(?!del-)/.test(line);
+
 /** Dos versos en uno, con un solo espacio en medio, o los que hagan falta para que los últimos acordes no pisen a los siguientes. */
 function joinTwo(a, b, kind) {
     const { size } = USUAL_LOOK; // las proporciones son las mismas con cualquiera
@@ -300,6 +303,12 @@ export function joinVerses(lines, look) {
             continue;
         }
         const verse = readVerse(line.trim());
+        if (isInserted(line)) { // corta la línea, pero las parejas de después siguen siendo las mismas
+            if (last && mark === APART) out.push(APART);
+            out.push(line);
+            [last, mark, above] = [last && { ...last, isCut: true }, null, null];
+            continue;
+        }
         if (!verse) {
             out.push(line);
             [last, mark, above] = [null, null, line === GAP ? last : null];
@@ -316,7 +325,7 @@ export function joinVerses(lines, look) {
         const follows = last !== null && areAlike(last.verse, verse);
         const order = follows ? last.order + 1 : 0; // las parejas son siempre las mismas: 1-2, 3-4…
         const isOwn = mark === GLUE;
-        const joined = follows && (isOwn || (look.join && mark !== APART && order % 2 === 1 && last.count === 1)) ? joinTwo(last.verse, verse, isOwn ? OWN : PAIRED) : null;
+        const joined = follows && !last.isCut && (isOwn || (look.join && mark !== APART && order % 2 === 1 && last.count === 1)) ? joinTwo(last.verse, verse, isOwn ? OWN : PAIRED) : null;
         if (joined && (isOwn || fits(joined, look))) {
             out[out.length - 1] = verseTex(joined);
             last = { verse: joined, order, count: last.count + 1 };
@@ -347,6 +356,6 @@ export function cutLine(line, n) {
     return [verseTex(rejoin(verses.slice(0, n + 1))), ...(verses[n + 1].kind === OWN_GAP ? [GAP] : []), verseTex(rejoin(verses.slice(n + 1)))];
 }
 
-/** Las uniones de los primeros cantorales, como las de ahora. */
-const upgradeJoints = (line) => (/^\\l[ct]\{.*\u00a0{4}/.test(line) && readVerse(line)
+/** Las uniones de los primeros cantorales, que eran solo espacios, como las de ahora. */
+const upgradeJoints = (line) => (/^\\l[ct]\{.*\u00a0{4}(?!\u00a0|\{\})/.test(line) && readVerse(line)
     ? verseTex(splitVerse(readVerse(line)).map(({ verse }) => verse).reduce((all, one) => joinTwo(all, one, PAIRED))) : line);

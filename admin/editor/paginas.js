@@ -105,6 +105,10 @@ function updatePagePanel(page) {
     el.pagePanel.classList.toggle('hidden', !page);
     if (!page) return;
     el.chkPageHeader.checked = !page.isClean;
+    el.pagePlace.value = String(state.lineToPage[page.start]);
+    el.pagePlace.max = String(state.pages.length);
+    el.btnPageEarlier.disabled = !canMovePage(-1);
+    el.btnPageLater.disabled = !canMovePage(1);
     for (const btn of el.pageColumns.children) {
         const isActive = (btn.dataset.columns === '1') === page.isSingle;
         btn.classList.toggle('active', isActive);
@@ -145,6 +149,57 @@ function changeFreePage(changes) {
     repaginate(true);
 }
 
+// ---------------------------------------------------------------- mover la página a otro sitio
+
+/** Si hay algún sitio antes (-1) o después (1) al que llevar la página elegida. */
+function canMovePage(dir) {
+    const page = selectedFreePage();
+    if (!page) return false;
+    if (dir === 1) return state.lines.slice(page.end + 1).some((line) => line.trim() && line.trim() !== '\\end{document}');
+    return state.pages.some(({ slot, pageNum }) => slot && pageNum < state.lineToPage[page.start]);
+}
+
+/**
+ * Lleva la página elegida, con lo que tenga, a ser la número `wanted` o, si ahí no cabe, la más cercana que se pueda; con
+ * `dir`, sin volver hacia el otro lado. El número se busca en el cantoral sin ella: es el que tendrá al ponerla.
+ */
+function movePageTo(wanted, dir = 0, sameStep = false) {
+    const page = selectedFreePage();
+    if (!page) return;
+    const now = state.lineToPage[page.start];
+    const own = state.lines.slice(page.start, page.end + 1);
+    const rest = [...state.lines.slice(0, page.start), ...state.lines.slice(page.end + 1)];
+    const { pages, lineToMulticol } = paginateDocument(rest, state.metrics);
+    const spots = [...pages.map(({ pageNum, slot }) => ({ pageNum, slot })), { pageNum: pages.length + 1, slot: { at: rest.lastIndexOf('\\end{document}'), isInline: false } }]
+        .filter(({ slot, pageNum }) => slot && slot.at !== page.start && (!dir || (dir < 0 ? pageNum < now : pageNum > now)));
+    if (spots.length === 0 || (!dir && wanted === now)) {
+        updateToolbar();
+        return;
+    }
+    const { slot } = spots.reduce((a, b) => (Math.abs(b.pageNum - wanted) < Math.abs(a.pageNum - wanted) ? b : a));
+    const look = structure.readLook(lineToMulticol[slot.at - 1] || '') || structure.USUAL_LOOK;
+    const [start, end] = structure.pageEdges({ ...page, isInline: slot.isInline, look });
+    if (!sameStep) pushUndo();
+    rest.splice(slot.at, 0, start, ...own.slice(1, -1), end);
+    state.lines = rest;
+    state.selectedLineIdx = slot.at;
+    setDirty(true);
+    repaginate(true);
+    showLine(slot.at);
+}
+
+/** Una página antes o después. sameStep: con la tecla mantenida, se deshace todo junto. */
+function movePage(dir, sameStep = false) {
+    if (canMovePage(dir)) movePageTo(state.lineToPage[state.selectedLineIdx] + dir, dir, sameStep);
+}
+
+el.btnPageEarlier.addEventListener('click', () => movePage(-1));
+el.btnPageLater.addEventListener('click', () => movePage(1));
+el.pagePlace.addEventListener('change', () => {
+    const wanted = Math.round(Number(el.pagePlace.value));
+    if (wanted >= 1) movePageTo(wanted);
+    else updateToolbar();
+});
 el.chkPageHeader.addEventListener('change', () => changeFreePage({ isClean: !el.chkPageHeader.checked }));
 el.pageColumns.addEventListener('click', (ev) => {
     const btn = ev.target.closest('button:not(.active)');

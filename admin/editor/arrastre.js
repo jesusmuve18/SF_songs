@@ -50,6 +50,18 @@ function findMoveTarget(from, dir) {
     return null;
 }
 
+/** Mueve lo elegido un puesto: un elemento, una página añadida o una marca de las hojas de acordes. */
+function moveChosen(dir, sameStep = false) {
+    if (state.sheetKey && state.sheetMark) moveSheetMark(dir);
+    else if (selectedFreePage()) movePage(dir, sameStep);
+    else moveSelected(dir, sameStep);
+}
+function canMoveChosen(dir) {
+    if (state.sheetKey && state.sheetMark) return sheetMarkTarget(dir) !== null;
+    if (state.selectedLineIdx < 0 || isMultiple()) return false;
+    return selectedFreePage() ? canMovePage(dir) : findMoveTarget(state.selectedLineIdx, dir) !== null;
+}
+
 function isMovableLine(line) {
     return getManualMarkerType(line) !== null;
 }
@@ -61,7 +73,7 @@ function moveSelected(dir, sameStep = false) {
 }
 
 /** Flechas que aparecen sobre el elemento seleccionado. */
-function buildMoveButtons() {
+function buildMoveButtons(canMove = (dir) => findMoveTarget(state.selectedLineIdx, dir) !== null, move = moveSelected) {
     const box = document.createElement('div');
     box.className = 'wy-move';
     for (const [dir, icon, label] of [[-1, '↑', 'Subir (↑)'], [1, '↓', 'Bajar (↓)']]) {
@@ -70,10 +82,10 @@ function buildMoveButtons() {
         btn.textContent = icon;
         btn.title = label;
         btn.setAttribute('aria-label', label);
-        btn.disabled = findMoveTarget(state.selectedLineIdx, dir) === null;
+        btn.disabled = !canMove(dir);
         btn.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            moveSelected(dir);
+            move(dir);
         });
         box.appendChild(btn);
     }

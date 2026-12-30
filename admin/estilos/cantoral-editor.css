@@ -81,6 +81,58 @@
     to { transform: rotate(360deg); }
 }
 
+/* Animación de carga: encima de todo menos de los avisos */
+.wy-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 24px;
+    background: var(--bg);
+    text-align: center;
+}
+
+.wy-loading.is-done {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s, visibility 0.25s;
+}
+
+.wy-loading p { margin: 0; color: var(--text-muted); font-size: 0.92rem; }
+
+.wy-loading-logo { position: relative; display: grid; place-items: center; width: 112px; height: 112px; }
+.wy-loading-logo img { width: 90px; height: 90px; padding: 14px; box-sizing: border-box; border-radius: 50%; background: var(--blue); object-fit: contain; } /* la paloma es blanca */
+
+.wy-loading-logo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    border-top-color: var(--peach);
+    animation: spin 0.9s linear infinite;
+}
+
+.wy-loading.is-done .wy-loading-logo::before { animation-play-state: paused; }
+
+/* Solo al entrar, y sin programas: sale también si no han llegado a cargarse */
+.wy-loading .wy-loading-late { display: none; }
+.wy-loading.is-start .wy-loading-late { display: block; visibility: hidden; animation: wy-late 0s 15s forwards; }
+.wy-loading-late a { color: var(--peach-outline); }
+
+@keyframes wy-late {
+    to { visibility: visible; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wy-loading-logo::before { animation-duration: 6s; }
+}
+
 .cantoral-log {
     margin: 0;
     padding: 10px 14px;
@@ -313,6 +365,8 @@ input[type="range"].cp-hue {
     padding: 16px 54px;
     box-sizing: border-box;
 }
+
+.wy-spread-viewport.is-fitted { padding-inline: 16px; } /* al ancho o al alto: las flechas van sobre el margen */
 
 .wy-spread-sizer {
     position: relative;
@@ -1442,6 +1496,19 @@ label.wy-panel-row { cursor: pointer; }
 .wy-chord-row text {
     font-family: 'DMSansPrint', sans-serif;
 }
+
+.wy-sheet-zone { fill: transparent; stroke: transparent; stroke-width: 0.4; cursor: pointer; }
+.wy-sheet-zone:hover { fill: rgba(174, 196, 219, 0.2); }
+.wy-sheet-zone.is-selected { fill: rgba(242, 180, 118, 0.14); stroke: var(--peach); }
+.wy-marker.wy-sheet-mark { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; cursor: pointer; }
+.wy-sheet-mark.wy-m-blank { min-height: 9px; }
+.wy-sheet-mark:is(.wy-m-col, .wy-m-page) { transform: translateY(-50%); }
+.wy-sheet-mark.is-selected { opacity: 1; outline: 1.5px solid #5B8BB8; outline-offset: -1px; }
+.wy-sheets-note { font-size: 0.82rem; }
+
+.chp-look { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
+.chp-look .chp-label { margin: 0; }
+.chp-look .ts { margin-left: 0; }
 
 /* PÁGINA PÚBLICA DE CANTORALES (cantorales.html) */
 

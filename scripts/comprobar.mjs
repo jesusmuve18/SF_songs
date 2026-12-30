@@ -719,6 +719,18 @@ async function checkBook(tab) {
         const { sections } = await editorApi('library');
         const made = await editorApi('create', { book: { blocks: [structure.sectionBlock(sections[0]), structure.sectionBlock(sections.find((s) => s.isPsalms))] }, options: { titulo: 'Prueba', indices: ['orden', 'titulo', 'primeras'], titulosIndices: { orden: 'Mi índice' } } });
         await loadDocument(made, { name: 'prueba.cgsf', dirty: false });`);
+    // La animación de carga tapa el editor mientras se abre y al acabar lo suelta, también si el archivo no vale
+    const loader = await tab.run(`
+        const look = () => [isLoading(), el.loading.classList.contains('is-done'), document.querySelector('main').inert].join();
+        const before = look();
+        const realFetch = window.fetch;
+        window.fetch = async () => { throw new Error('sin conexión'); };
+        const opening = openDocument(new File(['nada'], 'roto.cgsf')).then(() => 'abierto', () => 'error');
+        const during = look();
+        const end = await opening;
+        window.fetch = realFetch;
+        return [before, during, end, look(), isMeasuring].join(' ');`);
+    expect(loader === 'false,true,false true,false,true error false,true,false false', `La animación de carga del editor no va bien (${loader})`);
     // Color, franja, numeración seguida e índice de un solo apartado; y que todo se lee de vuelta
     const looks = await tab.run(`
         const { sections } = await editorApi('library');
@@ -795,6 +807,144 @@ async function checkBook(tab) {
             sheet.banner.title === 'Posturas' && sheet.banner.style === 'ola' && sheet.style.color === '#C0392B' && sheet.style.band.h === 4,
             read.sheets.name === 'Posturas' && read.sheets.banner.text === 'Anexo' && !plain.includes('"sheets"') && !plain.includes('"chords":')];`);
     expect(bare.every(Boolean), `Las canciones sin acordes o la cabecera de las hojas de acordes no salen bien (${bare})`);
+    // Hojas de acordes: tamaño, columnas, saltos y espacio de una nota, y vuelta atrás. Los diagramas de otro ordenador no se pierden
+    const sheetTweaks = await tab.run(`const kept = { lines: state.lines, metrics: state.metrics };
+        const plain = chordSheets.replaceSheets(kept.lines, { v: ['M', 'm', '7'], x: [] }, sheetChords ??= await (await import(isWeb ? './admin/selector-acordes.mjs' : './selector-acordes.mjs')).loadChords());
+        state.lines = plain;
+        repaginate(true);
+        goToPage(state.sectionPages.chords);
+        const size = () => state.pages.flatMap((p) => p.rows || []).flatMap((r) => r.els).find((e) => e.k === 'd').s;
+        const pageOf = (key) => sheetPage(key) - state.sectionPages.chords;
+        const before = size();
+        document.querySelector('.wy-sheet-zone[data-key="Re"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        const isOpen = !el.sheetsPanel.classList.contains('hidden');
+        await changeSheets((config) => { config.s = 1.5; });
+        const grown = size() / before;
+        insertElement('pagebreak');
+        const broken = [state.sheetKey, pageOf('Re'), pageOf('Mib')].join();
+        await changeSheets((config) => { config.c = 2; config.b = {}; });
+        insertElement('colbreak');
+        insertElement('blank');
+        const { b, g, c } = chordSheets.readConfig(state.lines);
+        const drawn = [...document.querySelectorAll('.wy-sheet-mark')].map((node) => node.dataset.mark).sort().join('');
+        const marks = JSON.stringify([c, b, g, state.sheetMark, drawn]);
+        el.btnSheetsReset.click();
+        const isBack = state.lines.join('\\n') === plain.join('\\n');
+        clearSelection();
+        Object.assign(state, kept);
+        repaginate(true);
+        return [isOpen, grown.toFixed(2), broken, marks, isBack].join(' ');`);
+    expect(sheetTweaks === 'true 1.50 Re,0,1 [2,{"Re.1":"c"},{"Re.1":5},"g","g"] true', `Cambiar las hojas de acordes no hace lo esperado: ${sheetTweaks}`);
+    // Páginas añadidas: en cada sitio posible, y siguen en orden al cambiar las hojas, quitar un apartado o una canción; y se mueven
+    const pagesKept = await tab.run(`const kept = { lines: state.lines, metrics: state.metrics, selectedLineIdx: -1 };
+        const { sections } = await editorApi('library');
+        const blocks = sections.filter((s) => !s.isPsalms).slice(0, 3).map((s, i) => ({ ...structure.sectionBlock(s), key: 'abc'[i], songs: s.songs.slice(0, 3).map((x) => x.slug) }));
+        const made = await editorApi('create', { book: { blocks }, options: { titulo: 'Prueba', indices: ['titulo', 'orden'] }, chords: { v: ['M', 'm'], x: [] } });
+        state.lines = made.content.split('\\n');
+        repaginate(true);
+        const slots = [...state.pages.map((p) => p.slot).filter(Boolean), { at: state.lines.lastIndexOf('\\\\end{document}'), isInline: false }];
+        slots.map((slot, i) => [slot, i]).reverse().forEach(([slot, i]) => {
+            const [start, end] = structure.pageEdges({ isInline: slot.isInline, isClean: false, look: lookAt(slot.at) });
+            state.lines.splice(slot.at, 0, start, structure.buildTextLine({ ...structure.TEXT_BLOCK_STYLE, h: 8, text: 'Pág ' + i }), end);
+        });
+        repaginate(true);
+        const base = state.lines;
+        const order = (lines) => lines.map((line) => structure.parseTextLine(line)?.text.slice(4)).filter(Boolean).join();
+        const all = slots.map((_, i) => i).join();
+        const config = chordSheets.readConfig(base);
+        const redo = async (change, extra) => {
+            const book = structure.readBook(base);
+            change(book);
+            return order((await editorApi('restructure', { id: state.docId, content: base.join('\\n'), book, ...extra })).content.split('\\n')) === all;
+        };
+        const sheets = chordSheets.replaceSheets(base, { ...config, s: 1.3 }, sheetChords);
+        const results = [order(base) === all, order(sheets) === all && sheets.at(-2).endsWith('[sf:page-end]'), chordSheets.replaceSheets(sheets, config, sheetChords).join() === base.join(), await redo((b) => { b.blocks.splice(1, 1); }),
+            await redo((b) => { b.blocks[0].songs.splice(1, 1); }), await redo((b) => { b.blocks[0].songs.shift(); }), await redo(() => {}, { chords: null })];
+        // Una imagen y un texto a todo el ancho no encogen al rehacer el cantoral
+        const wide = [buildImageLine({ file: 'x.png', w: 129, h: 100, lock: true, x: 0.5, layer: '' }), structure.buildTextLine({ ...structure.TEXT_BLOCK_STYLE, h: 8, ml: 60, mr: 30, text: 'Ancho' })];
+        for (const isInline of [false, true]) {
+            const at = isInline ? base.findIndex((line) => line === '\\\\fincancion') + 1 : base.lastIndexOf('\\\\end{document}');
+            const [start, end] = structure.pageEdges({ isInline, isClean: false, isSingle: true });
+            const content = [...base.slice(0, at), start, ...wide, end, ...base.slice(at)].join('\\n');
+            const redone = await editorApi('restructure', { id: state.docId, content, book: structure.readBook(base) });
+            results.push(redone.content.includes([start, ...wide].join('\\n')));
+        }
+        selectFreePage(base.findIndex((line) => structure.parsePageStart(line)));
+        const place = () => state.lineToPage[state.selectedLineIdx];
+        const first = place();
+        const moves = [];
+        while (canMovePage(1) && moves.length < 200) {
+            movePage(1);
+            moves.push(place());
+        }
+        const isLast = place() === state.pages.length && order(state.lines) === slots.map((_, i) => (i + 1) % slots.length).join();
+        while (canMovePage(-1) && moves.length < 400) movePage(-1);
+        results.push(moves.every((n, i) => n > (moves[i - 1] ?? first)), isLast, place() === first, order(state.lines) === all);
+        movePageTo(6);
+        results.push(place() === 6);
+        Object.assign(state, kept);
+        repaginate(true);
+        return results;`);
+    expect(pagesKept.every(Boolean), `Las páginas añadidas se desordenan o no se mueven bien (${pagesKept})`);
+    // Cada cosa que se puede insertar, en todos los huecos de canciones de distinto aspecto, sigue igual al rehacer el cantoral
+    const insertedKept = await tab.run(`const kept = { lines: state.lines, metrics: state.metrics, selectedLineIdx: -1 };
+        const { sections } = await editorApi('library');
+        const blocks = sections.filter((s) => !s.isPsalms).slice(0, 2).map((s, i) => ({ ...structure.sectionBlock(s), key: 'ab'[i], songs: s.songs.slice(0, 5).map((x) => x.slug) }));
+        const [a, b] = blocks.map(({ songs }) => songs);
+        const looks = { [a[1]]: { cols: 1 }, [a[3]]: { size: 14 }, [b[1]]: { cols: 1, size: 10 }, [b[3]]: { join: true } };
+        const made = await editorApi('create', { book: { blocks, songLooks: looks }, options: { titulo: 'Prueba', indices: ['titulo'] }, chords: null });
+        state.lines = made.content.split('\\n');
+        state.metrics = null;
+        repaginate(true);
+        const clean = state.lines;
+        const body = (lines) => lines.slice(lines.indexOf('\\\\begin{document}')).join('\\n').replace(/"skip":\\[[^\\]]*\\]/g, '');
+        const elements = (at) => {
+            const width = columnWidthAt(at);
+            const room = width - structure.TEXT_ROOM;
+            const text = (own) => structure.buildTextLine({ ...structure.TEXT_BLOCK_STYLE, h: 15, text: 'Uno {style:bold}dos{style:}', ...own });
+            const image = (own) => buildImageLine({ file: 'x.png', w: width, h: 20, lock: true, x: 0.5, layer: '', ...own });
+            return [text({}), text({ ml: room }), text({ mr: room }), text({ ml: room / 2, mr: room / 2, mt: 2, mb: 3 }), image({}), image({ w: 20, x: 0 }), image({ layer: 'front' }), image({ layer: 'back', crop: { l: 0.1, t: 0, r: 0.2, b: 0 } }),
+                buildBlankLine(7.5), buildMarkerLine('pagebreak', at), ...(width < 100 ? [buildMarkerLine('colbreak', at), image({ w: 129, wide: true })] : [])];
+        };
+        const gaps = [...new Set(clean.flatMap((line, i) => (state.lineToPage[i] ? [indexBefore(i), i + 1] : [])))].sort((x, y) => y - x);
+        const changed = [];
+        for (let round = 0; round < 12; round += 1) {
+            state.lines = clean.slice();
+            repaginate(true);
+            for (const [n, at, line] of gaps.map((at, n) => [n, at, elements(at)]).map(([n, at, all]) => [n, at, all[(n + round) % all.length]])) state.lines.splice(at, 0, line);
+            const lines = state.lines;
+            const [content, book] = [lines.join('\\n'), structure.readBook(lines)];
+            const same = await editorApi('restructure', { id: state.docId, content, book });
+            const fresh = await editorApi('refresh-lyrics', { id: state.docId, content });
+            for (const [name, result] of Object.entries({ same, fresh })) if (body(result.content.split('\\n')) !== body(lines)) changed.push(name + round);
+        }
+        // Al pasar a una columna más estrecha, un texto crece para que no se corte
+        const at = clean.indexOf('% [sf:song:' + a[1] + ']') + 2;
+        const long = { ...structure.TEXT_BLOCK_STYLE, ml: 70, text: 'Un texto largo que en la columna ancha ocupa pocos renglones '.repeat(3) };
+        state.lines = [...clean.slice(0, at), structure.buildTextLine({ ...long, h: textFitHeight(long, 129) }), ...clean.slice(at)];
+        repaginate(true);
+        const before = new Set(textsInPlace().map(({ key }) => key));
+        state.lines = (await editorApi('restructure', { id: state.docId, content: state.lines.join('\\n'), book: { ...structure.readBook(state.lines), songLooks: {} } })).content.split('\\n');
+        repaginate(true);
+        growTexts(before);
+        const now = structure.parseTextLine(state.lines.find((line) => structure.parseTextLine(line)));
+        if (now.ml !== 50 || now.h < textFitHeight(now, 61.5)) changed.push('alto');
+        // Una unión hecha a mano con muchos espacios sigue siendo del usuario al abrir y guardar
+        const joint = '\\\\lt{Uno \u00a0\u00a0\u00a0\u00a0\u00a0{}{}dos}';
+        if (!structure.upgradeLook([...clean.slice(0, at), joint, ...clean.slice(at)].join('\\n')).includes(joint)) changed.push('unión');
+        Object.assign(state, kept);
+        repaginate(true);
+        return changed.join();`);
+    expect(insertedKept === '', `Lo insertado cambia al rehacer el cantoral: ${insertedKept}`);
+    // Tras un [CambioTono], y al subir una canción de tono, los acordes llevan los sostenidos o bemoles del tono nuevo, como en la web
+    const spelled = await tab.run(`
+        const { composeBook } = await import(isWeb ? './admin/generador-cantoral.mjs' : './generador-cantoral.mjs');
+        const { normalizeBook } = structure;
+        const song = { title: 'Uno', author: '', order: null, capo: 0, transpose: 0, tone: 'lam', text: 'lam  Sol#\\nUno dos\\n[CambioTono{+3}]\\ndom  Sol#/Re#\\nTres cuatro' };
+        const chords = (tones) => composeBook({ book: normalizeBook({ blocks: [{ songs: ['uno'] }], tones }), options: { titulo: '', edicion: '', presentacion: '', color: 'C0392B', indices: ['titulo'], titulosIndices: {} },
+            library: { uno: song }, findCover: () => null, templates: { preamble: '' } }).tex.split('\\n').filter((l) => l.startsWith('\\\\lc{')).map((l) => [...l.matchAll(/chordfont ([^}]*)\\}/g)].map((m) => m[1].replace('\\\\', '')).join(' ')).join(' | ');
+        return [chords({}), chords({ uno: 5 })].join(' ; ');`);
+    expect(spelled === 'lam Sol# | dom Lab/Mib ; rem Reb | fam Reb/Lab', `Los cambios de tono no se escriben bien en el cantoral: ${spelled}`);
     // Tamaño de letra, columnas y versos de dos en dos: manda la canción, después su apartado y después el libro
     const sized = await tab.run(`
         const { sections } = await editorApi('library');

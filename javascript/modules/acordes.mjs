@@ -3,7 +3,7 @@
  * editores, el generador de cantorales y los programas que generan las bases de datos, así que no puede depender ni
  * de Node ni del navegador.
  */
-import { isMinorVariation, mod12, NOTES_AMERICAN_NEUTRAL, NOTES_AMERICAN_SHARP, NOTES_EUROPE_NEUTRAL, NOTES_EUROPE_SHARP } from './tonalidades.mjs';
+import { isMinorVariation, mod12, NOTES_AMERICAN_NEUTRAL, NOTES_AMERICAN_SHARP, NOTES_EUROPE_NEUTRAL, spellNoteForKey } from './tonalidades.mjs';
 
 export const VARIATION = '(?:M|m|maj|min|dim|aug|sus|add|[0-9]|[+-])';
 const CHORD_RE = new RegExp(`^([dD]o|[rR]e|[mM]i|[fF]a|[sS]ol|[lL]a|[sS]i|[A-G])(#|b)?(${VARIATION}*)$`);
@@ -59,14 +59,30 @@ export function canonicalTone(text, semitones = 0) {
     return chord ? canonicalChord(chord, semitones) : '';
 }
 
-/** Cambia de tono un acorde escrito, respetando su notación y sus minúsculas. onlySharps: La# en vez de Sib. */
-export function transposeChord(text, semitones, { onlySharps = false } = {}) {
+/** Cambia de tono un acorde escrito, respetando su notación y sus minúsculas. */
+export function transposeChord(text, semitones) {
     const chord = parseChord(text);
     if (!chord) return text;
     const isLatin = chord.root.length > 1;
-    const names = isLatin ? (onlySharps ? NOTES_EUROPE_SHARP : NOTES_EUROPE_NEUTRAL) : (onlySharps ? NOTES_AMERICAN_SHARP : NOTES_AMERICAN_NEUTRAL);
+    const names = isLatin ? NOTES_EUROPE_NEUTRAL : NOTES_AMERICAN_NEUTRAL;
     const note = names[mod12(chord.pitch + semitones)];
     return (isLatin && chord.root[0] === chord.root[0].toLowerCase() ? note.toLowerCase() : note) + chord.variation;
+}
+
+/** Como transposeChord(), pero con los sostenidos o bemoles del tono en que queda. key: { pitch, isMinor }, ya cambiado. */
+export function spellChord(text, semitones, key) {
+    const chord = parseChord(text);
+    if (!chord) return text;
+    const isLatin = chord.root.length > 1;
+    const note = spellNoteForKey(chord.pitch + semitones, key.pitch, key.isMinor, isLatin ? 'europe' : 'american');
+    return (isLatin && chord.root[0] === chord.root[0].toLowerCase() ? note.toLowerCase() : note) + chord.variation;
+}
+
+/** Tono de una canción: el de su ficha o, sin él, el de su primer acorde. { pitch, isMinor }, o null si no tiene acordes. */
+export function findKey(text, tone = '') {
+    let chord = parseChord(String(tone || '').trim());
+    if (!chord) mapChordLines(text, (name) => { chord ||= parseChord(name); return name; });
+    return chord && { pitch: chord.pitch, isMinor: isMinorVariation(chord.variation) };
 }
 
 /** Cambia los acordes de una línea. Cada uno se queda en su columna, encima de su sílaba, mientras quepa. */

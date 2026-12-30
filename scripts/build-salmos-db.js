@@ -139,6 +139,7 @@ function cantoralPsalmSections(files = readPsalmFiles()) {
                 order,
                 capo: Number(data.capo) || 0,
                 transpose: Number(data.baseTranspose) || 0,
+                ...(data.tone ? { tone: String(data.tone).trim() } : {}),
                 text: response + String(data.salmo || ''),
                 isPsalm: true,
                 ...(data.aliases?.length > 0 ? { aliases: data.aliases } : {}),

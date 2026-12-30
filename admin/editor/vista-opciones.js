@@ -64,6 +64,8 @@ el.chkBn.addEventListener('change', toggleBn);
 el.btnBn.addEventListener('click', toggleBn);
 
 el.btnZoomFit.addEventListener('click', () => { state.zoomMode = 'fit'; applyZoom(); });
+document.getElementById('btn-zoom-height').addEventListener('click', () => fitZoom('height'));
+document.getElementById('btn-zoom-width').addEventListener('click', () => fitZoom('width'));
 el.btnZoomIn.addEventListener('click', () => setManualZoom(state.zoomScale + 0.14));
 el.btnZoomOut.addEventListener('click', () => setManualZoom(state.zoomScale - 0.14));
 

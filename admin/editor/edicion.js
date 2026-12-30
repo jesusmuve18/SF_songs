@@ -4,9 +4,11 @@
 
 function updateToolbar() {
     const hasSel = state.selectedLineIdx >= 0 && state.selectedLineIdx < state.lines.length;
-    el.btnInsBlank.disabled = !hasSel;
-    el.btnInsColbreak.disabled = !hasSel || isSingleAt(insertIndex());
-    el.btnInsPagebreak.disabled = !hasSel;
+    if (hasSel) state.sheetKey = '';
+    const sheets = updateSheetsPanel();
+    el.btnInsBlank.disabled = !hasSel && !sheets;
+    el.btnInsColbreak.disabled = sheets ? sheets.c !== 2 : !hasSel || isSingleAt(insertIndex());
+    el.btnInsPagebreak.disabled = !hasSel && !sheets;
     el.btnInsImage.disabled = !hasSel;
     el.btnInsText.disabled = !hasSel;
     const isSeveral = isMultiple(); // con varios, ninguno de los paneles de uno
@@ -20,14 +22,13 @@ function updateToolbar() {
     const selPage = selectedFreePage();
     updatePagePanel(selPage);
     updateSongPanel(hasSel && !isSeveral && !selImage && !selText && blankHeight === null && !selPage && !freePageAround(state.selectedLineIdx) ? selectedSlug() : '');
-    el.btnMoveUp.disabled = !hasSel || isSeveral || findMoveTarget(state.selectedLineIdx, -1) === null;
-    el.btnMoveDown.disabled = !hasSel || isSeveral || findMoveTarget(state.selectedLineIdx, 1) === null;
+    for (const [btn, dir] of [[el.btnMoveUp, -1], [el.btnMoveDown, 1]]) btn.disabled = !canMoveChosen(dir);
     el.btnUndo.disabled = state.undoStack.length === 0;
     el.btnRedo.disabled = state.redoStack.length === 0;
 
     if (!hasSel) {
-        el.btnDelMarker.classList.add('hidden');
-        el.selectionHint.textContent = state.currentFile ? 'Selecciona una línea para insertar' : '';
+        el.btnDelMarker.classList.toggle('hidden', !(sheets && state.sheetMark));
+        el.selectionHint.textContent = sheets ? sheetsHint() : state.currentFile ? 'Selecciona una línea para insertar' : '';
         return;
     }
 
@@ -331,9 +332,15 @@ function repaginate(keepSpread = true) {
 let askedIndexText = null;
 let metricsRequest = 0;
 let isMeasuring = false;
+let measuring = null; // la última medición pedida, para esperarla
 
 /** Pide a LuaLaTeX las medidas reales de las líneas y vuelve a repartir las columnas con ellas. */
-async function loadMetrics() {
+function loadMetrics() {
+    measuring = measureDocument();
+    return measuring;
+}
+
+async function measureDocument() {
     const id = ++metricsRequest;
     if (!state.hasLualatex || practice) return; // las del cantoral de prácticas las pide startPractice()
     isMeasuring = true;
@@ -381,6 +388,10 @@ function insertIndex() {
 }
 
 function insertElement(type) {
+    if (state.sheetKey) {
+        insertInSheets(type);
+        return;
+    }
     if (state.selectedLineIdx < 0) return;
     const insertAt = insertIndex();
     if (type === 'colbreak' && isSingleAt(insertAt)) return;

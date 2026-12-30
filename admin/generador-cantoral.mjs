@@ -3,7 +3,7 @@
  * pública (servidor-web.mjs), así que no puede depender ni de Node ni del navegador: todo lo recibe composeBook().
  * El preámbulo está en generador_cantoral/plantillas/.
  */
-import { isChordLine, mapChords, splitChordToken, transposeChord } from '../javascript/modules/acordes.mjs';
+import { findKey, isChordLine, mapChords, spellChord, splitChordToken } from '../javascript/modules/acordes.mjs';
 import { bannerTex, headsTex } from './cabeceras.mjs';
 import { APART, GLUE, LOOK_TEX, USUAL_LOOK, chordMarks, isSameLook, joinVerses, lookLine, openColumns, separateVerses } from './letra-cantoral.mjs';
 import { DEFAULT_COVER, coverStyle, coverTex } from './portadas.mjs';
@@ -23,12 +23,20 @@ const words = (s) => s.trim().split(/\s+/).filter(Boolean);
 // «Final:», «Intro:»… al principio: los acordes que siguen son para tocarlos seguidos, no van sobre la letra
 const LABEL_RE = /^(Intro|Final|Puente|Solo|Interludio|Outro|Fin)\s*:/i;
 const isChord = (token) => Boolean(splitChordToken(token).chords);
-const transposeLine = (line, shift) => (shift ? mapChords(line, (chord) => transposeChord(chord, shift, { onlySharps: true })) : line);
+/**
+ * Acordes de una línea como los escribe la web: subidos `shift` y, si el tono ya no es el de la ficha, con sus sostenidos
+ * o bemoles. `modulation`: lo que suman los [CambioTono] de antes, cuyos acordes ya están escritos en el tono nuevo.
+ */
+function chordsInKey(line, key, shift, modulation) {
+    if (!key || !(shift || modulation)) return line;
+    const now = { ...key, pitch: key.pitch + shift + modulation };
+    return mapChords(line, (chord) => spellChord(chord, shift, now));
+}
 
 // ---------------------------------------------------------------- lectura de una canción
 
 /**
- * song: { text, capo, transpose } de data/cantoral-db.json; text ya es el de la versión elegida. Devuelve sus líneas:
+ * song: { text, tone, capo, transpose } de data/cantoral-db.json; text ya es el de la versión elegida. Devuelve sus líneas:
  *   { kind: 'pair', chords, lyric, bold, italic } | { kind: 'chords', text, bold, italic, over? } | { kind: 'text', text, bold, italic }
  *   | { kind: 'comment', text } | { kind: 'blank' }
  * `over` ({ chords, lyric }) alinea una línea solo de acordes con la letra de más abajo.
@@ -40,6 +48,8 @@ function parseSong(song, withComments) {
     let italic = false;
     let inComment = false;
     let nextMode = null;
+    let modulation = 0;
+    const key = findKey(song.text, song.tone);
     const TAGS = {
         '[Estribillo]': () => { bold = true; }, '[FinEstribillo]': () => { bold = false; },
         '[Puente]': () => { italic = true; }, '[FinPuente]': () => { italic = false; },
@@ -57,7 +67,9 @@ function parseSong(song, withComments) {
             nextMode = stripped === '[Acordes]' ? 'chords' : 'lyrics';
             continue;
         }
-        if (/^\[CambioTono\{[+-]?\d+\}\]$/.test(stripped)) {
+        const change = stripped.match(/^\[CambioTono\{([+-]?\d+)\}\]$/);
+        if (change) {
+            modulation += Number(change[1]);
             nextMode = null;
             continue;
         }
@@ -71,7 +83,7 @@ function parseSong(song, withComments) {
         const isBold = bold;
         if (line.includes('</strong>')) bold = false;
         line = line.replace(/<\/?strong>/g, '').replace(/<[^>]+>/g, '').trimEnd();
-        lines.push({ text: line, bold: isBold, italic, isComment: false, mode });
+        lines.push({ text: line, bold: isBold, italic, isComment: false, mode, modulation });
     }
 
     const areChords = (l) => !l.isComment && (l.mode ? l.mode === 'chords' : isChordLine(l.text));
@@ -85,7 +97,7 @@ function parseSong(song, withComments) {
         } else if (!areChords(lines[i])) {
             out.push({ kind: 'text', text, bold: b, italic: it });
         } else {
-            const chords = transposeLine(text, song.transpose);
+            const chords = chordsInKey(text, key, song.transpose, lines[i].modulation);
             const isLabel = LABEL_RE.test(text.trim());
             const next = lines[i + 1];
             if (next && !next.isComment && next.text.trim() && !areChords(next) && !isLabel) {
@@ -222,7 +234,8 @@ function imageTex({ file, w, h, lock, crop, wide, x, layer }) {
 function pageTex({ isClean, isSingle, ops }, isInline, look) {
     const [start, end] = pageEdges({ isInline, isClean, isSingle, look });
     const breaks = pageBreaks({ isSingle });
-    return [start, ...ops.map((op) => breaks[op] || opTex(op)).filter(Boolean), end].join('\n');
+    const own = { ...USUAL_LOOK, cols: isSingle ? 1 : 2 }; // sus columnas, no las de las canciones: de ellas depende cuánto cabe
+    return [start, ...ops.map((op) => breaks[op] || opTex(op, own)).filter(Boolean), end].join('\n');
 }
 
 function opTex(own, look = USUAL_LOOK) {
@@ -445,7 +458,7 @@ function thumbPositions(songs) {
 
 /**
  * Compone un cantoral. book viene de normalizeBook() y options de cleanOptions().
- *   library    { slug: { title, author, order, text, short, usual, capo, transpose } } (cantoralSong() de build-db.js; los
+ *   library    { slug: { title, author, order, text, short, usual, tone, capo, transpose } } (cantoralSong() de build-db.js; los
  *              salmos, de build-salmos-db.js)
  *   docSongs   { slug: { title, author, tex } }: canciones que conservan el texto que ya tenían
  *   previous   el cantoral antes de cambiarlo: las canciones que pasan a otra versión, tono o cejilla no
@@ -537,7 +550,13 @@ export function composeBook({ book, options, library, docSongs = {}, previous = 
         + 'Camino de Ronda 65, 18004, Granada\\\\www.gruposanfrancisco.org\\par}\\end{center}\\vspace*{4mm}');
 
     // Páginas añadidas entre dos partes del libro: cada una va delante de la parte que tenía detrás
-    let loosePages = layout?.pages || [];
+    // Si esa parte ya no está, delante de la siguiente que siga
+    const isPart = new Set([...options.indices.map((id) => `indice:${currentIndexId(id, blocks)}`), ...blocks.flatMap(({ key }, n) => [`apartado:${key}`, `apartado:#${n}`]), 'presentacion', 'acordes', 'final']);
+    const partFor = (before) => {
+        const parts = layout.parts || [];
+        return isPart.has(before) || !parts.includes(before) ? before : parts.slice(parts.indexOf(before)).find((part) => isPart.has(part)) || before;
+    };
+    let loosePages = (layout?.pages || []).map((page) => ({ ...page, before: partFor(page.before) }));
     const addPages = (isHere) => {
         for (const page of loosePages.filter(isHere)) out.push(pageTex(page, false));
         applied += loosePages.filter(isHere).length;

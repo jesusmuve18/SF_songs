@@ -159,14 +159,24 @@ function adoptRefTitles() {
     });
 }
 
-/** Un número más largo puede necesitar otro renglón: el bloque crece para que quepa. */
-function growRefTexts() {
-    state.lines.forEach((line, i) => {
-        const block = line.includes('{song:') ? structure.parseTextLine(line) : null;
-        if (!block) return;
-        const fit = Math.min(TEXT_MAX_MM, textFitHeight(block, columnWidthAt(i)));
-        if (fit > block.h + 0.05) state.lines[i] = structure.buildTextLine({ ...block, h: fit });
-    });
+/** Los textos que hay, cada uno con el ancho de su columna. */
+const textsInPlace = () => state.lines.flatMap((line, at) => (structure.parseTextLine(line) ? [{ line, at, key: `${columnWidthAt(at)}|${line}` }] : []));
+
+/**
+ * Al rehacer el cantoral, los textos que ya no son como estaban (`before`: sus claves) crecen si no caben: los nombres y
+ * números de las canciones pueden ser más largos, y la columna más estrecha. Devuelve si ha cambiado alguno.
+ */
+function growTexts(before) {
+    let isChanged = false;
+    for (const { line, at, key } of textsInPlace()) {
+        if (before.has(key)) continue;
+        const block = structure.parseTextLine(line);
+        const fit = Math.min(TEXT_MAX_MM, textFitHeight(block, columnWidthAt(at)));
+        if (fit <= block.h + 0.05) continue;
+        state.lines[at] = structure.buildTextLine({ ...block, h: fit });
+        isChanged = true;
+    }
+    return isChanged;
 }
 
 el.btnTextRef.addEventListener('click', () => askRef());

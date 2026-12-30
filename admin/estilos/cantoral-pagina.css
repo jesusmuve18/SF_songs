@@ -119,10 +119,10 @@
 /* CABECERA, PIE Y UÑERO DE PÁGINA */
 .wy-page-header {
     position: absolute;
-    top: 21.9px;
+    top: 19.9px;
     left: 49px;
     right: 49px;
-    font-size: 7.97px;
+    font-size: 9.96px;
     color: var(--wy-gris);
 }
 

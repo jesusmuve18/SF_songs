@@ -1,5 +1,5 @@
 /** Selector de las hojas de acordes: lo comparten la ventana de cantoral nuevo y la de hojas de acordes del editor. */
-import { DEFAULT_CONFIG, chordName, isCovered, layoutSheets, listDiagrams, listVariations } from './hojas-acordes.mjs';
+import { DEFAULT_CONFIG, SHEET_SIZE, chordName, cleanConfig, isCovered, layoutSheets, listDiagrams, listVariations } from './hojas-acordes.mjs';
 import { cleanSheets } from './estructura-cantoral.mjs';
 import { renderChordSvg } from '../javascript/modules/chord_svg.mjs';
 
@@ -17,11 +17,25 @@ const TEMPLATE = `
         <div class="chp-grid" data-ref="grid"></div>
         <a target="_blank" class="chp-link" data-ref="edit">Crear o editar acordes</a>
     </div>
+    <div class="chp-look">
+        <span class="chp-label">Tamaño</span>
+        <div class="wy-stepper" role="group" aria-label="Tamaño de los diagramas">
+            <button type="button" data-ref="smaller" title="Más pequeños" aria-label="Diagramas más pequeños"><i class="ico i-minus" aria-hidden="true"></i></button>
+            <output data-ref="size"></output>
+            <button type="button" data-ref="bigger" title="Más grandes" aria-label="Diagramas más grandes"><i class="ico i-plus" aria-hidden="true"></i></button>
+        </div>
+        <span class="chp-label">Columnas</span>
+        <button type="button" data-ref="columns" class="ts" role="switch" aria-label="Notas en dos columnas" title="Las notas, en una columna o en dos">
+            <span class="ts-thumb" aria-hidden="true"></span>
+            <span class="ts-opt"><i class="ico i-col1" aria-hidden="true"></i></span>
+            <span class="ts-opt"><i class="ico i-col2" aria-hidden="true"></i></span>
+        </button>
+    </div>
     <div class="chp-summary" data-ref="summary" role="status"></div>`;
 
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g, '');
 
-async function loadChords() {
+export async function loadChords() {
     const res = await fetch(new URL('../data/chords.json', import.meta.url), { cache: 'no-cache' });
     if (!res.ok) throw new Error('No se han podido leer los acordes');
     return (await res.json()).chords;
@@ -33,7 +47,8 @@ async function loadChords() {
  */
 export async function createChordPicker(root, { config, editUrl = '', hasBanner = false, onChange = () => {} } = {}) {
     let chords = await loadChords();
-    const { v, x } = config || DEFAULT_CONFIG;
+    const { v, x, ...rest } = cleanConfig(config || DEFAULT_CONFIG);
+    const look = { s: 1, ...rest }; // tamaño, columnas, saltos y espacios
     const variations = new Set(v);
     const extras = new Set(x);
     root.innerHTML = TEMPLATE;
@@ -41,7 +56,7 @@ export async function createChordPicker(root, { config, editUrl = '', hasBanner 
     if (editUrl) ref.edit.href = editUrl;
     else ref.edit.remove();
 
-    const getConfig = () => ({ v: listVariations(chords).filter((name) => variations.has(name)), x: [...extras] });
+    const getConfig = () => cleanConfig({ ...look, v: listVariations(chords).filter((name) => variations.has(name)), x: [...extras] });
 
     function chip(text, selected, title, onClick) {
         const btn = document.createElement('button');
@@ -96,6 +111,12 @@ export async function createChordPicker(root, { config, editUrl = '', hasBanner 
         renderGrid(all);
         ref.grid.scrollTop = scroll;
 
+        ref.size.textContent = `${Math.round(look.s * 100)} %`;
+        ref.smaller.disabled = look.s <= SHEET_SIZE.min;
+        ref.bigger.disabled = look.s >= SHEET_SIZE.max;
+        ref.columns.classList.toggle('is-right', look.c === 2);
+        ref.columns.setAttribute('aria-checked', String(look.c === 2));
+
         const { count, pages, missing } = layoutSheets(getConfig(), chords, { ...cleanSheets(), banner: hasBanner });
         ref.summary.textContent = count === 0
             ? 'Elige alguna variación o acorde.'
@@ -115,6 +136,16 @@ export async function createChordPicker(root, { config, editUrl = '', hasBanner 
     ref.search.addEventListener('input', () => {
         renderGrid(listDiagrams(chords));
         ref.grid.scrollTop = 0;
+    });
+    const resize = (step) => {
+        look.s = cleanConfig({ s: look.s + step }).s ?? 1;
+        render();
+    };
+    ref.smaller.addEventListener('click', () => resize(-SHEET_SIZE.step));
+    ref.bigger.addEventListener('click', () => resize(SHEET_SIZE.step));
+    ref.columns.addEventListener('click', () => {
+        look.c = look.c === 2 ? 1 : 2;
+        render();
     });
     window.addEventListener('focus', reload);
     const picker = { getConfig, getChords: () => chords, destroy: () => window.removeEventListener('focus', reload) };

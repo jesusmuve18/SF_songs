@@ -125,11 +125,12 @@ function closeComposer(ask = false) {
 /** Sustituye el contenido del cantoral abierto por el que ha compuesto el servidor. Se deshace de una vez. */
 function adoptLines(lines) {
     pushUndo();
+    const texts = new Set(textsInPlace().map(({ key }) => key));
     state.lines = lines;
     state.selectedLineIdx = -1;
-    growRefTexts();
     setDirty(true);
     repaginate(true);
+    if (growTexts(texts)) repaginate(true);
     loadMetrics();
 }
 
@@ -157,11 +158,12 @@ async function applyComposer() {
     const turn = practiceTurn;
     setSaving(true);
     el.btnApplyComposer.disabled = true;
+    const done = composerIsNew ? startLoading('Creando el cantoral…') : null;
     try {
         if (composerIsNew) {
             const data = await editorApi('create', result);
             if (turn !== practiceTurn) return;
-            if (result.chords) localStorage.setItem(CHORDS_KEY, JSON.stringify({ config: result.chords }));
+            if (result.chords) localStorage.setItem(CHORDS_KEY, JSON.stringify({ config: { ...result.chords, b: undefined, g: undefined } }));
             const stem = (result.options.titulo || 'Cantoral').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-').replace(/^[\s.]+|[\s.]+$/g, '') || 'Cantoral';
             await loadDocument(data, { name: `${stem}.cgsf`, dirty: true });
             goToPage(1);
@@ -184,6 +186,7 @@ async function applyComposer() {
     } finally {
         if (turn === practiceTurn) setSaving(false);
         el.btnApplyComposer.disabled = false;
+        done?.();
     }
 }
 

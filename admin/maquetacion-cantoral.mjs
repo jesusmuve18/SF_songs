@@ -4,7 +4,7 @@
  * (admin/servidor-web.mjs), que solo se distinguen en cómo componen el texto (`compose`).
  */
 import { makeSlug } from '../javascript/modules/textos.mjs';
-import { APART, GLUE, IMAGE_RE, USUAL_LOOK, cleanIndexTitle, findIndexes, isIndexId, isPageEnd, measureKey, normalizeBook, parsePageStart, parseTextLine, readBook, readLook, readOptions, separateVerses, withoutTags } from './estructura-cantoral.mjs';
+import { APART, GLUE, IMAGE_RE, USUAL_LOOK, cleanIndexTitle, findIndexes, isIndexId, isLookLine, isPageEnd, measureKey, normalizeBook, parsePageStart, parseTextLine, readBook, readLook, readOptions, separateVerses, withoutTags } from './estructura-cantoral.mjs';
 
 const OTHER_DESIGN = 'Este cantoral se hizo con el generador genérico, que ya no existe: se puede maquetar y compilar, pero para cambiar sus canciones hay que crear uno nuevo.';
 
@@ -203,6 +203,7 @@ export function extractLayoutFromTex(texContent) {
     const pages = [];
     let openPage = null; // { op, isInline }: la que se está leyendo
     let loosePages = [];
+    const parts = []; // en su orden, por si luego falta la que iba detrás de una página
     let headings = 0;
     const hasBlockTags = lines.some((line) => line.startsWith('% [sf:block:'));
     const indexAt = new Map(findIndexes(lines).map(({ id, at }) => [at, id]));
@@ -235,8 +236,9 @@ export function extractLayoutFromTex(texContent) {
             openPage = null;
             continue;
         }
-        const part = loosePages.length > 0 ? partName(t, at) : null;
+        const part = partName(t, at);
         if (part) {
+            parts.push(part);
             pages.push(...loosePages.map((page) => ({ ...page, before: part })));
             loosePages = [];
         }
@@ -290,6 +292,11 @@ export function extractLayoutFromTex(texContent) {
             inSong = false;
             pendingBeforeSongOps = [];
             headings++;
+            continue;
+        }
+
+        if (isLookLine(t)) { // lo que sigue tiene ya las columnas de la canción siguiente, y va con ella
+            lastFinishedSlug = null;
             continue;
         }
 
@@ -370,7 +377,31 @@ export function extractLayoutFromTex(texContent) {
 
     // Hojas de acordes del final (admin/hojas-acordes.mjs)
     const mChords = lines.map((l) => l.trim().match(/^% \[sf:chords:(\{.*\})\]$/)).find(Boolean);
-    return { version: 1, updatedAt: new Date().toISOString(), songs, ...(pages.length > 0 ? { pages } : {}), ...(mChords ? { chords: JSON.parse(mChords[1]) } : {}) };
+    return { version: 1, updatedAt: new Date().toISOString(), songs, ...(pages.length > 0 ? { pages, parts } : {}), ...(mChords ? { chords: JSON.parse(mChords[1]) } : {}) };
+}
+
+/** Las páginas añadidas entre canciones van con la de delante; las de una que se quita pasan a la anterior que siga (o a la siguiente). */
+function keepPages(layout, oldBook, book) {
+    const kept = new Set(book.blocks.flatMap((block) => block.songs));
+    const add = (slug, side, pages) => {
+        const own = layout.songs[slug] ||= {};
+        own[side] = side === 'afterSong' ? [...(own[side] || []), ...pages] : [...pages, ...(own[side] || [])];
+    };
+    let last = null;
+    let waiting = [];
+    for (const slug of oldBook.blocks.flatMap((block) => block.songs)) {
+        if (kept.has(slug)) {
+            if (waiting.length > 0) add(slug, 'beforeSong', waiting);
+            waiting = [];
+            last = slug;
+            continue;
+        }
+        const { beforeSong = [], afterTitle = [], edits = [], afterSong = [] } = layout.songs[slug] || {};
+        const pages = [...beforeSong, ...afterTitle, ...edits.flatMap(({ ops }) => ops), ...afterSong].filter((op) => op?.type === 'page');
+        if (last) add(last, 'afterSong', pages);
+        else waiting.push(...pages);
+    }
+    return layout;
 }
 
 /** Canciones tal como están en un cantoral: { slug: { title, author, tex } }. */
@@ -426,12 +457,13 @@ export async function restructure({ content, book: wanted, options, sheets, comp
     if (!current) fail(OTHER_DESIGN);
     const book = normalizeBook(wanted || {});
     if (book.blocks.length === 0) fail('El cantoral se quedaría sin canciones.');
+    const previous = readBook(tex.split('\n'));
     const result = await compose({
         book,
         options: cleanOptions({ ...current, ...options }),
-        layout: extractLayoutFromTex(tex),
+        layout: keepPages(extractLayoutFromTex(tex), previous, book),
         docSongs: readDocSongs(tex),
-        previous: readBook(tex.split('\n')),
+        previous,
         sheets,
     });
     return { content: result.tex, message: result.message };
@@ -490,7 +522,8 @@ export async function refreshLyrics({ content, decisions, sections, known, compo
         for (const block of book.blocks) block.songs = block.songs.filter((slug) => !drop.includes(slug));
     }
     const kept = Object.fromEntries(missing.filter(({ slug }) => docSongs[slug]).map(({ slug }) => [slug, docSongs[slug]]));
-    const { tex, message } = await compose({ book: normalizeBook(book), options, layout, docSongs: kept });
+    const next = normalizeBook(book);
+    const { tex, message } = await compose({ book: next, options, layout: keepPages(layout, readBook(currentTex.split('\n')), next), docSongs: kept });
     return {
         content: tex,
         message,

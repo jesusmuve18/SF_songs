@@ -59,7 +59,7 @@ const songOrder = () => [...document.querySelectorAll('#composer .cb-row')].map(
 const SHORTCUTS = [
     ['Insertar', [[['B'], 'línea en blanco'], [['C'], 'salto de columna'], [['P'], 'salto de página'], [['I'], 'imagen'], [['T'], 'texto'], [['N'], 'página'], [['D'], 'debajo'], [['E'], 'encima']]],
     ['Lo seleccionado', [[['↑'], 'subir'], [['↓'], 'bajar'], [['Ctrl', 'clic'], 'elegir varios'], [['Ctrl', 'C'], 'copiar'], [['Ctrl', 'X'], 'cortar'], [['Ctrl', 'V'], 'pegar'], [['Supr'], 'quitar'], [['Esc'], 'soltar'], [['Ctrl', 'Z'], 'deshacer'], [['Ctrl', 'Y'], 'rehacer']]],
-    ['Ver y guardar', [[['←'], 'página anterior'], [['→'], 'página siguiente'], [['A'], 'canciones y apartados'], [['Ctrl', 'K'], 'buscar canción'], [['Ctrl', '+'], 'acercar'], [['Ctrl', '−'], 'alejar'], [['Ctrl', '0'], 'ajustar'], [['M'], 'marcas'], [['Ctrl', 'S'], 'guardar']]],
+    ['Ver y guardar', [[['←'], 'página anterior'], [['→'], 'página siguiente'], [['A'], 'canciones y apartados'], [['Ctrl', 'K'], 'buscar canción'], [['Ctrl', '+'], 'acercar'], [['Ctrl', '−'], 'alejar'], [['Ctrl', '0'], 'ajustar'], [['F'], 'ajustar al alto'], [['W'], 'ajustar al ancho'], [['M'], 'marcas'], [['Ctrl', 'S'], 'guardar']]],
 ];
 
 export const CHAPTERS = [
@@ -141,7 +141,7 @@ export const CHAPTERS = [
             {
                 title: 'Acercar y alejar',
                 text: 'El zoom cambia solo lo que ves en la pantalla, no el libro. El botón del porcentaje ajusta las páginas a la ventana.',
-                tips: [`${kbd('Ctrl', 'rueda del ratón')} acerca hacia donde apuntas.`, `${kbd('Ctrl', '+')}, ${kbd('Ctrl', '−')} y ${kbd('Ctrl', '0')} para acercar, alejar y ajustar.`],
+                tips: [`${kbd('Ctrl', 'rueda del ratón')} acerca hacia donde apuntas.`, `${kbd('Ctrl', '+')}, ${kbd('Ctrl', '−')} y ${kbd('Ctrl', '0')} para acercar, alejar y ajustar.`, `${kbd('F')} ajusta al alto de la página · ${kbd('W')} ajusta al ancho.`],
                 look: ['#wy-spread-viewport'],
                 async play(t) {
                     await t.click('#btn-zoom-in', 'Acerca un poco');
@@ -288,7 +288,7 @@ export const CHAPTERS = [
             {
                 title: 'Añadir una página',
                 text: 'Pon una página en blanco en cualquier sitio: tras la portada, entre dos canciones, en medio de una o al final. Dentro valen textos, imágenes, líneas en blanco y saltos.',
-                tips: [`${kbd('N')} abre la lista de sitios.`, 'Con la página seleccionada, lo que insertes va al final de ella. En su panel eliges si va a una o a dos columnas, y puedes quitarle la cabecera y el número, o quitarla entera.'],
+                tips: [`${kbd('N')} abre la lista de sitios.`, 'Con la página seleccionada, lo que insertes va al final de ella. En su panel eliges si va a una o a dos columnas, y puedes quitarle la cabecera y el número, o quitarla entera.', `Para cambiarla de sitio, usa las flechas de su panel o ${kbd('↑')} ${kbd('↓')}, o escribe el número de página al que llevarla. Va con todo lo que tenga.`],
                 look: [PAGES],
                 async play(t) {
                     await t.click('#btn-ins-page', 'Pulsa «Página»');
@@ -298,6 +298,7 @@ export const CHAPTERS = [
                     await t.click('.wy-free-label', 'Pulsa en la página para volver a seleccionarla');
                     await t.click('#page-columns [data-columns="1"]', 'A una columna, todo ocupa el ancho de la página');
                     await t.click('#chk-page-header', 'Sin cabecera ni número');
+                    await t.click('#btn-page-later', 'Llévala una página más adelante');
                 },
             },
             {
@@ -899,7 +900,7 @@ export const CHAPTERS = [
             {
                 title: 'Hojas de acordes',
                 text: 'Añade al final del libro los diagramas de los acordes. Marca las variaciones que quieras para las 12 notas, o acordes sueltos.',
-                tips: ['Al crear un cantoral también puedes pedirlas en «Opciones».', 'Para quitarlas, vuelve a abrir esta ventana.', 'Su cabecera también está al final de la lista de «Canciones y portada»: título, color, dibujo y pie de página, como en un apartado.', 'Los diagramas salen de tu gestor de acordes.'],
+                tips: ['Al crear un cantoral también puedes pedirlas en «Opciones».', 'Para quitarlas, vuelve a abrir esta ventana.', 'Su cabecera también está al final de la lista de «Canciones y portada»: título, color, dibujo y pie de página, como en un apartado.', 'Los diagramas salen de tu gestor de acordes.', 'Con una nota elegida valen los botones y las teclas de insertar: línea en blanco, salto de columna y salto de página. Sus marcas se eligen, se mueven y se quitan como las de las canciones.'],
                 look: [PAGES],
                 async play(t) {
                     await t.click(EDIT, 'Abre el menú Edición');
@@ -908,6 +909,10 @@ export const CHAPTERS = [
                     await t.point('#chords-picker [data-ref="summary"]', 'Aquí ves cuántas páginas ocuparán.');
                     await t.click('#btn-apply-chords', 'Pulsa «Aplicar»');
                     await t.point(PAGES, 'Las hojas quedan al final del libro.');
+                    await t.click('.wy-sheet-zone[data-key="Re"]', 'Pulsa una nota');
+                    await t.click('#sheets-size-field [data-size="1"]', 'Haz los diagramas más grandes');
+                    await t.click('#btn-ins-pagebreak', 'Inserta un salto de página, como entre las canciones');
+                    await t.click('#btn-close-sheets-panel', 'Cierra el panel.');
                     await t.click(EDIT, 'Para cambiar su cabecera, vuelve al menú');
                     await t.click('#btn-chord-sheets', 'Abre otra vez la ventana');
                     await t.click('#btn-chords-head', 'Pulsa «Cabecera…»');

@@ -129,6 +129,24 @@ function renderWrappedVerse(div, parts) {
     }
 }
 
+/** Pinta en un elemento la marca de un salto o de una línea en blanco, con su botón de quitar. */
+function fillMarker(div, marker, remove) {
+    div.classList.add('wy-marker', MARKERS[marker].cls);
+    if (!state.showMarkers) div.classList.add('wy-marker-hidden');
+    const label = document.createElement('span');
+    label.textContent = MARKERS[marker].label;
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'wy-m-del';
+    del.title = 'Quitar';
+    del.textContent = '×';
+    del.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        remove();
+    });
+    div.append(label, del);
+}
+
 function renderSongItem(item) {
     const div = document.createElement('div');
     div.className = 'wy-item';
@@ -195,23 +213,7 @@ function renderSongItem(item) {
     });
 
     if (item.kind === 'marker') {
-        const cfg = MARKERS[item.marker];
-        div.classList.add('wy-marker', cfg.cls);
-        if (!state.showMarkers) div.classList.add('wy-marker-hidden');
-
-        const lbl = document.createElement('span');
-        lbl.textContent = cfg.label;
-        const del = document.createElement('button');
-        del.type = 'button';
-        del.className = 'wy-m-del';
-        del.title = 'Quitar';
-        del.textContent = '×';
-        del.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            removeLineAt(item.lineIdx);
-        });
-        div.appendChild(lbl);
-        div.appendChild(del);
+        fillMarker(div, item.marker, () => removeLineAt(item.lineIdx));
         return div;
     }
 
@@ -730,7 +732,14 @@ function renderPageInto(container, page, isOdd) {
 
     if (page.kind === 'chords') {
         // El módulo se carga al arrancar; si aún no ha llegado, la página se vuelve a pintar entonces
-        body.innerHTML = chordSheets ? page.rows.map(chordSheets.rowToSvg).join('') : '';
+        const isView = container === el.pageLeft || container === el.pageRight; // en el papel no hay nada que elegir
+        const config = isView && chordSheets?.readConfig(state.lines);
+        const chosen = state.sheetMark ? '' : state.sheetKey;
+        body.innerHTML = chordSheets ? page.rows.map((row) => chordSheets.rowToSvg(row, config ? chordSheets.rowZones(row, chosen) : '')).join('') : '';
+        if (config) {
+            body.addEventListener('click', selectSheetNote);
+            body.append(...buildSheetMarks(page, config));
+        }
     }
 
     if (page.kind === 'index' && page.isFirstIndex) {
@@ -923,17 +932,16 @@ function resolveChordCollisions(root = el.spread, scale = state.zoomScale || 1) 
 }
 
 function applyZoom(anchorClientX = null, anchorClientY = null) {
-    const vw = el.viewport.clientWidth;
-    const vh = el.viewport.clientHeight;
+    el.viewport.classList.toggle('is-fitted', ['width', 'height'].includes(state.zoomMode));
+    const { clientWidth: vw, clientHeight: vh } = el.viewport;
     if (!vw || !vh) return;
     const spreadW = A5_W * 2 + 4;
     const spreadH = A5_H;
     const prevScale = state.zoomScale || 1;
 
-    if (state.zoomMode === 'fit') {
-        const scale = Math.min((vw - 116) / spreadW, (vh - 36) / spreadH);
-        state.zoomScale = Math.max(0.35, Math.min(1.4, scale));
-    }
+    const [byWidth, byHeight] = [(vw - 36) / spreadW, (vh - 36) / spreadH];
+    if (state.zoomMode === 'fit') state.zoomScale = Math.max(0.35, Math.min(1.4, (vw - 116) / spreadW, byHeight));
+    else if (state.zoomMode !== 'manual') state.zoomScale = Math.max(0.35, Math.min(2.4, state.zoomMode === 'width' ? byWidth : byHeight));
 
     const s = state.zoomScale;
     el.btnZoomFit.textContent = `${Math.round(s * 100)} %`;
@@ -964,6 +972,14 @@ function applyZoom(anchorClientX = null, anchorClientY = null) {
         el.viewport.scrollLeft = Math.max(0, targetX);
         el.viewport.scrollTop = Math.max(0, targetY);
     }
+}
+
+/** Ajusta las páginas al ancho ('width') o al alto ('height') de la ventana, y siguen así si cambia de tamaño. */
+function fitZoom(mode) {
+    const { left, top, width, height } = el.viewport.getBoundingClientRect();
+    state.zoomMode = mode;
+    applyZoom(left + width / 2, top + height / 2);
+    applyZoom(left + width / 2, top + height / 2); // al crecer puede salir una barra de desplazamiento, que quita sitio
 }
 
 function setManualZoom(newScale, anchorClientX = null, anchorClientY = null) {

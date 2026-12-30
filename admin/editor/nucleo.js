@@ -80,8 +80,21 @@ const el = {
     btnInsPage: document.getElementById('btn-ins-page'),
     pageMenu: document.getElementById('page-menu'),
     pagePanel: document.getElementById('page-panel'),
+    sheetsPanel: document.getElementById('sheets-panel'),
+    sheetsSizeField: document.getElementById('sheets-size-field'),
+    sheetsSize: document.getElementById('sheets-size'),
+    sheetsColsField: document.getElementById('sheets-cols-field'),
+    sheetsNote: document.getElementById('sheets-note'),
+    sheetsGapGroup: document.getElementById('sheets-gap-group'),
+    sheetsGap: document.getElementById('sheets-gap'),
+    btnSheetsChords: document.getElementById('btn-sheets-chords'),
+    btnSheetsReset: document.getElementById('btn-sheets-reset'),
+    btnCloseSheetsPanel: document.getElementById('btn-close-sheets-panel'),
     pageColumns: document.getElementById('page-columns'),
     chkPageHeader: document.getElementById('chk-page-header'),
+    pagePlace: document.getElementById('page-place'),
+    btnPageEarlier: document.getElementById('btn-page-earlier'),
+    btnPageLater: document.getElementById('btn-page-later'),
     btnRemovePage: document.getElementById('btn-remove-page'),
     btnClosePagePanel: document.getElementById('btn-close-page-panel'),
     btnInsText: document.getElementById('btn-ins-text'),
@@ -262,6 +275,8 @@ const el = {
     inputPageJump: document.getElementById('input-page-jump'),
     spreadLabel: document.getElementById('wy-spread-label'),
     quickJumps: document.getElementById('wy-quick-jumps'),
+    loading: document.getElementById('wy-loading'),
+    loadingText: document.getElementById('wy-loading-text'),
     pdfOverlay: document.getElementById('pdf-overlay'),
     pdfOverlayText: document.getElementById('pdf-overlay-text'),
     btnShowLog: document.getElementById('btn-show-log'),
@@ -305,12 +320,14 @@ const state = {
     chordColor: '#C0392B',
     spreadIndex: 0,       // 0 => (-, 1), 1 => (2, 3), 2 => (4, 5)...
     selectedLineIdx: -1,
+    sheetKey: '',           // nota elegida en las hojas de acordes («Re», «Re.1»); entonces no hay línea elegida
+    sheetMark: '',          // elegido lo que va delante de esa nota y no ella: 'b', su salto, o 'g', su línea en blanco
     alsoSelected: [],     // con varios elementos elegidos, todos ellos (selectedLines())
     clip: null,           // lo copiado (readSelection())
     insertPos: 'after',   // 'after' | 'before'
     showMarkers: true,
     isBn: false,          // cantoral en blanco y negro (bloque [sf:bn] del preámbulo)
-    zoomMode: 'fit',      // 'fit' | 'manual'
+    zoomMode: 'fit',      // 'fit' | 'width' | 'height' | 'manual'
     zoomScale: 1,
     dirty: false,
     metrics: null,        // medidas exactas de LuaLaTeX: { page, lines: línea -> nodos }

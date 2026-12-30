@@ -30,6 +30,38 @@ function setDocumentLoadedUI(loaded) {
     el.btnSaveCompile.disabled = !loaded || !state.hasLualatex;
 }
 
+// ============================================================================
+// ANIMACIÓN DE CARGA
+// ============================================================================
+let loads = 0; // cargas a la vez: abrir un archivo incluye medirlo
+let focusBefore = null;
+
+const isLoading = () => loads > 0;
+
+/** Tapa el editor y no deja usarlo hasta que se llame a la función que devuelve. En el tutorial no sale. */
+function startLoading(text) {
+    if (practice) return () => {};
+    if (loads++ === 0) {
+        focusBefore = document.activeElement;
+        for (const node of document.body.children) if (node !== el.loading && node !== el.toast) node.inert = true;
+        el.loading.classList.remove('is-done');
+    }
+    el.loadingText.textContent = text;
+    let isDone = false;
+    return () => {
+        if (isDone) return;
+        isDone = true;
+        if (--loads > 0) return;
+        for (const node of document.body.children) node.inert = false;
+        el.loading.classList.remove('is-start');
+        el.loading.classList.add('is-done');
+        if (document.activeElement === document.body) focusBefore?.focus({ preventScroll: true });
+    };
+}
+
+/** Espera algo que no es imprescindible, pero no más de ms. */
+const waitAtMost = (promise, ms) => Promise.race([Promise.resolve(promise).catch(() => {}), new Promise((done) => setTimeout(done, ms))]);
+
 const PICKER_TYPES = [{ description: 'Cantoral', accept: { 'application/x-sf-cantoral': ['.cgsf'] } }];
 const RESTART_HINT = isWeb ? 'Comprueba la conexión y recarga la página.' : 'Reinicia el panel (admin/start.sh) y recarga la página.';
 
@@ -63,6 +95,15 @@ window.addEventListener('beforeunload', (ev) => {
 
 /** Abre un .cgsf, o importa un .tex o un .cantoral (la extensión que tenía antes). handle: dónde guardar después, si el navegador lo permite. */
 async function openDocument(file, handle = null) {
+    const done = startLoading('Abriendo el cantoral…');
+    try {
+        await readDocument(file, handle);
+    } finally {
+        done();
+    }
+}
+
+async function readDocument(file, handle) {
     let data = await editorApi('open', file);
     if (data.needsTrust) {
         const ok = confirm(`Es la primera vez que «${file.name}» se abre en este ordenador, o contiene órdenes de LaTeX que no son las habituales.\n\n`
@@ -86,7 +127,6 @@ async function openDocument(file, handle = null) {
     }
 }
 
-/** Pone en pantalla un documento que el servidor ya tiene en su carpeta de trabajo. */
 // ============================================================================
 // RECIENTES
 // ============================================================================
@@ -170,13 +210,28 @@ async function openRecent(handle) {
     }
 }
 
-async function loadDocument({ id, content }, { name, handle = null, dirty = false }) {
+/** Pone en pantalla un documento que el servidor ya tiene en su carpeta de trabajo, y espera a que se vea como es. */
+async function loadDocument(data, info) {
+    const done = startLoading('Abriendo el cantoral…');
+    try {
+        await showDocument(data, info);
+        el.loadingText.textContent = 'Colocando las canciones en sus páginas…';
+        while (isMeasuring) await measuring; // al repartir las páginas se puede pedir otra
+        await waitAtMost(document.fonts.load('400 11px DMSansPrint'), 5000);
+        await waitAtMost(Promise.allSettled([...el.spread.querySelectorAll('img')].map((img) => img.decode())), 3000);
+    } finally {
+        done();
+    }
+}
+
+async function showDocument({ id, content }, { name, handle = null, dirty = false }) {
     web?.closeDoc(state.docId); // el que había, para no llenar la memoria
     state.docId = id;
     showFileName(name);
     state.fileHandle = handle;
     state.lines = await refreshBnStyle(upgradeLegacyLayoutTex(content).split('\n'));
     state.imageRatios = {};
+    state.sheetKey = '';
     state.selectedLineIdx = -1;
     state.alsoSelected = [];
     state.undoStack = [];
@@ -214,16 +269,19 @@ let coverArt = null; // módulo admin/portadas.mjs
 
 async function loadEditorStatus() {
     setDocumentLoadedUI(false);
+    const done = startLoading('Cargando el editor…');
     try {
-        headArt = await import('../cabeceras.mjs');
-        coverArt = await import('../portadas.mjs');
-        chordSheets = await import('../hojas-acordes.mjs');
-        structure = await import('../estructura-cantoral.mjs');
+        [headArt, coverArt, chordSheets, structure] = await Promise.all([
+            import('../cabeceras.mjs'), import('../portadas.mjs'), import('../hojas-acordes.mjs'), import('../estructura-cantoral.mjs'),
+        ]);
         state.hasLualatex = (await editorApi('status')).hasLualatex;
         if (!state.hasLualatex) el.btnSaveCompile.title = 'LuaLaTeX no está instalado en este ordenador';
     } catch {
         showToast(`${isWeb ? 'No se ha podido cargar el editor.' : 'El panel no está actualizado.'} ${RESTART_HINT}`, 'error');
     }
+    if (typeof window.showOpenFilePicker === 'function') await waitAtMost(readRecent().then(renderRecent), 1500);
+    done();
+    document.fonts.load('400 11px DMSansPrint').catch(() => {}); // la de las páginas, para tenerla al abrir un cantoral
 }
 
 const MULTICOL_FIX = String.raw`\raggedcolumns
@@ -364,6 +422,8 @@ function upgradeLegacyLayoutTex(tex) {
     out = out.replace('\\fill[apartado] (current page.south west) rectangle ([yshift=5mm]', '\\fill[apartado] (current page.south west) rectangle ([yshift=2.5mm]');
     // 8. Al pie solo podía ir una línea, siempre igual de alta
     if (out.includes(OLD_BAND_STYLE) && out.includes(OLD_BAND)) out = out.replace(OLD_BAND_STYLE, () => BAND_STYLE).replace(OLD_BAND, () => BAND);
+    // Lo de arriba de cada página era más pequeño (corregido también en plantillas/preambulo.tex)
+    out = out.replace(/(\\drawthumb(?:left|right)\{)\\scriptsize(?=\\color\{gris\})/g, (_, start) => `${start}\\fontsize{7.5}{9}\\selectfont`);
     // 9. Las cabeceras ilustradas, con los estilos de ahora
     out = headArt.upgradeHeads(out);
     // 10. Los acordes que caben en tres trastes se dibujaban en cuatro, o en tres más bajos
