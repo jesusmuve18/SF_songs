@@ -61,6 +61,7 @@ const ARCHIVOS = [
     'javascript/modules/color_barra.mjs',
     'javascript/modules/copia_seguridad.mjs',
     'javascript/modules/demostracion.mjs',
+    'javascript/modules/desplegable.mjs',
     'javascript/modules/exportar_acorde.mjs',
     'javascript/modules/grabaciones.mjs',
     'javascript/modules/hueco_camara.mjs',

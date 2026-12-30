@@ -10,20 +10,18 @@ const LAST_FRET = 24;
 const [LEFT, TOP, GAP, FRET] = [34, 38, 34, 40];
 const [WIDTH, HEIGHT] = [LEFT + GAP * 5 + 24, TOP + FRET * ROWS + 10];
 const FINGERS = [['X', '–', 'Sin indicar'], [1, '1', 'Índice'], [2, '2', 'Medio'], [3, '3', 'Anular'], [4, '4', 'Meñique'], [5, '5', 'Pulgar']];
-// La mano izquierda vista por la palma, con los dedos de 1 a 4 de izquierda a derecha. Está trazada al revés y HAND_FLIP le da la vuelta. Cada dedo: [número, contorno, base por la que se une a la mano, sitio del número].
-// Los contornos van seguidos, del meñique al pulgar; entre uno y otro, WEBS
+// La mano izquierda vista por la palma. Cada dedo: [número, contorno, base por la que se une a la mano, sitio del número].
+// Los contornos van seguidos, del pulgar al meñique; entre uno y otro, WEBS, y PALM cierra la mano por abajo
 const HAND = [
-    [4, 'M150 465C108 420 60 370 14 334C-10 310 8 284 34 288C62 294 110 362 185 407', 'Q190 450 150 465', [42, 344]],
-    [3, 'M208 360C194 306 130 192 108 135C98 98 126 82 150 100C168 118 182 172 215 220C242 268 252 296 262 318', 'Q250 356 208 360', [136, 156]],
-    [2, 'M274 290C260 226 266 178 240 110C226 70 214 44 222 22C234 -2 268 0 278 24C286 62 310 98 318 142C328 200 334 256 342 282', 'Q312 312 274 290', [254, 72]],
-    [1, 'M371 250L378 42C382 -4 436 -4 441 46C450 130 446 200 450 280', 'Q414 306 371 250', [410, 74]],
-    [5, 'M565 402C592 400 594 372 610 345C636 300 660 266 690 259C724 255 746 276 727 306C704 340 690 372 680 386C652 420 645 462 615 515', 'Q560 470 565 402', [682, 324]],
+    [5, 'M50.5 191.9C33.9 175.8 22.1 164.4 3.1 146C-12.7 130.8 10.2 107 26 122.3L59.1 154.2', 'Q77.5 175.5 50.5 191.9', [17.4, 142.4]],
+    [1, 'M82.5 122.1C74.6 92.4 68.9 71.1 59.8 37.1C54.3 16.6 85.2 8.3 90.7 28.9C99.8 62.9 105.5 84.1 113.5 113.9', 'Q101.4 130.6 82.5 122.1', [76.3, 42.4]],
+    [2, 'M115 110.3C114.4 76.7 114 52.7 113.3 14.3C113 -7 145 -7.5 145.3 13.7C146 52.1 146.4 76.1 147 109.7', 'Q131.2 123 115 110.3', [129.4, 23.5]],
+    [3, 'M148.2 114.2C153.5 84.6 157.2 63.4 163.2 29.5C166.9 8.6 198.4 14.1 194.7 35.1C188.7 69 185 90.1 179.8 119.8', 'Q161.7 129.8 148.2 114.2', [178.2, 41.7]],
+    [4, 'M177.3 134.1C191.8 113.5 202.1 98.7 218.6 75.1C230.4 58.2 255.8 76 244 92.9C227.5 116.5 217.2 131.2 202.7 151.9', 'Q182.5 153.6 177.3 134.1', [229, 92.8]],
 ];
-const WEBS = ['C204 412 212 386 208 360', 'C274 322 279 306 274 290', 'Q346 286 362 284Q372 280 371 250', 'C454 338 500 396 565 402'];
-const WRIST = ['M310 776C322 730 324 700 314 686C250 640 220 600 200 552C184 516 168 482 150 465', 'C590 568 570 604 524 628C504 652 500 700 498 770'];
-const HAND_W = 740;
-const HAND_FLIP = `translate(${HAND_W} 0) scale(-1 1)`;
-const HAND_LINE = WRIST[0] + HAND.map(([, d], i) => d.replace(/^M\S+ [\d.-]+?(?=[CL])/, '') + (WEBS[i] ?? '')).join('') + WRIST[1];
+const WEBS = ['C71.3 166.0 86 160 82.5 122.1', 'C115 119.7 115.1 118.1 115 110.3', 'C147.1 115.7 146.9 121.9 148.2 114.2', 'C178.7 125.7 172.8 140.5 177.3 134.1'];
+const PALM = 'C199 164 201 178 199 192C197 211 192 226 185 237C180 244 179 250 180 258L100 258C102 249 103 244 98 239C88 231 67 209 50.5 191.9Z';
+const HAND_SHAPE = HAND.map(([, d], i) => (i === 0 ? d : d.replace(/^M\S+ [\d.]+?(?=[CL])/, '')) + (WEBS[i] ?? PALM)).join('');
 const HELP = [
     'Pulsa en un traste para poner un dedo.',
     'Arrastra a lo largo de un traste para poner una cejilla, o elige sus puntos con Ctrl y actívala aquí. Puede haber varias.',
@@ -85,15 +83,15 @@ export function createDiagramEditor(root, onChange, footer = null) {
         return btn;
     }));
 
-    // La misma elección, en un dibujo: cada dedo se rellena por debajo del contorno
+    // La misma elección, en un dibujo: una silueta y, encima, cada dedo
     const handBox = root.querySelector('.de-hand');
-    handBox.append(draw('svg', { viewBox: '-10 -10 760 796', 'aria-hidden': 'true' },
+    handBox.append(draw('svg', { viewBox: '-6 -10 260 270', 'aria-hidden': 'true' },
+        draw('path', { class: 'de-hand-shape', d: HAND_SHAPE }),
         ...HAND.map(([finger, d, base, [x, y]]) => {
             const name = draw('title', {});
             name.textContent = FINGERS.find(([value]) => value === finger)[2];
-            return draw('g', { class: 'de-hand-finger', 'data-finger': finger }, name, draw('path', { d: `${d}${base}Z`, transform: HAND_FLIP }), draw('text', { x: HAND_W - x, y }, String(finger)));
-        }),
-        draw('path', { class: 'de-hand-line', d: HAND_LINE, transform: HAND_FLIP })));
+            return draw('g', { class: 'de-hand-finger', 'data-finger': finger }, name, draw('path', { d: `${d}${base}Z` }), draw('text', { x, y }, String(finger)));
+        })));
     if (footer) root.querySelector('.de-panel').append(footer);
 
     let diagram = null;

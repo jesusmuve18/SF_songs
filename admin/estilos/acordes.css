@@ -189,13 +189,13 @@
 .de-fields { display: grid; gap: 10px; }
 .de-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .de-row > span { color: var(--text-muted); }
-.de-hand svg { display: block; width: 170px; margin: 0 auto; }
-.de-hand-line { fill: none; stroke: var(--text); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.de-hand svg { display: block; width: 235px; max-width: 100%; margin: 0 auto; }
+.de-hand-shape { fill: var(--text); }
 .de-hand-finger { cursor: pointer; }
 .de-hand-finger path { fill: transparent; }
-.de-hand-finger:hover path { fill: var(--surface-hover); }
+.de-hand-finger:hover path { fill: var(--text-muted); }
 .de-hand-finger.is-chosen path { fill: var(--peach); }
-.de-hand-finger text { fill: var(--text); font-size: 56px; font-weight: 700; text-anchor: middle; }
+.de-hand-finger text { fill: var(--surface); font-size: 16px; font-weight: 700; text-anchor: middle; }
 .de-hand-finger.is-chosen text { fill: var(--peach-ink); }
 .de-panel .chord-export { padding-top: 12px; border-top: 1px solid var(--border); }
 .de-row .seg-btn { padding: 2px 9px; }

@@ -57,7 +57,7 @@ The database `version` is a hash of the content, so rebuilding unchanged sources
 
 ## Public site
 
-- Each root HTML page loads its own script from `javascript/`; shared logic is in `javascript/modules/`. `cabecera.mjs` (theme, navigation) is common to `cabecera_paginas.js` and `cabecera_cancion.js`. Search boxes, filters and pills are in `styles/buscador.css`.
+- Each root HTML page loads its own script from `javascript/`; shared logic is in `javascript/modules/`. `cabecera.mjs` (theme, navigation) is common to `cabecera_paginas.js` and `cabecera_cancion.js`. Search boxes, filters and pills are in `styles/buscador.css`, with the site's own dropdown (`createDropdown()` in `modules/desplegable.mjs`): use it instead of a native `<select>` (owner's wish).
 - `404.html` is served by GitHub Pages at any missing address, so it has `<base href="/SF_songs/">` and looks unstyled when opened locally.
 - Song HTML is pre-rendered at build time into `db.json`, with chords stored in canonical American sharp notation inside `<b>` tags.
 - `javascript/modules/cancion.mjs` is the singleton holding key, capo and speed. It rewrites those `<b>` tags in the browser for transposition and the user's notation, and is used by both song and psalm pages. Changing the HTML emitted by the build scripts can break it.

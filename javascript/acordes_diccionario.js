@@ -1,4 +1,5 @@
 import { renderChordSvg, primaryFirst } from './modules/chord_svg.mjs';
+import { createDropdown } from './modules/desplegable.mjs';
 import { createChordExport } from './modules/exportar_acorde.mjs';
 import {
     NOTES_AMERICAN_FLAT, NOTES_AMERICAN_NEUTRAL, NOTES_AMERICAN_SHARP, NOTES_EUROPE_FLAT, NOTES_EUROPE_NEUTRAL, NOTES_EUROPE_SHARP,
@@ -131,7 +132,6 @@ const el = {
     modalAlt: document.getElementById('acorde-modal-alt'),
     modalVariants: document.getElementById('acorde-modal-variants'),
     modalImgWrap: document.getElementById('acorde-modal-img-wrap'),
-    modalImg: document.getElementById('acorde-modal-img'),
 };
 
 function renderNotationButtons() {
@@ -202,6 +202,8 @@ function matchesSearch(chord, q) {
 let shown = null; // lo que enseña la ventana: { diagram, name, label }
 const chordExport = createChordExport(() => shown);
 el.modalImgWrap.after(chordExport);
+let showVariant = null;
+const variantPicker = createDropdown(el.modalVariants, 'Posición', (i) => showVariant(i));
 
 function openModal(chord) {
     const primarySys = state.notation[0];
@@ -217,35 +219,15 @@ function openModal(chord) {
     const diags = Array.isArray(chord.diagrams) ? chord.diagrams : [];
     const defaultIdx = Math.max(0, diags.findIndex((d) => d.primary));
 
-    function showVariant(idx) {
+    showVariant = (idx) => {
         const d = diags[idx] || diags[0];
         shown = { diagram: d, name: primaryName, label: diags.length > 1 ? d?.label : '' };
         chordExport.classList.toggle('hidden', !d);
         el.modalImgWrap.innerHTML = d ? renderChordSvg(d, { ariaLabel: `Diagrama de ${primaryName}` }) : 'Sin diagrama';
-        if (el.modalVariants) {
-            el.modalVariants.querySelectorAll('button').forEach((b, i) => {
-                b.classList.toggle('selected', i === idx);
-            });
-        }
-    }
+    };
 
-    if (el.modalVariants) {
-        if (diags.length > 1) {
-            el.modalVariants.classList.remove('hidden');
-            el.modalVariants.innerHTML = '';
-            diags.forEach((d, idx) => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'filtro-pill secundaria';
-                btn.textContent = d.label || `Posición ${idx + 1}`;
-                btn.addEventListener('click', () => showVariant(idx));
-                el.modalVariants.appendChild(btn);
-            });
-        } else {
-            el.modalVariants.classList.add('hidden');
-            el.modalVariants.innerHTML = '';
-        }
-    }
+    el.modalVariants.classList.toggle('hidden', diags.length < 2);
+    variantPicker.setOptions(diags.map((d, idx) => d.label || `Posición ${idx + 1}`), defaultIdx);
 
     showVariant(defaultIdx);
     el.modal.classList.remove('hidden');
