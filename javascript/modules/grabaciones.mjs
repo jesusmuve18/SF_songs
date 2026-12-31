@@ -1,5 +1,5 @@
 /**
- * Grabaciones de un salmo: un botón con unos cascos, debajo del de herramientas, abre y cierra el reproductor. Están en Google
+ * Grabaciones de un salmo: un botón con unos cascos, debajo del de los ajustes, abre y cierra el reproductor. Están en Google
  * Drive, que solo deja usar sus archivos desde otra web por su API y con una clave. Sin clave, o si falla, sale dentro el
  * reproductor de Drive.
  */
@@ -17,7 +17,7 @@ export const readRecordings = (audio) => String(audio || '').split('\n').map((li
     .filter(([id, name]) => name && /^[\w-]{20,}$/.test(id))
     .map(([id, name]) => ({ id, name: name.replace(/\.\w{2,4}$/, '') }));
 
-const HEADPHONES = '<svg viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>';
+const HEADPHONES = '<svg viewBox="2 2 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>';
 const RATES = [1, 0.75, 0.5];
 const MARKUP = `
     <button type="button" class="grabacion-play">

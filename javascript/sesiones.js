@@ -2,6 +2,8 @@ import { DOVE_ICONS, doveOf, loadDoves, saveDoves } from './modules/palomas.mjs'
 import { escapeHtml, plain } from './modules/textos.mjs';
 import { mountSongBrowser, songHref } from './search_engine.js';
 import { getDb } from './db_client.js';
+import { psalmSubtitle } from './modules/celebraciones.mjs';
+import { mountPsalmBrowser, psalmHref } from './modules/lista_salmos.mjs';
 import { showAlert, showConfirm, showPrompt } from './modal.js';
 import { describeAdjustments, sessionHref } from './modules/sesion_en_curso.mjs';
 import { cleanAdjustments, extraerBaseCancion, nombreLibre, validarYNormalizarSesion } from './modules/sesiones_datos.mjs';
@@ -10,8 +12,7 @@ import { cleanAdjustments, extraerBaseCancion, nombreLibre, validarYNormalizarSe
 const INICIAL = JSON.stringify([]);
 const TITULO = `<h2>Sesiones</h2>`;
 const ADD_SESION = `<img src="images/add.svg" id="add-sesion-icon" alt="">`;
-const REMOVE = `images/bin.svg`;
-const ID_REMOVE_SONG = `remove-song-icon`;
+const PAPELERA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
 const ICONO_VOLVER = `<svg id="pagina-principal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>`;
 
 const oculto = 'hidden';
@@ -183,11 +184,31 @@ function autorView({ autor, ajustes }) {
 const cuantasCanciones = (sesion) => (sesion.length === 2 ? '1 canción' : `${Math.max(0, sesion.length - 1)} canciones`);
 
 // VISTAS
+/** Los tres puntos de una sesión, en la lista y con ella abierta (allí, editar tiene su botón). */
+function menuSesionView(id, conEditar = false) {
+    return `<div class="sesion-menu-wrap">
+    <button type="button" class="sesion-more-btn" data-my-id="${id}" title="Opciones" aria-label="Opciones">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+    </button>
+    <div class="sesion-dropdown hidden">
+        ${conEditar ? `<button type="button" id="editar-sesion" class="sesion-dropdown-item" data-my-id="${id}">
+            ${LAPIZ}
+            <span>Editar</span>
+        </button>` : ''}
+        <button type="button" id="compartir-sesion" class="sesion-dropdown-item" data-my-id="${id}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span>Compartir</span>
+        </button>
+        <button type="button" id="eliminar-sesion" class="sesion-dropdown-item danger" data-my-id="${id}">
+            ${PAPELERA}
+            <span>Borrar</span>
+        </button>
+    </div>
+</div>`;
+}
+
 function indexView(sesiones) {
-    let res = `<div class="search-pill-wrap">
-        <input type="search" id="buscar-sesiones" placeholder="Buscar" autocomplete="off">
-        <svg class="search-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
-    </div>`;
+    let res = buscadorView('buscar-sesiones', 'Buscar');
 
     if (sesiones.length === 0) {
         return res + `<p class="sesiones-vacio">Todavía no tienes sesiones. Pulsa + para crear una.</p>`;
@@ -205,25 +226,7 @@ function indexView(sesiones) {
                   <span id="entrada-sesion-titulo" data-my-id="${i}">${escapeHtml(s[0])}</span>
                   <span class="sesion-item-count" data-my-id="${i}">${cuantasCanciones(s)}</span>
               </span>
-              <div class="sesion-menu-wrap">
-                  <button type="button" class="sesion-more-btn" data-my-id="${i}" title="Opciones" aria-label="Opciones">
-                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
-                  </button>
-                  <div class="sesion-dropdown hidden">
-                      <button type="button" id="editar-sesion" class="sesion-dropdown-item" data-my-id="${i}">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                          <span>Editar</span>
-                      </button>
-                      <button type="button" id="compartir-sesion" class="sesion-dropdown-item" data-my-id="${i}">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                          <span>Compartir</span>
-                      </button>
-                      <button type="button" id="eliminar-sesion" class="sesion-dropdown-item danger" data-my-id="${i}">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                          <span>Borrar</span>
-                      </button>
-                  </div>
-              </div></li>`;
+              ${menuSesionView(i, true)}</li>`;
         i++;
     });
 
@@ -231,16 +234,28 @@ function indexView(sesiones) {
     return res;
 }
 
-function addSongView(id) {
-    return `<div class="add-song-header">
-        <h3>Añadir canción</h3>
-        <button type="button" id="cancelar-add-cancion" data-my-id="${id}">Cancelar</button>
-    </div>
-    <div class="search-pill-wrap">
-        <input type="search" id="barra-busqueda-canciones-sesion" placeholder="Buscar canciones..." autocomplete="off">
+const buscadorView = (id, placeholder) => `<div class="search-pill-wrap">
+        <input type="search" id="${id}" placeholder="${placeholder}" autocomplete="off">
         <svg class="search-pill-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
+    </div>`;
+
+function addSongView() {
+    return `<div class="add-song-header">
+        <button type="button" id="add-switch" class="sf-switch" role="switch" aria-checked="false" aria-label="Buscar salmos en vez de canciones" title="Buscar canciones o salmos">
+            <span class="sf-switch-thumb" aria-hidden="true"></span>
+            <span class="sf-switch-opt">Canciones</span>
+            <span class="sf-switch-opt">Salmos</span>
+        </button>
+        <button type="button" id="cerrar-add">Hecho</button>
     </div>
-    <div id="lista-canciones-add"></div>`;
+    <div id="add-canciones">
+        ${buscadorView('barra-busqueda-canciones-sesion', 'Buscar canciones...')}
+        <div id="lista-canciones-add" class="lista-add"></div>
+    </div>
+    <div id="add-salmos" class="${oculto}">
+        ${buscadorView('barra-busqueda-salmos-sesion', 'Buscar salmo, día o letra...')}
+        <div id="lista-salmos-add" class="lista-add"></div>
+    </div>`;
 }
 
 const LAPIZ = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 3.7a2.4 2.4 0 0 1 3.5 3.5L8 19.5l-4.7 1.2L4.5 16z"/><line x1="14.3" y1="6.3" x2="17.7" y2="9.7"/></svg>`;
@@ -263,11 +278,12 @@ function cabeceraSesionView(id, isEditing) {
         ? `<h2 id="titulo-sesion" contenteditable="true" role="textbox" aria-label="Título de la sesión" title="Cambiar el título" spellcheck="false" enterkeyhint="done" data-my-id="${id}">${titulo}</h2>`
         : `<h2>${titulo}</h2>`;
     const empezar = sesiones[id].length > 1 ? `<a class="empezar-sesion" href="${escapeHtml(sessionHref(sesiones[id][1].href, id, 1))}" title="Tocar la sesión" aria-label="Tocar la sesión desde el principio"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg></a>` : '';
+    const anadir = `<button id="add-cancion" data-my-id="${id}" title="Añadir canción o salmo" aria-label="Añadir canción o salmo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>`;
     const botones = isEditing
-        ? `<button id="add-cancion" data-my-id="${id}" title="Añadir canción" aria-label="Añadir canción"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg></button>
-        <button id="guardar-sesion" data-my-id="${id}" title="Guardar" aria-label="Guardar y terminar de editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg></button>`
-        : `<button id="editar-sesion" data-my-id="${id}" title="Editar la sesión" aria-label="Editar la sesión">${LAPIZ}</button>
-        <button id="compartir-sesion" data-my-id="${id}" title="Compartir sesión" aria-label="Compartir sesión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+        ? `${anadir}
+        <button id="guardar-sesion" data-my-id="${id}" title="Listo" aria-label="Terminar de editar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.8l5 5L19.5 7"/></svg></button>`
+        : `${anadir}
+        <button id="editar-sesion" data-my-id="${id}" title="Editar la sesión" aria-label="Editar la sesión">${LAPIZ}</button>
         ${empezar}`;
     return `<div class="sesion-portada${isEditing ? ' es-edicion' : ''}">
         ${foto}
@@ -286,12 +302,12 @@ function cancionSesionView(id, i, isEditing) {
     const numero = `<span id="list-number">${i}</span>`;
     const info = `<span id="song-title">${escapeHtml(cancion.titulo)}</span> ${autorView(cancion)}`;
     if (!isEditing) return `<li id="lista-canciones">${numero}<a id="info-cancion" href="${escapeHtml(sessionHref(cancion.href, id, i))}">${info}</a></li>`;
-    return `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span>${numero}<span id="info-cancion">${info}</span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}" title="Quitar canción" aria-label="Quitar canción"><img src="${REMOVE}" alt="" id="${ID_REMOVE_SONG}" data-my-sesion="${id}" data-my-id="${i}"></button></li>`;
+    return `<li id="lista-canciones" class="cancion-editable" data-my-sesion="${id}" data-my-id="${i}"><span class="drag-handle" title="Arrastrar para reordenar" aria-label="Arrastrar">⋮⋮</span>${numero}<span id="info-cancion">${info}</span> <button id="eliminar-cancion" data-my-sesion="${id}" data-my-id="${i}" title="Quitar canción" aria-label="Quitar canción">${PAPELERA}</button></li>`;
 }
 
 function sesionView(id, isEditing = false) {
     const canciones = sesiones[id].slice(1).map((_, i) => cancionSesionView(id, i + 1, isEditing)).join('');
-    const vacia = `<p class="sesiones-vacio">No hay canciones aún. Pulsa ${isEditing ? '+' : 'el lápiz'} para añadir.</p>`;
+    const vacia = `<p class="sesiones-vacio">No hay canciones aún. Pulsa + para añadir.</p>`;
     return `${cabeceraSesionView(id, isEditing)}<ol${isEditing ? ' id="lista-canciones-edit"' : ''}>${canciones || vacia}</ol>`;
 }
 
@@ -484,9 +500,10 @@ async function newSesionContr() {
     });
 
     if (titulo) {
-        sesiones.push([titulo]);
+        const id = sesiones.push([titulo]) - 1;
         guardarSesiones();
-        indexContr();
+        recordarVista(`#sesion=${id}`);
+        addSongContr(id, () => loadSesionContr(id)); // lo siguiente es llenarla
     }
 }
 
@@ -570,21 +587,70 @@ async function deleteSesionContr(id) {
     }
 }
 
-async function addSongContr(id) {
-    pintarSesion(addSongView(id), () => editSesionContr(id), `<h2>${escapeHtml(sesiones[id][0])}</h2>`);
+/** Buscar canciones y salmos y añadirlos con un toque, sin salir de aquí; otro toque los quita. Al terminar, `volver`. */
+async function addSongContr(id, volver) {
+    pintarSesion(addSongView(), volver, `<div class="add-titulo"><h2>Añadir canción</h2><span class="sesion-item-count"></span></div>`);
+    const quitadas = new Map(); // por si se quita una sin querer: vuelve a su sitio, con su tono y su cejilla
+
+    const cuenta = document.querySelector('.add-titulo .sesion-item-count');
+    const marcar = () => {
+        if (!cuenta.isConnected) return; // la lista ha terminado de cargar cuando ya se había salido
+        cuenta.textContent = `${sesiones[id][0]} · ${cuantasCanciones(sesiones[id])}`;
+        const puestas = new Set(sesiones[id].slice(1).map(({ href }) => href));
+        document.querySelectorAll('.lista-add a[href*="?id="]').forEach((a) => {
+            const isAdded = puestas.has(a.getAttribute('href'));
+            (a.closest('li') || a).classList.toggle('is-added', isAdded);
+            a.title = isAdded ? 'Quitar de la sesión' : 'Añadir a la sesión';
+        });
+    };
+    const alternar = (cancion) => {
+        const pos = sesiones[id].findLastIndex((c, i) => i > 0 && c.href === cancion.href);
+        if (pos > 0) {
+            quitadas.set(cancion.href, { pos, cancion: sesiones[id][pos] });
+            sesiones[id].splice(pos, 1);
+        } else {
+            const antes = quitadas.get(cancion.href);
+            sesiones[id].splice(antes?.pos ?? sesiones[id].length, 0, antes?.cancion ?? cancion);
+        }
+        guardarSesiones();
+        marcar();
+    };
+    marcar();
+    // Las listas se pintan de nuevo al buscar
+    const observador = new MutationObserver(marcar);
+    document.querySelectorAll('.lista-add').forEach((lista) => observador.observe(lista, { childList: true, subtree: true }));
+
+    const buscarCanciones = document.getElementById('barra-busqueda-canciones-sesion');
+    const buscarSalmos = document.getElementById('barra-busqueda-salmos-sesion');
+    const selector = document.getElementById('add-switch');
+    let hayListaSalmos = false; // se carga al pasar a ella por primera vez
+
+    selector.addEventListener('click', () => {
+        const isPsalms = selector.classList.toggle('is-right');
+        selector.setAttribute('aria-checked', String(isPsalms));
+        document.querySelector('.add-titulo h2').textContent = isPsalms ? 'Añadir salmo' : 'Añadir canción';
+        document.getElementById('add-canciones').classList.toggle(oculto, isPsalms);
+        document.getElementById('add-salmos').classList.toggle(oculto, !isPsalms);
+        // Lo que se estaba buscando se sigue buscando en la otra lista
+        const [de, a] = isPsalms ? [buscarCanciones, buscarSalmos] : [buscarSalmos, buscarCanciones];
+        if (a.value !== de.value) {
+            a.value = de.value;
+            a.dispatchEvent(new Event('input'));
+        }
+        if (isPsalms && !hayListaSalmos) {
+            hayListaSalmos = true;
+            mountPsalmBrowser({
+                container: document.getElementById('lista-salmos-add'),
+                searchInput: buscarSalmos,
+                onSelect: (salmo) => alternar({ titulo: salmo.titulo, autor: psalmSubtitle(salmo), href: psalmHref(salmo) }),
+            });
+        }
+    });
 
     await mountSongBrowser({
         container: document.getElementById('lista-canciones-add'),
-        searchInput: document.getElementById('barra-busqueda-canciones-sesion'),
-        onSelectSong(song) {
-            sesiones[id].push({
-                titulo: song.title,
-                autor: song.author || '',
-                href: songHref(song),
-            });
-            guardarSesiones();
-            editSesionContr(id);
-        },
+        searchInput: buscarCanciones,
+        onSelectSong: (song) => alternar({ titulo: song.title, autor: song.author || '', href: songHref(song) }),
     });
 }
 
@@ -604,7 +670,7 @@ async function removeSongContr(sesion, id) {
 
 function loadSesionContr(id) {
     recordarVista(`#sesion=${id}`);
-    pintarSesion(sesionView(id), indexContr);
+    pintarSesion(sesionView(id), indexContr, menuSesionView(id));
 
     document.querySelectorAll("#lista-canciones").forEach(entrada => {
         entrada.addEventListener('click', () => {
@@ -662,9 +728,16 @@ document.addEventListener('click', ev => {
         cerrarMenusSesion();
         deleteSesionContr(ev.target.closest('#eliminar-sesion').dataset.myId);
     }
-    else if (ev.target.matches("#add-cancion, #add-cancion *")) addSongContr(ev.target.closest("#add-cancion").dataset.myId);
-    else if (ev.target.matches("#cancelar-add-cancion, #cancelar-add-cancion *")) editSesionContr(ev.target.dataset.myId);
-    else if (ev.target.matches("#eliminar-cancion, #eliminar-cancion *")) removeSongContr(ev.target.dataset.mySesion, ev.target.dataset.myId);
+    else if (ev.target.closest('#add-cancion')) {
+        const { myId } = ev.target.closest('#add-cancion').dataset;
+        const isEditing = Boolean(document.querySelector('.sesion-portada.es-edicion'));
+        addSongContr(myId, () => (isEditing ? editSesionContr(myId) : loadSesionContr(myId)));
+    }
+    else if (ev.target.matches('#cerrar-add')) alVolver();
+    else if (ev.target.closest('#eliminar-cancion')) {
+        const { mySesion, myId } = ev.target.closest('#eliminar-cancion').dataset;
+        removeSongContr(mySesion, myId);
+    }
     else if (ev.target.closest("#entrada-sesion")) loadSesionContr(ev.target.closest("#entrada-sesion").dataset.myId);
     else if (ev.target.matches("#guardar-sesion, #guardar-sesion *")) loadSesionContr(ev.target.closest("#guardar-sesion").dataset.myId);
 });

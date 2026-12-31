@@ -205,18 +205,6 @@
     line-height: 1.1;
 }
 
-.salmo-inline-tag {
-    display: inline-block;
-    margin-left: 6px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    vertical-align: middle;
-}
-
 /* CALENDARIO PERSONALIZADO SF_SONGS */
 .salmo-cal-modal {
     max-width: 356px;

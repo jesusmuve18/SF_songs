@@ -78,114 +78,6 @@
 
 /* Buscador en cabecera (solo cuando existe) */
 
-/* TOOLS (Panel de herramientas en canciones) */
-#contenedor-tools {
-    position: fixed;
-    top: 64px;
-    right: 16px;
-    left: 16px;
-    max-width: 330px;
-    margin-left: auto;
-    background-color: var(--surface);
-    color: var(--text);
-    border: 1.5px solid var(--border);
-    border-radius: 18px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
-    z-index: 950;
-    padding: 16px 18px 14px 18px;
-}
-
-#contenedor-tools .tools-header {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin: 0 0 12px 0;
-    padding: 0 0 10px 0;
-    border-bottom: 1px solid var(--border);
-}
-
-#contenedor-tools .tools-header h2 {
-    margin: 0;
-    padding: 0;
-    border-bottom: none;
-}
-
-.tools-more-wrap {
-    position: relative;
-}
-
-.tools-more-btn {
-    width: 32px;
-    height: 32px;
-    border: none;
-    border-radius: 9px;
-    background: transparent;
-    color: var(--text-secondary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    transition: background-color 0.12s, color 0.12s;
-}
-
-.tools-more-btn:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-}
-
-.tools-more-btn svg {
-    width: 19px;
-    height: 19px;
-}
-
-.tools-dropdown {
-    position: absolute;
-    top: calc(100% + 4px);
-    right: 0;
-    min-width: 185px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
-    padding: 5px;
-    z-index: 990;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.tools-dropdown-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 9px 11px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 0.9rem;
-    font-weight: 600;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.12s;
-}
-
-.tools-dropdown-item:hover {
-    background: var(--surface-hover);
-}
-
-.tools-dropdown-item svg {
-    width: 17px;
-    height: 17px;
-    flex-shrink: 0;
-    color: var(--text-secondary);
-}
-
 /* Modal Añadir a sesión */
 .add-session-search {
     width: 100%;
@@ -289,96 +181,6 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
     max-width: 90vw;
     text-align: center;
-}
-
-#contenedor-tools h2 {
-    margin: 0 0 12px 0;
-    padding: 0 0 10px 0;
-    color: var(--text);
-    font-size: 1.05rem;
-    font-weight: 700;
-    border-bottom: 1px solid var(--border);
-}
-
-#contenedor-tools #herramientas {
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-#contenedor-tools #herramientas b {
-    color: var(--text);
-    margin-right: auto;
-    font-size: 0.94rem;
-    font-weight: 600;
-}
-
-#contenedor-tools #herramientas div {
-    padding: 0;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-#contenedor-tools #herramientas button {
-    width: 34px;
-    height: 34px;
-    border: none;
-    border-radius: 10px;
-    font-weight: 700;
-    color: var(--blue-ink);
-    font-size: 1.15rem;
-    line-height: 1;
-    background-color: var(--blue);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: filter 0.12s;
-}
-
-#contenedor-tools #herramientas button:hover {
-    filter: brightness(1.08);
-}
-
-#contenedor-tools #herramientas input {
-    width: 44px;
-    height: 34px;
-    border: 1.5px solid var(--border);
-    border-radius: 10px;
-    text-align: center;
-    font-family: inherit;
-    font-size: 0.95rem;
-    font-weight: 700;
-    background: var(--bg);
-    color: var(--text);
-    outline: none;
-}
-
-#contenedor-reestablecer {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    justify-content: flex-end;
-}
-
-#reestablecer {
-    border: 1.5px solid var(--border);
-    border-radius: 999px;
-    color: var(--text);
-    background-color: transparent;
-    padding: 7px 14px;
-    font-family: inherit;
-    font-size: 0.88rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s;
-}
-
-#reestablecer:hover {
-    background-color: var(--surface-hover);
 }
 
 /* =========================================================
@@ -487,4 +289,10 @@
     input[type="number"] {
         -moz-appearance: textfield;
     }
+}
+
+/* Entre móvil y ordenador no caben los nombres: solo se ve el de la página abierta */
+@media (min-width: 768px) and (max-width: 1060px) {
+    #cabecera nav ul li a:not(.nav-active) .nav-label { display: none; }
+    #cabecera nav ul li a svg { width: 21px; height: 21px; }
 }

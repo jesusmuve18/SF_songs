@@ -2,7 +2,7 @@
 <html lang="es" translate="no">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
     <meta name="google" content="notranslate">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
@@ -20,15 +20,17 @@
 
     <link href='https://fonts.googleapis.com/css?family=Open Sans:400,600,700' rel='stylesheet'>
 
-    <link rel="stylesheet" href="./styles/general.css?v=1798721799">
-    <link rel="stylesheet" href="./styles/cabecera.css?v=1798721799">
-    <link rel="stylesheet" href="./styles/cancion.css?v=1798721799">
+    <link rel="stylesheet" href="./styles/general.css?v=1798726283">
+    <link rel="stylesheet" href="./styles/cabecera.css?v=1798726283">
+    <link rel="stylesheet" href="./styles/cancion.css?v=1798726283">
+    <link rel="stylesheet" href="./styles/ajustes.css?v=1798726283">
 
-    <script type="module" src="./javascript/cabecera_cancion.js?v=1798721799"></script>
-    <script type="module" src="./javascript/salmo_page.js?v=1798721799"></script>
+    <script type="module" src="./javascript/cabecera_cancion.js?v=1798726283"></script>
+    <script type="module" src="./javascript/salmo_page.js?v=1798726283"></script>
     <script type="module" src="./javascript/modules/scroll.mjs"></script>
     <script type="module" src="./javascript/modules/tools.mjs"></script>
     <script type="module" src="./javascript/modules/ajuste_velocidad_tactil.mjs"></script>
+    <script type="module" src="./javascript/modules/gestos.mjs"></script>
 
     <link rel="icon" href="./images/logo_sf.png">
     <meta name="theme-color" content="#ffffff">
@@ -45,40 +47,7 @@
             <nav></nav>
         </div>
 
-        <div id="contenedor-tools" class="hidden">
-            <h2>Herramientas</h2>
-            <div id="herramientas">
-                <div id="ajuste-cejilla">
-                    <b>Cejilla: </b>
-                    <button id="dim-capo">-</button>
-                    <input id="input-ajuste-cejilla" type="number">
-                    <button id="inc-capo">+</button>
-                </div>
-                <div id="ajuste-tono">
-                    <b>Tono: </b>
-                    <button id="dim-tone">-</button>
-                    <input id="input-ajuste-tono" type="number">
-                    <button id="inc-tone">+</button>
-                </div>
-                <div id="ajuste-velocidad">
-                    <b>Velocidad: </b>
-                    <button id="dim-velocidad">-</button>
-                    <input id="input-ajuste-velocidad" type="number">
-                    <button id="inc-velocidad">+</button>
-                </div>
-                <div id="ajuste-version" class="hidden">
-                    <b>Versión: </b>
-                    <button type="button" id="version-toggle" class="sf-switch" role="switch" aria-checked="false" aria-label="Cambiar versión entre Normal y Reducida">
-                        <span class="sf-switch-thumb" aria-hidden="true"></span>
-                        <span class="sf-switch-opt">Normal</span>
-                        <span class="sf-switch-opt">Reducida</span>
-                    </button>
-                </div>
-            </div>
-            <div id="contenedor-reestablecer">
-                <button id="reestablecer">Reestablecer</button>
-            </div>
-        </div>
+        <div id="contenedor-tools" class="hidden"></div>
 
         <div id="cuerpo" class="is-loading">
             <div id="song-loader" class="song-loader" role="status" aria-label="Cargando salmo">

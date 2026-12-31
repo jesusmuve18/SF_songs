@@ -29,8 +29,9 @@ export const CHAPTERS = [
                 page: './index.html', ready: '.dove-card', isTour: true,
                 async play(t) {
                     await t.point('.dove-card-wide', 'En el Índice están todas las canciones.');
-                    await t.point('.dove-card-left', 'En Sesiones preparas las de cada misa.');
-                    await t.point('.dove-card-right', 'Y en Acordes, cómo se pone cada uno.');
+                    await t.point('.dove-card-left', 'En Salmos, el de cada domingo y fiesta.');
+                    await t.point('.dove-card-right', 'En Sesiones preparas las canciones de cada misa.');
+                    await t.point('.icon-btn[href="./acordes.html"]', 'Y aquí, cómo se pone cada acorde.');
                     await t.point('#bloque-recientes', 'Aquí salen las últimas que has abierto.');
                 },
             },
@@ -71,19 +72,21 @@ export const CHAPTERS = [
                 ...SONG_PAGE,
                 async play(t) {
                     await t.click('#original-tone', 'Pulsa el tono.');
-                    await t.click(withText('.tone-picker-btn', 'Re'), 'Elige el que te venga bien.');
+                    await t.click(withText('.ajuste-tonos button', 'Re'), 'Elige el que te venga bien.');
                     await t.point('#traspose-row', 'Aquí ves cuánto la has cambiado.');
                 },
             },
             {
-                title: 'Cejilla y herramientas',
-                text: 'En el engranaje están la cejilla, el tono por semitonos y la velocidad. Al poner la cejilla, los acordes cambian para que suene igual.',
-                tips: ['«Reestablecer» deja la canción como venía.', 'Con el teclado: 1 y 2 para la cejilla, 3 y 4 para el tono.'],
+                title: 'Cejilla y ajustes',
+                text: 'En los ajustes están el tono, la cejilla y la velocidad. Al poner la cejilla, los acordes cambian para que suene igual.',
+                tips: ['«Restablecer» deja la canción como venía.', 'En el móvil, los ajustes se abren también con dos toques de dos dedos.', 'Con el teclado: 1 y 2 para la cejilla, 3 y 4 para el tono.'],
                 ...SONG_PAGE,
                 async play(t) {
-                    await t.click(TOOLS, 'Abre las herramientas.');
-                    await t.click('#inc-capo', 'Sube la cejilla un traste.');
-                    await t.click('#inc-capo', 'Y otro más.');
+                    await t.click(TOOLS, 'Abre los ajustes.');
+                    await t.click('[data-ajuste="cejilla"]', 'Pulsa la cejilla.');
+                    await t.click('.ajuste-mastil [data-fret="2"]', 'Toca el traste donde la pones.');
+                    await t.click('#inc-capo', 'O sube de uno en uno.');
+                    await t.click('[data-ajuste="mas"]', 'En los tres puntos está «Restablecer».');
                     await t.click('#reestablecer', 'Con esto vuelve a estar como al principio.');
                 },
             },
@@ -98,10 +101,10 @@ export const CHAPTERS = [
             },
             {
                 title: 'Versión reducida',
-                text: 'Algunas canciones tienen una versión corta, sin repetir estrofas ni acordes. Se cambia en las herramientas.',
+                text: 'Algunas canciones tienen una versión corta, sin repetir estrofas ni acordes. Se cambia en los ajustes.',
                 ...SONG_PAGE,
                 async play(t) {
-                    await t.click(TOOLS, 'Abre las herramientas.');
+                    await t.click(TOOLS, 'Abre los ajustes.');
                     await t.click('#version-toggle', 'Pulsa para pasar de una a otra.');
                     await t.click('#version-toggle', 'Y vuelve a la normal.');
                 },
@@ -109,13 +112,14 @@ export const CHAPTERS = [
             {
                 title: 'Que la letra avance sola',
                 text: 'Con las dos manos en la guitarra no puedes mover la página: que baje sola. La pantalla no se apaga mientras avanza.',
-                tips: ['Puedes moverla con el dedo: sigue desde donde la dejes.', 'Se recuerda la velocidad de cada canción.', 'Con el teclado: espacio, + y −.'],
+                tips: ['Puedes moverla con el dedo: sigue desde donde la dejes.', 'Se recuerda la velocidad de cada canción.', 'En el móvil: dos toques en la letra para empezar; deja dos dedos quietos y muévelos a los lados para la velocidad.', 'Con el teclado: espacio, + y −.'],
                 ...SONG_PAGE,
                 async play(t) {
                     await t.click('#pauseButton-frame', 'Pulsa y empieza a bajar.');
                     await t.wait(2500);
                     await t.click('#pauseButton-frame', 'Pulsa otra vez para pararla.');
-                    await t.click(TOOLS, 'La velocidad está en las herramientas.');
+                    await t.click(TOOLS, 'La velocidad está en los ajustes.');
+                    await t.click('[data-ajuste="velocidad"]', 'Púlsala.');
                     await t.click('#inc-velocidad', 'Súbela o bájala a tu gusto.');
                 },
             },
@@ -132,17 +136,19 @@ export const CHAPTERS = [
                     await t.click('#nueva-sesion', 'Pulsa + para crear una.');
                     await t.type('.adv-modal input', 'Misa del domingo', 'Ponle un nombre.');
                     await t.click('.adv-modal .adv-btn-apply', 'Y créala.');
-                    await t.point('#entrada-sesion', 'Ya está. Ahora hay que ponerle canciones.');
+                    await t.click('#lista-canciones-add li', 'Toca las canciones que quieras ponerle.');
+                    await t.click('#cerrar-add', 'Y pulsa «Hecho».');
+                    await t.point('#lista-canciones', 'Ya está.');
                 },
             },
             {
                 title: 'Añadir canciones',
-                text: 'Desde cualquier canción, en las herramientas. Se guarda tal como la tengas puesta, con su tono y su cejilla.',
-                tips: ['También puedes añadirlas desde la sesión: pulsa el lápiz y luego +.'],
+                text: 'Desde cualquier canción, en los ajustes. Se guarda tal como la tengas puesta, con su tono y su cejilla.',
+                tips: ['También desde la sesión: pulsa + y toca las canciones o los salmos que quieras.'],
                 ...SONG_PAGE, data: SESSION,
                 async play(t) {
-                    await t.click(TOOLS, 'Abre las herramientas.');
-                    await t.click('.tools-more-btn', 'Pulsa los tres puntos.');
+                    await t.click(TOOLS, 'Abre los ajustes.');
+                    await t.click('[data-ajuste="mas"]', 'Pulsa los tres puntos.');
                     await t.click('[data-action="add-session"]', 'Elige «Añadir a sesión».');
                     await t.click('.add-session-row', 'Y la sesión en la que va.');
                     await t.point('#sf-song-toast', 'Añadida.');
@@ -158,7 +164,7 @@ export const CHAPTERS = [
                     const first = '.cancion-editable:nth-child(1)';
                     const order = () => t.find('#lista-canciones-edit')?.textContent;
                     await t.drag(`${first} .drag-handle`, '.cancion-editable:nth-child(3)', 'Arrástrala hasta su sitio.', { at: 0.9, watch: order });
-                    await t.click('#guardar-sesion', 'Pulsa guardar para terminar.');
+                    await t.click('#guardar-sesion', 'Pulsa la marca para terminar.');
                 },
             },
             {
@@ -177,7 +183,7 @@ export const CHAPTERS = [
             {
                 title: 'Compartir la sesión',
                 text: 'Manda un enlace con la lista: a quien lo abra se le guarda igual, con los mismos tonos y cejillas. Si después cambias algo, vuelve a mandarlo.',
-                page: './sesiones.html', data: SESSION, ready: '.sesion-more-btn', isTour: true,
+                page: './sesiones.html#sesion=0', data: SESSION, ready: '.sesion-more-btn', isTour: true,
                 async play(t) {
                     await t.click('.sesion-more-btn', 'Pulsa los tres puntos.');
                     await t.point('#compartir-sesion', 'Desde aquí mandas el enlace.');

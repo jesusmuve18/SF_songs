@@ -1,6 +1,6 @@
-import { cyclesLabel, psalmsByEvent } from './modules/celebraciones.mjs';
-import { plain } from './modules/textos.mjs';
-import { getCelebrationForDate, findSalmosForCelebration, easterDate } from './modules/liturgia.mjs';
+import { NAV_ICONS } from './modules/cabecera.mjs';
+import { loadPsalms, matchesPsalm, paintCycles, paintDayPsalm, paintPsalms } from './modules/lista_salmos.mjs';
+import { getCelebrationForDate, easterDate } from './modules/liturgia.mjs';
 
 const MONTH_NAMES = [
     'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -8,14 +8,6 @@ const MONTH_NAMES = [
 ];
 
 const FIXED_FEAST_MDS = new Set([101, 106, 202, 319, 325, 624, 629, 725, 914, 1004, 1101, 1102, 1109, 1208, 1224, 1225]);
-
-const FILTER_ICON_SVG = `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="3" y1="6" x2="5.6" y2="6"/><circle cx="8" cy="6" r="2.4"/><line x1="10.4" y1="6" x2="21" y2="6"/>
-        <line x1="3" y1="12" x2="13.6" y2="12"/><circle cx="16" cy="12" r="2.4"/><line x1="18.4" y1="12" x2="21" y2="12"/>
-        <line x1="3" y1="18" x2="7.6" y2="18"/><circle cx="10" cy="18" r="2.4"/><line x1="12.4" y1="18" x2="21" y2="18"/>
-    </svg>
-`;
 
 const state = {
     salmos: [],
@@ -89,9 +81,7 @@ function renderSalmoDelDia() {
         return;
     }
 
-    const { primary, alternatives } = findSalmosForCelebration(state.salmos, info.celebration);
     el.hoyCard.classList.remove('hidden');
-    el.hoyBadge.textContent = info.badge;
 
     const today = new Date();
     const viewingToday = isSameCalendarDay(state.selectedDate, today);
@@ -104,47 +94,15 @@ function renderSalmoDelDia() {
     });
     el.hoyFecha.textContent = shortDate.charAt(0).toUpperCase() + shortDate.slice(1);
 
-    const celebDateStr = info.targetDate.toLocaleDateString('es-ES', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-    });
-
-    if (primary) {
-        el.hoyLink.href = `./salmo.html?id=${encodeURIComponent(primary.id)}`;
-        el.hoyNum.textContent = primary.numero || 'Sal';
-        el.hoyMeta.textContent = `${info.celebration.tiempo} · ${info.celebration.dia} · Ciclo ${info.celebration.ciclo}`;
-        el.hoyTitulo.textContent = primary.titulo;
-        el.hoySub.textContent = `${celebDateStr.charAt(0).toUpperCase() + celebDateStr.slice(1)}${primary.hasChords ? '' : ' · Solo letra'}`;
-    } else {
-        el.hoyLink.removeAttribute('href');
-        el.hoyNum.textContent = '—';
-        el.hoyMeta.textContent = `${info.celebration.tiempo} · ${info.celebration.dia} · Ciclo ${info.celebration.ciclo}`;
-        el.hoyTitulo.textContent = 'No hay salmo registrado para esta celebración';
-        el.hoySub.textContent = celebDateStr;
-    }
-
-    if (alternatives.length > 0) {
-        el.hoyAlts.classList.remove('hidden');
-        el.hoyAlts.innerHTML = '';
-        for (const alt of alternatives) {
-            const [celebration] = alt.celebraciones;
-            const a = document.createElement('a');
-            a.className = 'salmo-alt-link';
-            a.href = `./salmo.html?id=${encodeURIComponent(alt.id)}`;
-            a.textContent = `Alt: Salmo ${alt.numero} · ${celebration.dia} (${celebration.ciclos.join(', ')})`;
-            el.hoyAlts.appendChild(a);
-        }
-    } else {
-        el.hoyAlts.classList.add('hidden');
-        el.hoyAlts.innerHTML = '';
-    }
+    paintDayPsalm({
+        badge: el.hoyBadge, link: el.hoyLink, num: el.hoyNum, meta: el.hoyMeta, title: el.hoyTitulo, sub: el.hoySub, alts: el.hoyAlts,
+    }, info, state.salmos);
 }
 
 function renderAdvButton() {
     const activeCount = state.selectedTiempos.size + (state.chordsFilter !== 'all' ? 1 : 0);
     el.btnAdv.classList.toggle('active', activeCount > 0);
-    el.btnAdv.innerHTML = FILTER_ICON_SVG + (activeCount > 0 ? `<span class="adv-badge">${activeCount}</span>` : '');
+    el.btnAdv.innerHTML = NAV_ICONS.filter + (activeCount > 0 ? `<span class="adv-badge">${activeCount}</span>` : '');
 }
 
 function renderAdvModalPills() {
@@ -193,132 +151,22 @@ function closeAdvModal() {
 }
 
 function renderCiclosBar() {
-    el.enlaces.innerHTML = '';
-    const tabs = [
-        { id: 'all', label: 'Todos' },
-        ...state.ciclos.map((c) => ({ id: c, label: `Ciclo ${c}` })),
-    ];
-
-    for (const tab of tabs) {
-        const a = document.createElement('a');
-        a.href = '#';
-        a.className = state.selectedCiclo === tab.id ? 'selected' : 'not-selected';
-        a.textContent = tab.label;
-        a.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            state.selectedCiclo = tab.id;
-            renderCiclosBar();
-            renderList();
-        });
-        el.enlaces.appendChild(a);
-    }
-}
-
-function findMatchingSnippet(salmo, q) {
-    if (!q) return '';
-    const lines = String(salmo.lyrics || '').split('\n');
-    for (const ln of lines) {
-        if (plain(ln).includes(q)) return ln.trim();
-    }
-    return '';
-}
-
-function createSalmoLi(s, q) {
-    const [celebration] = s.celebraciones;
-    const li = document.createElement('li');
-    li.className = 'visible-list-item';
-
-    const numSpan = document.createElement('span');
-    numSpan.id = 'list-number';
-    numSpan.textContent = s.numero || '—';
-
-    const a = document.createElement('a');
-    a.href = `./salmo.html?id=${encodeURIComponent(s.id)}`;
-
-    const titleSpan = document.createElement('span');
-    titleSpan.id = 'song-title';
-    titleSpan.textContent = s.titulo;
-    a.appendChild(titleSpan);
-
-    const subSpan = document.createElement('span');
-    subSpan.id = 'author';
-    const metaText = state.selectedCiclo === 'all'
-        ? `${celebration.dia} · ${cyclesLabel(celebration.ciclos)}`
-        : celebration.dia;
-    subSpan.textContent = metaText;
-    if (!s.hasChords) {
-        const badge = document.createElement('span');
-        badge.className = 'salmo-inline-tag';
-        badge.textContent = 'Solo letra';
-        subSpan.appendChild(badge);
-    }
-    a.appendChild(subSpan);
-
-    const snippet = q && !plain(s.titulo).includes(q) && !plain(celebration.dia).includes(q) && !plain(s.numero).includes(q)
-        ? findMatchingSnippet(s, q)
-        : '';
-    if (snippet) {
-        const sn = document.createElement('span');
-        sn.className = 'lyrics-match';
-        sn.textContent = `«${snippet}»`;
-        a.appendChild(sn);
-    }
-
-    li.appendChild(numSpan);
-    li.appendChild(a);
-    li.addEventListener('click', (ev) => {
-        if (!ev.target.closest('a')) {
-            window.location.href = a.href;
-        }
+    paintCycles(el.enlaces, state.ciclos, state.selectedCiclo, (cycle) => {
+        state.selectedCiclo = cycle;
+        renderCiclosBar();
+        renderList();
     });
-    return li;
 }
 
 function renderList() {
-    const q = plain(state.search.trim());
     const filtered = state.salmos.filter((s) => {
-        const [{ tiempo, dia, ciclos }] = s.celebraciones;
-        if (state.selectedCiclo !== 'all' && !ciclos.includes(state.selectedCiclo)) return false;
-        if (state.selectedTiempos.size > 0 && !state.selectedTiempos.has(tiempo)) return false;
+        if (state.selectedTiempos.size > 0 && !state.selectedTiempos.has(s.celebraciones[0].tiempo)) return false;
         if (state.chordsFilter === 'with' && !s.hasChords) return false;
         if (state.chordsFilter === 'without' && s.hasChords) return false;
-        if (!q) return true;
-        return (
-            plain(s.titulo).includes(q)
-            || plain(dia).includes(q)
-            || plain(tiempo).includes(q)
-            || plain(`salmo ${s.numero}`).includes(q)
-            || plain(s.numero).includes(q)
-            || plain(s.lyrics).includes(q)
-        );
+        return matchesPsalm(s, state.search, state.selectedCiclo);
     });
-
-    el.lista.innerHTML = '';
-    if (filtered.length === 0) {
-        el.vacio.classList.remove('hidden');
-        return;
-    }
-    el.vacio.classList.add('hidden');
-
-    // Agrupar por tiempo litúrgico con encabezados h2 + ol (misma estructura que Índice)
-    const frag = document.createDocumentFragment();
-    let currentTiempo = null;
-    let currentOl = null;
-
-    for (const salmo of filtered) {
-        const [{ tiempo }] = salmo.celebraciones;
-        if (tiempo !== currentTiempo) {
-            currentTiempo = tiempo;
-            const h2 = document.createElement('h2');
-            h2.textContent = currentTiempo;
-            frag.appendChild(h2);
-            currentOl = document.createElement('ol');
-            frag.appendChild(currentOl);
-        }
-        currentOl.appendChild(createSalmoLi(salmo, q));
-    }
-
-    el.lista.appendChild(frag);
+    el.vacio.classList.toggle('hidden', filtered.length > 0);
+    paintPsalms(el.lista, filtered, { search: state.search, cycle: state.selectedCiclo });
 }
 
 // Eventos
@@ -473,12 +321,7 @@ if (el.btnDateToday) {
 async function init() {
     renderAdvButton();
     try {
-        const res = await fetch(`./data/salmos-db.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('No se pudo cargar la base de datos de salmos');
-        const db = await res.json();
-        state.salmos = psalmsByEvent(db.salmos || []);
-        state.tiempos = db.tiempos || [];
-        state.ciclos = db.ciclos || [];
+        Object.assign(state, await loadPsalms());
         renderSalmoDelDia();
         renderCiclosBar();
         renderList();

@@ -7,7 +7,7 @@ if (window.name === 'sf-tutorial' && window.parent !== window) {
     // Sin dejar rastro en el historial: «atrás» sale del tutorial
     document.addEventListener('click', (ev) => {
         const link = ev.target.closest('a[href]') || ev.target.closest('li')?.querySelector('a[href]'); // en las listas vale toda la fila
-        if (!link || link.getAttribute('href').startsWith('#')) return;
+        if (!link || link.getAttribute('href').startsWith('#') || link.closest('.lista-add')) return; // al añadir a una sesión no abren nada
         ev.preventDefault();
         ev.stopPropagation();
         location.replace(link.href);

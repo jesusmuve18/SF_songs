@@ -1,3 +1,4 @@
+import { NAV_ICONS } from './modules/cabecera.mjs';
 import { plain } from './modules/textos.mjs';
 import { getDb, getCachedDbSync } from './db_client.js';
 
@@ -363,11 +364,7 @@ export async function mountSongBrowser({
 
         const activeCount = state.selectedTags.size;
         toggleTagsBtn.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="3" y1="6" x2="5.6" y2="6"/><circle cx="8" cy="6" r="2.4"/><line x1="10.4" y1="6" x2="21" y2="6"/>
-                <line x1="3" y1="12" x2="13.6" y2="12"/><circle cx="16" cy="12" r="2.4"/><line x1="18.4" y1="12" x2="21" y2="12"/>
-                <line x1="3" y1="18" x2="8.6" y2="18"/><circle cx="11" cy="18" r="2.4"/><line x1="13.4" y1="18" x2="21" y2="18"/>
-            </svg>
+            ${NAV_ICONS.filter}
             ${activeCount > 0 ? `<span class="adv-badge">${activeCount}</span>` : ''}
         `;
         toggleTagsBtn.classList.toggle('active', activeCount > 0);

@@ -410,8 +410,31 @@ function browserChecks(chrome, base, songs) {
             await tab.click('button.sesion-hoja');
             await tab.click('.sesion-opcion');
             await tab.until(`${title} === ${JSON.stringify(first.titulo)}`, 'volver a la primera con la lista');
-            expect(await tab.run("return document.querySelector('#input-ajuste-tono').value") === '1', 'No se recuerda el tono de la canción en la sesión');
+            await tab.until("document.querySelector('[data-ajuste=tono] i')?.textContent === '+1 st'", 'recordar el tono de la canción en la sesión');
             expect(await tab.run('return JSON.parse(localStorage.sesiones)[0].slice(2).every((s) => !s.ajustes)'), 'Los ajustes de una canción han pasado a otra');
+        }),
+        () => inWeb('Gestos con los dedos', async (tab) => {
+            await tab.go(`${base}${first.href.replace("./", "")}`);
+            await tab.until(`${title} === ${JSON.stringify(first.titulo)}`, 'abrir la canción');
+            await tab.run(`const node = document.querySelector('#title');
+                const send = (type, ended, ...xs) => {
+                    const touches = xs.map((clientX, identifier) => new Touch({ identifier, target: node, clientX, clientY: 300 }));
+                    node.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: ended ? [] : touches, changedTouches: touches }));
+                };
+                window.dedos = { send, tap: (...xs) => { send('touchstart', false, ...xs); send('touchend', true, ...xs); } };`);
+            const isOpen = () => tab.run("return !document.querySelector('#contenedor-tools').classList.contains('hidden')");
+            await tab.run('dedos.tap(100, 200); dedos.tap(100, 200)');
+            expect(await isOpen(), 'Dos toques con dos dedos no abren los ajustes');
+            await tab.run('dedos.tap(100, 200); dedos.tap(100, 200)');
+            expect(!await isOpen(), 'Dos toques con dos dedos no cierran los ajustes');
+            const speed = () => tab.run("return Number(document.querySelector('#scroll-speed-value').textContent)");
+            const had = await speed();
+            await tab.run("dedos.send('touchstart', false, 100, 200)");
+            await tab.until("document.querySelector('.speed-bar-open')", 'ver la velocidad con dos dedos quietos');
+            await tab.run("dedos.send('touchmove', false, 130, 230); dedos.send('touchend', true, 130, 230)");
+            expect(await speed() === had + 10, 'Mover los dos dedos no cambia la velocidad');
+            await tab.run('dedos.tap(100); dedos.tap(100)');
+            await tab.until("document.querySelector('#pauseButton').src.includes('pause')", 'que la letra avance con dos toques');
         }),
         () => inWeb('Editar una sesión y su copia de seguridad', async (tab) => {
             await tab.go(`${base}sesiones.html`);
@@ -426,10 +449,36 @@ function browserChecks(chrome, base, songs) {
             await tab.until("document.querySelectorAll('.cancion-editable').length === 3", 'quitar una canción');
             await tab.click('#add-cancion');
             await tab.until("document.querySelector('#lista-canciones-add li')", 'ver canciones para añadir');
-            await tab.click('#pagina-principal');
+            await tab.click('#add-switch');
+            await tab.until("document.querySelector('#lista-salmos-add li')", 'ver salmos para añadir');
+            expect(await tab.run("return document.querySelectorAll('#lista-salmos-add .salmo-hoy-titulo').length") === 1, 'No sale el salmo de la próxima celebración');
+            await tab.click('#lista-salmos-add .salmo-hoy-main');
+            await tab.click('#cerrar-add');
+            await tab.until("document.querySelectorAll('.cancion-editable').length === 4", 'añadir un salmo sin salir de la edición');
+            expect(await tab.run("return JSON.parse(localStorage.sesiones)[0].at(-1).href.startsWith('./salmo.html?id=')"), 'El salmo no se añade a la sesión');
             await tab.click('#guardar-sesion');
+            await tab.click('#add-cancion');
+            await tab.until("document.querySelector('#lista-canciones-add li:not(.is-added)')", 'ver canciones para añadir sin editar');
+            const count = () => tab.run('return JSON.parse(localStorage.sesiones)[0].length');
+            const had = await count();
+            await tab.click('#lista-canciones-add li:not(.is-added)');
+            expect(await count() === had + 1, 'La canción no se añade con un toque');
+            const saved = await tab.run('return localStorage.sesiones');
+            await tab.click('#lista-canciones-add li.is-added');
+            expect(await count() === had, 'La canción no se quita con otro toque');
+            await tab.click('#pagina-principal');
+            expect(await tab.run("return document.querySelectorAll('.sesion-portada:not(.es-edicion)').length") === 1, 'Al terminar de añadir no se vuelve a la sesión');
+            expect(saved !== await tab.run('return localStorage.sesiones'), 'La sesión no cambia');
             expect(await tab.run("return document.querySelector('.sesion-portada h2').textContent") === 'Otro título', 'No se guarda el título');
             const before = await tab.run('return localStorage.sesiones');
+
+            await tab.click('#pagina-principal');
+            await tab.click('#nueva-sesion');
+            await tab.until("document.querySelector('.adv-modal input')", 'pedir el nombre de la sesión nueva');
+            await tab.run("document.querySelector('.adv-modal input').value = 'Nueva'");
+            await tab.click('.adv-modal:has(input) .adv-btn-apply');
+            await tab.until("document.querySelector('.add-titulo') && location.hash === '#sesion=1'", 'añadir canciones a la sesión nueva');
+            await tab.run(`localStorage.sesiones = ${JSON.stringify(before)}`);
 
             await tab.go(`${base}config.html`);
             const downloads = path.join(tmp, 'descargas');

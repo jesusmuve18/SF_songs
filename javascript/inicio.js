@@ -1,3 +1,4 @@
+import { NAV_ICONS } from './modules/cabecera.mjs';
 import { normalizeSongHref } from './db_client.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -14,9 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 li.className = 'home-item';
                 li.innerHTML = `
                     <a href="">
-                        <span class="home-badge">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                        </span>
+                        <span class="home-badge">${NAV_ICONS.songs}</span>
                         <span class="home-item-info">
                             <span class="home-item-title"></span>
                             <span class="home-item-sub"></span>

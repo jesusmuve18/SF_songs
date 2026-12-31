@@ -190,7 +190,14 @@ function startScrolling(speed) {
     rafId = requestAnimationFrame(step);
 }
 
-function toggleScrolling() {
+export const isScrolling = () => scrolling;
+
+/** Con los dedos puestos, la letra espera; así sigue avanzando (gestos.mjs, al cambiar la velocidad). */
+export function keepMovingUnderTouch() {
+    isTouching = false;
+}
+
+export function toggleScrolling() {
     if (scrolling) {
         stopScrolling();
     } else {

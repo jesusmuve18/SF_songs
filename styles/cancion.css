@@ -6,6 +6,9 @@
     font-style: normal;
 }
 
+/* Sin el zoom de dos toques, que son un gesto (gestos.mjs); el de pellizcar sigue */
+html { touch-action: manipulation; }
+
 /* En móvil, en páginas de canción ocultamos la barra inferior para maximizar la letra */
 @media (max-width: 767px) {
     #cabecera nav.song-nav,
@@ -17,7 +20,7 @@
     }
 }
 
-/* BARRA SUPERIOR DE CANCIÓN (< volver + título + engranaje en la misma línea) */
+/* BARRA SUPERIOR DE CANCIÓN (< volver + título + ajustes en la misma línea) */
 #song-topbar {
     display: flex;
     align-items: flex-start;
@@ -48,14 +51,19 @@
     margin-top: -4px;
 }
 
-#song-tools-btn {
-    margin-top: -2px;
+#song-tools-btn { /* como el de los cascos */
+    width: 40px;
+    height: 40px;
+    margin: -4px -2px 0;
+    border-radius: 50%;
 }
 
 #volver-cancion:hover,
 #song-tools-btn:hover {
     background-color: var(--surface-hover);
 }
+
+#song-tools-btn[aria-expanded="true"] { background: var(--peach); color: var(--peach-ink); }
 
 #volver-cancion svg {
     width: 32px;
@@ -102,27 +110,27 @@
     line-height: 1.5;
 }
 
-/* Grabaciones de los salmos (javascript/modules/grabaciones.mjs): los cascos, debajo del botón de herramientas, abren el reproductor */
-#song-topbar:has(.grabacion-boton) { position: relative; min-height: 74px; }
+/* Grabaciones de los salmos (javascript/modules/grabaciones.mjs): los cascos, debajo del botón de ajustes, abren el reproductor */
+#song-topbar:has(.grabacion-boton) { position: relative; min-height: 78px; }
 
 .grabacion-boton {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border: 0;
-    border-radius: 10px;
+    border-radius: 50%;
     background: none;
     color: var(--text);
     cursor: pointer;
 }
 
-#song-topbar .grabacion-boton { position: absolute; top: 38px; right: 0; z-index: 1; }
+#song-topbar .grabacion-boton { position: absolute; top: 44px; right: -2px; z-index: 1; }
 .grabacion-boton:hover { background: var(--surface-hover); }
 .grabacion-boton[aria-expanded="true"] { background: var(--peach); color: var(--peach-ink); }
-.grabacion-boton svg { width: 26px; height: 26px; }
+.grabacion-boton svg { width: 24px; height: 24px; }
 .grabaciones[hidden] { display: none; }
 
 .grabaciones {
@@ -252,21 +260,6 @@
     .grabaciones.is-loading .grabacion-disco::after { animation-duration: 2.5s; }
 }
 
-#contenedor-tools #herramientas button.sf-switch {
-    width: auto;
-    height: auto;
-    padding: 3px;
-    border-radius: 999px;
-    border: 1.5px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-}
-
-#contenedor-tools #herramientas button.sf-switch .sf-switch-opt {
-    padding: 5px 12px;
-    font-size: 0.82rem;
-}
-
 /* ANIMACIÓN DE CARGA DE CANCIÓN / SALMO */
 #cuerpo.is-loading > :not(#song-loader, .sesion-franja) {
     display: none !important;
@@ -364,6 +357,7 @@
     50% { height: 22px; opacity: 1; }
 }
 
+#cuerpo #info #tono-tocado,
 #cuerpo #info #capo,
 #cuerpo #info #traspose {
     color: var(--text-secondary);
@@ -651,7 +645,7 @@
 .mesa-boton svg { width: 25px; height: 25px; }
 .mesa-boton[data-state="live"] { background: #1f8a4c; color: #fff; }
 .mesa-boton[data-state="muted"] { background: #c62828; color: #fff; }
-#mesa-boton { margin-right: 4px; }
+#mesa-boton { margin: -4px 4px 0 0; } /* centrado con el de ajustes; los cascos quedan a la misma distancia por debajo */
 
 #mesa-panel {
     position: fixed;

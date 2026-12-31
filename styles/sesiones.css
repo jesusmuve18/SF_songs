@@ -37,7 +37,7 @@
     min-width: 0;
 }
 
-#titulo > h2 {
+#titulo h2 {
     margin: 0;
     font-size: 1.55rem;
     font-weight: 700;
@@ -225,14 +225,18 @@ li#entrada-sesion:hover {
     background-color: rgba(255, 59, 48, 0.14);
 }
 
-#remove-song-icon {
-    max-height: 20px;
-    opacity: 0.65;
-    filter: var(--icon-filter);
+#eliminar-cancion svg {
+    width: 20px;
+    height: 20px;
+    color: var(--text-secondary);
 }
 
 /* CABECERA DE UNA SESIÓN ABIERTA */
-#cabecera-sesion:has(> #titulo:empty) { margin-bottom: 12px; } /* solo la flecha de volver */
+#cabecera-sesion:not(:has(h2)) { margin-bottom: 12px; } /* solo la flecha de volver y los tres puntos */
+
+#titulo > .sesion-menu-wrap { margin: -4px -8px -4px auto; }
+#titulo .sesion-more-btn { width: 40px; height: 40px; color: var(--text); }
+#titulo .sesion-more-btn svg { width: 24px; height: 24px; }
 
 .sesion-portada {
     display: flex;
@@ -498,14 +502,42 @@ li#entrada-sesion:hover {
     margin-bottom: 12px;
 }
 
-.add-song-header h3 {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--text);
+.add-titulo { min-width: 0; }
+
+.add-titulo .sesion-item-count {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-#cancelar-add-cancion {
+/* Un + en cada una, y una marca en las que ya están en la sesión */
+.lista-add li::after,
+.lista-add .salmo-hoy-main::after {
+    content: '';
+    flex: none;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    margin: 0 4px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    background: linear-gradient(var(--text-secondary) 0 0) center / 12px 2px no-repeat, linear-gradient(var(--text-secondary) 0 0) center / 2px 12px no-repeat;
+}
+
+.lista-add li.is-added::after,
+.lista-add .salmo-hoy-main.is-added::after {
+    border-color: var(--peach);
+    background: var(--peach) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b1b1b' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.8l4.6 4.6L19 7.5'/%3E%3C/svg%3E") center / 18px no-repeat;
+}
+
+.lista-add .salmo-alt-link.is-added {
+    border-color: var(--peach);
+    background: var(--peach);
+    color: var(--peach-ink);
+}
+
+#cerrar-add {
     padding: 5px 14px;
     border-radius: 999px;
     border: 2px solid var(--peach);
@@ -516,36 +548,43 @@ li#entrada-sesion:hover {
     background: transparent;
 }
 
-#cancelar-add-cancion:hover {
+#cerrar-add:hover {
     background-color: var(--peach);
     color: var(--peach-ink);
 }
 
-#lista-canciones-add h2 {
+/* Los hay largos: «Dn 3» */
+#lista-salmos-add #list-number {
+    font-size: 0.92rem;
+    text-align: center;
+    line-height: 1.1;
+}
+
+.lista-add h2 {
     font-size: 1.15rem;
     color: var(--text);
     margin: 16px 0 10px 0;
 }
 
-#lista-canciones-add ol {
+.lista-add ol {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
 
-#lista-canciones-add li {
+.lista-add li {
     padding: 4px;
     list-style: none;
     align-items: center;
     border-radius: 12px;
 }
 
-#lista-canciones-add li:hover {
+.lista-add li:hover {
     background-color: var(--surface-hover);
     cursor: pointer;
 }
 
-#lista-canciones-add li a {
+.lista-add li a {
     text-decoration: none;
     display: flex;
     flex-direction: column;

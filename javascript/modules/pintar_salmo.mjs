@@ -44,7 +44,7 @@ function renderSalmo(salmo, preserveAdjustments = false) {
         infoEl.classList.toggle('hidden', !salmo.hasChords);
         if (!preserveAdjustments) showRecordings(salmo.audio, infoEl); // al girar el móvil sigue sonando
     }
-    document.getElementById('ajuste-version')?.classList.add('hidden'); // los salmos solo tienen una
+    document.getElementById('version-toggle')?.classList.add('hidden'); // los salmos solo tienen una
 
     const prevTone = preserveAdjustments ? cancion.getTone() : null;
     const prevCapo = preserveAdjustments ? cancion.getCapo() : null;

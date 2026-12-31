@@ -37,14 +37,10 @@ function applySongVersion(version, isNew = false) {
         bodyEl.innerHTML = html;
     }
 
-    const rowEl = document.getElementById('ajuste-version');
-    if (rowEl) {
-        rowEl.classList.toggle('hidden', !currentSongData.reducedHtml);
-    }
     if (toggleEl) {
-        const isRight = currentVersion === 'reduced';
-        toggleEl.classList.toggle('is-right', isRight);
-        toggleEl.setAttribute('aria-checked', String(isRight));
+        toggleEl.classList.toggle('hidden', !currentSongData.reducedHtml);
+        toggleEl.querySelector('b').textContent = useReduced ? 'Reduc.' : 'Normal';
+        toggleEl.setAttribute('aria-label', `Versión: ${useReduced ? 'reducida' : 'normal'}`);
     }
 
     withoutSaving(() => {

@@ -1,0 +1,248 @@
+/* La barra «Ajustes» de las canciones y los salmos (javascript/modules/ajustes.mjs) */
+#contenedor-tools {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    z-index: 950;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    box-sizing: border-box;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 11px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+#contenedor-tools.hidden,
+#contenedor-tools [hidden] { display: none; }
+
+#contenedor-tools button {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+#contenedor-tools svg { flex: none; width: 18px; height: 18px; pointer-events: none; }
+
+/* La fila: cómo está puesta la canción */
+.ajuste-fila { display: flex; gap: 3px; }
+
+#contenedor-tools .ajuste {
+    flex: 1 1 0; /* el ancho no depende de lo que pone: nada se mueve al cambiarlo */
+    min-width: 0;
+    padding: 6px 0 7px;
+    border-radius: 13px;
+    white-space: nowrap;
+    transition: background-color 0.14s;
+}
+
+#contenedor-tools .ajuste[data-ajuste="tono"] { flex-grow: 1.7; }
+#contenedor-tools .ajuste[data-ajuste="cejilla"] { flex-grow: 0.95; }
+#contenedor-tools .ajuste[data-ajuste="velocidad"] { flex-grow: 1.15; }
+#contenedor-tools .ajuste.hidden { display: none; }
+.ajuste small { display: block; margin-bottom: 1px; color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; }
+.ajuste b { font-size: 0.95rem; font-weight: 700; }
+.ajuste i { margin-left: 4px; color: var(--peach-outline-text); font-size: 0.72rem; font-style: normal; }
+
+#contenedor-tools .ajuste-puntos {
+    display: flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+}
+
+#contenedor-tools .ajuste-puntos svg { width: 21px; height: 21px; }
+
+#contenedor-tools .ajuste[aria-expanded="true"],
+#contenedor-tools .ajuste[aria-expanded="true"] :is(small, i) { color: var(--blue-ink); }
+#contenedor-tools .ajuste[aria-expanded="true"] { background: var(--blue); }
+
+/* Lo que se despliega */
+.ajuste-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 1px 3px; }
+.ajuste-cabeza > div { text-align: center; }
+.ajuste-cabeza b { display: block; font-size: 1.3rem; line-height: 1.2; }
+.ajuste-cabeza small { display: block; white-space: nowrap; color: var(--text-secondary); font-size: 0.8rem; line-height: 1.3; }
+
+#contenedor-tools .ajuste-paso {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: var(--blue-ink);
+    transition: filter 0.12s, transform 0.12s;
+}
+
+#contenedor-tools .ajuste-paso:active { transform: scale(0.94); }
+
+.ajuste-tonos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 11px; }
+
+#contenedor-tools .ajuste-tonos button {
+    height: 40px;
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    background: var(--bg);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+#contenedor-tools .ajuste-tonos .is-original { border: 2.5px solid var(--blue); }
+#contenedor-tools .ajuste-tonos .is-current { border-color: var(--peach); background: var(--peach); color: var(--peach-ink); }
+
+#ajuste-velocidad input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* --valor: qué parte está llena */
+#ajuste-velocidad input::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--blue) var(--valor), var(--border) var(--valor));
+}
+
+#ajuste-velocidad input::-moz-range-track { height: 6px; border-radius: 99px; background: var(--border); }
+#ajuste-velocidad input::-moz-range-progress { height: 6px; border-radius: 99px; background: var(--blue); }
+
+#ajuste-velocidad input::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+    border: 3px solid var(--bg);
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    -webkit-appearance: none;
+}
+
+#ajuste-velocidad input::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    border: 3px solid var(--bg);
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+#ajuste-mas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+#contenedor-tools #ajuste-mas button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    background: var(--bg);
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+#contenedor-tools #reestablecer { grid-column: 1 / 3; color: var(--peach-outline-text); }
+#contenedor-tools #reestablecer:disabled { color: var(--text-secondary); opacity: 0.55; cursor: default; }
+
+/* El mástil (javascript/modules/mastil.mjs) */
+.ajuste-mastil { display: flex; align-items: flex-start; gap: 4px; margin-top: 9px; }
+
+.mastil-vista {
+    flex: 1;
+    min-width: 0;
+    border-radius: 3px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    cursor: grab;
+}
+
+.mastil-vista::-webkit-scrollbar { display: none; }
+.mastil-vista.is-dragging, .mastil-vista.is-dragging .mastil-zona { cursor: grabbing; }
+#contenedor-tools .mastil-vista svg { display: block; width: auto; height: 110px; pointer-events: auto; }
+
+#contenedor-tools .mastil-no {
+    flex: none;
+    width: 34px;
+    height: 24px;
+    margin-top: 32px;
+    border-radius: 99px;
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+    font-weight: 700;
+}
+
+#contenedor-tools .mastil-no.is-on { background: var(--peach); color: var(--peach-ink); }
+.mastil-puesta { transition: transform 0.18s ease-out; }
+.mastil-fondo { fill: var(--bg); }
+.mastil-punto { fill: var(--border); }
+.mastil-detras { fill: var(--text-secondary); opacity: 0.13; }
+.mastil-traste { stroke: #a9adb4; stroke-width: 2; }
+.mastil-cuerda { stroke: var(--text-secondary); opacity: 0.75; }
+.mastil-hueso { fill: var(--text); }
+.mastil-cejilla { fill: var(--peach); stroke: var(--surface); stroke-width: 1.5; }
+.mastil-marca { fill: var(--peach); }
+.mastil-zona { fill: transparent; }
+.ajuste-mastil text { fill: var(--text-secondary); font-size: 13.5px; font-weight: 700; text-anchor: middle; }
+.ajuste-mastil text.is-on { fill: var(--peach-ink); }
+
+@media (hover: hover) {
+    #contenedor-tools .ajuste:not([aria-expanded="true"]):hover,
+    #contenedor-tools #ajuste-mas button:not(:disabled):hover { background: var(--surface-hover); }
+    #contenedor-tools .ajuste-paso:hover { filter: brightness(1.08); }
+    #contenedor-tools .ajuste-tonos button:not(.is-current):hover { border-color: var(--peach); }
+}
+
+/* En el móvil, el play va encima de la barra; tumbado caben uno al lado del otro */
+@media (max-width: 599px) {
+    body:has(#contenedor-tools:not(.hidden)) {
+        --sobre-ajustes: calc(var(--ajustes-alto, 0px) + max(12px, env(safe-area-inset-bottom)) - 4px);
+    }
+
+    #pauseButton-frame,
+    #speed-bar { translate: 0 calc(-1 * var(--sobre-ajustes, 0px)); }
+    body:has(#contenedor-tools:not(.hidden)) #cuerpo { padding-bottom: calc(90px + var(--sobre-ajustes)); }
+}
+
+@media (max-width: 359px) {
+    .ajuste b { font-size: 0.84rem; }
+    .ajuste small, .ajuste i { font-size: 0.66rem; }
+}
+
+/* En pantallas grandes, debajo de su botón, y se despliega hacia abajo */
+@media (min-width: 768px) {
+    #contenedor-tools {
+        top: 64px;
+        right: 16px;
+        bottom: auto;
+        left: auto;
+        width: 400px;
+    }
+
+    .ajuste-fila { order: -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mastil-puesta { transition: none; }
+}

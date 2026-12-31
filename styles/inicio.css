@@ -156,6 +156,11 @@
     font-weight: 600;
 }
 
+.home-badge svg {
+    width: 24px;
+    height: 24px;
+}
+
 .home-badge img {
     width: 34px;
     height: 34px;

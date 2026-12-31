@@ -1,4 +1,4 @@
-/** Ventana para añadir a una sesión la canción o el salmo que está abierto, desde el menú de Herramientas. */
+/** Ventana para añadir a una sesión la canción o el salmo que está abierto, desde los ajustes. */
 import { showPrompt } from '../modal.js';
 import { DOVE_ICONS, doveOf } from './palomas.mjs';
 import { plain } from './textos.mjs';

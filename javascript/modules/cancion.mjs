@@ -37,10 +37,6 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     const _TONE_POINTER = document.getElementById("traspose");
     const _CAPO_POINTER = document.getElementById("capo");
 
-    const _INPUT_CAPO_POINTER=document.getElementById('input-ajuste-cejilla');
-    const _INPUT_TONE_POINTER=document.getElementById('input-ajuste-tono');
-    const _INPUT_SPEED_POINTER=document.getElementById('input-ajuste-velocidad');
-
     const _EUROPE = "europe";
     const _AMERICAN = "american";
     const _SHARP = "sharp";
@@ -72,8 +68,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     }
 
     /**
-     * Actualiza el número de tonos que está transpuesta la canción en la información de la canción
-     * y en las herramientas
+     * Actualiza el número de tonos que está transpuesta la canción en su información
      */
     const updateTone = () => {
         const trasposeRow = document.getElementById('traspose-row');
@@ -91,16 +86,12 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
             trasposeRow.classList.toggle('hidden', (Number(_tone) || 0) === 0);
         }
 
-        if (_INPUT_TONE_POINTER) {
-            _INPUT_TONE_POINTER.value = _tone;
-        }
-
         Reload();
-        document.dispatchEvent(new Event('sf-ajuste')); // lo escucha sesion_en_curso.mjs
+        document.dispatchEvent(new Event('sf-ajuste')); // lo escuchan sesion_en_curso.mjs y ajustes.mjs
     }
     /**
-     * Actualiza el número de traste en el que se debe colocar la cejilla en la información de la 
-     * canción y en las herramientas
+     * Actualiza el número de traste en el que se debe colocar la cejilla en la información de la
+     * canción
      */
     const updateCapo = () => {
         if (_CAPO_POINTER) {
@@ -112,22 +103,12 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
             
         }
 
-        if (_INPUT_CAPO_POINTER) {
-            _INPUT_CAPO_POINTER.value = _capo;
-        }
-
         Reload();
         document.dispatchEvent(new Event('sf-ajuste'));
     }
 
-    /**
-     * Actualiza el valor de la velocidad en las herramientas
-     */
-    const updateSpeed = () => {
-        if (_INPUT_SPEED_POINTER) {
-            _INPUT_SPEED_POINTER.value = _speed;
-        }
-    }
+    /** Avisa a ajustes.mjs, que la enseña. */
+    const updateSpeed = () => document.dispatchEvent(new Event('sf-velocidad'));
 
     /**
      * Incrementa el tono de la canción (en semitonos)
@@ -191,7 +172,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
 
     const setSpeed = (value) => {
 
-        // Lo que se escribe en las herramientas llega como texto
+        // Lo que se elige en los ajustes llega como texto
         if (Number.isFinite(parseFloat(value))) {
             _speed = Math.max(_MIN_SPEED, Math.min(_MAX_SPEED, Math.round(value)));
         }
@@ -216,6 +197,9 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         setCapo(_original_capo);
         setSpeed(_original_speed);
     }
+
+    /** ¿Hay algo que reset() vaya a cambiar? */
+    const isChanged = () => _tone !== _original_tone || _capo !== _original_capo || _speed !== _original_speed;
 
 
     /**
@@ -250,12 +234,11 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
     /**
      * Adjust a written note to the given variations using musical key-signature spelling.
      */
-    const Chord = (note, keyTonic = 0, keyIsMinor = false, forceSystem = null) => {
+    const Chord = (note, keyTonic, keyIsMinor, shift) => {
         const idx = Index(note);
         if (idx === undefined) return note;
-        const num = Grade(idx + +getTone() - +getCapo() + +_original_capo);
-        const sys = forceSystem || notation[0] || _EUROPE;
-        return spellNoteForKey(num, keyTonic, keyIsMinor, sys);
+        const num = Grade(idx + shift);
+        return spellNoteForKey(num, keyTonic, keyIsMinor, notation[0] || _EUROPE);
     };
 
     const getBaseKey = () => {
@@ -268,6 +251,30 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         return { tonic: idx, isMinor: isMinorVariation(parts[1] || '') };
     };
 
+
+    /** Nombre de una tonalidad del mismo modo que la canción: 9 es «La» o «lam». */
+    const keyLabel = (tonic, isMinor) => {
+        const system = notation[0] || _EUROPE;
+        const name = spellNoteForKey(mod12(tonic), mod12(tonic), isMinor, system);
+        return isMinor ? `${system === _EUROPE ? name.toLowerCase() : name}m` : name;
+    };
+
+    /**
+     * En qué tono está la canción: `sounding`, como suena; `played`, el de los acordes que se tocan, distinto si hay
+     * cejilla; `original`, como suena sin cambiar nada. `options`, los doce tonos, con los semitonos que hay que subirla.
+     */
+    const getKey = () => {
+        const raw = document.getElementById('original-tone')?.getAttribute('acorde')?.trim();
+        if (!raw) return { sounding: '', played: '', original: '', options: [] };
+        const { tonic, isMinor } = getBaseKey();
+        const original = mod12(tonic + _original_capo);
+        const current = mod12(original + _tone);
+        const options = Array.from({ length: 12 }, (_, pc) => {
+            const up = mod12(pc - original);
+            return { label: keyLabel(pc, isMinor), shift: up > 6 ? up - 12 : up, isCurrent: pc === current, isOriginal: pc === original };
+        });
+        return { sounding: keyLabel(current, isMinor), played: keyLabel(current - _capo, isMinor), original: keyLabel(original, isMinor), options };
+    };
 
     const Load = () => {
         let chords = document.querySelectorAll("b, #original-tone");        
@@ -371,15 +378,11 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         if (_toneModalEl) _toneModalEl.classList.add('hidden');
     };
 
+    /** Solo en la vista previa del panel: en la web se elige en los ajustes (ajustes.mjs). */
     const openTonePickerModal = () => {
         const toneEl = document.getElementById('original-tone');
         const raw = toneEl ? (toneEl.getAttribute('acorde') || '').trim() : '';
         if (!raw) return;
-
-        const { tonic: baseTonic, isMinor: baseIsMinor } = getBaseKey();
-        const currentDisplayedTonic = Grade(baseTonic + +getTone() - +getCapo() + +_original_capo);
-        const sys = notation[0] || _EUROPE;
-        const baseNotes = sys === _AMERICAN ? NOTES_AMERICAN_SHARP : NOTES_EUROPE_SHARP;
 
         if (!_toneModalEl) {
             _toneModalEl = document.createElement('div');
@@ -398,7 +401,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
                         <div class="tone-picker-grid"></div>
                     </div>
                     <div class="adv-modal-footer">
-                        <button type="button" class="adv-btn-clear" data-action="reset-tone">Reestablecer</button>
+                        <button type="button" class="adv-btn-clear" data-action="reset-tone">Restablecer</button>
                     </div>
                 </div>
             `;
@@ -417,19 +420,13 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         const grid = _toneModalEl.querySelector('.tone-picker-grid');
         grid.innerHTML = '';
 
-        for (let pc = 0; pc < 12; pc++) {
+        for (const { label, shift, isCurrent } of getKey().options) {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = `tone-picker-btn${pc === currentDisplayedTonic ? ' selected' : ''}`;
-            let label = baseNotes[pc];
-            if (baseIsMinor) {
-                label = sys === _EUROPE ? `${label.toLowerCase()}m` : `${label}m`;
-            }
+            btn.className = `tone-picker-btn${isCurrent ? ' selected' : ''}`;
             btn.textContent = label;
             btn.addEventListener('click', () => {
-                const targetShift = Grade(pc - baseTonic + +getCapo() - +_original_capo);
-                const newTone = targetShift > 6 ? targetShift - 12 : targetShift;
-                setTone(newTone);
+                setTone(shift);
                 closeToneModal();
             });
             grid.appendChild(btn);
@@ -462,7 +459,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
             if (ev.target && ev.target.closest && ev.target.closest('#original-tone')) {
                 ev.stopPropagation();
                 hidePopover();
-                openTonePickerModal();
+                if (document.dispatchEvent(new Event('sf-elegir-tono', { cancelable: true }))) openTonePickerModal();
                 return;
             }
             const target = matchChord(ev.target);
@@ -496,19 +493,19 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
         const { tonic: baseTonic, isMinor: baseIsMinor } = getBaseKey();
         const transposeShift = +getTone() - +getCapo() + +_original_capo;
 
-        const formatChordEl = (el, nextEl, activeKeyTonic) => {
+        const formatChordEl = (el, nextEl, activeKeyTonic, shift = transposeShift) => {
             const rawAttr = el.getAttribute('acorde');
             if (!rawAttr) return false;
             const tmp = rawAttr.split(' ');
             const w_note = tmp[0];
             let variation = tmp.length > 1 ? tmp[1] : '';
 
-            let chord = Chord(w_note, activeKeyTonic, baseIsMinor);
+            let chord = Chord(w_note, activeKeyTonic, baseIsMinor, shift);
             if (isMinorVariation(variation) && notation[0] === _EUROPE) {
                 chord = chord.toLowerCase();
             }
 
-            const american_chord = NOTES_AMERICAN_FLAT[Grade(Index(w_note) + transposeShift)];
+            const american_chord = NOTES_AMERICAN_FLAT[Grade(Index(w_note) + shift)];
 
             // Si es una nota del tipo nota(variación)/nota
             if (variation.length > 0 && variation[variation.length - 1] === '/' && nextEl && nextEl.hasAttribute('acorde')) {
@@ -517,12 +514,12 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
                 const w_note2 = tmp2[0];
                 const variation2 = tmp2.length > 1 ? tmp2[1] : '';
 
-                let chord2 = Chord(w_note2, activeKeyTonic, baseIsMinor);
+                let chord2 = Chord(w_note2, activeKeyTonic, baseIsMinor, shift);
                 if (isMinorVariation(variation2) && notation[0] === _EUROPE) {
                     chord2 = chord2.toLowerCase();
                 }
 
-                const american_chord2 = NOTES_AMERICAN_FLAT[Grade(Index(w_note2) + transposeShift)];
+                const american_chord2 = NOTES_AMERICAN_FLAT[Grade(Index(w_note2) + shift)];
                 const display = `${chord}${variation}/${chord2}${variation2}`;
                 const key = `${american_chord}${variation}_${american_chord2}${variation2}`;
                 el.textContent = display;
@@ -541,10 +538,18 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
             return false;
         };
 
-        // 1. Tono original en la cabecera
+        // 1. En la cabecera, el tono en que suena y, si hay cejilla, en cuál se toca
         const toneEl = document.getElementById('original-tone');
         if (toneEl && toneEl.hasAttribute('acorde')) {
-            formatChordEl(toneEl, null, mod12(baseTonic + transposeShift));
+            const { sounding, played } = getKey();
+            const soundingShift = transposeShift + +getCapo();
+            formatChordEl(toneEl, null, mod12(baseTonic + soundingShift), soundingShift);
+            let playedEl = document.getElementById('tono-tocado');
+            if (!playedEl) {
+                playedEl = Object.assign(document.createElement('span'), { id: 'tono-tocado' });
+                toneEl.after(playedEl);
+            }
+            playedEl.textContent = played && played !== sounding ? ` (se toca en ${played})` : '';
         }
 
         // 2. Acordes del cuerpo siguiendo en orden las marcas [CambioTono{N}]
@@ -569,7 +574,7 @@ function Cancion(capo = 0, speed = 60, tone = 0) {
 
     return {    initialize, reset, clear, setChordVariants,
                 incTone, incCapo, incSpeed, 
-                getTone, getCapo, getSpeed, 
+                getTone, getCapo, getSpeed, getKey, isChanged,
                 setTone, setCapo, setSpeed,};
 }
 

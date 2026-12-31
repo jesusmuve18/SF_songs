@@ -1,3 +1,4 @@
+/** Los botones − y + de la barra de ajustes (ajustes.mjs) y sus teclas. */
 import { cancion } from './cancion.mjs';
 import { updateScroll } from './scroll.mjs';
 
@@ -26,21 +27,6 @@ document.addEventListener('click', (ev) => {
     } else if (ev.target.matches('#reestablecer')) {
         cancion.reset();
         updateScroll();
-    }
-});
-
-document.addEventListener('keyup', (ev) => {
-    if (ev.key === 'Enter') {
-        ev.target.blur();
-
-        if (ev.target.matches('#input-ajuste-tono')) {
-            cancion.setTone(document.getElementById('input-ajuste-tono').value);
-        } else if (ev.target.matches('#input-ajuste-cejilla')) {
-            cancion.setCapo(document.getElementById('input-ajuste-cejilla').value);
-        } else if (ev.target.matches('#input-ajuste-velocidad')) {
-            cancion.setSpeed(document.getElementById('input-ajuste-velocidad').value);
-            updateScroll();
-        }
     }
 });
 

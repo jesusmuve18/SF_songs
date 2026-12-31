@@ -79,7 +79,7 @@ iframe{width:390px;height:760px;border:10px solid #000;border-radius:34px;backgr
 .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.g button{height:38px;background:#222;border:1px solid #444;color:#c33;font-weight:700;font-size:15px;cursor:pointer}.g button.on{background:#b02a30;color:#fff}
 .wifi{margin-top:18px;width:100%;padding:8px;background:#333;color:#ddd;border:1px solid #555;cursor:pointer}.info{max-width:760px;line-height:1.5;color:#aaa}h2{margin:0 0 4px}
 </style></head><body><iframe src="/cancion.html?id=adorando_sonido-joven" title="La canción, como en el móvil"></iframe>
-<div><h2>Mesa simulada</h2><p class="info">En el móvil, pulsa el <b>micrófono</b>, junto al engranaje, para silenciar o activar todo. <b>Mantenlo pulsado</b> medio segundo para abrir el panel. Lo que cambies en un lado se ve en el otro, como si el técnico tocara la mesa.</p>
+<div><h2>Mesa simulada</h2><p class="info">En el móvil, pulsa el <b>micrófono</b>, junto al de los ajustes, para silenciar o activar todo. <b>Mantenlo pulsado</b> medio segundo para abrir el panel. Lo que cambies en un lado se ve en el otro, como si el técnico tocara la mesa.</p>
 <div class="mesa"><div id="canales" style="display:flex"></div><div class="lado"><h3>MUTE GROUPS</h3><div class="g" id="grupos"></div><button class="wifi" id="wifi">Cortar la wifi</button></div></div></div>
 <script>
 const v=new Map();let ws;
