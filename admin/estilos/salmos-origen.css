@@ -1,0 +1,35 @@
+/* Ventana «Traer de maclecay» del editor de salmos, y el botón de los salmos por arreglar */
+.so-modal {
+    max-width: 860px;
+    max-height: calc(100vh - 40px);
+    display: flex;
+    flex-direction: column;
+}
+.so-modal .modal-body { min-height: 0; overflow-y: auto; }
+.so-text { margin: 0; font-size: 0.88rem; color: var(--text-muted); }
+.so-list { border: 1px solid var(--border); border-radius: 10px; }
+.so-item + .so-item { border-top: 1px solid var(--border); }
+.so-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+summary.so-head { cursor: pointer; }
+summary.so-head:hover { background: var(--surface-hover); }
+.so-name { flex: 1 1 320px; min-width: 0; font-size: 0.86rem; }
+.so-name small { display: block; color: var(--text-muted); }
+.so-tag { padding: 2px 8px; border-radius: 999px; background: var(--surface-hover); font-size: 0.72rem; white-space: nowrap; }
+.so-tag.is-new { background: var(--peach); color: var(--peach-ink); }
+.so-texts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; padding: 4px 12px 12px; }
+.so-texts h4 { margin: 0 0 4px; font-size: 0.74rem; color: var(--text-muted); }
+.so-texts pre { margin: 0; overflow-x: auto; font: 0.74rem/1.45 var(--mono); }
+.so-texts b { color: var(--danger); }
+.so-texts mark { background: var(--gold); color: #1b1b1b; border-radius: 3px; }
+.so-notes { margin: 0; padding-left: 18px; font-size: 0.84rem; }
+
+.btn-errors {
+    border: 0;
+    padding: 0;
+    background: none;
+    font: inherit;
+    color: var(--danger);
+    text-decoration: underline;
+    cursor: pointer;
+}
+.btn-errors[aria-pressed="true"] { font-weight: 700; }

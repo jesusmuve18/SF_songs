@@ -4,6 +4,7 @@ import { createCelebrationsEditor } from '../javascript/modules/editor_celebraci
 import { createPsalmMarks, createVerseSplitter, insertLineAbove, paintLineCounter } from '../javascript/modules/editor_letra.mjs';
 import { filterPsalms, psalmError } from '../javascript/modules/salmos_comun.mjs';
 import { initColumns } from './columnas.js';
+import { createSourceUpdater } from './salmos-origen.mjs';
 import { createPublisher } from './subir-github.mjs';
 
 const state = {
@@ -11,6 +12,7 @@ const state = {
     editingId: null,
     savedSnapshot: '',
     previewTimer: null,
+    onlyErrors: false,
 };
 
 const el = {
@@ -19,6 +21,7 @@ const el = {
     filterCiclo: document.getElementById('sa-filter-ciclo'),
     filterChords: document.getElementById('sa-filter-chords'),
     count: document.getElementById('sa-count'),
+    errors: document.getElementById('sa-errors'),
     list: document.getElementById('sa-list'),
     btnNew: document.getElementById('sa-btn-new'),
     btnSave: document.getElementById('sa-btn-save'),
@@ -69,6 +72,23 @@ const publisher = createPublisher({
     placeholder: 'Ej. Añadir salmo: Qué alegría cuando me dijeron',
 });
 
+createSourceUpdater({
+    showToast,
+    canApply: confirmDiscard,
+    async onApplied({ count, renamed }) {
+        if (count > 0) {
+            publisher.setSummary('Traer los salmos de maclecay');
+            showToast(count === 1 ? 'Se ha traído 1 salmo.' : `Se han traído ${count} salmos.`);
+        }
+        const current = renamed[state.editingId] || state.editingId;
+        state.savedSnapshot = '';
+        state.editingId = null;
+        await Promise.all([fetchSalmosList(), publisher.refresh()]);
+        if (current) await loadSalmo(current);
+        else setModeNew();
+    },
+});
+
 const getSnapshot = () => JSON.stringify(getFields());
 
 function markClean() {
@@ -112,7 +132,13 @@ async function updatePreview() {
 }
 
 function renderList() {
-    const filtered = filterPsalms(state.salmos, { query: el.search.value, tiempo: el.filterTiempo.value, ciclo: el.filterCiclo.value, chords: el.filterChords.value });
+    const errors = state.salmos.filter((s) => s.hasErrors).length;
+    state.onlyErrors &&= errors > 0;
+    el.errors.classList.toggle('hidden', errors === 0);
+    el.errors.textContent = `${errors} por arreglar`;
+    el.errors.setAttribute('aria-pressed', String(state.onlyErrors));
+    const filtered = filterPsalms(state.salmos, { query: el.search.value, tiempo: el.filterTiempo.value, ciclo: el.filterCiclo.value, chords: el.filterChords.value })
+        .filter((s) => !state.onlyErrors || s.hasErrors);
     el.count.textContent = `${filtered.length} de ${state.salmos.length} salmos`;
     el.list.innerHTML = '';
 
@@ -269,6 +295,10 @@ for (const box of boxes) {
     }
 }
 createVerseSplitter(document.getElementById('sa-split'), boxes);
+el.errors.addEventListener('click', () => {
+    state.onlyErrors = !state.onlyErrors;
+    renderList();
+});
 el.btnRefreshPreview.addEventListener('click', updatePreview);
 el.cambioTono.addEventListener('click', () => {
     const steps = prompt('¿Cuántos semitonos cambia el tono a partir de esta línea? (ej. +2, +1, -2):', '+2')?.trim();

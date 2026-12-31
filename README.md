@@ -30,6 +30,7 @@ LuaLaTeX es opcional: con él, el editor de cantorales del panel mide las línea
 
 - **Desde el panel**, en los editores de canciones y de salmos. El botón de publicar comprueba que todo funciona y lo sube a GitHub; publica todos los cambios que haya en la carpeta.
 - **Desde el móvil**, en Configuración → administración, con un token de GitHub. Cada cambio se publica al guardarlo.
+- **Los salmos de [Salmosapp](https://github.com/maclecay/Salmosapp)**, con «Traer de maclecay» en el editor de salmos: enseña lo que ha cambiado allí desde la última vez y lo guarda.
 
 Si se cambia el título o el autor de una canción, cambia también su dirección, pero los enlaces, las sesiones y los cantorales que ya la tuvieran la siguen encontrando.
 
@@ -62,6 +63,7 @@ La canción `data/songs/test/prueba-marcas.json` las usa todas. No sale en el í
 | Carpeta | Contenido |
 | --- | --- |
 | `data/songs/`, `data/salmos/` | Una canción o un salmo por archivo. Es lo que se edita |
+| `data/salmos-origen.json` | Cómo estaban los salmos de Salmosapp la última vez que se trajeron: no se toca a mano |
 | `data/sections.json`, `data/chords.json` | Secciones del índice y diagramas de los acordes |
 | `data/*-db.json`, `data/db.json`, `data/cantoral-medidas.json` | Se generan a partir de lo anterior: no se tocan a mano |
 | `javascript/`, `styles/` | La web. En `javascript/modules/` está lo que comparten la web, el panel y los programas |
@@ -75,6 +77,7 @@ La canción `data/songs/test/prueba-marcas.json` las usa todas. No sale en el í
 node scripts/comprobar.mjs        # comprueba que todo funciona (con Chrome, unos 20 segundos)
 node scripts/build-db.js          # rehace las bases de datos de canciones
 node scripts/build-salmos-db.js   # rehace la de salmos
+node scripts/actualizar-salmos.js # qué ha cambiado en Salmosapp (con --aplicar, lo guarda)
 node scripts/bump-cache.js        # antes de publicar a mano: renueva las páginas y lo que se guarda sin conexión
 node scripts/measure-cantoral.mjs # mide las líneas nuevas con LuaLaTeX
 ```

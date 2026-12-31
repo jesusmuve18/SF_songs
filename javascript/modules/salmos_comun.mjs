@@ -1,8 +1,8 @@
 /** Lo que comparten los editores de salmos del panel (admin/salmos-admin.js, server.js) y del móvil (editar_salmos_movil.js). */
 import { isChordLine } from './acordes.mjs';
-import { celebrationsError, readCelebrations } from './celebraciones.mjs';
+import { celebrationsError, psalmEventId, psalmsByEvent, readCelebrations } from './celebraciones.mjs';
 import { lyricsError } from './ficha_cancion.mjs';
-import { escapeHtml, plain, slugify } from './textos.mjs';
+import { escapeHtml, plain } from './textos.mjs';
 
 /** Vista previa: los acordes en su color y el resto tal cual. */
 export const psalmHtml = (text) => String(text || '').replace(/\r\n/g, '\n').split('\n')
@@ -16,14 +16,23 @@ export const psalmError = (psalm) => (String(psalm.titulo || '').trim() ? '' : '
 
 const clean = (text) => String(text || '').replace(/\r\n/g, '\n').replace(/\s+$/, '');
 
+/** Las direcciones que ya no salen de sus datos: las de los salmos que se unieron a este y, si cambia de número, las de antes. */
+function keptAliases(id, numero, existing) {
+    const before = existing.celebraciones && String(existing.numero || '').trim() !== numero
+        ? psalmsByEvent([{ ...existing, id, celebraciones: readCelebrations(existing) }]).map((event) => event.id) : [];
+    return [...new Set([...(existing.aliases || []), ...before])].filter((alias) => alias !== id);
+}
+
 /** Campos del formulario -> contenido del archivo. existing: lo que ya había guardado, para no perder lo que no se edita. */
 export function buildPsalmFile(id, fields, existing = {}) {
+    const numero = String(fields.numero || '').trim();
+    const aliases = keptAliases(id, numero, existing);
     return {
         id,
         legacyId: existing.legacyId || null,
-        ...(existing.aliases?.length > 0 ? { aliases: existing.aliases } : {}), // los de los salmos que se unieron a este
+        ...(aliases.length > 0 ? { aliases } : {}),
         celebraciones: readCelebrations(fields),
-        numero: String(fields.numero || '').trim(),
+        numero,
         titulo: String(fields.titulo || '').trim(),
         tone: String(fields.tone || '').trim(),
         capo: Number(fields.capo) || 0,
@@ -36,8 +45,7 @@ export function buildPsalmFile(id, fields, existing = {}) {
 
 /** Nombre de archivo de un salmo nuevo. isTaken(id): si ya lo usa otro, ahora o antes. */
 export function newPsalmId(fields, isTaken) {
-    const [{ tiempo, dia, ciclos }] = readCelebrations(fields);
-    const base = slugify(`salmo-${String(fields.numero || '').trim() || 's'}-${tiempo}-${dia}-${ciclos[0]}`);
+    const base = psalmEventId(fields.numero, readCelebrations(fields)[0]);
     let id = base;
     for (let n = 2; isTaken(id); n++) id = `${base}-${n}`;
     return id;

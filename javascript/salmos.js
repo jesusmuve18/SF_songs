@@ -1,4 +1,4 @@
-import { cyclesLabel, listByCelebration } from './modules/celebraciones.mjs';
+import { cyclesLabel, psalmsByEvent } from './modules/celebraciones.mjs';
 import { plain } from './modules/textos.mjs';
 import { getCelebrationForDate, findSalmosForCelebration, easterDate } from './modules/liturgia.mjs';
 
@@ -7,7 +7,7 @@ const MONTH_NAMES = [
     'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
-const FIXED_FEAST_MDS = new Set([101, 106, 202, 319, 325, 624, 725, 1004, 1101, 1208, 1224, 1225]);
+const FIXED_FEAST_MDS = new Set([101, 106, 202, 319, 325, 624, 629, 725, 914, 1004, 1101, 1102, 1109, 1208, 1224, 1225]);
 
 const FILTER_ICON_SVG = `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -127,7 +127,8 @@ function renderSalmoDelDia() {
     if (alternatives.length > 0) {
         el.hoyAlts.classList.remove('hidden');
         el.hoyAlts.innerHTML = '';
-        for (const { salmo: alt, celebration } of alternatives) {
+        for (const alt of alternatives) {
+            const [celebration] = alt.celebraciones;
             const a = document.createElement('a');
             a.className = 'salmo-alt-link';
             a.href = `./salmo.html?id=${encodeURIComponent(alt.id)}`;
@@ -222,7 +223,8 @@ function findMatchingSnippet(salmo, q) {
     return '';
 }
 
-function createSalmoLi(s, celebration, q) {
+function createSalmoLi(s, q) {
+    const [celebration] = s.celebraciones;
     const li = document.createElement('li');
     li.className = 'visible-list-item';
 
@@ -274,8 +276,9 @@ function createSalmoLi(s, celebration, q) {
 
 function renderList() {
     const q = plain(state.search.trim());
-    const entries = listByCelebration(state.salmos, state.selectedCiclo === 'all' ? '' : state.selectedCiclo);
-    const filtered = entries.filter(({ salmo: s, celebration: { tiempo, dia } }) => {
+    const filtered = state.salmos.filter((s) => {
+        const [{ tiempo, dia, ciclos }] = s.celebraciones;
+        if (state.selectedCiclo !== 'all' && !ciclos.includes(state.selectedCiclo)) return false;
         if (state.selectedTiempos.size > 0 && !state.selectedTiempos.has(tiempo)) return false;
         if (state.chordsFilter === 'with' && !s.hasChords) return false;
         if (state.chordsFilter === 'without' && s.hasChords) return false;
@@ -302,16 +305,17 @@ function renderList() {
     let currentTiempo = null;
     let currentOl = null;
 
-    for (const { salmo, celebration } of filtered) {
-        if (celebration.tiempo !== currentTiempo) {
-            currentTiempo = celebration.tiempo;
+    for (const salmo of filtered) {
+        const [{ tiempo }] = salmo.celebraciones;
+        if (tiempo !== currentTiempo) {
+            currentTiempo = tiempo;
             const h2 = document.createElement('h2');
             h2.textContent = currentTiempo;
             frag.appendChild(h2);
             currentOl = document.createElement('ol');
             frag.appendChild(currentOl);
         }
-        currentOl.appendChild(createSalmoLi(salmo, celebration, q));
+        currentOl.appendChild(createSalmoLi(salmo, q));
     }
 
     el.lista.appendChild(frag);
@@ -472,7 +476,7 @@ async function init() {
         const res = await fetch(`./data/salmos-db.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error('No se pudo cargar la base de datos de salmos');
         const db = await res.json();
-        state.salmos = db.salmos || [];
+        state.salmos = psalmsByEvent(db.salmos || []);
         state.tiempos = db.tiempos || [];
         state.ciclos = db.ciclos || [];
         renderSalmoDelDia();

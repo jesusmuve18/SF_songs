@@ -1,0 +1,24 @@
+{
+  "id": "salmo-95-navidad-misa-de-media-noche-a",
+  "legacyId": 6,
+  "aliases": [
+    "salmo-57-navidad-misa-de-media-noche-a"
+  ],
+  "celebraciones": [
+    {
+      "tiempo": "Navidad",
+      "dia": "Misa de media noche",
+      "ciclos": [
+        "A"
+      ]
+    }
+  ],
+  "numero": "95",
+  "titulo": "Hoy nos ha nacido un Salvador, el Mesías el Señor",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "1mNeZ5SNFapEKeUbgzwqKUdC5ccwChCi4|Navidad misa de medianoche - Salmo 95.mp3",
+  "salmodia": "Hoy nos ha nacido un Salvador, \nel Mesías el Señor",
+  "salmo": "Cantad al Señor un cántico nuevo,\ncantad al Señor toda la tierra;\ncantad al Señor, bendecid su nombre. R\n\nProclamad día tras día su victoria.\nContad a los pueblos su gloria,\nsus maravillas a todas las naciones; R\n\n Alégrese el cielo, goce la tierra,\nretumbe el mar y cuanto lo llena;\nvitoreen los campos\ny cuanto hay en ellos,\naclamen los árboles del bosque. R\n\nDelante del Señor, que ya llega,\nya llega a regir la tierra:\n regirá el orbe con justicia\n y los pueblos con fidelidad. R"
+}

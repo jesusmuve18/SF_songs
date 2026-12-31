@@ -15,6 +15,7 @@ const { psalmSubtitle } = require('../javascript/modules/celebraciones.mjs');
 const { buildPsalmFile, newPsalmId, psalmError, usesId } = require('../javascript/modules/salmos_comun.mjs');
 const { escapeHtml, makeSlug, slugify } = require('../javascript/modules/textos.mjs');
 const { buildSalmosDb, cantoralPsalmSections, compileSalmo } = require('../scripts/build-salmos-db.js');
+const { applyUpdate, checkUpdate } = require('../scripts/actualizar-salmos.js');
 const docs = require('./cantoral-docs.js');
 const { measureLines } = require('./medidas-tex.js');
 let cantorales = null; // módulos compartidos con el navegador; se cargan antes de escuchar
@@ -967,6 +968,13 @@ const server = http.createServer(async (req, res) => {
             fs.unlinkSync(filePath);
             buildSalmosDb();
             return sendJson(res, 200, { ok: true, message: `Salmo "${id}" eliminado.` });
+        }
+
+        // Lo que haya cambiado en la base de datos de maclecay: mirarlo y, después, guardarlo
+        if (pathname === '/api/salmos/origen' && req.method === 'GET') return sendJson(res, 200, await checkUpdate());
+        if (pathname === '/api/salmos/origen' && req.method === 'POST') {
+            const { version } = await readJsonBody(req);
+            return sendJson(res, 200, await applyUpdate(String(version || '')));
         }
 
         // --- API GESTOR DE ACORDES (data/chords.json) ---

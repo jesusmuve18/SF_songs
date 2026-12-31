@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { canonicalChord, canonicalTone, isChordLine, splitChordToken } = require('../javascript/modules/acordes.mjs');
-const { CICLOS, TIEMPOS, comparePsalms, psalmSubtitle, readCelebrations } = require('../javascript/modules/celebraciones.mjs');
+const { CICLOS, TIEMPOS, comparePsalms, psalmSubtitle, psalmsByEvent, readCelebrations } = require('../javascript/modules/celebraciones.mjs');
 const { parseMarkupLine } = require('../javascript/modules/marcas.mjs');
 const { psalmError } = require('../javascript/modules/salmos_comun.mjs');
 const { slugify } = require('../javascript/modules/textos.mjs');
@@ -119,14 +119,13 @@ const SECTION_NAMES = { 'Tiempo Ordinario': 'Salmos del Tiempo Ordinario', 'Prop
 
 /**
  * Los salmos como canciones de un cantoral (cantoralSong() de build-db.js), en una sección por tiempo litúrgico y en
- * el orden del año. El que se canta en varios tiempos va en el primero. Los que no tienen letra no salen.
+ * el orden del año: uno por cada día y ciclo en que se cantan. Los que no tienen letra no salen.
  */
 function cantoralPsalmSections(files = readPsalmFiles()) {
     const sections = new Map();
-    files.map(({ id, data }) => ({ id, data, celebraciones: readCelebrations(data) }))
-        .filter(({ data }) => String(data.salmodia || '').trim() || String(data.salmo || '').trim())
-        .sort(comparePsalms)
-        .forEach(({ id, data, celebraciones }, order) => {
+    psalmsByEvent(files.map(({ id, data }) => ({ ...data, id, celebraciones: readCelebrations(data) })))
+        .filter((data) => String(data.salmodia || '').trim() || String(data.salmo || '').trim())
+        .forEach(({ id, celebraciones, ...data }, order) => {
             const { tiempo } = celebraciones[0];
             if (!sections.has(tiempo)) {
                 sections.set(tiempo, { id: `salmos-${slugify(tiempo)}`, name: SECTION_NAMES[tiempo] || `Salmos de ${tiempo}`, sort: 'order', isPsalms: true, songs: [] });

@@ -102,46 +102,154 @@
     line-height: 1.5;
 }
 
-/* Grabaciones de los salmos (javascript/modules/grabaciones.mjs) */
-.grabaciones {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 12px 0 20px;
-}
+/* Grabaciones de los salmos (javascript/modules/grabaciones.mjs): los cascos, debajo del botón de herramientas, abren el reproductor */
+#song-topbar:has(.grabacion-boton) { position: relative; min-height: 74px; }
 
-.grabaciones button {
+.grabacion-boton {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 6px 14px;
-    border: 1.5px solid var(--border);
-    border-radius: 999px;
-    background: transparent;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
     color: var(--text);
-    font: inherit;
-    font-size: 0.88rem;
     cursor: pointer;
 }
 
-.grabaciones button[aria-expanded="true"] { border-color: var(--blue); background: var(--surface-hover); }
-.grabaciones svg { width: 17px; height: 17px; }
+#song-topbar .grabacion-boton { position: absolute; top: 38px; right: 0; z-index: 1; }
+.grabacion-boton:hover { background: var(--surface-hover); }
+.grabacion-boton[aria-expanded="true"] { background: var(--peach); color: var(--peach-ink); }
+.grabacion-boton svg { width: 26px; height: 26px; }
+.grabaciones[hidden] { display: none; }
 
-.grabacion-reproductor {
-    flex-basis: 100%;
+.grabaciones {
+    --grabacion-riel: color-mix(in srgb, var(--text-secondary) 32%, transparent);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    width: 480px;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 14px 0 20px;
+    padding: 5px 14px 5px 5px;
+    border: 1px solid var(--border);
+    border-radius: 27px;
+    background: var(--surface);
     font-size: 0.88rem;
-    color: var(--text-secondary);
 }
 
-.grabacion-reproductor:empty { display: none; }
+.grabaciones button { font: inherit; color: inherit; cursor: pointer; }
 
-.grabacion-reproductor iframe {
-    display: block;
-    width: 100%;
-    max-width: 480px;
-    height: 210px;
+.grabacion-play {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
     border: 0;
-    border-radius: 12px;
+    border-radius: 999px;
+    background: none;
+}
+
+.grabacion-disco {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--peach);
+    color: var(--peach-ink);
+    transition: filter 0.15s;
+}
+
+.grabacion-play:hover .grabacion-disco { filter: brightness(0.95); }
+.grabacion-disco svg { width: 21px; height: 21px; fill: currentColor; }
+.grabaciones:not(.is-playing) .is-pause,
+.grabaciones.is-playing .is-play { display: none; }
+
+.grabaciones.is-loading .grabacion-disco::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border: 2.5px solid transparent;
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: grabacion-gira 0.9s linear infinite;
+}
+
+@keyframes grabacion-gira { to { transform: rotate(1turn); } }
+
+.grabaciones.is-drive :is(.grabacion-play, .grabacion-mandos),
+.grabacion-lista:empty,
+.grabacion-drive:empty,
+.grabacion-aviso:empty { display: none; }
+
+.grabacion-mandos { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; min-width: 0; }
+.grabacion-tiempo { color: var(--text-secondary); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+
+.grabacion-barra {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    margin: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.grabacion-barra::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--peach) var(--hecho, 0%), var(--grabacion-riel) var(--hecho, 0%));
+}
+
+.grabacion-barra::-moz-range-track { height: 6px; border-radius: 3px; background: var(--grabacion-riel); }
+.grabacion-barra::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--peach); }
+
+.grabacion-barra::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -4px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--peach);
+}
+
+.grabacion-barra::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--peach); }
+.grabacion-barra:disabled { cursor: default; }
+.grabacion-barra:disabled::-webkit-slider-thumb { visibility: hidden; }
+
+.grabaciones :is(.grabacion-velocidad, .grabacion-lista button) {
+    min-width: 32px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1.5px solid var(--blue);
+    border-radius: 999px;
+    background: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.grabaciones .grabacion-velocidad { min-width: 50px; }
+.grabacion-lista { display: flex; gap: 6px; }
+.grabaciones .grabacion-lista button[aria-pressed="true"] { background: var(--blue); color: var(--blue-ink); }
+
+.grabaciones.is-drive { padding: 8px; border-radius: 18px; }
+.grabacion-drive { flex-basis: 100%; }
+.grabacion-drive iframe { display: block; width: 100%; height: 190px; border: 0; border-radius: 12px; }
+.grabacion-aviso { margin: 0; padding-right: 14px; color: var(--text-secondary); }
+
+@media (max-width: 480px) {
+    .grabaciones:not(.is-drive) .grabacion-lista { flex-basis: 100%; margin: 0 0 6px 54px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .grabaciones.is-loading .grabacion-disco::after { animation-duration: 2.5s; }
 }
 
 #contenedor-tools #herramientas button.sf-switch {

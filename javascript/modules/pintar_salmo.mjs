@@ -1,6 +1,6 @@
 /** Pinta un salmo en la página. Lo usa salmo.html al abrirse y sesion_en_curso.mjs al pasar de una canción a otra. */
 import { cancion } from './cancion.mjs';
-import { psalmSubtitle } from './celebraciones.mjs';
+import { psalmSubtitle, psalmsByEvent } from './celebraciones.mjs';
 import { clearRecordings, showRecordings } from './grabaciones.mjs';
 import { applySession, withoutSaving } from './sesion_en_curso.mjs';
 import { psalmBodyHtml } from './salmo_html.mjs';
@@ -38,9 +38,7 @@ function renderSalmo(salmo, preserveAdjustments = false) {
     const bodyEl = document.getElementById('song-body');
 
     if (titleEl) titleEl.textContent = salmo.titulo;
-    if (artistEl) {
-        artistEl.textContent = psalmSubtitle(salmo);
-    }
+    if (artistEl) artistEl.textContent = psalmSubtitle(salmo);
 
     if (infoEl) {
         infoEl.classList.toggle('hidden', !salmo.hasChords);
@@ -86,11 +84,12 @@ function renderMessage(title, text = '') {
 
 let dbPromise = null;
 
-function getSalmosDb() {
+/** Uno por cada celebración: la dirección dice cuál es. */
+function getSalmos() {
     dbPromise ??= fetch(`./data/salmos-db.json?t=${Date.now()}`, { cache: 'no-store' }).then((res) => {
         if (!res.ok) throw new Error('No se pudo cargar la base de datos de salmos');
         return res.json();
-    }).catch((err) => {
+    }).then(({ salmos = [] }) => psalmsByEvent(salmos)).catch((err) => {
         dbPromise = null; // para poder intentarlo otra vez
         throw err;
     });
@@ -100,7 +99,7 @@ function getSalmosDb() {
 /** Deja listo el salmo y devuelve la función que lo pinta, para hacerlo todo de una vez. */
 export async function prepare(id) {
     try {
-        const { salmos = [] } = await getSalmosDb();
+        const salmos = await getSalmos();
         const found = salmos.find((s) => s.id === id) || salmos.find((s) => s.aliases?.includes(id));
         return () => {
             if (found) renderSalmo(found);

@@ -4,7 +4,6 @@
  * correspondiente a cualquier fecha (hoy o próxima celebración/domingo), y la empareja
  * con los salmos de data/salmos-db.json.
  */
-import { listByCelebration } from './celebraciones.mjs';
 import { plain } from './textos.mjs';
 
 function mkDate(y, m, d) {
@@ -100,9 +99,13 @@ function fixedOrTriduumCelebration(d) {
     if (md === 319)  return { ciclo, tiempo: 'Propio de los Santos', dia: 'San José, Esposo de María', keys: ['san jose'], commonCycle: true };
     if (md === 325)  return { ciclo, tiempo: 'Propio de los Santos', dia: 'La Anunciación del Señor', keys: ['anunciacion'], commonCycle: true };
     if (md === 624)  return { ciclo, tiempo: 'Propio de los Santos', dia: 'San Juan Bautista', keys: ['san juan bautista'], commonCycle: true };
+    if (md === 629)  return { ciclo, tiempo: 'Propio de los Santos', dia: 'San Pedro y San Pablo', keys: ['san pedro'], commonCycle: true };
     if (md === 725)  return { ciclo, tiempo: 'Propio de los Santos', dia: 'Santiago Apóstol', keys: ['santiago apostol'], commonCycle: true };
+    if (md === 914)  return { ciclo, tiempo: 'Propio de los Santos', dia: 'Exaltación de la Santa Cruz', keys: ['santa cruz'], commonCycle: true };
     if (md === 1004) return { ciclo, tiempo: 'Propio de los Santos', dia: 'San Francisco de Asís', keys: ['san francisco'], commonCycle: true };
     if (md === 1101) return { ciclo, tiempo: 'Propio de los Santos', dia: 'Todos los Santos', keys: ['todos los santos'], commonCycle: true };
+    if (md === 1102) return { ciclo, tiempo: 'Propio de los Santos', dia: 'Conmemoración de los Fieles Difuntos', keys: ['fieles difuntos'], commonCycle: true };
+    if (md === 1109) return { ciclo, tiempo: 'Propio de los Santos', dia: 'Dedicación de la Basílica de Letrán', keys: ['letran'], commonCycle: true };
     if (md === 1208) return { ciclo, tiempo: 'Propio de los Santos', dia: 'La Inmaculada Concepción', keys: ['inmaculada'], commonCycle: true };
 
     return null;
@@ -116,9 +119,10 @@ function sundayCelebration(sun) {
     const litY = liturgicalYearFor(sun);
     const ciclo = cicloForLiturgicalYear(litY);
 
-    // Si coincide con una solemnidad fija que prevalece en España (Navidad, 1 ene, Epifanía, Presentación, Todos los Santos, Inmaculada)
+    // Si coincide con una solemnidad fija que prevalece en España (Navidad, 1 ene, Epifanía, Presentación, San Pedro y San Pablo,
+    // Santa Cruz, Todos los Santos, Difuntos, Letrán, Inmaculada)
     const md = (sun.getMonth() + 1) * 100 + sun.getDate();
-    if ([1225, 101, 106, 202, 1101, 1208].includes(md)) {
+    if ([1225, 101, 106, 202, 629, 914, 1101, 1102, 1109, 1208].includes(md)) {
         return fixedOrTriduumCelebration(sun);
     }
 
@@ -226,7 +230,7 @@ export function getCelebrationForDate(inputDate = new Date()) {
 }
 
 /**
- * Busca los salmos que coinciden con una celebración devuelta por getCelebrationForDate().
+ * Busca los salmos (de psalmsByEvent()) que coinciden con una celebración devuelta por getCelebrationForDate().
  * Devuelve { primary, alternatives }.
  */
 export function findSalmosForCelebration(salmos, celebration) {
@@ -237,7 +241,8 @@ export function findSalmosForCelebration(salmos, celebration) {
     const keys = (celebration.keys || []).map(norm);
 
     const scored = [];
-    for (const { salmo: s, celebration: own } of listByCelebration(salmos)) {
+    for (const s of salmos) {
+        const [own] = s.celebraciones;
         const sTiempo = norm(own.tiempo);
         const sDia = norm(own.dia);
         let score = 0;
@@ -268,14 +273,14 @@ export function findSalmosForCelebration(salmos, celebration) {
         }
 
         if (s.hasChords) score += 2;
-        scored.push({ salmo: s, celebration: own, score });
+        scored.push({ salmo: s, score });
     }
 
     scored.sort((a, b) => b.score - a.score);
-    const valid = scored.filter((x, i) => x.score > 50 && scored.findIndex((y) => y.salmo === x.salmo) === i); // cada salmo, una vez
+    const valid = scored.filter((x, i) => x.score > 50 && scored.findIndex((y) => y.salmo.source === x.salmo.source) === i); // el mismo texto, una vez
     return {
         primary: valid[0]?.salmo || null,
-        alternatives: valid.slice(1, 5),
+        alternatives: valid.slice(1, 5).map(({ salmo }) => salmo),
     };
 }
 

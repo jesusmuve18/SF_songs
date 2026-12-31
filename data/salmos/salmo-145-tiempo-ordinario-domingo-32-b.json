@@ -1,0 +1,21 @@
+{
+  "id": "salmo-145-tiempo-ordinario-domingo-32-b",
+  "legacyId": 173,
+  "celebraciones": [
+    {
+      "tiempo": "Tiempo Ordinario",
+      "dia": "Domingo 32",
+      "ciclos": [
+        "B"
+      ]
+    }
+  ],
+  "numero": "145",
+  "titulo": "Alaba, alma mía, al Señor",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "1sihuSbgzceyJjTYNb96VD1SKb87ruC0d|Domingo XXXII del Tiempo Ordinario B - Salmo 145.mp3",
+  "salmodia": "Alaba, alma mía, al Señor",
+  "salmo": "El Señor mantiene\nsu fidelidad perpetuamente,\nhace justicia a los oprimidos,\nda pan a los hambrientos.\nEl Señor liberta a los cautivos. R\n\nEl Señor abre los ojos al ciego,\nel Señor endereza\na los que ya se doblan,\nel Señor ama a los justos,\nel Señor guarda a los peregrinos. R\n\nSustenta al huérfano y a la viuda\ny trastorna el camino de los malvados.\nEl Señor reina eternamente,\ntu Dios, Sión, de edad en edad. R"
+}

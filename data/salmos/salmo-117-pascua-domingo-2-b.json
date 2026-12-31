@@ -1,0 +1,21 @@
+{
+  "id": "salmo-117-pascua-domingo-2-b",
+  "legacyId": 72,
+  "celebraciones": [
+    {
+      "tiempo": "Pascua",
+      "dia": "Domingo 2",
+      "ciclos": [
+        "B"
+      ]
+    }
+  ],
+  "numero": "117",
+  "titulo": "Dad gracias al Señor porque es bueno",
+  "tone": "",
+  "capo": 0,
+  "baseTranspose": 0,
+  "audio": "1EIRdzOe9DxmqfGnlsbfUgDajWC--oIiu|Mi grabación#91.wav",
+  "salmodia": "Re               sim           Sol Re\nDad gracias al Señor porque es bueno,\n           Sol                La\nporque es eterna su misericordia",
+  "salmo": "Re\nDiga la casa de Israel:\n                  sim\neterna es su misericordia.\nRe\nDiga la casa de Aarón:\n                   La\neterna es su misericordia.\nSol               fa#m\nDigan los fieles del Señor:\nsim            mim Sol La Sol Re\neterna es su misericordia. R\n\nRe\n\"La diestra del Señor es poderosa,\n                           sim\nla diestra del Señor es excelsa.\"\nRe\nNo he de morir, viviré\n                              La\npara contar las hazañas del Señor.\nSol                         fa#m\nMe castigó, me castigó el Señor,\nsim\npero no me entregó\n     mim Sol La Sol Re\na la muerte. R\n\nRe\nLa piedra que desecharon\nlos arquitectos es ahora\n              sim\nla piedra angular.\nRe\nEs el Señor quien lo ha hecho,\n                            La\nha sido un milagro patente.\nSol                    fa#m\nEste es el día que actuó el Señor.\nsim                   mim Sol La Sol Re\nSea nuestra alegría y nuestro gozo. R"
+}

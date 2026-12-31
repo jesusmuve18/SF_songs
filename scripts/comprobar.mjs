@@ -14,10 +14,12 @@
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { findLongLines, MAX_LINE_LENGTH, validateMarkup } from '../javascript/modules/marcas.mjs';
+import { celebrationLabel, psalmsByEvent } from '../javascript/modules/celebraciones.mjs';
 import { psalmError } from '../javascript/modules/salmos_comun.mjs';
 
 const run = promisify(execFile);
@@ -363,7 +365,28 @@ function browserChecks(chrome, base, songs) {
             if (kind !== 'salmo') return;
             const recorded = JSON.parse(read('data/salmos-db.json')).salmos.find(({ audio }) => /^[\w-]{20,}\|/.test(audio));
             await tab.run(`(await (await import('./javascript/modules/pintar_salmo.mjs')).prepare('${recorded.id}'))()`);
-            expect(await tab.run("return document.querySelectorAll('.grabaciones button').length > 0 && !document.querySelector('.grabaciones iframe')"), 'No sale el botón de la grabación, o se carga sin pulsarlo');
+            expect(await tab.run("return document.querySelectorAll('#song-topbar .grabacion-boton').length === 1 && document.querySelector('.grabaciones').hidden && !document.querySelector('.grabaciones iframe')"), 'No sale el reproductor de la grabación, o se carga sin pulsarlo');
+            const played = await tab.run(`
+                const { settings } = await import('./javascript/modules/grabaciones.mjs');
+                const open = () => document.querySelector('.grabacion-boton').click();
+                const until = async (isDone) => { for (let i = 0; i < 50 && !isDone(); i++) await new Promise((ok) => setTimeout(ok, 100)); return isDone(); };
+                const second = new Uint8Array(44 + 8000).fill(128); // un segundo de silencio
+                const view = new DataView(second.buffer);
+                for (const [at, text] of [[0, 'RIFF'], [8, 'WAVE'], [12, 'fmt '], [36, 'data']]) [...text].forEach((c, k) => view.setUint8(at + k, c.charCodeAt(0)));
+                for (const [at, value] of [[4, 8036], [16, 16], [24, 8000], [28, 8000], [40, 8000]]) view.setUint32(at, value, true);
+                for (const [at, value] of [[20, 1], [22, 1], [32, 1], [34, 8]]) view.setUint16(at, value, true);
+                const file = URL.createObjectURL(new Blob([second], { type: 'audio/wav' }));
+                const { source } = settings;
+                settings.source = () => file;
+                open();
+                const isRead = await until(() => document.querySelector('[data-time="total"]').textContent === '0:01');
+                settings.source = () => 'blob:no-existe';
+                (await (await import('./javascript/modules/pintar_salmo.mjs')).prepare('${recorded.id}'))();
+                open();
+                const isReplaced = await until(() => document.querySelector('.grabaciones.is-drive iframe'));
+                settings.source = source;
+                return [isRead, Boolean(isReplaced)];`);
+            expect(played.every(Boolean), `El reproductor de las grabaciones falla, o no deja paso al de Drive (${played})`);
         })),
         () => inWeb('Buscar una canción', async (tab) => {
             await tab.go(`${base}indice.html`);
@@ -506,19 +529,28 @@ function browserChecks(chrome, base, songs) {
                 expect((await savePsalm(psalm)).status === 400, 'El panel guarda un salmo con líneas largas');
                 expect((await savePsalm({ ...psalm, salmo: 'Corta', celebraciones: [{ tiempo: 'Adviento', dia: 'Domingo 1', ciclos: [] }] })).status === 400, 'El panel guarda un salmo sin ciclo');
                 expect((await savePsalm({ ...psalm, salmo: 'Corta' })).ok, 'El panel no guarda un salmo bien escrito');
-                // Un salmo unido a otro se sigue abriendo por su dirección de antes, y sale en todos sus días
+                // Un salmo que se canta varios días se guarda una vez y sale una por cada uno, con su dirección
                 const { salmos: psalms } = JSON.parse(read('data/salmos-db.json'));
                 const listed = (await (await fetch(`${panel}api/salmos`)).json()).salmos;
                 const badlyMarked = listed.find(({ id, hasErrors }) => hasErrors !== Boolean(psalmError(JSON.parse(read(`data/salmos/${id}.json`)))));
                 expect(!badlyMarked, `La biblioteca no señala bien si ${badlyMarked?.id} tiene errores`);
+                const events = psalmsByEvent(psalms);
+                const repeated = new Set(events.map(({ id }) => id)).size !== events.length;
+                expect(!repeated, 'Dos celebraciones de los salmos tienen la misma dirección');
+                const inBooks = JSON.parse(read('data/cantoral-salmos.json')).sections.flatMap((s) => s.songs);
+                const notThere = events.find((s) => s.lyrics && !inBooks.some(({ slug, author }) => slug === s.id && author.includes(s.celebraciones[0].dia)));
+                expect(!notThere, `${notThere?.id} no está en los cantorales`);
                 const joined = psalms.find((s) => s.aliases?.length > 0 && s.celebraciones.length > 1);
                 if (joined) {
-                    await tab.go(`${panel}salmo.html?id=${joined.aliases[0]}`);
-                    await tab.until(`${title} === ${JSON.stringify(joined.titulo)}`, 'abrir un salmo unido a otro por su dirección antigua');
+                    for (const event of events.filter(({ source }) => source === joined.id)) {
+                        await tab.go(`${panel}salmo.html?id=${event.id}`);
+                        const day = JSON.stringify(celebrationLabel(event.celebraciones[0]));
+                        await tab.until(`${title} === ${JSON.stringify(joined.titulo)} && document.querySelector('#artist').textContent.endsWith(${day})`, 'abrir un salmo en cada una de sus celebraciones');
+                    }
                     await tab.go(`${panel}salmos.html`);
                     await tab.until("document.querySelector('#salmos-lista li')", 'ver la lista de salmos');
-                    const times = await tab.run(`return document.querySelectorAll('#salmos-lista a[href$="?id=${joined.id}"]').length`);
-                    expect(times === joined.celebraciones.length, `${joined.id} sale ${times} veces en la lista y tiene ${joined.celebraciones.length} días`);
+                    const listedIds = await tab.run("return [...document.querySelectorAll('#salmos-lista a')].map((a) => new URL(a.href).searchParams.get('id'))");
+                    expect(listedIds.join() === events.map(({ id }) => id).join(), 'La lista de salmos no tiene uno por cada celebración');
                 }
                 await tab.go(`${panel}editor`);
                 await tab.until("document.querySelector('#song-list li')", 'ver la biblioteca');
@@ -1107,6 +1139,48 @@ async function checkBook(tab) {
     expect(await tab.run(`return state.lines.some((l) => l.includes('{"type":"line","h":2.5}')) && state.pages.some((p) => p.style?.band?.type === 'line')`), 'Un cantoral de antes pierde su banda al aplicar cambios');
 }
 
+// ---------------------------------------------------------------- traer salmos
+
+/** Traer los de maclecay: solo cambia lo que ha cambiado allí, y repetirlo no cambia nada. */
+async function checkPsalmSource() {
+    const { buildBase, planUpdate } = createRequire(import.meta.url)('./actualizar-salmos.js');
+    const day = (dia, ciclo) => ({ tiempo: 'Adviento', dia, ciclos: [ciclo] });
+    const row = (key, event, more) => ({ key, event, numero: '10', titulo: 'Antífona', capo: 0, audio: '', salmodia: 'Antífona', salmo: 'Suya', ...more });
+    const drive = (letter) => `${letter.repeat(25)}|${letter}.mp3`;
+    const before = [row('1', day('Domingo 1', 'A')), row('2', day('Domingo 2', 'B')), row('3', day('Domingo 3', 'A'), { audio: drive('a') }), row('4', day('Domingo 4', 'A'), { numero: '20' })];
+    const mine = (id, legacyId, celebraciones, more) => ({ id, legacyId, celebraciones, numero: '10', titulo: 'Mi título', tone: '', capo: 0, baseTranspose: 0, audio: '', salmodia: 'Mi antífona', salmo: 'Mía', ...more });
+    const psalms = [
+        mine('salmo-10-adviento-domingo-1-a', 1, [day('Domingo 1', 'A'), day('Domingo 2', 'B')], { aliases: ['salmo-10-adviento-domingo-2-b'] }),
+        mine('salmo-10-adviento-domingo-3-a', 3, [day('Domingo 3', 'A')], { audio: drive('a') }),
+        mine('salmo-20-adviento-domingo-4-a', 4, [day('Domingo 4', 'A')], { numero: '20' }),
+    ];
+    const update = (rows) => {
+        const plan = planUpdate(rows, psalms, buildBase(before));
+        const after = new Map(psalms.map((psalm) => [psalm.id, psalm]));
+        for (const id of plan.remove) after.delete(id);
+        for (const psalm of plan.write) after.set(psalm.id, psalm);
+        return { ...plan, after, again: planUpdate(rows, [...after.values()], plan.base) };
+    };
+    const change = (key, more) => before.map((r) => (r.key === key ? { ...r, ...more } : r));
+    const both = update(before.map((r) => (['1', '2'].includes(r.key) ? { ...r, salmo: 'Otra letra' } : r)));
+    const one = update(change('2', { salmo: 'Otra letra' }));
+    const number = update(change('4', { numero: '21' }));
+    const lost = update(change('3', { audio: 'id3.mp3' }));
+    const moved = update([...change('3', { audio: '' }), row('5', day('Domingo 4', 'C'), { audio: drive('a') })]);
+    const [first, second, third] = psalms.map(({ id }) => id);
+    const rules = {
+        'sin cambios no se toca nada': update(before).write.length === 0,
+        'la letra nueva sustituye a la de aquí': both.write.length === 1 && both.after.get(first).salmo === 'Otra letra' && both.after.get(first).salmodia === 'Mi antífona' && both.after.get(first).celebraciones.length === 2,
+        'si solo cambia en un día, se separan': one.after.get(first).salmo === 'Mía' && !one.after.get(first).aliases && one.after.get('salmo-10-adviento-domingo-2-b')?.salmo === 'Otra letra',
+        'al cambiar de número se conserva la dirección antigua': !number.after.has(third) && number.after.get('salmo-21-adviento-domingo-4-a')?.aliases.join() === third && number.after.get('salmo-21-adviento-domingo-4-a').salmo === 'Mía',
+        'una grabación que quita se queda aquí': lost.after.get(second).audio === drive('a') && lost.notes.length === 1,
+        'salvo que sea la de otro salmo': moved.after.get(second).audio === '' && moved.after.get('salmo-10-adviento-domingo-4-c')?.audio === drive('a'),
+        'los que borra se quedan aquí': update(before.slice(1)).remove.length === 0 && update(before.slice(1)).notes.length === 1,
+        'repetirlo no cambia nada': [both, one, number, lost, moved].every(({ again }) => again.write.length + again.remove.length + again.notes.length === 0),
+    };
+    return Object.entries(rules).filter(([, isRight]) => !isRight).map(([rule]) => `No se cumple: ${rule}`);
+}
+
 // ---------------------------------------------------------------- todo
 
 const start = Date.now();
@@ -1115,6 +1189,7 @@ await check('Las canciones están bien escritas', checkSongs);
 await Promise.all([
     check('Lo que se genera está al día', checkGenerated),
     check('Los programas se leen y no falta ningún archivo', checkCode),
+    check('Traer los salmos de maclecay', checkPsalmSource),
 ]);
 
 const chromeFile = findChrome();

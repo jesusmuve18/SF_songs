@@ -7,6 +7,7 @@
     <link rel="icon" href="/images/logo_sf.png">
     <link rel="stylesheet" href="/estilos/base.css">
     <link rel="stylesheet" href="/estilos/cancion.css">
+    <link rel="stylesheet" href="/estilos/salmos-origen.css">
     <link rel="stylesheet" href="/styles/editor_letra.css">
     <link rel="stylesheet" href="/styles/editor_celebraciones.css">
 </head>
@@ -58,7 +59,7 @@
                         <option value="yes">Con acordes</option>
                     </select>
                 </div>
-                <div class="song-count" id="sa-count">Cargando salmos...</div>
+                <div class="song-count"><span id="sa-count">Cargando salmos...</span> <button type="button" id="sa-errors" class="btn-errors hidden" aria-pressed="false" title="Ver solo los que tienen líneas largas u otros fallos"></button></div>
             </div>
             <ul class="song-list" id="sa-list"></ul>
         </aside>
